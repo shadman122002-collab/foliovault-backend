@@ -43,13 +43,8 @@ import com.example.security.PersistedDeviceBinding
 import com.example.security.RequestProofSigner
 import com.example.security.SecureBindingStore
 import com.example.ui.profile.LocalOwnerAvatarStore
-import com.example.ui.experience.design.FolioExperienceColors
-import com.example.ui.experience.design.FolioExperiencePageTheme
-import com.example.ui.experience.design.FolioVaultExperienceTheme
-import com.example.ui.experience.layout.FolioExperienceAdaptiveScaffold
-import com.example.ui.experience.layout.FolioExperienceFoldInfo
+import com.example.foliovault.design.FolioVaultTheme
 import androidx.window.layout.FoldingFeature
-import com.example.ui.experience.layout.FolioExperienceNavigationItem
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.ViewerState
 import java.io.ByteArrayOutputStream
@@ -524,294 +519,63 @@ class FolioVaultRobolectricTest {
     }
 
     @Test
-    fun `compact experience navigation changes the selected workspace`() {
+    fun `replacement FolioVault light theme renders workspace content`() {
         composeRule.setContent {
-            FolioVaultExperienceTheme {
-                val selected = remember { mutableStateOf("home") }
-                Box(Modifier.size(400.dp, 800.dp)) {
-                    FolioExperienceAdaptiveScaffold(
-                        items = listOf(
-                            FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
-                            FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
-                        ),
-                        selectedItemId = selected.value,
-                        onItemSelected = { selected.value = it },
-                    ) {
-                        Text("Selected workspace: ${selected.value}")
-                    }
+            FolioVaultTheme {
+                Column {
+                    Text("FolioVault replacement theme")
+                    Text("Owner workspace")
                 }
             }
         }
 
-        composeRule.onNodeWithText("Home").assertIsDisplayed()
-        composeRule.onNodeWithText("Selected workspace: home").assertIsDisplayed()
-        assertNavigationTargetAtLeast48Dp("Documents")
-
-        composeRule.onNodeWithText("Files").performClick()
-        composeRule.onNodeWithText("Selected workspace: files").assertIsDisplayed()
+        composeRule.onNodeWithText("FolioVault replacement theme").assertIsDisplayed()
+        composeRule.onNodeWithText("Owner workspace").assertIsDisplayed()
     }
 
     @Test
-    fun `large font scale keeps compact navigation reachable`() {
-        composeRule.setContent {
-            val baseDensity = LocalDensity.current
-            CompositionLocalProvider(
-                LocalDensity provides Density(baseDensity.density, fontScale = 2f),
-            ) {
-                DeviceConfigurationOverride(
-                    DeviceConfigurationOverride.WindowSize(DpSize(400.dp, 800.dp)),
-                ) {
-                    FolioVaultExperienceTheme {
-                        val selected = remember { mutableStateOf("home") }
-                        FolioExperienceAdaptiveScaffold(
-                            items = listOf(
-                                FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
-                                FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
-                            ),
-                            selectedItemId = selected.value,
-                            onItemSelected = { selected.value = it },
-                        ) {
-                            Text("Large text workspace: ${selected.value}")
-                        }
-                    }
-                }
-            }
+    fun `replacement semantic text palette meets WCAG AA on light surfaces`() {
+        val pairs = listOf(
+            FolioPalette.Ink to FolioPalette.Porcelain,
+            FolioPalette.SecondaryInk to FolioPalette.Porcelain,
+            FolioPalette.MutedInk to FolioPalette.Pearl,
+            FolioPalette.CoreBlueDeep to Color(0xFFDCE9F0),
+            Color(0xFF38564B) to Color(0xFFE2ECE5),
+            Color(0xFF594A60) to FolioPalette.Lavender,
+            FolioPalette.Success to FolioPalette.Porcelain,
+            FolioPalette.Warning to FolioPalette.Porcelain,
+            FolioPalette.Danger to FolioPalette.Porcelain,
+        )
+
+        pairs.forEachIndexed { index, (foreground, background) ->
+            val ratio = contrastRatio(foreground, background)
+            assertTrue(
+                "Replacement palette pair $index must meet WCAG AA 4.5:1; actual ratio was $ratio.",
+                ratio >= 4.5,
+            )
         }
-
-        composeRule.onNodeWithText("Files").assertIsDisplayed()
-        composeRule.onNodeWithText("Large text workspace: home").assertIsDisplayed()
-        assertNavigationTargetAtLeast48Dp("Documents")
-        composeRule.onNodeWithContentDescription("Documents").performClick()
-        composeRule.onNodeWithText("Large text workspace: files").assertIsDisplayed()
     }
 
     @Test
-    fun `medium window uses compact-label navigation and preserves destination state`() {
-        composeRule.setContent {
-            DeviceConfigurationOverride(
-                DeviceConfigurationOverride.WindowSize(DpSize(700.dp, 800.dp)),
-            ) {
-                FolioVaultExperienceTheme {
-                    val selected = remember { mutableStateOf("home") }
-                    FolioExperienceAdaptiveScaffold(
-                        items = listOf(
-                            FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
-                            FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
-                        ),
-                        selectedItemId = selected.value,
-                        onItemSelected = { selected.value = it },
-                    ) {
-                        Text("Medium workspace: ${selected.value}")
-                    }
-                }
-            }
-        }
-
-        composeRule.onNodeWithText("Files").assertIsDisplayed()
-        composeRule.onNodeWithText("Medium workspace: home").assertIsDisplayed()
-        assertNavigationTargetAtLeast48Dp("Documents")
-        composeRule.onNodeWithContentDescription("Documents").performClick()
-        composeRule.onNodeWithText("Medium workspace: files").assertIsDisplayed()
-    }
-
-    @Test
-    fun `short landscape window keeps navigation and content reachable`() {
-        composeRule.setContent {
-            DeviceConfigurationOverride(
-                DeviceConfigurationOverride.WindowSize(DpSize(1_200.dp, 440.dp)),
-            ) {
-                FolioVaultExperienceTheme {
-                    val selected = remember { mutableStateOf("home") }
-                    FolioExperienceAdaptiveScaffold(
-                        items = listOf(
-                            FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
-                            FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
-                        ),
-                        selectedItemId = selected.value,
-                        onItemSelected = { selected.value = it },
-                    ) {
-                        Text("Short landscape workspace: ${selected.value}")
-                    }
-                }
-            }
-        }
-
-        composeRule.onNodeWithText("Files").assertIsDisplayed()
-        composeRule.onNodeWithText("Short landscape workspace: home").assertIsDisplayed()
-        assertNavigationTargetAtLeast48Dp("Documents")
-        composeRule.onNodeWithContentDescription("Documents").performClick()
-        composeRule.onNodeWithText("Short landscape workspace: files").assertIsDisplayed()
-    }
-
-    @Test
-    fun `expanded experience navigation exposes full destination labels`() {
-        composeRule.setContent {
-            DeviceConfigurationOverride(
-                DeviceConfigurationOverride.WindowSize(DpSize(1000.dp, 700.dp)),
-            ) {
-                FolioVaultExperienceTheme {
-                    FolioExperienceAdaptiveScaffold(
-                        items = listOf(
-                            FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
-                            FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
-                        ),
-                        selectedItemId = "home",
-                        onItemSelected = {},
-                    ) {
-                        Text("Expanded workspace content")
-                    }
-                }
-            }
-        }
-
-        composeRule.onNodeWithText("FOLIOVAULT").assertIsDisplayed()
-        composeRule.onNodeWithText("Documents").assertIsDisplayed()
-        assertNavigationTargetAtLeast48Dp("Documents")
-        composeRule.onNodeWithText("Expanded workspace content").assertIsDisplayed()
-    }
-
-    @Test
-    fun `vertical separating fold uses a two-pane book workspace`() {
-        composeRule.setContent {
-            DeviceConfigurationOverride(
-                DeviceConfigurationOverride.WindowSize(DpSize(1000.dp, 800.dp)),
-            ) {
-                FolioVaultExperienceTheme {
-                    val selected = remember { mutableStateOf("home") }
-                    FolioExperienceAdaptiveScaffold(
-                        items = listOf(
-                            FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
-                            FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
-                        ),
-                        selectedItemId = selected.value,
-                        onItemSelected = { selected.value = it },
-                        foldInfo = FolioExperienceFoldInfo(
-                            bounds = Rect(480, 0, 500, 800),
-                            orientation = FoldingFeature.Orientation.VERTICAL,
-                            state = FoldingFeature.State.HALF_OPENED,
-                            isSeparating = true,
-                            occlusionType = FoldingFeature.OcclusionType.FULL,
-                        ),
-                    ) {
-                        Text("Folded book workspace: ${selected.value}")
-                    }
-                }
-            }
-        }
-
-        composeRule.onNodeWithText("FOLIOVAULT").assertIsDisplayed()
-        composeRule.onNodeWithText("Documents").assertIsDisplayed()
-        assertNavigationTargetAtLeast48Dp("Documents")
-        composeRule.onNodeWithText("Folded book workspace: home").assertIsDisplayed()
-        composeRule.onNodeWithText("Documents").performClick()
-        composeRule.onNodeWithText("Folded book workspace: files").assertIsDisplayed()
-    }
-
-    @Test
-    fun `horizontal separating fold uses a tabletop workspace`() {
-        composeRule.setContent {
-            DeviceConfigurationOverride(
-                DeviceConfigurationOverride.WindowSize(DpSize(1000.dp, 900.dp)),
-            ) {
-                FolioVaultExperienceTheme {
-                    val selected = remember { mutableStateOf("home") }
-                    FolioExperienceAdaptiveScaffold(
-                        items = listOf(
-                            FolioExperienceNavigationItem("home", "Home", "Home", Icons.Outlined.Home),
-                            FolioExperienceNavigationItem("files", "Documents", "Files", Icons.Outlined.FolderOpen),
-                        ),
-                        selectedItemId = selected.value,
-                        onItemSelected = { selected.value = it },
-                        foldInfo = FolioExperienceFoldInfo(
-                            bounds = Rect(0, 300, 1000, 320),
-                            orientation = FoldingFeature.Orientation.HORIZONTAL,
-                            state = FoldingFeature.State.HALF_OPENED,
-                            isSeparating = true,
-                            occlusionType = FoldingFeature.OcclusionType.FULL,
-                        ),
-                    ) {
-                        Text("Tabletop workspace: ${selected.value}")
-                    }
-                }
-            }
-        }
-
-        composeRule.onNodeWithText("Home").assertIsDisplayed()
-        composeRule.onNodeWithText("Documents").assertIsDisplayed()
-        assertNavigationTargetAtLeast48Dp("Documents")
-        composeRule.onNodeWithText("Tabletop workspace: home").assertIsDisplayed()
-        composeRule.onNodeWithText("Documents").performClick()
-        composeRule.onNodeWithText("Tabletop workspace: files").assertIsDisplayed()
-    }
-
-    @Test
-    fun `all page palettes meet WCAG AA on their functional surfaces`() {
-        val testedPairsByPage = linkedMapOf<String, List<Pair<Color, Color>>>()
-        val primaryColorsByPage = linkedMapOf<String, Color>()
-        val pageThemes = FolioExperiencePageTheme.values()
+    fun `replacement theme uses the approved pearl light appearance`() {
+        var observedBackground: Color? = null
+        var observedSurface: Color? = null
 
         composeRule.setContent {
-            Column {
-                pageThemes.forEach { pageTheme ->
-                    FolioVaultExperienceTheme(pageTheme = pageTheme) {
-                        val colors = MaterialTheme.colorScheme
-                        val pagePairs = listOf(
-                            colors.onPrimary to colors.primary,
-                            colors.onSecondary to colors.secondary,
-                            colors.onTertiary to colors.tertiary,
-                            colors.onBackground to colors.background,
-                            colors.onSurface to colors.surface,
-                            colors.onSurfaceVariant to colors.surfaceVariant,
-                            colors.onPrimaryContainer to colors.primaryContainer,
-                            colors.onSecondaryContainer to colors.secondaryContainer,
-                            colors.onTertiaryContainer to colors.tertiaryContainer,
-                            FolioExperienceColors.InkTertiary to FolioExperienceColors.ReaderCanvas,
-                            FolioExperienceColors.BlueCoreDeep to FolioExperienceColors.SurfaceIce,
-                            FolioExperienceColors.Success to FolioExperienceColors.SuccessContainer,
-                            FolioExperienceColors.Warning to FolioExperienceColors.WarningContainer,
-                            FolioExperienceColors.Danger to FolioExperienceColors.DangerContainer,
-                        )
-                        SideEffect {
-                            testedPairsByPage[pageTheme.name] = pagePairs
-                            primaryColorsByPage[pageTheme.name] = colors.primary
-                        }
-                        Text("Contrast audit: ${pageTheme.name}")
-                    }
+            FolioVaultTheme {
+                val colors = MaterialTheme.colorScheme
+                SideEffect {
+                    observedBackground = colors.background
+                    observedSurface = colors.surface
                 }
+                Text("Light appearance active")
             }
         }
         composeRule.waitForIdle()
 
-        assertEquals(
-            "Every active destination and transient state must be measured.",
-            pageThemes.map { it.name }.toSet(),
-            testedPairsByPage.keys,
-        )
-        assertEquals(
-            "Each destination/state must have its own primary accent.",
-            pageThemes.size,
-            primaryColorsByPage.values.toSet().size,
-        )
-        testedPairsByPage.forEach { (pageTheme, pairs) ->
-            pairs.forEachIndexed { index, (foreground, background) ->
-                val ratio = contrastRatio(foreground, background)
-                assertTrue(
-                    "$pageTheme color pair $index must meet WCAG AA 4.5:1; actual ratio was $ratio.",
-                    ratio >= 4.5,
-                )
-            }
-        }
-    }
-
-    @Test
-    fun `zero based experience light theme renders content`() {
-        composeRule.setContent {
-            FolioVaultExperienceTheme {
-                Text("FolioVault current theme")
-            }
-        }
-
-        composeRule.onNodeWithText("FolioVault current theme").assertIsDisplayed()
+        composeRule.onNodeWithText("Light appearance active").assertIsDisplayed()
+        assertEquals(FolioPalette.Pearl, observedBackground)
+        assertEquals(FolioPalette.Porcelain, observedSurface)
     }
 }
 
