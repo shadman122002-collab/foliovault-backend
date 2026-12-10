@@ -1687,6 +1687,11 @@ private fun RecipientDocumentDetail(
                         color = if (isTokenActive) FolioPalette.Success else FolioPalette.Warning,
                     )
                     DetailLine("Token expiry", formatEpochSeconds(tokenExpiresAtEpochSec))
+                    Text(
+                        "After the 24-hour access window expires, request renewal here. The Owner must approve the renewal before access is restored.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioPalette.SecondaryInk,
+                    )
                     accessIssue?.let { Text(it, color = FolioPalette.Danger) }
                     state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
                     state.statusBanner?.let { Text(it, color = FolioPalette.Success) }
