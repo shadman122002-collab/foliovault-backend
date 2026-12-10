@@ -189,3 +189,14 @@ Render production service `foliovault-api` was read-only inspected and still poi
   - `1b89040f437bbfde310cd6951b325df9247ba9c2` — update screen-by-screen audit.
 - Important verification boundary: this is source-only implementation and manual source review. No backend test, migration, build, CI, APK, deployment, production DB/storage action or secret change was run. SQL locking behavior and concurrency outcomes remain unverified until an authorized test gate.
 - Next safe source task: inspect the remaining backend folder/document deletion and storage-cleanup paths against the new lock ordering, then continue the security/API state audit. Do not perform any test/build/CI/APK/deployment/migration without explicit authorization. PR #8 remains draft/unmerged; `main` and production remain untouched.
+
+
+## 11 December 2026 — deletion and lock-order review update
+
+- Latest audit commit: `4908a033b5b8c0fa3dc3451f2e303778ab60a1ba`.
+- Inspected folder deletion and permanent document deletion source in `backend/app/folder_routes.py`.
+- Confirmed folder deletion preserves PDFs and grants by setting each member document's `folder_id` to null before deleting the Folder.
+- Confirmed document deletion is fail-closed: device grants are revoked and the document disabled before encrypted source/prepared-page object deletion. Storage cleanup failure returns 503 while leaving authorization revoked and retry guidance; successful cleanup removes grant-scoped chat, renewal, notification, challenge, nonce, preparation and prepared-page records before deleting the document.
+- Reviewed relevant source lock order: device → document for preparation/document deletion; folder → document for folder deletion/upload; sorted source+destination folder locks → document/member rows for moves. Move revalidates its initial folder snapshot and returns a retryable 409 if concurrent folder membership changed. This is source inspection, not a concurrency proof.
+- Updated the screen audit. Outstanding unexecuted coverage includes storage-provider failure/retry, folder-delete preservation, concurrent folder membership writes and PostgreSQL row-lock behavior. No tests/build/CI/APK/migration/deployment/production mutation was performed.
+- Next source task: continue static review of API error mapping and storage/preparation lifecycle, then document exact remaining items that cannot be closed without the held test, staging, infrastructure or security authorization gates.
