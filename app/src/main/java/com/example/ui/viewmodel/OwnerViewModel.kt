@@ -60,7 +60,19 @@ data class OwnerUiState(
     val renewalRequestsError: String? = null,
     val activityNotificationsError: String? = null,
     val uploadProgressPercent: Int? = null,
+    val uploadOverallProgressPercent: Int? = null,
+    val uploadCurrentFileName: String? = null,
+    val uploadCompletedFiles: Int = 0,
+    val uploadTotalFiles: Int = 0,
+    val uploadFailedFileName: String? = null,
     val uploadStage: String? = null,
+)
+
+data class OwnerPdfUploadSource(
+    val fileName: String,
+    val title: String,
+    val sizeBytes: Long,
+    val readBytes: suspend () -> ByteArray,
 )
 
 class OwnerViewModel(
@@ -83,6 +95,11 @@ class OwnerViewModel(
 
     // Identity-tracked only; never exposed through UI state, saved state or logs.
     private var activeUploadBuffer: ByteArray? = null
+    private var pendingUploadBatch: List<OwnerPdfUploadSource>? = null
+    private var pendingUploadRecipientLabel: String? = null
+    private var pendingUploadOwnerNote: String = ""
+    private var pendingUploadFolderId: String? = null
+    private var pendingUploadFailedIndex: Int? = null
 
     private val _uiState = MutableStateFlow(OwnerUiState(isCheckingSession = true))
     val uiState: StateFlow<OwnerUiState> = _uiState.asStateFlow()
@@ -368,86 +385,221 @@ class OwnerViewModel(
         ownerNote: String,
         folderId: String? = null,
     ): Boolean {
-        if (_uiState.value.isBusy) {
-            if (activeUploadBuffer !== pdfBytes) pdfBytes.fill(0)
+        val accepted = uploadPdfBatch(
+            files = listOf(
+                OwnerPdfUploadSource(
+                    fileName = fileName,
+                    title = title,
+                    sizeBytes = pdfBytes.size.toLong(),
+                    readBytes = { pdfBytes },
+                ),
+            ),
+            recipientLabel = recipientLabel,
+            ownerNote = ownerNote,
+            folderId = folderId,
+        )
+        if (!accepted) pdfBytes.fill(0)
+        return accepted
+    }
+
+    fun uploadPdfBatch(
+        files: List<OwnerPdfUploadSource>,
+        recipientLabel: String,
+        ownerNote: String,
+        folderId: String? = null,
+    ): Boolean {
+        if (_uiState.value.isBusy) return false
+        if (files.isEmpty() || recipientLabel.isBlank()) {
+            _uiState.update { it.copy(errorBanner = "Choose at least one PDF and enter the intended Recipient name.") }
             return false
         }
-        activeUploadBuffer = pdfBytes
-        val serverUrl = _uiState.value.serverUrl
-        // Claim the shared Owner busy state before launching work so another UI action
-        // cannot start in the gap before the coroutine is scheduled.
-        _uiState.update {
-            it.copy(
-                isBusy = true,
-                errorBanner = null,
-                statusBanner = null,
-                uploadProgressPercent = 0,
-                uploadStage = "Uploading PDF",
-            )
+        val maxBytes = 20L * 1024L * 1024L
+        if (files.any { it.sizeBytes <= 0L || it.sizeBytes > maxBytes }) {
+            _uiState.update {
+                it.copy(errorBanner = "Every selected PDF must have a known size between 1 byte and 20 MiB.")
+            }
+            return false
         }
+        if (files.sumOf { it.sizeBytes } <= 0L) return false
+
+        pendingUploadBatch = files.toList()
+        pendingUploadRecipientLabel = recipientLabel.trim()
+        pendingUploadOwnerNote = ownerNote
+        pendingUploadFolderId = folderId
+        pendingUploadFailedIndex = null
+        startPendingUploadBatch(0)
+        return true
+    }
+
+    fun retryFailedUpload() {
+        val failedIndex = pendingUploadFailedIndex ?: return
+        if (_uiState.value.isBusy) return
+        _uiState.update { it.copy(errorBanner = null, statusBanner = null, uploadFailedFileName = null) }
+        startPendingUploadBatch(failedIndex)
+    }
+
+    private fun startPendingUploadBatch(startIndex: Int) {
+        val files = pendingUploadBatch ?: return
+        val recipientLabel = pendingUploadRecipientLabel ?: return
+        if (startIndex !in files.indices) return
+        val ownerNote = pendingUploadOwnerNote
+        val folderId = pendingUploadFolderId
+        val serverUrl = _uiState.value.serverUrl
+        val totalBytes = files.sumOf { it.sizeBytes }
+        val alreadyUploadedBytes = files.take(startIndex).sumOf { it.sizeBytes }
+
         viewModelScope.launch {
-            try {
-                when (
-                    val res = repository.ownerUploadPdf(
-                        serverUrl = serverUrl,
-                        pdfBytes = pdfBytes,
-                        fileName = fileName,
-                        title = title,
-                        recipientLabel = recipientLabel,
-                        ownerNote = ownerNote,
-                        folderId = folderId,
-                        onUploadProgress = { sentBytes, totalBytes ->
-                            val percent = if (totalBytes > 0L) {
-                                ((sentBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
-                            } else {
-                                null
-                            }
-                            _uiState.update { current ->
-                                current.copy(
-                                    uploadProgressPercent = percent,
-                                    uploadStage = if (percent != null && percent >= 100) {
-                                        "Vault server finalizing protected document"
-                                    } else {
-                                        "Uploading PDF"
-                                    },
+            var completedBytes = alreadyUploadedBytes
+            _uiState.update {
+                it.copy(
+                    isBusy = true,
+                    errorBanner = null,
+                    statusBanner = null,
+                    uploadProgressPercent = 0,
+                    uploadOverallProgressPercent = ((completedBytes * 100L) / totalBytes).toInt(),
+                    uploadCurrentFileName = null,
+                    uploadCompletedFiles = startIndex,
+                    uploadTotalFiles = files.size,
+                    uploadFailedFileName = null,
+                    uploadStage = "Preparing ${files.size} PDF upload(s)",
+                )
+            }
+
+            for (index in startIndex until files.size) {
+                val source = files[index]
+                var bytes: ByteArray? = null
+                try {
+                    _uiState.update {
+                        it.copy(
+                            uploadCurrentFileName = source.fileName,
+                            uploadProgressPercent = 0,
+                            uploadCompletedFiles = index,
+                            uploadTotalFiles = files.size,
+                            uploadFailedFileName = null,
+                            uploadStage = "Uploading ${index + 1} of ${files.size} · ${source.fileName}",
+                        )
+                    }
+                    bytes = source.readBytes()
+                    if (bytes.isEmpty() || bytes.size.toLong() != source.sizeBytes) {
+                        throw IllegalStateException("The selected file size changed before upload. Select the PDF again.")
+                    }
+                    if (bytes.size > 20 * 1024 * 1024) {
+                        throw IllegalArgumentException("PDF exceeds the 20 MiB upload limit.")
+                    }
+                    activeUploadBuffer = bytes
+
+                    when (
+                        val result = repository.ownerUploadPdf(
+                            serverUrl = serverUrl,
+                            pdfBytes = bytes,
+                            fileName = source.fileName,
+                            title = source.title,
+                            recipientLabel = recipientLabel,
+                            ownerNote = ownerNote,
+                            folderId = folderId,
+                            onUploadProgress = { sentBytes, requestTotalBytes ->
+                                val filePercent = if (requestTotalBytes > 0L) {
+                                    ((sentBytes.coerceIn(0L, requestTotalBytes) * 100L) / requestTotalBytes)
+                                        .toInt().coerceIn(0, 100)
+                                } else {
+                                    null
+                                }
+                                val sentPdfBytes = if (requestTotalBytes > 0L) {
+                                    (source.sizeBytes * sentBytes.coerceIn(0L, requestTotalBytes)) / requestTotalBytes
+                                } else {
+                                    0L
+                                }
+                                val overallPercent = (
+                                    ((completedBytes + sentPdfBytes) * 100L) / totalBytes
+                                ).toInt().coerceIn(0, 99)
+                                _uiState.update { current ->
+                                    current.copy(
+                                        uploadProgressPercent = filePercent,
+                                        uploadOverallProgressPercent = overallPercent,
+                                        uploadStage = if (filePercent != null && filePercent >= 100) {
+                                            "Vault server finalizing ${source.fileName}"
+                                        } else {
+                                            "Uploading ${index + 1} of ${files.size} · ${source.fileName}"
+                                        },
+                                    )
+                                }
+                            },
+                        )
+                    ) {
+                        is VaultResult.Failure -> {
+                            handleOwnerFailure(result)
+                            pendingUploadFailedIndex = index
+                            _uiState.update {
+                                it.copy(
+                                    isBusy = false,
+                                    uploadCurrentFileName = source.fileName,
+                                    uploadCompletedFiles = index,
+                                    uploadTotalFiles = files.size,
+                                    uploadFailedFileName = source.fileName,
+                                    uploadStage = "Upload stopped at ${index + 1} of ${files.size}",
                                 )
                             }
-                        },
-                    )
-                ) {
-                    is VaultResult.Failure -> handleOwnerFailure(res)
-                    is VaultResult.Success -> {
-                        _uiState.update {
-                            it.copy(
-                                isBusy = false,
-                                uploadProgressPercent = null,
-                                uploadStage = null,
-                                statusBanner = "Prepared '${res.data.title}' for protected access (${res.data.pageCount} pages).",
-                            )
+                            if (result.code !in OWNER_SESSION_FAILURE_CODES) refreshDocuments()
+                            return@launch
                         }
-                        refreshDocuments()
+                        is VaultResult.Success -> {
+                            completedBytes += source.sizeBytes
+                            _uiState.update {
+                                it.copy(
+                                    uploadProgressPercent = 100,
+                                    uploadOverallProgressPercent = ((completedBytes * 100L) / totalBytes)
+                                        .toInt().coerceIn(0, 100),
+                                    uploadCompletedFiles = index + 1,
+                                    uploadTotalFiles = files.size,
+                                    uploadStage = "Uploaded ${index + 1} of ${files.size} · ${source.fileName}",
+                                    statusBanner = "Uploaded ${index + 1} of ${files.size} PDFs.",
+                                )
+                            }
+                        }
                     }
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isBusy = false,
-                        uploadProgressPercent = null,
-                        uploadStage = null,
-                        errorBanner = error.message ?: "The PDF upload could not be completed.",
-                    )
-                }
-            } finally {
-                pdfBytes.fill(0)
-                if (activeUploadBuffer === pdfBytes) activeUploadBuffer = null
-                _uiState.update {
-                    it.copy(uploadProgressPercent = null, uploadStage = null)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    pendingUploadFailedIndex = index
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            uploadCurrentFileName = source.fileName,
+                            uploadCompletedFiles = index,
+                            uploadTotalFiles = files.size,
+                            uploadFailedFileName = source.fileName,
+                            uploadStage = "Upload stopped at ${index + 1} of ${files.size}",
+                            errorBanner = error.message ?: "The PDF upload could not be completed.",
+                        )
+                    }
+                    refreshDocuments()
+                    return@launch
+                } finally {
+                    bytes?.fill(0)
+                    if (activeUploadBuffer === bytes) activeUploadBuffer = null
                 }
             }
+
+            pendingUploadBatch = null
+            pendingUploadRecipientLabel = null
+            pendingUploadOwnerNote = ""
+            pendingUploadFolderId = null
+            pendingUploadFailedIndex = null
+            _uiState.update {
+                it.copy(
+                    isBusy = false,
+                    uploadProgressPercent = 100,
+                    uploadOverallProgressPercent = 100,
+                    uploadCurrentFileName = null,
+                    uploadCompletedFiles = files.size,
+                    uploadTotalFiles = files.size,
+                    uploadFailedFileName = null,
+                    uploadStage = "All ${files.size} PDFs uploaded successfully",
+                    statusBanner = "Uploaded ${files.size} PDF(s) to the selected Recipient and folder.",
+                )
+            }
+            refreshDocuments()
         }
-        return true
     }
 
     fun generateActivationCode(documentId: String) {
@@ -1466,6 +1618,17 @@ class OwnerViewModel(
                 errorBanner = failure.message,
             )
         }
+    }
+
+    override fun onCleared() {
+        activeUploadBuffer?.fill(0)
+        activeUploadBuffer = null
+        pendingUploadBatch = null
+        pendingUploadRecipientLabel = null
+        pendingUploadOwnerNote = ""
+        pendingUploadFolderId = null
+        pendingUploadFailedIndex = null
+        super.onCleared()
     }
 
     private companion object {
