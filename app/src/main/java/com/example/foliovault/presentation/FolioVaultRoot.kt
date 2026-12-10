@@ -84,8 +84,8 @@ import com.example.foliovault.design.FolioContentSurface
 import com.example.foliovault.design.FolioGlassSurface
 import com.example.foliovault.design.FolioPalette
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import com.example.foliovault.design.FolioNatureScene
@@ -1067,7 +1067,7 @@ private fun ProtectedReaderSurface(
     val viewer = state.viewer
     val listState = rememberLazyListState()
     LaunchedEffect(listState) {
-        kotlinx.coroutines.flow.snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.index?.plus(1) }
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.index?.plus(1) }
             .distinctUntilChanged()
             .collect { page -> if (page != null) onVisiblePage(page) }
     }
