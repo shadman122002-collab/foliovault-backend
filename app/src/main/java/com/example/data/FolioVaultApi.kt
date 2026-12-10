@@ -4,6 +4,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.Multipart
@@ -82,12 +83,56 @@ interface FolioVaultApi {
         @Part("title") title: RequestBody,
         @Part("recipient_label") recipientLabel: RequestBody,
         @Part("owner_note") ownerNote: RequestBody,
+        @Part("folder_id") folderId: RequestBody? = null,
     ): Response<OwnerDocumentUploadResponseDto>
 
     @GET("api/v1/owner/documents")
     suspend fun ownerListDocuments(
         @Header("Authorization") authorization: String,
     ): Response<List<OwnerDocumentItemDto>>
+
+    @GET("api/v1/owner/folders")
+    suspend fun ownerListFolders(
+        @Header("Authorization") authorization: String,
+    ): Response<List<OwnerFolderDto>>
+
+    @POST("api/v1/owner/folders")
+    suspend fun ownerCreateFolder(
+        @Header("Authorization") authorization: String,
+        @Body body: FolderNameRequestDto,
+    ): Response<OwnerFolderDto>
+
+    @PATCH("api/v1/owner/folders/{folderId}")
+    suspend fun ownerRenameFolder(
+        @Header("Authorization") authorization: String,
+        @Path("folderId") folderId: String,
+        @Body body: FolderNameRequestDto,
+    ): Response<OwnerFolderDto>
+
+    @DELETE("api/v1/owner/folders/{folderId}")
+    suspend fun ownerDeleteFolder(
+        @Header("Authorization") authorization: String,
+        @Path("folderId") folderId: String,
+    ): Response<OwnerActionResponseDto>
+
+    @PATCH("api/v1/owner/documents/{documentId}/folder")
+    suspend fun ownerMoveDocumentToFolder(
+        @Header("Authorization") authorization: String,
+        @Path("documentId") documentId: String,
+        @Body body: MoveDocumentFolderRequestDto,
+    ): Response<FolderDocumentDto>
+
+    @POST("api/v1/owner/folders/{folderId}/activation-codes")
+    suspend fun ownerIssueFolderActivationCodes(
+        @Header("Authorization") authorization: String,
+        @Path("folderId") folderId: String,
+    ): Response<FolderAssignmentResponseDto>
+
+    @DELETE("api/v1/owner/documents/{documentId}")
+    suspend fun ownerDeleteDocument(
+        @Header("Authorization") authorization: String,
+        @Path("documentId") documentId: String,
+    ): Response<OwnerActionResponseDto>
 
     @POST("api/v1/owner/documents/{documentId}/activation-code")
     suspend fun ownerGenerateActivationCode(

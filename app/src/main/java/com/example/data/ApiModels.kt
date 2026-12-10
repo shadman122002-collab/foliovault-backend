@@ -67,6 +67,8 @@ data class OwnerDocumentItemDto(
     @Json(name = "document_id") val documentId: String,
     val title: String,
     @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "folder_id") val folderId: String? = null,
+    @Json(name = "folder_name") val folderName: String? = null,
     @Json(name = "owner_note") val ownerNote: String,
     @Json(name = "file_size_bytes") val fileSizeBytes: Int,
     @Json(name = "page_count") val pageCount: Int,
@@ -81,10 +83,59 @@ data class OwnerDocumentUploadResponseDto(
     @Json(name = "document_id") val documentId: String,
     val title: String,
     @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "folder_id") val folderId: String? = null,
+    @Json(name = "folder_name") val folderName: String? = null,
     @Json(name = "file_size_bytes") val fileSizeBytes: Int,
     @Json(name = "page_count") val pageCount: Int,
     @Json(name = "is_enabled") val isEnabled: Boolean,
     @Json(name = "created_at") val createdAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class FolderNameRequestDto(val name: String)
+
+@JsonClass(generateAdapter = true)
+data class MoveDocumentFolderRequestDto(
+    @Json(name = "folder_id") val folderId: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class FolderDocumentDto(
+    @Json(name = "document_id") val documentId: String,
+    val title: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "folder_id") val folderId: String? = null,
+    @Json(name = "folder_name") val folderName: String? = null,
+    @Json(name = "is_enabled") val isEnabled: Boolean,
+    @Json(name = "active_device_count") val activeDeviceCount: Int,
+    @Json(name = "created_at") val createdAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerFolderDto(
+    @Json(name = "folder_id") val folderId: String,
+    val name: String,
+    @Json(name = "document_count") val documentCount: Int,
+    @Json(name = "created_at") val createdAt: String,
+    @Json(name = "updated_at") val updatedAt: String,
+    val documents: List<FolderDocumentDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class FolderAssignmentCodeDto(
+    @Json(name = "document_id") val documentId: String,
+    @Json(name = "document_title") val documentTitle: String,
+    @Json(name = "activation_ref") val activationRef: String,
+    @Json(name = "activation_code") val activationCode: String,
+    @Json(name = "expires_at") val expiresAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class FolderAssignmentResponseDto(
+    @Json(name = "folder_id") val folderId: String,
+    @Json(name = "folder_name") val folderName: String,
+    @Json(name = "recipient_label") val recipientLabel: String,
+    val codes: List<FolderAssignmentCodeDto>,
 )
 
 @JsonClass(generateAdapter = true)
@@ -114,6 +165,8 @@ data class DocumentMetaResponseDto(
     @Json(name = "document_id") val documentId: String,
     val title: String,
     @Json(name = "recipient_label") val recipientLabel: String,
+    @Json(name = "folder_id") val folderId: String? = null,
+    @Json(name = "folder_name") val folderName: String? = null,
     @Json(name = "owner_note") val ownerNote: String,
     @Json(name = "file_size_bytes") val fileSizeBytes: Int,
     @Json(name = "page_count") val pageCount: Int,

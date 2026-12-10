@@ -195,6 +195,8 @@ class VaultRepository(
                         documentTitle = body.document.title,
                         ownerNote = body.document.ownerNote,
                         pageCount = body.document.pageCount,
+                        folderId = body.document.folderId,
+                        folderName = body.document.folderName,
                         keyFingerprint = body.keyFingerprint,
                         keySecurityLevel = body.keySecurityLevel,
                         keyAlias = keyMeta.alias,
@@ -277,6 +279,8 @@ class VaultRepository(
                             recipientLabel = data.document.recipientLabel,
                             ownerNote = data.document.ownerNote,
                             pageCount = data.document.pageCount,
+                            folderId = data.document.folderId,
+                            folderName = data.document.folderName,
                         )
                         bindingStore.saveBinding(updated)
                         VaultResult.Success(updated)
@@ -352,6 +356,8 @@ class VaultRepository(
                         recipientLabel = doc.recipientLabel,
                         ownerNote = doc.ownerNote,
                         pageCount = doc.pageCount,
+                        folderId = doc.folderId,
+                        folderName = doc.folderName,
                     )
                     try {
                         bindingStore.saveBinding(updated)
@@ -556,6 +562,76 @@ class VaultRepository(
             safeApiCall { buildApi(normalizedUrl).ownerListDocuments("Bearer $token") }
         }
 
+
+    suspend fun ownerListFolders(serverUrl: String): VaultResult<List<OwnerFolderDto>> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerListFolders("Bearer $token") }
+    }
+
+    suspend fun ownerCreateFolder(serverUrl: String, name: String): VaultResult<OwnerFolderDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerCreateFolder("Bearer $token", FolderNameRequestDto(name.trim())) }
+    }
+
+    suspend fun ownerRenameFolder(serverUrl: String, folderId: String, name: String): VaultResult<OwnerFolderDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerRenameFolder("Bearer $token", folderId, FolderNameRequestDto(name.trim())) }
+    }
+
+    suspend fun ownerDeleteFolder(serverUrl: String, folderId: String): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerDeleteFolder("Bearer $token", folderId) }
+    }
+
+    suspend fun ownerMoveDocumentToFolder(serverUrl: String, documentId: String, folderId: String?): VaultResult<FolderDocumentDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall {
+            buildApi(normalizedUrl).ownerMoveDocumentToFolder(
+                "Bearer $token",
+                documentId,
+                MoveDocumentFolderRequestDto(folderId),
+            )
+        }
+    }
+
+    suspend fun ownerIssueFolderActivationCodes(serverUrl: String, folderId: String): VaultResult<FolderAssignmentResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerIssueFolderActivationCodes("Bearer $token", folderId) }
+    }
+
+    suspend fun ownerDeleteDocument(serverUrl: String, documentId: String): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerDeleteDocument("Bearer $token", documentId) }
+    }
+
     suspend fun ownerUploadPdf(
         serverUrl: String,
         pdfBytes: ByteArray,
@@ -563,6 +639,7 @@ class VaultRepository(
         title: String,
         recipientLabel: String,
         ownerNote: String,
+        folderId: String? = null,
         onUploadProgress: (Long, Long) -> Unit = { _, _ -> },
     ): VaultResult<OwnerDocumentUploadResponseDto> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
@@ -587,6 +664,7 @@ class VaultRepository(
                     title = title.trim().toRequestBody(textType),
                     recipientLabel = recipientLabel.trim().toRequestBody(textType),
                     ownerNote = ownerNote.trim().toRequestBody(textType),
+                    folderId = folderId?.takeIf { it.isNotBlank() }?.toRequestBody(textType),
                 )
             }
         } finally {
