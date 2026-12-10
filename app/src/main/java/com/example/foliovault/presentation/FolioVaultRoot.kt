@@ -369,7 +369,7 @@ private fun OwnerSignIn(state: OwnerUiState, onPassphraseChange: (String) -> Uni
 private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExit: () -> Unit) {
     var area by rememberSaveable { mutableStateOf(OwnerArea.OVERVIEW) }
     var selectedDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
-    val verticalHinge = rememberVerticalSeparatingFold()
+    val separatingFold = rememberSeparatingFold()
     BackHandler(enabled = true) {
         when {
             selectedDocumentId != null -> selectedDocumentId = null
@@ -1240,7 +1240,7 @@ private fun RecipientWorkspace(
     val bindings = grants.bindings
     var area by rememberSaveable { mutableStateOf(RecipientArea.LIBRARY) }
     var selectedDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
-    val verticalHinge = rememberVerticalSeparatingFold()
+    val separatingFold = rememberSeparatingFold()
     BackHandler(enabled = true) {
         when {
             state.isAddingDocument -> viewModel.cancelAddingDocument()
@@ -1282,8 +1282,8 @@ private fun RecipientWorkspace(
     }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.18f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val expanded = maxWidth >= 840.dp || verticalHinge != null
-            val showRail = maxWidth >= 840.dp && verticalHinge == null
+            val expanded = maxWidth >= 840.dp || separatingFold != null
+            val showRail = maxWidth >= 840.dp && separatingFold == null
             Row(Modifier.fillMaxSize()) {
                 if (showRail) {
                     Column(Modifier.width(180.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1314,7 +1314,7 @@ private fun RecipientWorkspace(
                                 )
                             } else if (expanded) {
                                 AdaptiveSplitPane(
-                                    foldingFeature = verticalHinge,
+                                    foldingFeature = separatingFold,
                                     leftContent = {
                                         RecipientLibraryContent(
                                             state = state,
