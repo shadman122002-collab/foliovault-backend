@@ -570,6 +570,8 @@ def recipient_report_chat(
         message = db.get(ChatMessage, body.message_id)
         if not message or message.conversation_id != conversation.id:
             raise HTTPException(404, detail={"code": "CHAT_MESSAGE_NOT_FOUND", "message": "The reported message was not found in this conversation."})
+        if message.sender_role != "owner":
+            raise HTTPException(422, detail={"code": "CHAT_REPORT_TARGET_INVALID", "message": "A Recipient can report only an Owner-authored message."})
     report = ChatReport(
         conversation_id=conversation.id,
         message_id=body.message_id,
