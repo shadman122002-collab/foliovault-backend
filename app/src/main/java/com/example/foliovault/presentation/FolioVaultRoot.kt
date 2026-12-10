@@ -864,10 +864,12 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
     var localError by rememberSaveable { mutableStateOf<String?>(null) }
     var isPreflighting by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
-        viewModel.clearUploadBatchResult()
-        selectedUris = uris.distinctBy { it.toString() }.map { it.toString() }
-        title = ""
-        localError = null
+        if (uris.isNotEmpty()) {
+            viewModel.clearUploadBatchResult()
+            selectedUris = uris.distinctBy { it.toString() }.map { it.toString() }
+            title = ""
+            localError = null
+        }
     }
 
     LazyColumn(
