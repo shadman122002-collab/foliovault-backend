@@ -12,6 +12,17 @@ data class HealthDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class OwnerStorageInventoryDto(
+    @Json(name = "source_object_count") val sourceObjectCount: Int,
+    @Json(name = "source_bytes") val sourceBytes: Long,
+    @Json(name = "prepared_page_object_count") val preparedPageObjectCount: Int,
+    @Json(name = "prepared_page_bytes") val preparedPageBytes: Long,
+    @Json(name = "total_object_count") val totalObjectCount: Int,
+    @Json(name = "total_bytes") val totalBytes: Long,
+    @Json(name = "measured_at") val measuredAt: String,
+)
+
+@JsonClass(generateAdapter = true)
 data class OwnerLoginRequestDto(
     val passphrase: String,
 )
