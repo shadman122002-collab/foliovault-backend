@@ -1100,12 +1100,7 @@ private fun OwnerProfile(state: OwnerUiState) {
                                 contentScale = ContentScale.Crop,
                             )
                         } else {
-                            Box(
-                                Modifier.size(112.dp).background(FolioPalette.Lavender, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text("F", style = MaterialTheme.typography.displayMedium, color = FolioPalette.CoreBlueDeep, fontWeight = FontWeight.SemiBold)
-                            }
+                            DefaultOwnerPortrait()
                         }
                         Text("Owner identity portrait", fontWeight = FontWeight.SemiBold)
                         OutlinedButton(
@@ -1137,6 +1132,43 @@ private fun OwnerProfile(state: OwnerUiState) {
         }
     }
 }
+@Composable
+private fun DefaultOwnerPortrait() {
+    Box(
+        Modifier.size(112.dp)
+            .clip(CircleShape)
+            .background(
+                Brush.radialGradient(
+                    listOf(Color(0xFFE9F4F5), Color(0xFF8FBACB), Color(0xFF315D7A)),
+                ),
+            )
+            .border(
+                1.5.dp,
+                Brush.linearGradient(listOf(Color.White, Color(0xFFE4C27C), Color.White)),
+                CircleShape,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(82.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(listOf(Color(0xFF2A526D), Color(0xFF6FA8BC), Color(0xFF243E59))),
+                )
+                .border(1.dp, Color.White.copy(alpha = 0.86f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            CoreGlyph()
+        }
+        Text(
+            "✦",
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 3.dp),
+            color = Color(0xFFE8C77D),
+            style = MaterialTheme.typography.titleLarge,
+        )
+    }
+}
+
 @Composable
 private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
