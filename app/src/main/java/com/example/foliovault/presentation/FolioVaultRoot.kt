@@ -439,7 +439,7 @@ private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExi
                         OwnerArea.ACTIVITY -> OwnerActivity(state, viewModel)
                         OwnerArea.MESSAGES -> OwnerMessages(state, viewModel)
                         OwnerArea.SECURITY -> OwnerSecurity(state, viewModel)
-                        OwnerArea.PROFILE -> OwnerProfile()
+                        OwnerArea.PROFILE -> OwnerProfile(state)
                     }
                 }
             }
@@ -857,7 +857,7 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
 }
 
 @Composable
-private fun OwnerProfile() {
+private fun OwnerProfile(state: OwnerUiState) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
     val store = remember(context) { LocalOwnerAvatarStore(context) }
@@ -947,6 +947,22 @@ private fun OwnerProfile() {
         item {
             Text("Owner profile", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             Text("Your optional identity portrait stays on this device. It never changes Owner authorization.", color = FolioPalette.SecondaryInk)
+        }
+        item {
+            FolioContentSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Vault Owner", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text("Authenticated Owner identity", color = FolioPalette.Success)
+                    DetailLine("Vault server", state.serverUrl)
+                    DetailLine("Credential version", state.credentialVersion.toString())
+                    DetailLine("Session expiry", formatEpochSeconds(state.sessionExpiresAtEpoch))
+                    Text(
+                        "The portrait is a local visual identity aid only. Access control continues to use the Owner credential and server session.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioPalette.SecondaryInk,
+                    )
+                }
+            }
         }
         item {
             FolioContentSurface(Modifier.fillMaxWidth()) {
