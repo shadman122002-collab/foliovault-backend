@@ -1661,12 +1661,19 @@ private fun AuthorizationReveal(
     onComplete: () -> Unit,
 ) {
     val rotation = remember(code) { Animatable(0f) }
+    var didComplete by remember(code) { mutableStateOf(false) }
+    val completeReveal = {
+        if (!didComplete) {
+            didComplete = true
+            onComplete()
+        }
+    }
     LaunchedEffect(code, motionEnabled) {
         if (motionEnabled) delay(720L) else delay(420L)
         if (motionEnabled) rotation.animateTo(360f, animationSpec = tween(1_650))
         else rotation.snapTo(360f)
         if (motionEnabled) delay(250L) else delay(80L)
-        onComplete()
+        completeReveal()
     }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.14f) {
         Column(
@@ -1689,7 +1696,7 @@ private fun AuthorizationReveal(
             }
             Spacer(Modifier.height(20.dp))
             Text("Opening your protected space…", color = FolioPalette.SecondaryInk)
-            TextButton(onClick = onComplete) { Text("Enter now") }
+            TextButton(onClick = completeReveal) { Text("Enter now") }
         }
     }
 }
