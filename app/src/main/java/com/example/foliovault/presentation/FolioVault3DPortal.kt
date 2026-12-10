@@ -49,7 +49,13 @@ fun FolioVault3DPortal(
 
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth()
-            .semantics { contentDescription = "Procedural 3D Milky Opal vault with a rotating mechanical lock" },
+            .semantics {
+                contentDescription = if (use3DRenderer) {
+                    "Procedural 3D Milky Opal vault with a rotating mechanical lock"
+                } else {
+                    "Milky Opal vault illustration with a blue system core"
+                }
+            },
     ) {
         val sceneHeight = (maxWidth * 0.73f).coerceIn(240.dp, 380.dp)
         if (use3DRenderer) {
