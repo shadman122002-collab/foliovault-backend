@@ -1687,7 +1687,7 @@ private fun RecipientDocumentDetail(
                         else "No active access token is currently held in memory.",
                         color = if (isTokenActive) FolioPalette.Success else FolioPalette.Warning,
                     )
-                    DetailLine("Token expiry", formatEpochSeconds(tokenExpiresAtEpochSec))
+                    DetailLine("Token expiry", if (tokenExpiresAtEpochSec > 0L) formatEpochSeconds(tokenExpiresAtEpochSec) else "Not available")
                     Text(
                         "After the 24-hour access window expires, request renewal here. The Owner must approve the renewal before access is restored.",
                         style = MaterialTheme.typography.bodySmall,
