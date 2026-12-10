@@ -1088,6 +1088,8 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
         state.chatStatus?.let { item { Text(it, color = FolioPalette.Success) } }
         if (state.isChatBusy && state.chatConversations.isEmpty()) {
             item { LoadingSurface("Loading conversations…") }
+        } else if (state.isChatBusy) {
+            item { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) }
         } else if (!state.isChatBusy && state.chatConversations.isEmpty() && state.chatError == null) {
             item { EmptySurface("No conversations or chat requests yet.") }
         }
@@ -2313,6 +2315,8 @@ private fun RecipientMessages(
         state.chatStatus?.let { item { Text(it, color = FolioPalette.Success) } }
         if (state.isChatBusy && state.chatTimeline == null) {
             item { LoadingSurface("Loading this document's conversation…") }
+        } else if (state.isChatBusy) {
+            item { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) }
         }
         state.chatTimeline?.let { timeline ->
             timeline.requestStatus?.let { status ->
