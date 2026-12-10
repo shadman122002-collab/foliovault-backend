@@ -137,7 +137,6 @@ jobs:
           # SwiftShader's direct GLES path cannot compile Filament blitLow/fxaa shaders.
           # SwANGLE routes GLES through ANGLE on SwiftShader Vulkan (CI-only renderer).
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
-          # Keep this as one command: android-emulator-runner executes script lines separately.
           script: |
             bash .github/scripts/android-emulator-validation.sh
 

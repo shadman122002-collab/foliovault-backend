@@ -25,10 +25,8 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class FolioVaultRendererInstrumentedTest {
-
     @get:Rule
     val composeRule = createEmptyComposeRule()
-
     private lateinit var scenario: ActivityScenario<MainActivity>
 
     @Before
@@ -79,13 +77,11 @@ class FolioVaultRendererInstrumentedTest {
     fun normalWelcomeWorkspaceMountsThreeDimensionalVaultPortal() {
         val portalDescription =
             "Procedural 3D Milky Opal vault with a rotating mechanical lock"
-
         composeRule.waitUntil(timeoutMillis = 15_000) {
             composeRule.onAllNodesWithContentDescription(portalDescription, useUnmergedTree = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithContentDescription(portalDescription, useUnmergedTree = true).assertIsDisplayed()
-
         scenario.onActivity { activity ->
             check(activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0) {
                 "Welcome screen must not enable FLAG_SECURE before protected content is opened."
@@ -96,14 +92,18 @@ class FolioVaultRendererInstrumentedTest {
         val screenshot = instrumentation.uiAutomation.takeScreenshot() ?: captureWindowWithPixelCopy()
         try {
             val screenshotFile = File(
-                instrumentation.targetContext.cacheDir,
-                "ui-acceptance/welcome-api36.png",
+                File(instrumentation.targetContext.getExternalFilesDir(null), "ui-acceptance"),
+                "welcome-api36.png",
             )
             checkNotNull(screenshotFile.parentFile).mkdirs()
             FileOutputStream(screenshotFile).use { output ->
-                check(
-                    screenshot.compress(Bitmap.CompressFormat.PNG, 100, output),
-                ) { "Could not write the Welcome vault screenshot." }
+                check(screenshot.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+                    "Could not write the Welcome vault screenshot."
+                }
+                output.fd.sync()
+            }
+            check(screenshotFile.length() > 1_024L) {
+                "Welcome vault screenshot is unexpectedly small (${screenshotFile.length()} bytes)."
             }
         } finally {
             screenshot.recycle()
