@@ -2125,12 +2125,12 @@ private fun ProtectedPage(page: Int, bitmap: android.graphics.Bitmap?, error: St
 @Composable
 private fun OpalVaultPortal(cameraProgress: Float) {
     Box(
-        Modifier.fillMaxWidth().height(236.dp)
+        Modifier.fillMaxWidth().height(280.dp)
             .semantics { contentDescription = "Milky Opal vault portal" },
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(286.dp)
+            Modifier.size(326.dp)
                 .background(
                     Brush.radialGradient(
                         listOf(Color(0x99B9DCE7), Color(0x55D8CBE0), Color.Transparent),
@@ -2139,14 +2139,14 @@ private fun OpalVaultPortal(cameraProgress: Float) {
                 ),
         )
         Box(
-            Modifier.size(232.dp, 204.dp)
+            Modifier.size(258.dp, 226.dp)
                 .graphicsLayer {
-                    rotationX = 13f - 7f * cameraProgress
-                    rotationY = -18f + 18f * cameraProgress
-                    rotationZ = -2f + 2f * cameraProgress
-                    scaleX = 0.78f + 0.22f * cameraProgress
-                    scaleY = 0.78f + 0.22f * cameraProgress
-                    cameraDistance = 14f * density
+                    rotationX = 19f - 10f * cameraProgress
+                    rotationY = -25f + 25f * cameraProgress
+                    rotationZ = -3f + 3f * cameraProgress
+                    scaleX = 0.64f + 0.36f * cameraProgress
+                    scaleY = 0.64f + 0.36f * cameraProgress
+                    cameraDistance = 17f * density
                     shadowElevation = 24.dp.toPx()
                 }
                 .shadow(22.dp, RoundedCornerShape(42.dp))
@@ -2171,7 +2171,7 @@ private fun OpalVaultPortal(cameraProgress: Float) {
                     ),
             )
             Box(
-                Modifier.align(Alignment.Center).size(136.dp)
+                Modifier.align(Alignment.Center).size(148.dp)
                     .background(
                         Brush.radialGradient(listOf(Color(0xFFEAF8FA), Color(0xFF9DC8D8), Color(0xFF4F819D))),
                         CircleShape,
@@ -2179,7 +2179,7 @@ private fun OpalVaultPortal(cameraProgress: Float) {
                     .border(3.dp, Color.White.copy(alpha = 0.82f), CircleShape),
             )
             Box(
-                Modifier.align(Alignment.Center).size(82.dp)
+                Modifier.align(Alignment.Center).size(90.dp)
                     .background(
                         Brush.linearGradient(listOf(Color(0xFF315E7A), Color(0xFF79B4C5), Color(0xFF244E6B))),
                         RoundedCornerShape(24.dp),
