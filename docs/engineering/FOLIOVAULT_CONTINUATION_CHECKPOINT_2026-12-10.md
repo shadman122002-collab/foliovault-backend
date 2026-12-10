@@ -236,3 +236,14 @@ Render production service `foliovault-api` was read-only inspected and still poi
   - `6a659478b03310265d22261c8d1f772f77a58230` — stale response/session clearing protection.
   - `ed79c6d9e90363b0d5ada9ce12d9345e87950b7d` — source audit update.
 - Verification freeze unchanged: no tests, build, lint, CI, APK, migration, staging/production deployment or production data/secret/storage mutation was performed.
+
+
+## 11 December 2026 — preparation/storage lifecycle source audit
+
+- Re-read the current branch's backend/app/preparation.py, backend/app/preparation_routes.py, backend/app/models.py, backend/app/storage.py, and Owner storage-inventory route.
+- Preparation source currently uses a conditional pending-to-processing claim with a per-worker token; rechecks grant/document/job state; serializes encrypted page object writes with Device → Document → Preparation row locks; writes a durable cleanup marker before object storage upload; records page progress after successful object/DB commit; and tracks stale object cleanup for retry. The status endpoint can recover a worker whose updated_at is older than three minutes. These are source observations only, not proof of race freedom or throughput.
+- Outstanding preparation acceptance: verify behavior when a worker exceeds the three-minute stale threshold, multiple status/retry requests race, storage upload succeeds but DB commit fails, cleanup provider calls fail, and a grant is revoked during rendering. Measure 20 MB/100-page workloads and Render memory/CPU limits only on a safe staging environment.
+- Storage inventory source uses paginated S3-compatible ListObjectsV2 and counts only documents/ and prepared-pages/; it intentionally excludes health-check objects and unrelated prefixes. Provider-specific permission, pagination, consistency and large-bucket latency remain unverified.
+- Migration evidence boundary: the working branch contains the known 0010_owner_folders and 0011_chat_management migrations. The historical SQLite 0014 blocker is referenced in older project notes but was not located in the current branch's visible migration files/search results during this pass. Do not invent a replacement migration, renumber revisions, or modify production migration history. Reconcile the exact legacy database's alembic_version, migration source and SQLite schema before proposing a fix.
+- FCM remains blocked on the user's Firebase project/application configuration and credentials. No fake project ID, service-account secret, or Android Firebase configuration was introduced.
+- Gate 3 is not complete: this continuation did not run any build, compile, lint, tests, CI, APK, install, staging/production deployment or migration. The broad instruction to continue does not authorize production mutation, secret changes, merge, or physical-device acceptance. These remain explicit gates.
