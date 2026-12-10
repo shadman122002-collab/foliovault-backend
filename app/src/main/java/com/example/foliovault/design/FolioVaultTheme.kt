@@ -2,6 +2,7 @@ package com.example.foliovault.design
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.unit.dp
@@ -170,6 +172,24 @@ private val FolioDarkScheme = darkColorScheme(
     error = Color(0xFFF2A0A0),
     onError = Color(0xFF3D1015),
 )
+
+@Composable
+fun rememberFolioMotionEnabled(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        val resolver = context.contentResolver
+        val animatorScale = runCatching {
+            Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        }.getOrDefault(1f)
+        val transitionScale = runCatching {
+            Settings.Global.getFloat(resolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 1f)
+        }.getOrDefault(1f)
+        val windowScale = runCatching {
+            Settings.Global.getFloat(resolver, Settings.Global.WINDOW_ANIMATION_SCALE, 1f)
+        }.getOrDefault(1f)
+        animatorScale > 0f && transitionScale > 0f && windowScale > 0f
+    }
+}
 
 @Composable
 fun FolioVaultTheme(
