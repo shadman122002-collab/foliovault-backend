@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 import uuid
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, false, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -26,8 +26,8 @@ class ChatConversation(Base):
     is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     closed_by_role: Mapped[str | None] = mapped_column(String(16), nullable=True)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    blocked_by_owner: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    blocked_by_recipient: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    blocked_by_owner: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    blocked_by_recipient: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
@@ -102,16 +102,16 @@ class ChatReport(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     conversation_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("chat_conversations.id", ondelete="CASCADE"), nullable=False, index=True
+        String(36), ForeignKey("chat_conversations.id", ondelete="CASCADE"), nullable=False
     )
     message_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("chat_messages.id", ondelete="SET NULL"), nullable=True, index=True
     )
     reporter_role: Mapped[str] = mapped_column(String(16), nullable=False)
     category: Mapped[str] = mapped_column(String(32), nullable=False)
-    details: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default="open")
-    review_note: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    details: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default=text("''"))
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="open", server_default=text("'open'"))
+    review_note: Mapped[str] = mapped_column(String(500), nullable=False, default="", server_default=text("''"))
     reviewed_by_owner_session_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("owner_sessions.id", ondelete="SET NULL"), nullable=True
     )
