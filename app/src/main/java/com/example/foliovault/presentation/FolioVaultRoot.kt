@@ -256,6 +256,7 @@ fun FolioVaultRoot(
         null -> VaultWelcome(
             ownerState = ownerState,
             motionEnabled = motionEnabled,
+            allowRoleSelectionForTests = allowRoleSelectionForTests,
             onServerUrlChange = {
                 ownerViewModel.updateServerUrl(it)
                 recipientViewModel.updateServerUrl(it)
@@ -317,6 +318,7 @@ fun FolioVaultRoot(
 private fun VaultWelcome(
     ownerState: OwnerUiState,
     motionEnabled: Boolean,
+    allowRoleSelectionForTests: Boolean,
     onServerUrlChange: (String) -> Unit,
     onCheckServer: () -> Unit,
     onChooseRole: (FolioRole) -> Unit,
