@@ -221,6 +221,7 @@ internal fun FolioProtectedReaderSurface(
                                 zoom = zoom,
                                 onZoomChange = { zoom = it.coerceIn(1f, 4f) },
                                 lampGlow = lampGlow,
+                                lampFromLeft = true,
                                 bedtimeMode = bedtimeMode,
                                 canRequest = controlsEnabled,
                                 onRequestPage = onRequestPage,
@@ -267,6 +268,7 @@ internal fun FolioProtectedReaderSurface(
                                 zoom = zoom,
                                 onZoomChange = { zoom = it.coerceIn(1f, 4f) },
                                 lampGlow = lampGlow,
+                                lampFromLeft = false,
                                 bedtimeMode = bedtimeMode,
                                 canRequest = controlsEnabled,
                                 onRequestPage = onRequestPage,
@@ -313,6 +315,7 @@ internal fun FolioProtectedReaderSurface(
                                 zoom = zoom,
                                 onZoomChange = { zoom = it.coerceIn(1f, 4f) },
                                 lampGlow = lampGlow,
+                                lampFromLeft = true,
                                 bedtimeMode = bedtimeMode,
                                 canRequest = controlsEnabled,
                                 onRequestPage = onRequestPage,
@@ -356,6 +359,7 @@ internal fun FolioProtectedReaderSurface(
                             zoom = zoom,
                             onZoomChange = { zoom = it.coerceIn(1f, 4f) },
                             lampGlow = lampGlow,
+                            lampFromLeft = false,
                             bedtimeMode = bedtimeMode,
                             canRequest = controlsEnabled,
                             onRequestPage = onRequestPage,
@@ -502,6 +506,7 @@ private fun ReaderPageStream(
     zoom: Float,
     onZoomChange: (Float) -> Unit,
     lampGlow: Float,
+    lampFromLeft: Boolean,
     bedtimeMode: Boolean,
     canRequest: Boolean,
     onRequestPage: (Int) -> Unit,
@@ -509,14 +514,18 @@ private fun ReaderPageStream(
 ) {
     LazyColumn(
         state = listState,
-        modifier = modifier.background(
-            Brush.radialGradient(
-                colors = listOf(
-                    Color(0xFFFFE7B8).copy(alpha = lampGlow),
-                    if (bedtimeMode) Color(0xFFF0E7D8) else Color(0xFFE8E5E0),
+        modifier = modifier.drawBehind {
+            val base = if (bedtimeMode) Color(0xFFF0E7D8) else Color(0xFFE8E5E0)
+            drawRect(base.copy(alpha = 0.84f))
+            val lightCenter = if (lampFromLeft) Offset(0f, size.height * 0.52f) else Offset(size.width * 0.5f, 0f)
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFFFFE7B8).copy(alpha = lampGlow), Color.Transparent),
+                    center = lightCenter,
+                    radius = maxOf(size.width, size.height) * 0.82f,
                 ),
-            ),
-        ),
+            )
+        },
         contentPadding = PaddingValues(0.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
