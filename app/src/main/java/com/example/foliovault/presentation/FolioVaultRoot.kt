@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -58,6 +59,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.OwnerDocumentItemDto
 import com.example.security.PersistedDeviceBinding
 import com.example.ui.profile.LocalOwnerAvatarStore
+import com.example.ui.viewmodel.BoundGrantState
 import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientScreenState
@@ -89,6 +94,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import com.example.foliovault.design.FolioNatureScene
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 private enum class FolioRole { OWNER, RECIPIENT }
 private enum class OwnerArea { OVERVIEW, DOCUMENTS, UPLOAD, ACTIVITY, MESSAGES, SECURITY, PROFILE }
@@ -154,7 +162,7 @@ fun FolioVaultRoot(
                 recipientViewModel::updateActivationCode,
                 recipientViewModel::activateDevice,
             ) { role = null }
-            is RecipientScreenState.BoundVault -> RecipientWorkspace(recipientState, screen.grants.bindings, recipientViewModel) { role = null }
+            is RecipientScreenState.BoundVault -> RecipientWorkspace(recipientState, screen.grants, recipientViewModel) { role = null }
             is RecipientScreenState.Disabled -> MessageSurface("Access disabled", screen.reason, "Return", { role = null }) { role = null }
             is RecipientScreenState.Revoked -> MessageSurface("Access revoked", screen.reason, "Return", { role = null }) { role = null }
         }
@@ -800,11 +808,13 @@ private fun RecipientActivation(
 @Composable
 private fun RecipientWorkspace(
     state: RecipientUiState,
-    bindings: List<PersistedDeviceBinding>,
+    grants: BoundGrantState,
     viewModel: RecipientViewModel,
     onExit: () -> Unit,
 ) {
+    val bindings = grants.bindings
     var area by rememberSaveable { mutableStateOf(RecipientArea.LIBRARY) }
+    var selectedDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(bindings) { viewModel.refreshNotifications(bindings) }
     if (state.isAddingDocument) {
         RecipientActivation(
@@ -846,7 +856,27 @@ private fun RecipientWorkspace(
                         }
                     }
                     when (area) {
-                        RecipientArea.LIBRARY -> RecipientLibraryContent(state, bindings, viewModel)
+                        RecipientArea.LIBRARY -> {
+                            val selectedBinding = bindings.firstOrNull { it.deviceId == selectedDeviceId }
+                            if (selectedBinding == null) {
+                                RecipientLibraryContent(
+                                    state = state,
+                                    bindings = bindings,
+                                    viewModel = viewModel,
+                                    onOpenDetails = { selectedDeviceId = it },
+                                )
+                            } else {
+                                RecipientDocumentDetail(
+                                    binding = selectedBinding,
+                                    isTokenActive = selectedBinding.deviceId in grants.activeTokenDeviceIds,
+                                    tokenExpiresAtEpochSec = grants.tokenExpiresAtEpochSec[selectedBinding.deviceId] ?: 0L,
+                                    accessIssue = grants.accessIssues[selectedBinding.deviceId],
+                                    state = state,
+                                    viewModel = viewModel,
+                                    onBack = { selectedDeviceId = null },
+                                )
+                            }
+                        }
                         RecipientArea.ACTIVITY -> RecipientActivity(state, bindings, viewModel)
                         RecipientArea.MESSAGES -> RecipientMessages(state, bindings, viewModel)
                     }
@@ -899,6 +929,7 @@ private fun RecipientLibraryContent(
     state: RecipientUiState,
     bindings: List<PersistedDeviceBinding>,
     viewModel: RecipientViewModel,
+    onOpenDetails: (String) -> Unit,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -922,7 +953,13 @@ private fun RecipientLibraryContent(
                             Spacer(Modifier.width(6.dp))
                             Text("Open")
                         }
-                        OutlinedButton(onClick = { viewModel.renewTokenManually(binding) }) { Text("Renew") }
+                        OutlinedButton(onClick = { onOpenDetails(binding.deviceId) }) { Text("Details") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { viewModel.renewTokenManually(binding) },
+                            enabled = !state.isBusy,
+                        ) { Text("Refresh access") }
                         TextButton(onClick = { viewModel.unlinkDevice(binding) }) { Text("Unlink") }
                     }
                 }
@@ -946,6 +983,122 @@ private fun RecipientLibraryContent(
         state.errorBanner?.let { error -> item { Text(error, color = FolioPalette.Danger) } }
         state.statusBanner?.let { status -> item { Text(status, color = FolioPalette.Success) } }
     }
+}
+
+@Composable
+private fun RecipientDocumentDetail(
+    binding: PersistedDeviceBinding,
+    isTokenActive: Boolean,
+    tokenExpiresAtEpochSec: Long,
+    accessIssue: String?,
+    state: RecipientUiState,
+    viewModel: RecipientViewModel,
+    onBack: () -> Unit,
+) {
+    var confirmUnlink by rememberSaveable(binding.deviceId) { mutableStateOf(false) }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            TextButton(onClick = onBack) { Text("Back to documents") }
+            Text(binding.documentTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text("Protected grant details", color = FolioPalette.SecondaryInk)
+        }
+        item {
+            FolioContentSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Document", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    DetailLine("Recipient", binding.recipientLabel)
+                    DetailLine("Pages", binding.pageCount.toString())
+                    DetailLine("Document ID", binding.documentId)
+                    DetailLine("Activation reference", binding.activationRef)
+                    if (binding.ownerNote.isNotBlank()) DetailLine("Owner note", binding.ownerNote)
+                }
+            }
+        }
+        item {
+            FolioContentSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Device security", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    DetailLine("Keystore security level", binding.keySecurityLevel)
+                    DetailLine("Key fingerprint", binding.keyFingerprint)
+                    DetailLine("Device binding", binding.deviceId)
+                    Text(
+                        if (isTokenActive) "An access token is currently active in memory."
+                        else "No active access token is currently held in memory.",
+                        color = if (isTokenActive) FolioPalette.Success else FolioPalette.Warning,
+                    )
+                    DetailLine("Token expiry", formatEpochSeconds(tokenExpiresAtEpochSec))
+                    accessIssue?.let { Text(it, color = FolioPalette.Danger) }
+                    state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
+                    state.statusBanner?.let { Text(it, color = FolioPalette.Success) }
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { viewModel.openProtectedDocument(binding) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.isBusy && !state.isPreparingDocument,
+                ) {
+                    Icon(Icons.Outlined.Lock, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Open protected document")
+                }
+                OutlinedButton(
+                    onClick = { viewModel.renewTokenManually(binding) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.isBusy,
+                ) { Text("Refresh device access") }
+                TextButton(
+                    onClick = { confirmUnlink = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.isBusy,
+                ) { Text("Unlink this device grant") }
+            }
+        }
+    }
+    if (confirmUnlink) {
+        AlertDialog(
+            onDismissRequest = { confirmUnlink = false },
+            title = { Text("Unlink this document?") },
+            text = {
+                Text("This removes the saved grant from this device. It does not delete the Owner's source document.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmUnlink = false
+                        viewModel.unlinkDevice(binding)
+                        onBack()
+                    },
+                ) { Text("Unlink grant") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmUnlink = false }) { Text("Keep grant") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun DetailLine(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = FolioPalette.SecondaryInk)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = FolioPalette.Ink)
+    }
+}
+
+private fun formatEpochSeconds(value: Long): String {
+    if (value <= 0L) return "Unavailable"
+    return runCatching {
+        DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm")
+            .withZone(ZoneId.systemDefault())
+            .format(Instant.ofEpochSecond(value))
+    }.getOrDefault("Unavailable")
 }
 
 @Composable
