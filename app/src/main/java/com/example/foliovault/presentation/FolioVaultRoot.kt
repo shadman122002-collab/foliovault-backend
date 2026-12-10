@@ -104,6 +104,7 @@ import com.example.foliovault.design.FolioAtmosphere
 import com.example.foliovault.design.FolioContentSurface
 import com.example.foliovault.design.FolioGlassSurface
 import com.example.foliovault.design.FolioPalette
+import com.example.foliovault.design.rememberFolioMotionEnabled
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
@@ -201,6 +202,7 @@ fun FolioVaultRoot(
     @Suppress("UNUSED_PARAMETER") startAtWelcomeForTests: Boolean,
 ) {
     var role by rememberSaveable { mutableStateOf<FolioRole?>(null) }
+    val motionEnabled = renderHeavyVisuals && rememberFolioMotionEnabled()
     val ownerWorkspaceVisible = role == FolioRole.OWNER && ownerState.isAuthenticated && !ownerState.isCheckingSession
     val recipientWorkspaceVisible = role == FolioRole.RECIPIENT &&
         recipientState.screenState is RecipientScreenState.BoundVault
@@ -213,6 +215,7 @@ fun FolioVaultRoot(
     if (recipientState.viewer.isOpen) {
         ProtectedReaderSurface(
             state = recipientState,
+            motionEnabled = motionEnabled,
             onClose = recipientViewModel::closeProtectedViewer,
             onRequestPage = recipientViewModel::requestViewerPage,
             onVisiblePage = recipientViewModel::markViewerPageVisible,
@@ -224,7 +227,7 @@ fun FolioVaultRoot(
     when (role) {
         null -> VaultWelcome(
             ownerState = ownerState,
-            renderHeavyVisuals = renderHeavyVisuals,
+            motionEnabled = motionEnabled,
             onServerUrlChange = {
                 ownerViewModel.updateServerUrl(it)
                 recipientViewModel.updateServerUrl(it)
@@ -258,7 +261,12 @@ fun FolioVaultRoot(
                 recipientViewModel::updateActivationCode,
                 recipientViewModel::activateDevice,
             ) { role = null }
-            is RecipientScreenState.BoundVault -> RecipientWorkspace(recipientState, screen.grants, recipientViewModel) { role = null }
+            is RecipientScreenState.BoundVault -> RecipientWorkspace(
+                state = recipientState,
+                grants = screen.grants,
+                viewModel = recipientViewModel,
+                motionEnabled = motionEnabled,
+            ) { role = null }
             is RecipientScreenState.Disabled -> MessageSurface("Access disabled", screen.reason, "Return", { role = null }) { role = null }
             is RecipientScreenState.Revoked -> MessageSurface("Access revoked", screen.reason, "Return", { role = null }) { role = null }
         }
@@ -268,23 +276,17 @@ fun FolioVaultRoot(
 @Composable
 private fun VaultWelcome(
     ownerState: OwnerUiState,
-    renderHeavyVisuals: Boolean,
+    motionEnabled: Boolean,
     onServerUrlChange: (String) -> Unit,
     onCheckServer: () -> Unit,
     onChooseRole: (FolioRole) -> Unit,
 ) {
     val animatedCameraProgress by animateFloatAsState(
-        targetValue = if (ownerState.serviceHealth != null && renderHeavyVisuals) 1f else 0f,
-        animationSpec = tween(durationMillis = 1_250),
+        targetValue = if (ownerState.serviceHealth != null) 1f else 0f,
+        animationSpec = tween(durationMillis = if (motionEnabled) 1_250 else 0),
         label = "vault-camera-approach",
     )
-    val vaultCameraProgress = if (renderHeavyVisuals) {
-        animatedCameraProgress
-    } else if (ownerState.serviceHealth != null) {
-        1f
-    } else {
-        0f
-    }
+    val vaultCameraProgress = animatedCameraProgress
     FolioAtmosphere(scene = FolioNatureScene.WELCOME, photoAlpha = 0.20f) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 28.dp).padding(WindowInsets.navigationBars.asPaddingValues()),
@@ -1267,6 +1269,7 @@ private fun RecipientWorkspace(
     state: RecipientUiState,
     grants: BoundGrantState,
     viewModel: RecipientViewModel,
+    motionEnabled: Boolean,
     onExit: () -> Unit,
 ) {
     val bindings = grants.bindings
@@ -1298,6 +1301,7 @@ private fun RecipientWorkspace(
         AuthorizationReveal(
             code = state.authorizationRevealCode,
             binding = bindings.lastOrNull(),
+            motionEnabled = motionEnabled,
             onComplete = viewModel::consumeActivationReveal,
         )
         return
@@ -1443,12 +1447,14 @@ private fun RecipientPreparationSurface(
 private fun AuthorizationReveal(
     code: String,
     binding: PersistedDeviceBinding?,
+    motionEnabled: Boolean,
     onComplete: () -> Unit,
 ) {
     val rotation = remember(code) { Animatable(0f) }
-    LaunchedEffect(code) {
-        rotation.animateTo(360f, animationSpec = tween(1_650))
-        kotlinx.coroutines.delay(250)
+    LaunchedEffect(code, motionEnabled) {
+        if (motionEnabled) rotation.animateTo(360f, animationSpec = tween(1_650))
+        else rotation.snapTo(360f)
+        if (motionEnabled) delay(250) else delay(80)
         onComplete()
     }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.14f) {
@@ -1781,6 +1787,7 @@ private fun RecipientMessages(
 @Composable
 private fun ProtectedReaderSurface(
     state: RecipientUiState,
+    motionEnabled: Boolean,
     onClose: () -> Unit,
     onRequestPage: (Int) -> Unit,
     onVisiblePage: (Int) -> Unit,
@@ -1800,8 +1807,16 @@ private fun ProtectedReaderSurface(
     var breakReminderMinutes by rememberSaveable { mutableStateOf(0) }
     var breakElapsedMinutes by rememberSaveable { mutableStateOf(0) }
     var showBreakReminder by rememberSaveable { mutableStateOf(false) }
-    val lampDrop by animateDpAsState(if (lampLowered) 46.dp else 8.dp, animationSpec = tween(420), label = "lamp-cable")
-    val lampGlow by animateFloatAsState(if (lampLowered) 0.24f else 0.04f, animationSpec = tween(420), label = "lamp-glow")
+    val lampDrop by animateDpAsState(
+        if (lampLowered) 46.dp else 8.dp,
+        animationSpec = tween(if (motionEnabled) 420 else 0),
+        label = "lamp-cable",
+    )
+    val lampGlow by animateFloatAsState(
+        if (lampLowered) 0.24f else 0.04f,
+        animationSpec = tween(if (motionEnabled) 420 else 0),
+        label = "lamp-glow",
+    )
 
     LaunchedEffect(breakReminderMinutes, viewer.isPrivacyVeilActive, showBreakReminder) {
         if (breakReminderMinutes <= 0 || showBreakReminder) {
