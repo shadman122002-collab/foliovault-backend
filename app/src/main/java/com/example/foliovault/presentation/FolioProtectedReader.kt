@@ -527,13 +527,20 @@ private fun ReaderControls(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilterChip(selected = breakReminderMinutes == 0, onClick = { onBreakMinutes(0) }, enabled = enabled, label = { Text("Breaks off") })
+                FilterChip(
+                    selected = breakReminderMinutes == 0,
+                    onClick = { onBreakMinutes(0) },
+                    enabled = enabled,
+                    label = { Text("Breaks off") },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
                 listOf(20, 30, 45, 60).forEach { minutes ->
                     FilterChip(
                         selected = breakReminderMinutes == minutes,
                         onClick = { onBreakMinutes(minutes) },
                         enabled = enabled,
                         label = { Text("${minutes} min") },
+                        modifier = Modifier.heightIn(min = 48.dp),
                     )
                 }
             }
