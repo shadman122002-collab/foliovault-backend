@@ -261,12 +261,40 @@ def test_owner_bootstrap_never_overwrites_db_and_rotates_atomically(monkeypatch)
 def test_activation_reuse_rejection_and_hashed_code_storage():
     with TestClient(app) as client:
         owner_token = _owner_login(client)
-        doc_id, code, _, _ = _upload_and_issue_code(client, owner_token)
+        doc_id, superseded_code, _, _ = _upload_and_issue_code(client, owner_token)
+        replacement = client.post(
+            f"/api/v1/owner/documents/{doc_id}/activation-code",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+        assert replacement.status_code == 200
+        code = replacement.json()["activation_code"]
 
         with SessionLocal() as db:
             stored = db.scalar(select(ActivationCode).where(ActivationCode.document_id == doc_id))
             assert stored is not None
             assert stored.code_hash != code
+            invalidation_audit = db.scalar(
+                select(SecurityAuditEvent).where(
+                    SecurityAuditEvent.event_type == "ACTIVATION_CODE_INVALIDATED",
+                    SecurityAuditEvent.subject_id == stored.id,
+                )
+            )
+            assert invalidation_audit is not None
+            assert invalidation_audit.owner_session_id is not None
+
+        _, old_spki = _generate_ec_keypair()
+        superseded = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": superseded_code,
+                "public_key_spki_b64": old_spki,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "TEE",
+                "device_label": "Superseded Code Device",
+            },
+        )
+        assert superseded.status_code == 409
+        assert superseded.json()["detail"]["code"] == "CODE_SUPERSEDED"
 
         _, spki1 = _generate_ec_keypair()
         act1 = client.post(
