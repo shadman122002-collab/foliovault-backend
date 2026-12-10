@@ -1683,6 +1683,24 @@ def test_owner_folder_rejects_mixed_recipient_upload_and_move():
         assert allowed_move.status_code == 200, allowed_move.text
         assert allowed_move.json()["folder_id"] == empty_folder
 
+        # Deleting a folder must preserve its PDFs and simply unfile them.
+        deleted_folder = client.delete(
+            f"/api/v1/owner/folders/{alex_folder}",
+            headers=owner_headers,
+        )
+        assert deleted_folder.status_code == 200, deleted_folder.text
+        assert deleted_folder.json()["affected_records"] == 2
+        remaining_documents = client.get("/api/v1/owner/documents", headers=owner_headers)
+        assert remaining_documents.status_code == 200, remaining_documents.text
+        preserved = {
+            item["document_id"]: item
+            for item in remaining_documents.json()
+        }
+        assert alex_upload.json()["document_id"] in preserved
+        assert alex_second.json()["document_id"] in preserved
+        assert preserved[alex_upload.json()["document_id"]]["folder_id"] is None
+        assert preserved[alex_second.json()["document_id"]]["folder_id"] is None
+
         blank_recipient = client.post(
             "/api/v1/owner/documents",
             headers=owner_headers,
