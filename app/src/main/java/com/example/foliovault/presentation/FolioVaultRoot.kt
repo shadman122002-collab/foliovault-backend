@@ -1832,6 +1832,18 @@ private fun RecipientDocumentDetail(
     onBack: () -> Unit,
 ) {
     var confirmUnlink by rememberSaveable(binding.deviceId) { mutableStateOf(false) }
+    val accessExpired = tokenExpiresAtEpochSec > 0L &&
+        tokenExpiresAtEpochSec <= System.currentTimeMillis() / 1_000L
+    val accessStatus = when {
+        isTokenActive -> "Active · a protected access token is held in memory on this device."
+        accessExpired -> "Expired · request renewal; the Owner must approve the next access window."
+        else -> "Inactive · no valid protected access token is currently held in memory."
+    }
+    val accessStatusColor = when {
+        isTokenActive -> FolioPalette.Success
+        accessExpired -> FolioPalette.Warning
+        else -> FolioPalette.SecondaryInk
+    }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
@@ -1862,13 +1874,14 @@ private fun RecipientDocumentDetail(
                     DetailLine("Key fingerprint", binding.keyFingerprint)
                     DetailLine("Device binding", binding.deviceId)
                     Text(
-                        if (isTokenActive) "An access token is currently active in memory."
-                        else "No active access token is currently held in memory.",
-                        color = if (isTokenActive) FolioPalette.Success else FolioPalette.Warning,
+                        accessStatus,
+                        color = accessStatusColor,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
                     )
                     DetailLine("Token expiry", if (tokenExpiresAtEpochSec > 0L) formatEpochSeconds(tokenExpiresAtEpochSec) else "Not available")
                     Text(
-                        "After the 24-hour access window expires, request renewal here. The Owner must approve the renewal before access is restored.",
+                        "Access renewal is verified by the vault server using this device's Keystore proof. When the access window has expired, the Owner must approve renewal before protected access is restored.",
                         style = MaterialTheme.typography.bodySmall,
                         color = FolioPalette.SecondaryInk,
                     )
@@ -1893,7 +1906,7 @@ private fun RecipientDocumentDetail(
                     onClick = { viewModel.renewTokenManually(binding) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !state.isBusy,
-                ) { Text("Refresh device access") }
+                ) { Text(if (accessExpired) "Request access renewal" else "Refresh device access") }
                 TextButton(
                     onClick = { confirmUnlink = true },
                     modifier = Modifier.fillMaxWidth(),
