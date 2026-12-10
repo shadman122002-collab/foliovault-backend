@@ -4,7 +4,7 @@
 
 - Repository: `shadman122007/foliovault-backend`
 - Branch: `work/folio-ui-source-completion-20261209`
-- Audited PR head before this document: `5d9c89a2d71b6cd5f6628c056907d221ae18e021`
+- Audited source branch: `work/folio-ui-source-completion-20261209`; PR #8 current head at this checkpoint: `0127770413fc7ed6550a61f171c070694ba3229d`
 - Sources inspected: 29-image reference implementation matrix, natural-photo asset manifest, replacement Compose root and Reader, Owner/Recipient ViewModels, chat API routes/models/schemas, Android API/Repository contracts, and the active incomplete-task checklist.
 - Approved theme: **Light Mode only**. Dark Mode is not part of the current product direction.
 - This is a preliminary source/reference pass, not the final complete screen-by-screen acceptance audit. It does not establish rendered fidelity, compilation, runtime behavior, accessibility acceptance, network performance, device acceptance or deployment.
@@ -42,12 +42,12 @@
 - **Image 19 / FAV:** treated as a natural-integrated glass composition reference, not a production wallpaper asset.
 - **Images 18 and 28:** Blue System Core remains distinct from the Milky Opalescent Vault (image 25); neither is collapsed into a generic glowing icon.
 - **Images 11 and 22:** Reader controls borrow the restrained control composition; the protected page canvas remains opaque/matte and scenery-free.
-- **Image 27:** Owner/Recipient conversation surfaces exist, but moderation and conversation lifecycle controls are incomplete.
+- **Image 27:** Owner/Recipient conversation surfaces include source-level report, moderation review, block/unblock and close/reopen controls; execution and backend integration remain unverified.
 - **Cross-OS direction:** native Android adaptive behavior and restrained material principles are mapped in the research matrix; rendered platform-specific behavior is not yet accepted.
 
 ## Confirmed source gaps (not completed)
 
-1. Chat: source-level report/block/close/reopen and Owner review-queue code has been added across Android/backend, with migration 0011 and a regression test source. It has not been executed or deployed. Existing language filtering is a small token/phrase list and must not be represented as comprehensive threat/coercion/suspicious-link moderation.
+1. Chat: report/block/close/reopen and Owner review-queue code exists across Android/backend, with migration 0011 and regression-test source. It has not been executed or deployed. Existing language filtering is a small token/phrase list and must not be represented as comprehensive threat/coercion/suspicious-link moderation.
 2. Storage: expose a safe server-side inventory (object count and total stored bytes, with source PDF and prepared-page categories). Do not expose raw object keys by default. Until then, Owner dashboard must retain “Source PDF size”.
 3. Notifications: FCM delivery remains inactive until a valid Firebase project/configuration is supplied and safely configured.
 4. Deployment: Render staging Dockerfile/root-context mismatch and historical production repository/branch drift remain unresolved. Production health/chat/Recipient PDF 404s are not proven fixed.
@@ -89,3 +89,32 @@ No Gradle/Kotlin build, lint, unit/Robolectric/UI/instrumentation test, CI, APK 
 ## Reader Lamp requirement recovery — 10 December 2026
 
 The separate 5 December 3D/toolchain research record preserves the explicit master-source motion note (Pasted text(2).txt, around lines 467–469): Lamp body, suspension cable, bulb state and PDF page illumination must share one synchronized state, with a hanging Lamp descent/retraction. The current replacement Reader maps this to one `lampProgress` value: `LampAssembly` derives cable height, parent descent/opacity and bulb colour from it; `ReaderPageStream` derives the page-light radial gradient from the same value. Retraction reverses the same progress. This is a source mapping, not rendered acceptance; the 52dp cable travel, 16dp descent offset, 0.08 page-glow multiplier and spring parameters are implementation choices.
+
+
+## 11 December 2026 — audit consistency and state/action coverage continuation
+
+### Reconciled claims
+
+- The older cross-reference note for image 27 incorrectly said moderation/lifecycle controls were incomplete. That statement is superseded by the source-only implementation described in the screen table and latest checkpoint. The controls are represented in code, but are not executed, migrated or runtime-verified.
+- The route table and chat-gap section are now aligned: chat feature source exists; comprehensive moderation and verification do not.
+- PR #8 remains the only active implementation branch. The audited head recorded above is the latest checkpoint supplied by the PR metadata; no claim is made about tests or runtime behavior.
+
+### Route-level state/action coverage still requiring explicit traceability
+
+| Area | Source-present actions/states | Must still be traced or verified later |
+|---|---|---|
+| Welcome / connection | URL entry, health check, busy/error, back/role selection | DNS/timeout/offline/retry, stale health response, malformed URL and cancellation |
+| Owner sign-in | passphrase entry, busy/error/status, back cleanup | rate-limit/lockout, bot challenge, MFA/step-up, expired session and retry |
+| Recipient activation | server URL/code entry, busy/error, back cleanup, add-document path | invalid/expired/reused code, network interruption, duplicate activation, challenge and session expiry |
+| Owner upload | sequential queue, byte-weighted progress, per-file error, stop, retry, prior success retention | process death, offline/resume, token expiry, duplicate retry/idempotency, server partial commit |
+| Owner Documents/detail | search, folder operations, detail, grant/device state, activate/delete confirmation | stale list/detail, concurrent edits, revoked/expired/disabled/banned states, API 404/409/5xx and recovery |
+| Owner Activity/renewals | loading/error/empty, read, approve/deny confirmation | duplicate action, stale request, conflict, notification refresh and no-push state |
+| Owner Messages | inbox/timeline, accept/reject, report review, hide/block, close/reopen, send gating | report authorization/privacy, duplicate report/action, stale conversation state, pagination, failed send/retry and lifecycle race |
+| Owner Profile | local portrait choose/crop/save and local identity display | permission denial, decode failure, storage exhaustion, process recreation, image removal/reset, accessibility |
+| Owner Devices/Security | session/device list, revoke/ban, revoke-all, credential rotation, policy reset | stale device, concurrent revoke, re-authentication, failure recovery, step-up/MFA and audit record confirmation |
+| Recipient Library/detail | search, grouping, refresh, add-document, open, preparation retry, renewal request | revoked/expired/disabled grant, stale prepared pages, offline state, preparation conflict and server 404 |
+| Recipient Messages | per-grant inbox/timeline, accept/reject, report, block/unblock, close/reopen, send gating | report privacy/authorization, stale timeline, duplicate request, failed send/retry, pagination and lifecycle races |
+| Reader | continuous page stream, per-page load/error/retry, zoom/pan, privacy veil, Lamp/bedtime state | process death/re-entry, offline/401/403/404/410/5xx, stale page cache, memory pressure, long PDF prefetch and screen-capture lifecycle |
+| Adaptive navigation | compact bottom bar, rail, split pane, fold fallback | exact width/hinge breakpoints, 2.0 font scale, IME, keyboard focus, TalkBack traversal and reduced motion |
+
+This is a source-review checklist, not evidence that each behavior has passed runtime acceptance. For each route, continue mapping actual ViewModel state transitions and UI branches before changing implementation. Do not add speculative behavior merely to fill a matrix cell.
