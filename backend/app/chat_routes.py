@@ -574,7 +574,7 @@ def recipient_report_chat(
 ):
     conversation = _recipient_conversation(db, auth, document_id)
     if body.message_id:
-        message = db.get(ChatMessage, body.message_id)
+        message = db.scalar(select(ChatMessage).where(ChatMessage.id == body.message_id).with_for_update())
         if not message or message.conversation_id != conversation.id:
             raise HTTPException(404, detail={"code": "CHAT_MESSAGE_NOT_FOUND", "message": "The reported message was not found in this conversation."})
         if message.sender_role != "owner":
@@ -629,14 +629,14 @@ def owner_review_chat_report(
         raise HTTPException(404, detail={"code": "CHAT_REPORT_NOT_FOUND", "message": "Chat report not found."})
     if report.status != "open":
         raise HTTPException(409, detail={"code": "CHAT_REPORT_ALREADY_REVIEWED", "message": "This report has already been reviewed."})
-    conversation = db.get(ChatConversation, report.conversation_id)
+    conversation = db.scalar(select(ChatConversation).where(ChatConversation.id == report.conversation_id).with_for_update())
     if conversation is None:
         raise HTTPException(404, detail={"code": "CHAT_NOT_FOUND", "message": "Reported conversation no longer exists."})
     now = _now()
     if body.decision == "hide_message":
         if not report.message_id:
             raise HTTPException(409, detail={"code": "CHAT_REPORT_HAS_NO_MESSAGE", "message": "This report does not target a specific message."})
-        message = db.get(ChatMessage, report.message_id)
+        message = db.scalar(select(ChatMessage).where(ChatMessage.id == report.message_id).with_for_update())
         if message is None or message.conversation_id != conversation.id:
             raise HTTPException(404, detail={"code": "CHAT_MESSAGE_NOT_FOUND", "message": "The reported message no longer exists."})
         message.moderation_status = "rejected"
@@ -652,7 +652,7 @@ def owner_review_chat_report(
     report.reviewed_at = now
     _audit_chat_action(
         db, owner, "CHAT_REPORT_REVIEWED", "chat_report", report.id,
-        f"Owner decision: {body.decision}. {report.review_note}",
+        f"Owner decision: {body.decision}.",
         now,
     )
     db.commit()
