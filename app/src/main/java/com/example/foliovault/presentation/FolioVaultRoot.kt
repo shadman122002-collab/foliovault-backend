@@ -1414,6 +1414,15 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                             modifier = Modifier.fillMaxWidth(),
                             enabled = !state.isBusy,
                         ) { Text(if (device.isGlobalDeviceBanned) "Unban device" else "Ban device") }
+                        OutlinedButton(
+                            onClick = {
+                                pendingDeviceId = device.deviceId
+                                pendingDocumentId = document.documentId
+                                pendingAction = "chat"
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !state.isChatBusy,
+                        ) { Text("Reset messaging policy") }
                     }
                 }
             }
@@ -1504,11 +1513,13 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
         val dialogTitle = when (pendingAction) {
             "revoke" -> "Revoke this device grant?"
             "grant" -> if (device.isDocumentBanned) "Remove document grant ban?" else "Ban this document grant?"
+            "chat" -> "Reset messaging policy for this device key?"
             else -> if (device.isGlobalDeviceBanned) "Remove global device ban?" else "Ban this device key?"
         }
         val dialogMessage = when (pendingAction) {
             "revoke" -> "This revokes access to " + document.title + " on " + device.deviceLabel + ". A fresh Owner-issued grant will be required."
             "grant" -> "This changes the document-specific ban for " + document.title + ". It does not change other document grants."
+            "chat" -> "This clears the server-managed messaging-policy records associated with this device key. It does not restore revoked document access or change document grants."
             else -> if (device.isGlobalDeviceBanned) {
                 "Removing the global policy ban does not restore revoked credentials. A fresh Owner-issued code and new device-key registration are required."
             } else {
@@ -1530,6 +1541,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                             "revoke" -> viewModel.revokeDevice(device.deviceId)
                             "grant" -> viewModel.setDocumentGrantBanned(device.deviceId, !device.isDocumentBanned)
                             "global" -> viewModel.setGlobalDeviceBanned(device.deviceId, !device.isGlobalDeviceBanned)
+                            "chat" -> viewModel.resetDeviceChatPolicy(device.deviceId)
                             else -> Unit
                         }
                         pendingDeviceId = null
@@ -1542,6 +1554,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                         when (pendingAction) {
                             "revoke" -> "Revoke grant"
                             "grant" -> if (device.isDocumentBanned) "Remove ban" else "Ban grant"
+                            "chat" -> "Reset messaging policy"
                             else -> if (device.isGlobalDeviceBanned) "Remove global ban" else "Ban device"
                         },
                     )
