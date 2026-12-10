@@ -362,8 +362,15 @@ def owner_chat_inbox(request: Request, _owner: AuthorizedOwnerContext = Depends(
         ) if last else None
         items.append(ChatConversationItem(
             id=conversation.id, document_id=document.id, document_title=document.title,
-            recipient_label=document.recipient_label, status=pending.status if pending else "active",
-            last_message=preview, unread_count=len(unread), updated_at=ensure_utc(conversation.updated_at),
+            recipient_label=document.recipient_label,
+            status="closed" if conversation.is_closed else (pending.status if pending else "active"),
+            last_message=preview,
+            unread_count=len(unread),
+            is_closed=conversation.is_closed,
+            closed_by_role=conversation.closed_by_role,
+            blocked_by_owner=conversation.blocked_by_owner,
+            blocked_by_recipient=conversation.blocked_by_recipient,
+            updated_at=ensure_utc(conversation.updated_at),
         ))
     return ChatInboxResponse(conversations=items)
 
