@@ -78,7 +78,7 @@ class FolioVaultRendererInstrumentedTest {
     @Test
     fun normalWelcomeWorkspaceMountsThreeDimensionalVaultPortal() {
         val portalDescription =
-            "A three-dimensional pearl vault enclosing an illuminated blue crystalline core."
+            "Procedural 3D Milky Opal vault with a rotating mechanical lock"
 
         composeRule.waitUntil(timeoutMillis = 15_000) {
             composeRule.onAllNodesWithContentDescription(portalDescription, useUnmergedTree = true)
