@@ -69,55 +69,55 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             FolioVaultTheme {
-            val ownerViewModel: OwnerViewModel = viewModel {
+                val ownerViewModel: OwnerViewModel = viewModel {
                 OwnerViewModel(repository)
             }
-            val recipientViewModel: RecipientViewModel = viewModel {
+                val recipientViewModel: RecipientViewModel = viewModel {
                 RecipientViewModel(repository)
             }
-            val ownerState by ownerViewModel.uiState.collectAsStateWithLifecycle()
-            val recipientState by recipientViewModel.uiState.collectAsStateWithLifecycle()
-            val lifecycleOwner = LocalLifecycleOwner.current
+                val ownerState by ownerViewModel.uiState.collectAsStateWithLifecycle()
+                val recipientState by recipientViewModel.uiState.collectAsStateWithLifecycle()
+                val lifecycleOwner = LocalLifecycleOwner.current
 
-            val shouldEnforceSecureWindow =
-                ownerState.hasSensitiveCredentialInput ||
-                ownerState.rotationCurrentPassphraseInput.isNotBlank() ||
-                ownerState.rotationNewPassphraseInput.isNotBlank() ||
-                ownerState.latestGeneratedCode != null ||
-                recipientState.shouldEnforceFlagSecure
+                val shouldEnforceSecureWindow =
+                    ownerState.hasSensitiveCredentialInput ||
+                    ownerState.rotationCurrentPassphraseInput.isNotBlank() ||
+                    ownerState.rotationNewPassphraseInput.isNotBlank() ||
+                    ownerState.latestGeneratedCode != null ||
+                    recipientState.shouldEnforceFlagSecure
 
-            SideEffect {
-                val secureFlag = WindowManager.LayoutParams.FLAG_SECURE
-                window.setFlags(if (shouldEnforceSecureWindow) secureFlag else 0, secureFlag)
-                onFocusLostCallback = recipientViewModel::onViewerPausedOrBackgrounded
-                onFocusGainedCallback = recipientViewModel::onViewerResumed
+                SideEffect {
+                    val secureFlag = WindowManager.LayoutParams.FLAG_SECURE
+                    window.setFlags(if (shouldEnforceSecureWindow) secureFlag else 0, secureFlag)
+                    onFocusLostCallback = recipientViewModel::onViewerPausedOrBackgrounded
+                    onFocusGainedCallback = recipientViewModel::onViewerResumed
             }
 
-            DisposableEffect(lifecycleOwner, recipientViewModel) {
-                val observer = LifecycleEventObserver { _, event ->
-                    when (event) {
-                        Lifecycle.Event.ON_PAUSE -> recipientViewModel.onViewerPausedOrBackgrounded()
+                DisposableEffect(lifecycleOwner, recipientViewModel) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        when (event) {
+                            Lifecycle.Event.ON_PAUSE -> recipientViewModel.onViewerPausedOrBackgrounded()
                         Lifecycle.Event.ON_RESUME -> recipientViewModel.onViewerResumed()
-                        else -> Unit
+                            else -> Unit
                     }
                 }
-                lifecycleOwner.lifecycle.addObserver(observer)
-                onDispose {
-                    lifecycleOwner.lifecycle.removeObserver(observer)
-                    onFocusLostCallback = null
-                    onFocusGainedCallback = null
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose {
+                        lifecycleOwner.lifecycle.removeObserver(observer)
+                        onFocusLostCallback = null
+                        onFocusGainedCallback = null
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
             }
 
-            FolioVaultRoot(
-                ownerState = ownerState,
-                recipientState = recipientState,
-                ownerViewModel = ownerViewModel,
-                recipientViewModel = recipientViewModel,
-                renderHeavyVisuals = renderHeavyVisuals,
-                startAtWelcomeForTests = startAtWelcomeForTests,
-            )
+                FolioVaultRoot(
+                    ownerState = ownerState,
+                    recipientState = recipientState,
+                    ownerViewModel = ownerViewModel,
+                    recipientViewModel = recipientViewModel,
+                    renderHeavyVisuals = renderHeavyVisuals,
+                    startAtWelcomeForTests = startAtWelcomeForTests,
+                )
             }
         }
     }

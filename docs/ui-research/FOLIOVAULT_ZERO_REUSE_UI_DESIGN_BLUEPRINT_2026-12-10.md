@@ -160,3 +160,14 @@ No old `ui/experience` source is a dependency or design template.
 9. Only after the full UI is complete, resume section-wise tests/build/CI and APK acceptance.
 
 **Current state:** old experience UI source has been removed from the isolated working branch. `MainActivity` still imports the removed root/theme and must be migrated as part of the replacement entry stage. The new UI source has not yet been implemented. Build/test/lint/CI/APK remain frozen.
+
+
+## 10 December 2026 — initial replacement presentation source
+
+- Added the new `com.example.foliovault.design` package with a Light-only semantic palette, atmospheric pearl/opal/sage base, stable G3 content surface and bounded G1 glass surface. Numeric values are initial source tokens, not visually accepted final calibration.
+- Added `com.example.foliovault.presentation.FolioVaultRoot` as a new composition, not copied from the deleted experience package. It currently includes server-health-gated role entry, Owner passphrase gate, Owner overview/documents/activity/messages/security source surfaces, Recipient activation and grant library, plus a continuous protected-page reader with loading/error/retry and privacy veil.
+- Migrated `MainActivity` to the new root/theme while preserving the existing `FLAG_SECURE`, lifecycle observer, focus-loss privacy veil and memory-only token/ViewModel setup.
+- Owner document hydration now runs when a restored Owner workspace opens; overview metrics remain unknown (`—`) until real document data has loaded.
+- Still incomplete: Owner upload and local profile; complete message composition/request flows; Recipient activity and messages navigation; complete Recipient details/unlink/renewal state coverage; adaptive rail/two-pane/fold posture layouts; authentic nature-photo layer and approved Blue System Core vault composition; synchronized physical Lamp body/cable/bulb/page-light state machine; full accessibility/reduced-motion/performance review.
+- The master user specification is truncated, so exact Lamp timing/placement/persistence details remain a blocker rather than invented behavior.
+- No Gradle build, lint, unit/UI/instrumentation tests, CI, APK or deployment was run. The manual-only workflow and testing freeze remain in force.

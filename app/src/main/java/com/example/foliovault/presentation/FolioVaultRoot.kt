@@ -206,6 +206,7 @@ private fun OwnerSignIn(state: OwnerUiState, onPassphraseChange: (String) -> Uni
 @Composable
 private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExit: () -> Unit) {
     var area by rememberSaveable { mutableStateOf(OwnerArea.OVERVIEW) }
+    LaunchedEffect(viewModel) { viewModel.refreshDocuments() }
     FolioAtmosphere {
         Column(Modifier.fillMaxSize()) {
             WorkspaceHeader("Owner workspace", onExit)
@@ -252,10 +253,10 @@ private fun OwnerOverview(state: OwnerUiState, onDocuments: () -> Unit) {
             Text("Only information returned by this vault is shown.", color = FolioPalette.SecondaryInk)
         }
         item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MetricCard("Documents", documents.size.toString(), Modifier.weight(1f))
-            MetricCard("Active grants", activeGrants.toString(), Modifier.weight(1f))
+            MetricCard("Documents", if (state.hasLoadedDocuments) documents.size.toString() else "—", Modifier.weight(1f))
+            MetricCard("Active grants", if (state.hasLoadedDocuments) activeGrants.toString() else "—", Modifier.weight(1f))
         } }
-        item { MetricCard("Stored PDF data", formatBytes(totalBytes), Modifier.fillMaxWidth()) }
+        item { MetricCard("Stored PDF data", if (state.hasLoadedDocuments) formatBytes(totalBytes) else "—", Modifier.fillMaxWidth()) }
         item {
             FolioContentSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
