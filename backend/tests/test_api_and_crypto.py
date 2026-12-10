@@ -1375,8 +1375,19 @@ def test_global_device_ban_blocks_other_document_grants_and_activation_until_unb
             headers=owner_headers,
         )
         assert unbanned.status_code == 200, unbanned.text
+        # Unbanning removes the global policy block, but the ban already revoked
+        # every credential bound to this key. A fresh Owner-issued activation code
+        # and new key registration are required; old grants must not revive.
         restored_challenge = client.post(
             "/api/v1/auth/challenge",
             json={"device_id": second_device, "document_id": second_doc},
         )
-        assert restored_challenge.status_code == 200, restored_challenge.text
+        assert restored_challenge.status_code == 403
+        assert restored_challenge.json()["detail"]["code"] == "DEVICE_REVOKED"
+        with SessionLocal() as db:
+            first_binding = db.get(DeviceBinding, first_device)
+            second_binding = db.get(DeviceBinding, second_device)
+            assert first_binding is not None and first_binding.is_revoked
+            assert second_binding is not None and second_binding.is_revoked
+            assert first_binding.access_expires_at is not None
+            assert second_binding.access_expires_at is not None
