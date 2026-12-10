@@ -244,7 +244,7 @@ fun FolioVaultRoot(
         )
         FolioRole.OWNER -> {
             if (ownerState.isCheckingSession) LoadingSurface("Restoring Owner session")
-            else if (ownerState.isAuthenticated) OwnerWorkspace(ownerState, ownerViewModel) { role = null }
+            else if (ownerState.isAuthenticated) OwnerWorkspace(ownerState, ownerViewModel, motionEnabled) { role = null }
             else OwnerSignIn(
                 ownerState,
                 onPassphraseChange = { value ->
@@ -375,9 +375,69 @@ private fun OwnerSignIn(state: OwnerUiState, onPassphraseChange: (String) -> Uni
 }
 
 @Composable
-private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExit: () -> Unit) {
+private fun OwnerAuthorizationReveal(
+    documentCount: Int,
+    motionEnabled: Boolean,
+    onComplete: () -> Unit,
+) {
+    val rotation = remember { Animatable(0f) }
+    var didComplete by remember { mutableStateOf(false) }
+    val completeReveal = {
+        if (!didComplete) {
+            didComplete = true
+            onComplete()
+        }
+    }
+    LaunchedEffect(motionEnabled) {
+        if (motionEnabled) delay(720L) else delay(420L)
+        if (motionEnabled) rotation.animateTo(360f, animationSpec = tween(2_400))
+        else rotation.snapTo(360f)
+        if (motionEnabled) delay(250L) else delay(80L)
+        completeReveal()
+    }
+    val progress = (rotation.value / 360f).coerceIn(0f, 1f)
+    FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.22f) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text("OWNER ACCESS VERIFIED", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(12.dp))
+            DefaultOwnerPortrait()
+            Text("Your vault is ready", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = FolioPalette.Ink)
+            Text(
+                if (documentCount > 0) "$documentCount protected documents are ready."
+                else "Your vault is ready. Add your first protected PDF when you are ready.",
+                color = FolioPalette.SecondaryInk,
+            )
+            FolioVault3DPortal(
+                approachProgress = 1f,
+                dialProgress = (progress / 0.58f).coerceIn(0f, 1f),
+                doorProgress = ((progress - 0.58f) / 0.42f).coerceIn(0f, 1f),
+            )
+            FolioGlassSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Owner identity and document index verified", fontWeight = FontWeight.SemiBold, color = FolioPalette.Ink)
+                    Text("The vault is opening. You can enter as soon as the sequence completes.", color = FolioPalette.SecondaryInk)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            TextButton(onClick = completeReveal) { Text("Enter vault") }
+        }
+    }
+}
+
+@Composable
+private fun OwnerWorkspace(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    motionEnabled: Boolean,
+    onExit: () -> Unit,
+) {
     var area by rememberSaveable { mutableStateOf(OwnerArea.OVERVIEW) }
     var selectedDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
+    var ownerRevealComplete by rememberSaveable { mutableStateOf(false) }
     val separatingFold = rememberSeparatingFold()
     BackHandler(enabled = true) {
         when {
@@ -387,6 +447,32 @@ private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExi
         }
     }
     LaunchedEffect(viewModel) { viewModel.refreshDocuments() }
+    if (!ownerRevealComplete) {
+        when {
+            state.isLoadingDocuments || !state.hasLoadedDocuments && state.documentsLoadError == null ->
+                LoadingSurface("Preparing your protected document index…")
+            state.documentsLoadError != null -> {
+                FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.22f) {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text("Your vault could not be prepared", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                        Text(state.documentsLoadError, color = FolioPalette.SecondaryInk)
+                        Button(onClick = viewModel::refreshDocuments, modifier = Modifier.fillMaxWidth()) { Text("Retry document loading") }
+                        TextButton(onClick = onExit) { Text("Back") }
+                    }
+                }
+            }
+            else -> OwnerAuthorizationReveal(
+                documentCount = state.documents.size,
+                motionEnabled = motionEnabled,
+                onComplete = { ownerRevealComplete = true },
+            )
+        }
+        return
+    }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.22f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val expanded = maxWidth >= 840.dp || separatingFold != null
