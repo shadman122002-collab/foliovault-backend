@@ -221,7 +221,6 @@ internal fun FolioProtectedReaderSurface(
                             ReaderPageStream(
                                 modifier = Modifier.fillMaxSize(),
                                 listState = listState,
-                            documentKey = documentKey,
                                 documentKey = documentKey,
                                 pageCount = pageCount,
                                 viewer = viewer,
@@ -270,7 +269,6 @@ internal fun FolioProtectedReaderSurface(
                             ReaderPageStream(
                                 modifier = Modifier.fillMaxSize(),
                                 listState = listState,
-                            documentKey = documentKey,
                                 documentKey = documentKey,
                                 pageCount = pageCount,
                                 viewer = viewer,
@@ -307,7 +305,6 @@ internal fun FolioProtectedReaderSurface(
                                 onZoomChange = { zoom = it.coerceIn(1f, 4f) },
                                 onPrevious = { scrollToPage(currentPage - 2) },
                                 onNext = { scrollToPage(currentPage) },
-                                onRetry = { onRequestPage(currentPage) },
                                 onBreakMinutes = {
                                     breakReminderMinutes = it
                                     breakElapsedMinutes = 0
@@ -319,7 +316,6 @@ internal fun FolioProtectedReaderSurface(
                             ReaderPageStream(
                                 modifier = Modifier.fillMaxSize(),
                                 listState = listState,
-                            documentKey = documentKey,
                                 documentKey = documentKey,
                                 pageCount = pageCount,
                                 viewer = viewer,
