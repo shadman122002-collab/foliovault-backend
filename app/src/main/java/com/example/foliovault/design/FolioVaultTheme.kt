@@ -41,7 +41,7 @@ import java.net.URL
 
 object FolioPalette {
     val Pearl = Color(0xFFF5F2EF)
-    val Porcelain = Color(0xFFFCFBF9)
+    val Porcelain = Color(0xDDFCFAF7)
     val Opal = Color(0xFFF1EDF2)
     val Sage = Color(0xFFE8EEE8)
     val Ink = Color(0xFF25343D)

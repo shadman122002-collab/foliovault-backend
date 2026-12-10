@@ -392,13 +392,14 @@ private fun VaultWelcome(
 
 @Composable
 private fun OwnerSignIn(state: OwnerUiState, onPassphraseChange: (String) -> Unit, onSignIn: () -> Unit, onExit: () -> Unit) {
-    FolioAtmosphere {
+    FolioAtmosphere(scene = FolioNatureScene.WELCOME, photoAlpha = 0.76f) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)
                 .padding(
                     top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
                     bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                 ), verticalArrangement = Arrangement.Center) {
             IconButton(onClick = onExit) { Icon(Icons.Outlined.ArrowBack, contentDescription = "Back") }
+            FolioVault3DPortal(approachProgress = 1f, dialProgress = 0f, doorProgress = 0f)
             Text("Owner access", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             Text("Sign in with the Owner passphrase configured for this vault.", color = FolioPalette.SecondaryInk)
             Spacer(Modifier.height(22.dp))
@@ -447,7 +448,7 @@ private fun OwnerAuthorizationReveal(
         completeReveal()
     }
     val progress = (rotation.value / 360f).coerceIn(0f, 1f)
-    FolioAtmosphere(scene = null) {
+    FolioAtmosphere(scene = FolioNatureScene.WELCOME, photoAlpha = 0.68f) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)
                 .padding(
@@ -2161,7 +2162,7 @@ private fun RecipientActivation(
     onActivate: () -> Unit,
     onBack: () -> Unit,
 ) {
-    FolioAtmosphere(scene = null) {
+    FolioAtmosphere(scene = FolioNatureScene.WELCOME, photoAlpha = 0.76f) {
         Column(
             Modifier.fillMaxSize()
                 .verticalScroll(rememberScrollState())
