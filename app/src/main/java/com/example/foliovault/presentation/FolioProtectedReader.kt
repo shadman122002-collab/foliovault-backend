@@ -120,7 +120,6 @@ internal fun FolioProtectedReaderSurface(
     var didClose by remember { mutableStateOf(false) }
     val controlsEnabled = !viewer.isPrivacyVeilActive && !closeRequested
     val lampValue = lampProgress.value
-    val lampGlow = 0.08f * lampValue
 
     BackHandler(enabled = !closeRequested) { closeRequested = true }
 
@@ -208,7 +207,6 @@ internal fun FolioProtectedReaderSurface(
                                 currentPage = currentPage,
                                 pageCount = pageCount,
                                 zoom = zoom,
-                                lampProgress = lampValue,
                                 lampLowered = lampLowered,
                                 bedtimeMode = bedtimeMode,
                                 breakReminderMinutes = breakReminderMinutes,
@@ -244,7 +242,7 @@ internal fun FolioProtectedReaderSurface(
                                 viewer = viewer,
                                 zoom = zoom,
                                 onZoomChange = { zoom = it.coerceIn(1f, 4f) },
-                                lampGlow = lampGlow,
+                                lampProgress = lampValue,
                                 lampFromLeft = true,
                                 bedtimeMode = bedtimeMode,
                                 canRequest = controlsEnabled,
@@ -264,8 +262,7 @@ internal fun FolioProtectedReaderSurface(
                                 currentPage = currentPage,
                                 pageCount = pageCount,
                                 zoom = zoom,
-                                lampProgress = lampValue,
-                                lampLowered = lampLowered,
+                                    lampLowered = lampLowered,
                                 bedtimeMode = bedtimeMode,
                                 breakReminderMinutes = breakReminderMinutes,
                                 enabled = controlsEnabled,
@@ -292,7 +289,7 @@ internal fun FolioProtectedReaderSurface(
                                 viewer = viewer,
                                 zoom = zoom,
                                 onZoomChange = { zoom = it.coerceIn(1f, 4f) },
-                                lampGlow = lampGlow,
+                                lampProgress = lampValue,
                                 lampFromLeft = false,
                                 bedtimeMode = bedtimeMode,
                                 canRequest = controlsEnabled,
@@ -456,7 +453,6 @@ private fun ReaderControls(
     currentPage: Int,
     pageCount: Int,
     zoom: Float,
-    lampProgress: Float,
     lampLowered: Boolean,
     bedtimeMode: Boolean,
     breakReminderMinutes: Int,
@@ -498,7 +494,6 @@ private fun ReaderControls(
                             tint = if (lampLowered) FolioPalette.Warning else FolioPalette.SecondaryInk,
                         )
                     }
-                    LampAssembly(progress = lampProgress)
                 }
             }
             Row(
@@ -595,16 +590,18 @@ private fun ReaderPageStream(
     viewer: com.example.ui.viewmodel.ProtectedViewerState,
     zoom: Float,
     onZoomChange: (Float) -> Unit,
-    lampGlow: Float,
+    lampProgress: Float,
     lampFromLeft: Boolean,
     bedtimeMode: Boolean,
     canRequest: Boolean,
     onRequestPage: (Int) -> Unit,
     onRetryPage: (Int) -> Unit,
 ) {
-    LazyColumn(
-        state = listState,
-        modifier = modifier.drawWithContent {
+    val lampGlow = 0.08f * lampProgress
+    Box(modifier) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().drawWithContent {
             val base = if (bedtimeMode) Color(0xFFF0E7D8) else Color(0xFFE8E5E0)
             drawRect(base)
             drawContent()
@@ -619,22 +616,32 @@ private fun ReaderPageStream(
                 )
             }
         },
-        contentPadding = PaddingValues(0.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        items(count = pageCount, key = { "$documentKey:${it + 1}" }) { index ->
-            val page = index + 1
-            ProtectedPage(
-                page = page,
-                documentKey = documentKey,
-                bitmap = viewer.pageBitmaps[page],
-                error = viewer.pageErrors[page],
-                isLoading = page in viewer.loadingPages,
-                zoom = zoom,
-                onZoomChange = onZoomChange,
-                canRequest = canRequest,
-                onRequest = { onRequestPage(page) },
-                onRetry = { onRetryPage(page) },
+            contentPadding = PaddingValues(top = 88.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            items(count = pageCount, key = { "$documentKey:${it + 1}" }) { index ->
+                val page = index + 1
+                ProtectedPage(
+                    page = page,
+                    documentKey = documentKey,
+                    bitmap = viewer.pageBitmaps[page],
+                    error = viewer.pageErrors[page],
+                    isLoading = page in viewer.loadingPages,
+                    zoom = zoom,
+                    onZoomChange = onZoomChange,
+                    canRequest = canRequest,
+                    onRequest = { onRequestPage(page) },
+                    onRetry = { onRetryPage(page) },
+                )
+            }
+        }
+        if (lampProgress > 0f) {
+            LampAssembly(
+                progress = lampProgress,
+                modifier = Modifier.align(Alignment.TopCenter).graphicsLayer {
+                    alpha = lampProgress
+                    translationY = -16.dp.toPx() * (1f - lampProgress)
+                },
             )
         }
     }
@@ -716,14 +723,14 @@ private fun ProtectedPage(
 }
 
 @Composable
-private fun LampAssembly(progress: Float) {
+private fun LampAssembly(progress: Float, modifier: Modifier = Modifier) {
     val cableHeight = 52.dp * progress
     val bulbColor = Color(
         red = 0.60f + 0.40f * progress,
         green = 0.52f + 0.42f * progress,
         blue = 0.42f + 0.40f * progress,
     )
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.width(2.dp).height(cableHeight).background(FolioPalette.SecondaryInk.copy(alpha = 0.58f)))
         Box(
             Modifier.width(58.dp).height(22.dp)
