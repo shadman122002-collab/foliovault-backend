@@ -169,3 +169,23 @@ Render production service `foliovault-api` was read-only inspected and still poi
 - Accessibility source evidence includes semantics for key Reader/profile controls and 48dp minimum navigation/control targets. Actual TalkBack, 2.0× font scale, IME, contrast, keyboard navigation, lifecycle motion and fold-posture acceptance remain unverified.
 - Updated `docs/ui-research/FOLIOVAULT_SCREEN_BY_SCREEN_REFERENCE_AUDIT_2026-12-10.md` with this review. No build, tests, CI, APK, deployment or migration was run.
 - Current source-only work remains on the isolated branch; PR #8 remains open/draft/unmerged. Gate 2 UI source implementation is complete; Gate 3 remains held.
+
+
+## 11 December 2026 — backend Recipient/folder invariant source correction
+
+- Starting live PR head for this continuation was `3744f28471e257f2a383bca84fc4d55e01369a24`; PR #8 was confirmed open, draft, unmerged and based on `main`. Canonical `main` was not changed.
+- Implemented server-side Recipient consistency enforcement:
+  - `backend/app/main.py`: Owner upload trims and rejects a blank Recipient label before PDF encryption/object storage writes. When a Folder is selected, the route locks that Folder row, locks and inspects its existing documents, and returns HTTP 409 `FOLDER_RECIPIENT_MISMATCH` if any member belongs to another normalized Recipient. A successful upload updates the folder's `updated_at`.
+  - `backend/app/folder_routes.py`: move-to-folder now reads the current folder, locks source/destination Folder rows in deterministic ID order, locks and revalidates the Document, and rejects a mixed-Recipient destination with HTTP 409 `FOLDER_RECIPIENT_MISMATCH`. The existing folder-delete path already follows folder-before-document locking. The move path reuses the locked source folder row when updating its timestamp.
+  - Normalization is trim + casefold, consistent with the existing folder activation-code check. The Android UI guard remains a convenience only; the backend now enforces the invariant.
+- Added regression-test source in `backend/tests/test_api_and_crypto.py` for same-Recipient upload, case-insensitive matching, mixed-Recipient upload rejection, mixed-Recipient move rejection, moving into an empty folder and blank Recipient rejection.
+- Updated the screen-by-screen audit to remove the stale claim that upload/move lacked server-side enforcement and document the locking design and unexecuted regression tests.
+- Source commits in this continuation:
+  - `0e6bb3bd8a8cdb222c87d7c9129ec0af23835c09` — upload Recipient consistency validation.
+  - `07a15798f5ae9be30b621e6a3162b1d2527da99f` — move-to-folder Recipient validation and deterministic folder/document locking.
+  - `6113dd7894693821336610797fbd0e87cf82b941` — regression-test source.
+  - `17806980e02ef75a152c741670ece8a5d1fc46b6` — update Folder activity timestamp on upload.
+  - `905c4a37ff70ba1fa9b8dda643df88540a0d0171` — reuse locked source Folder during move.
+  - `1b89040f437bbfde310cd6951b325df9247ba9c2` — update screen-by-screen audit.
+- Important verification boundary: this is source-only implementation and manual source review. No backend test, migration, build, CI, APK, deployment, production DB/storage action or secret change was run. SQL locking behavior and concurrency outcomes remain unverified until an authorized test gate.
+- Next safe source task: inspect the remaining backend folder/document deletion and storage-cleanup paths against the new lock ordering, then continue the security/API state audit. Do not perform any test/build/CI/APK/deployment/migration without explicit authorization. PR #8 remains draft/unmerged; `main` and production remain untouched.
