@@ -109,12 +109,12 @@ internal fun FolioProtectedReaderSurface(
     }
     val fold = rememberSeparatingFold()
     val lampProgress = remember { Animatable(0f) }
-    var lampLowered by rememberSaveable(documentKey) { mutableStateOf(false) }
-    var bedtimeMode by rememberSaveable(documentKey) { mutableStateOf(false) }
-    var breakReminderMinutes by rememberSaveable(documentKey) { mutableStateOf(0) }
-    var breakElapsedMinutes by rememberSaveable(documentKey) { mutableStateOf(0) }
-    var showBreakReminder by rememberSaveable(documentKey) { mutableStateOf(false) }
-    var zoom by rememberSaveable(documentKey) { mutableStateOf(1f) }
+    var lampLowered by remember(documentKey) { mutableStateOf(false) }
+    var bedtimeMode by remember(documentKey) { mutableStateOf(false) }
+    var breakReminderMinutes by remember(documentKey) { mutableStateOf(0) }
+    var breakElapsedMinutes by remember(documentKey) { mutableStateOf(0) }
+    var showBreakReminder by remember(documentKey) { mutableStateOf(false) }
+    var zoom by remember(documentKey) { mutableStateOf(1f) }
     var closeRequested by remember { mutableStateOf(false) }
     var didClose by remember { mutableStateOf(false) }
     val controlsEnabled = !viewer.isPrivacyVeilActive && !closeRequested
