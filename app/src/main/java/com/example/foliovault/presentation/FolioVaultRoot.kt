@@ -224,7 +224,6 @@ fun FolioVaultRoot(
     ownerViewModel: OwnerViewModel,
     recipientViewModel: RecipientViewModel,
     renderHeavyVisuals: Boolean,
-    @Suppress("UNUSED_PARAMETER") startAtWelcomeForTests: Boolean,
 ) {
     var role by rememberSaveable { mutableStateOf<FolioRole?>(null) }
     val motionEnabled = renderHeavyVisuals && rememberFolioMotionEnabled()
