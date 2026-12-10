@@ -84,7 +84,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.Color
@@ -384,8 +386,8 @@ private fun OwnerSignIn(state: OwnerUiState, onPassphraseChange: (String) -> Uni
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     )
-                    state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
-                    state.statusBanner?.let { Text(it, color = FolioPalette.Success) }
+                    state.errorBanner?.let { LiveStatusText(it, FolioPalette.Danger) }
+                    state.statusBanner?.let { LiveStatusText(it, FolioPalette.Success) }
                     Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth(), enabled = !state.isBusy && state.passphraseInput.length >= 8) {
                         if (state.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         else Text("Unlock Owner workspace")
@@ -481,7 +483,7 @@ private fun OwnerWorkspace(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text("Your vault could not be prepared", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                        Text(state.documentsLoadError, color = FolioPalette.SecondaryInk)
+                        LiveStatusText(state.documentsLoadError, FolioPalette.Danger)
                         Button(onClick = viewModel::refreshDocuments, modifier = Modifier.fillMaxWidth()) { Text("Retry document loading") }
                         TextButton(onClick = onExit) { Text("Back") }
                     }
@@ -2395,6 +2397,15 @@ private fun MetricCard(label: String, value: String, modifier: Modifier = Modifi
             Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         }
     }
+}
+
+@Composable
+private fun LiveStatusText(message: String, color: Color) {
+    Text(
+        message,
+        color = color,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 @Composable
