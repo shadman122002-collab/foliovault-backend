@@ -1280,6 +1280,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                             "revoke" -> viewModel.revokeDevice(device.deviceId)
                             "grant" -> viewModel.setDocumentGrantBanned(device.deviceId, !device.isDocumentBanned)
                             "global" -> viewModel.setGlobalDeviceBanned(device.deviceId, !device.isGlobalDeviceBanned)
+                            else -> Unit
                         }
                         pendingDeviceId = null
                         pendingAction = null
