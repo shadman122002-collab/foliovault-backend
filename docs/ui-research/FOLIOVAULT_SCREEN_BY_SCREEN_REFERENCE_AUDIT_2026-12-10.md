@@ -141,3 +141,35 @@ For every action above, the final audit still needs the corresponding composable
 ## Owner Overview simplification — 11 December 2026
 
 Removed the standalone `Service status` panel from the Owner Overview. It duplicated connection/health information and did not represent storage inventory. The dashboard now focuses on document count, active grants, folder count, accurately labelled Source PDF size, server-returned folder inventory and the Documents entry action. No server storage total is implied. This is a source change only; line references above were refreshed. No build or UI verification was run.
+
+
+## 11 December 2026 — Owner Documents and Recipient Library cross-layer trace continuation
+
+### Owner Overview and Documents
+
+- Active replacement UI is implemented in `app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt`; the former `ui/experience/owner/FolioOwnerDocumentsScreens.kt` is deleted on this branch and must not be treated as the active implementation.
+- Owner Overview source: `FolioVaultRoot.kt` around lines 650–755. Documents and active grants are derived from the Owner document list; folder count and inventory are derived from the server folder response. The byte metric is the sum of each document's original `file_size_bytes`, not encrypted object-store usage. The Owner document-detail label was aligned to **Source PDF size** so it does not imply a storage inventory.
+- Owner Documents/folder UI source: `FolioVaultRoot.kt` around lines 1050–1240. It includes document search, folder loading/error state, create/rename/delete confirmation, per-folder document inventory, per-PDF one-time codes, and code copy/hide controls. Owner document detail is around lines 1254–1477 and includes activation state, device status, new-code issuance, enable/disable confirmation, folder movement and permanent-delete confirmation.
+- ViewModel mapping: `OwnerViewModel.kt` — document refresh around 280–324; folder refresh/create/rename/delete/move/code issue around 677–796; document deletion around 798 onward. Successful mutations refresh the relevant server-backed lists; folder operations have a shared busy flag and error feedback.
+- Repository/API mapping: `VaultRepository.kt` around 555–634 and `FolioVaultApi.kt` around 90–136. Owner requests require the Owner session token, normalize the configured server URL, and use the common safe API result conversion. Endpoints cover documents, folders, folder assignment codes and document deletion.
+- Backend mapping: `backend/app/main.py` upload/list/activation/access routes around 503–829; `backend/app/folder_routes.py` folder create/list/rename/move/delete and folder-code issuance around 105–405. Server folder deletion preserves PDFs by moving them to the unfiled library. Folder-code issuance is transactional, creates one single-use 24-hour code per PDF, and rejects empty folders, mixed Recipient labels, disabled/banned documents and active device bindings.
+
+### Recipient Library, grant detail and preparation
+
+- Active replacement UI is in `FolioVaultRoot.kt` around lines 2611–2660 (preparation surface), 2717–2835 (library) and 2836–2953 (grant detail); the previous `ui/experience/recipient/FolioRecipientLibraryScreens.kt` is deleted on this branch.
+- Library source supports independent local grants, grouping by folder, search, open, grant detail, refresh access, per-grant preparation retry/resume and local unlink. Grant detail distinguishes a valid in-memory token, expired token and inactive token; it explains that renewal is server-verified and Owner-approved.
+- ViewModel mapping: `RecipientViewModel.kt` preparation flow around 374–549, visible-page and prefetch state around 550 onward, and local unlink around 783–817. Local unlink removes the encrypted binding from this device; it does **not** revoke the Owner's server-side authorization. The UI returns to the Library while the retained status/error state is surfaced there.
+- Repository/API mapping: `VaultRepository.kt` metadata refresh around 302–376, protected page fetch around 377–458, unlink around 459–473 and preparation status/retry around 1075–1112. Metadata and page requests use a document-scoped Recipient token and device proof-of-possession headers/signatures.
+- Backend mapping: `backend/app/main.py` document metadata and protected-page routes around 1558 onward; `backend/app/preparation_routes.py` status/retry endpoints around 36–160. Preparation status is server-side; the first status request creates/starts preparation, retries are rate-limited, an in-progress retry returns conflict, and inactive grants are rejected. Page images are fetched only after the preparation status reports ready.
+- Cancellation distinction: `cancelPreparationWait()` cancels the Recipient's local polling/wait job; it does not stop the server worker. The UI explicitly tells the user that server preparation continues and they can return later. This remains source evidence only; worker execution, timeouts, memory pressure and network recovery require later authorized verification.
+
+### Recipient-specific folder consistency — source correction and remaining server gap
+
+- The Owner upload UI now disables existing folders whose documents do not all match the entered Recipient label. A selected folder that becomes incompatible (including a folder that disappears from the refreshed list) blocks upload and shows an explanation.
+- Owner document-detail folder movement now disables folders containing PDFs for another Recipient. Folder activation-code issuance is disabled in the UI when the folder is empty, contains multiple Recipient labels, contains disabled PDFs or has active device bindings; a short explanation is shown.
+- These are UI safeguards derived from the existing server contract. **A backend consistency gap remains:** the current upload endpoint accepts an existing `folder_id` without checking its other documents' Recipient labels, and `move_document_to_folder` likewise does not enforce Recipient consistency. The later backend phase must enforce the invariant server-side as well; client-side controls are not a security boundary. The folder DTO also does not expose the document-level recipient-ban flag, so the server remains authoritative for that rejection.
+- The UI guards do not claim that folder upload is an atomic multi-file server operation. Current multi-PDF upload still sends separate sequential requests; prior successful PDFs remain committed if a later file fails.
+
+### Verification boundary
+
+This continuation is source inspection and source editing only. No Gradle/Kotlin build or compile, lint, unit/Robolectric/UI/instrumentation test, CI, APK assembly, install, database migration, deployment or production data/secret/storage change was performed. Rendered fidelity, accessibility, runtime behavior and physical-device acceptance remain outstanding.
