@@ -1906,6 +1906,84 @@ private fun RecipientWorkspace(
 }
 
 @Composable
+private fun RecipientActivation(
+    state: RecipientUiState,
+    onServerUrlChange: (String) -> Unit,
+    onCodeChange: (String) -> Unit,
+    onActivate: () -> Unit,
+    onBack: () -> Unit,
+) {
+    FolioAtmosphere(scene = null) {
+        Column(
+            Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 20.dp)
+                .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
+                .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.align(Alignment.Start)) {
+                Icon(Icons.Outlined.ArrowBack, contentDescription = "Back")
+            }
+            FolioVault3DPortal(approachProgress = 1f)
+            Text(
+                if (state.isAddingDocument) "Add protected document" else "Recipient access",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = FolioPalette.Ink,
+            )
+            Text(
+                "Enter the vault server address and the one-time code issued for your document.",
+                color = FolioPalette.SecondaryInk,
+            )
+            Spacer(Modifier.height(18.dp))
+            FolioGlassSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = state.serverUrl,
+                        onValueChange = onServerUrlChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Vault server URL") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        singleLine = true,
+                        enabled = !state.isBusy,
+                    )
+                    OutlinedTextField(
+                        value = state.activationCodeInput,
+                        onValueChange = onCodeChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("One-time activation code") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                        singleLine = true,
+                        enabled = !state.isBusy,
+                    )
+                    state.errorBanner?.let { LiveStatusText(it, FolioPalette.Danger) }
+                    state.statusBanner?.let { LiveStatusText(it, FolioPalette.Success) }
+                    Button(
+                        onClick = onActivate,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        enabled = state.serverUrl.isNotBlank() && state.activationCodeInput.isNotBlank() && !state.isBusy,
+                    ) {
+                        if (state.isBusy) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(if (state.isBusy) "Activating…" else "Activate protected document")
+                    }
+                    Text(
+                        "Each activation code is issued for its intended Recipient and document. Your device receives a separate protected grant.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FolioPalette.SecondaryInk,
+                    )
+                }
+            }
+            TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text("Back to vault") }
+        }
+    }
+}
+
+@Composable
 private fun RecipientPreparationSurface(
     state: RecipientUiState,
     onContinueLater: () -> Unit,
