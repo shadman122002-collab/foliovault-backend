@@ -435,6 +435,28 @@ class OwnerViewModel(
         return true
     }
 
+    fun clearUploadBatchResult() {
+        if (_uiState.value.isBusy) return
+        pendingUploadBatch = null
+        pendingUploadRecipientLabel = null
+        pendingUploadOwnerNote = ""
+        pendingUploadFolderId = null
+        pendingUploadFailedIndex = null
+        _uiState.update {
+            it.copy(
+                uploadProgressPercent = null,
+                uploadOverallProgressPercent = null,
+                uploadCurrentFileName = null,
+                uploadCompletedFiles = 0,
+                uploadTotalFiles = 0,
+                uploadFailedFileName = null,
+                uploadStage = null,
+                errorBanner = null,
+                statusBanner = null,
+            )
+        }
+    }
+
     fun retryFailedUpload() {
         val failedIndex = pendingUploadFailedIndex ?: return
         if (_uiState.value.isBusy) return
