@@ -191,7 +191,7 @@ def _set_conversation_block(db: Session, conversation: ChatConversation, role: s
 
 
 def _get_conversation(db: Session, device: DeviceBinding, now: datetime) -> ChatConversation:
-    record = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == device.id))
+    record = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == device.id).with_for_update())
     if record is None:
         record = ChatConversation(grant_id=device.id, created_at=now, updated_at=now)
         db.add(record)
@@ -233,7 +233,7 @@ def _reject_chat_request_opening_message(db: Session, item: ChatMessageRequest, 
 
 
 def _owner_context(db: Session, conversation_id: str):
-    conversation = db.get(ChatConversation, conversation_id)
+    conversation = db.scalar(select(ChatConversation).where(ChatConversation.id == conversation_id).with_for_update())
     device = db.get(DeviceBinding, conversation.grant_id) if conversation else None
     document = db.get(Document, device.document_id) if device else None
     if not conversation or not device or not document:
@@ -305,7 +305,7 @@ def _create_request(db: Session, conversation: ChatConversation, role: str, labe
 
 
 def _decide(db: Session, conversation: ChatConversation, request_id: str, reviewer: str, accept: bool):
-    item = db.get(ChatMessageRequest, request_id)
+    item = db.scalar(select(ChatMessageRequest).where(ChatMessageRequest.id == request_id).with_for_update())
     expected = "recipient" if reviewer == "owner" else "owner"
     if not item or item.conversation_id != conversation.id or item.sender_role != expected:
         raise HTTPException(404, detail={"code": "CHAT_REQUEST_NOT_FOUND", "message": "Chat request not found."})
@@ -330,7 +330,7 @@ def _decide(db: Session, conversation: ChatConversation, request_id: str, review
 def _recipient_conversation(db: Session, auth: AuthorizedDeviceContext, document_id: str):
     if auth.document.id != document_id:
         raise HTTPException(403, detail={"code": "FORBIDDEN_DOCUMENT", "message": "Wrong document grant."})
-    conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == auth.device.id))
+    conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == auth.device.id).with_for_update())
     if not conversation:
         raise HTTPException(404, detail={"code": "CHAT_NOT_FOUND", "message": "Conversation not found."})
     return conversation
@@ -609,6 +609,7 @@ def owner_chat_reports(
 
 
 @limiter.limit("30/minute")
+@limiter.limit("20/hour")
 @router.post("/api/v1/owner/chat/reports/{report_id}/review", response_model=ChatReportItem)
 def owner_review_chat_report(
     request: Request,
@@ -657,24 +658,28 @@ def owner_review_chat_report(
 
 
 # Owner conversation lifecycle and blocking controls. Unblocking never reopens a closed conversation.
+@limiter.limit("20/hour")
 @router.post("/api/v1/owner/chat/conversations/{conversation_id}/close", response_model=ChatConversationStateResponse)
 def owner_close_chat(request: Request, conversation_id: str, owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db)):
     conversation, _, _ = _owner_context(db, conversation_id)
     return _close_conversation(db, conversation, "owner", owner)
 
 
+@limiter.limit("20/hour")
 @router.post("/api/v1/owner/chat/conversations/{conversation_id}/reopen", response_model=ChatConversationStateResponse)
 def owner_reopen_chat(request: Request, conversation_id: str, owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db)):
     conversation, _, _ = _owner_context(db, conversation_id)
     return _reopen_conversation(db, conversation, "owner", owner)
 
 
+@limiter.limit("20/hour")
 @router.post("/api/v1/owner/chat/conversations/{conversation_id}/block", response_model=ChatConversationStateResponse)
 def owner_block_chat(request: Request, conversation_id: str, owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db)):
     conversation, _, _ = _owner_context(db, conversation_id)
     return _set_conversation_block(db, conversation, "owner", True, owner)
 
 
+@limiter.limit("20/hour")
 @router.post("/api/v1/owner/chat/conversations/{conversation_id}/unblock", response_model=ChatConversationStateResponse)
 def owner_unblock_chat(request: Request, conversation_id: str, owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db)):
     conversation, _, _ = _owner_context(db, conversation_id)
@@ -682,24 +687,28 @@ def owner_unblock_chat(request: Request, conversation_id: str, owner: Authorized
 
 
 # Recipient lifecycle controls are scoped to the currently proof-of-possession-authorized document grant.
+@limiter.limit("20/hour")
 @router.post("/api/v1/documents/{document_id}/chat/close", response_model=ChatConversationStateResponse)
 def recipient_close_chat(request: Request, document_id: str, auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db)):
     conversation = _recipient_conversation(db, auth, document_id)
     return _close_conversation(db, conversation, "recipient")
 
 
+@limiter.limit("20/hour")
 @router.post("/api/v1/documents/{document_id}/chat/reopen", response_model=ChatConversationStateResponse)
 def recipient_reopen_chat(request: Request, document_id: str, auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db)):
     conversation = _recipient_conversation(db, auth, document_id)
     return _reopen_conversation(db, conversation, "recipient")
 
 
+@limiter.limit("20/hour")
 @router.post("/api/v1/documents/{document_id}/chat/block", response_model=ChatConversationStateResponse)
 def recipient_block_chat(request: Request, document_id: str, auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db)):
     conversation = _recipient_conversation(db, auth, document_id)
     return _set_conversation_block(db, conversation, "recipient", True)
 
 
+@limiter.limit("20/hour")
 @router.post("/api/v1/documents/{document_id}/chat/unblock", response_model=ChatConversationStateResponse)
 def recipient_unblock_chat(request: Request, document_id: str, auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db)):
     conversation = _recipient_conversation(db, auth, document_id)
