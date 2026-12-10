@@ -16,7 +16,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.lang.ref.WeakReference
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -212,6 +212,19 @@ enum class FolioNatureScene(val url: String) {
     WORKSPACE("https://images.unsplash.com/photo-1750209297509-fac28ff65d02?auto=format&fit=crop&w=1800&q=82"),
 }
 
+private object FolioAtmosphereCache {
+    private val photos = mutableMapOf<FolioNatureScene, WeakReference<Bitmap>>()
+
+    @Synchronized
+    fun get(scene: FolioNatureScene): Bitmap? =
+        photos[scene]?.get()?.takeUnless { it.isRecycled }
+
+    @Synchronized
+    fun put(scene: FolioNatureScene, bitmap: Bitmap) {
+        photos[scene] = WeakReference(bitmap)
+    }
+}
+
 @Composable
 fun FolioAtmosphere(
     modifier: Modifier = Modifier,
@@ -223,17 +236,15 @@ fun FolioAtmosphere(
     var photo by remember(scene) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(scene) {
         photo = scene?.let { selected ->
-            try {
+            FolioAtmosphereCache.get(selected) ?: try {
                 withContext(Dispatchers.IO) { downloadAtmospherePhoto(selected.url) }
+                    ?.also { FolioAtmosphereCache.put(selected, it) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 null
             }
         }
-    }
-    DisposableEffect(photo) {
-        onDispose { photo?.let { if (!it.isRecycled) it.recycle() } }
     }
     Box(
         modifier = modifier.fillMaxSize().background(
