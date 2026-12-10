@@ -1175,6 +1175,7 @@ private fun DefaultOwnerPortrait() {
 private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
     var pendingDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingAction by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmRevokeAllSessions by rememberSaveable { mutableStateOf(false) }
     val allDevices = state.documents.flatMap { document -> document.boundDevices.map { document to it } }
     val pendingDevice = allDevices.firstOrNull { it.second.deviceId == pendingDeviceId }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1242,12 +1243,30 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !state.isBusy && state.rotationCurrentPassphraseInput.isNotBlank() && state.rotationNewPassphraseInput.length >= 14,
                     ) { Text("Rotate Owner credential") }
-                    TextButton(onClick = viewModel::revokeAllSessions) { Text("Revoke all sessions") }
+                    TextButton(onClick = { confirmRevokeAllSessions = true }) { Text("Revoke all sessions") }
                     state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
                     state.statusBanner?.let { Text(it, color = FolioPalette.Success) }
                 }
             }
         }
+    }
+    if (confirmRevokeAllSessions) {
+        AlertDialog(
+            onDismissRequest = { confirmRevokeAllSessions = false },
+            title = { Text("Revoke all Owner sessions?") },
+            text = { Text("This signs out every active Owner session, including this device. You will need to authenticate again.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmRevokeAllSessions = false
+                        viewModel.revokeAllSessions()
+                    },
+                ) { Text("Revoke sessions") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRevokeAllSessions = false }) { Text("Cancel") }
+            },
+        )
     }
     if (pendingDevice != null && pendingAction != null) {
         val document = pendingDevice.first
