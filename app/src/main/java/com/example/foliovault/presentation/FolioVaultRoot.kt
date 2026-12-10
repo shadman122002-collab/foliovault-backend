@@ -1524,10 +1524,6 @@ private fun RecipientLibraryContent(
                             modifier = Modifier.fillMaxWidth(),
                             enabled = !state.isBusy,
                         ) { Text("Refresh access") }
-                        TextButton(
-                            onClick = { viewModel.unlinkDevice(binding) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Unlink") }
                     }
                     if (state.preparingBinding?.deviceId == binding.deviceId && !state.isPreparingDocument) {
                         state.preparationError?.let { Text(it, color = FolioPalette.Danger) }
