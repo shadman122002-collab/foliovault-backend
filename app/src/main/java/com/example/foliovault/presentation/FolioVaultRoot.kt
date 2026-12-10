@@ -1588,6 +1588,7 @@ private fun RecipientLibraryContent(
                         Button(
                             onClick = { viewModel.openProtectedDocument(binding) },
                             modifier = Modifier.fillMaxWidth(),
+                            enabled = !state.isBusy && !state.isPreparingDocument,
                         ) {
                             Icon(Icons.Outlined.Lock, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
@@ -1736,6 +1737,7 @@ private fun RecipientDocumentDetail(
                         viewModel.unlinkDevice(binding)
                         onBack()
                     },
+                    enabled = !state.isBusy,
                 ) { Text("Unlink grant") }
             },
             dismissButton = {
