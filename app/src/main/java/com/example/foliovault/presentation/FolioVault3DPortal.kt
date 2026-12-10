@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +25,7 @@ import io.github.sceneview.rememberEngine
 
 @Composable
 fun FolioVault3DPortal(
-    modifier: Modifier = Modifier.fillMaxWidth().height(280.dp),
+    modifier: Modifier = Modifier.fillMaxWidth(),
     approachProgress: Float = 1f,
     dialProgress: Float = 0f,
     doorProgress: Float = 0f,
@@ -41,8 +42,13 @@ fun FolioVault3DPortal(
         )
     }
 
-    SceneView(
-        modifier = modifier.semantics { contentDescription = "Procedural 3D Milky Opal vault with a rotating mechanical lock" },
+    BoxWithConstraints(
+        modifier = modifier.fillMaxWidth()
+            .semantics { contentDescription = "Procedural 3D Milky Opal vault with a rotating mechanical lock" },
+    ) {
+        val sceneHeight = (maxWidth * 0.73f).coerceIn(240.dp, 380.dp)
+        SceneView(
+        modifier = Modifier.fillMaxWidth().height(sceneHeight),
         surfaceType = SurfaceType.TextureSurface,
         engine = engine,
         cameraNode = cameraNode,
@@ -278,6 +284,7 @@ fun FolioVault3DPortal(
             ).forEach { stud ->
                 SphereNode(radius = 0.045f, position = stud, materialInstance = gold)
             }
+        }
         }
     }
 }
