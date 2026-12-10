@@ -710,8 +710,16 @@ private fun ProtectedPage(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text("Page $page could not be loaded", fontWeight = FontWeight.SemiBold)
-                Text(error, color = FolioPalette.SecondaryInk)
-                TextButton(onClick = onRetry, enabled = canRequest) { Text("Retry page") }
+                Text(
+                    error,
+                    color = FolioPalette.SecondaryInk,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                TextButton(
+                    onClick = onRetry,
+                    enabled = canRequest,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Retry page") }
             }
             else -> Column(
                 Modifier.fillMaxWidth().heightIn(min = 240.dp).padding(28.dp),
