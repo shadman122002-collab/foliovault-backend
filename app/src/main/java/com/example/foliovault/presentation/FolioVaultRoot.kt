@@ -403,7 +403,7 @@ private fun VaultWelcome(
 
 @Composable
 private fun OwnerSignIn(state: OwnerUiState, onPassphraseChange: (String) -> Unit, onSignIn: () -> Unit, onExit: () -> Unit) {
-    FolioAtmosphere(scene = FolioNatureScene.WELCOME, photoAlpha = 0.76f) {
+    FolioAtmosphere(scene = FolioNatureScene.AUTHENTICATION, photoAlpha = 0.46f) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)
                 .padding(
                     top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
@@ -2315,7 +2315,7 @@ private fun RecipientActivation(
     onActivate: () -> Unit,
     onBack: () -> Unit,
 ) {
-    FolioAtmosphere(scene = FolioNatureScene.WELCOME, photoAlpha = 0.76f) {
+    FolioAtmosphere(scene = FolioNatureScene.AUTHENTICATION, photoAlpha = 0.46f) {
         Column(
             Modifier.fillMaxSize()
                 .verticalScroll(rememberScrollState())
