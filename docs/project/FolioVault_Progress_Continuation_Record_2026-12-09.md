@@ -301,3 +301,15 @@ Continue the remaining route-by-route UI review and source implementation on thi
 - Workflow change commit: `1e7b92de6d15e44229c9d85311e7a90eebf797ae`.
 - Immediately after the push, the GitHub connector returned no workflow run for the new head and no commit status. Therefore this workflow change is saved, but it has **not** produced a CI result yet. Do not treat the trigger configuration as a successful run.
 - Latest branch head at this record update is `1e7b92de6d15e44229c9d85311e7a90eebf797ae`; compare is 217 commits ahead / 0 behind main. PR #8 remains open/draft; no merge, main update, production migration or deployment occurred.
+
+
+## 10 December 2026 — Gate 3 run #85 failure and touch-target remediation
+
+- Current-head Android UI acceptance run #85 (`48456311888`) on `20b5bb90205d768696fe58801bd289c4c1119759` completed with **failure**.
+- The Android job reached `:app:testDebugUnitTest`; Kotlin compilation and lint did not report the terminal failure. Robolectric completed 27 tests, with 4 failures. All four failures were the measured Documents navigation semantic target below the required 48 dp: horizontal tabletop fold 43 dp, short landscape 46 dp, expanded experience navigation 43 dp, and vertical book fold 43 dp.
+- Root cause: navigation tabs used `heightIn(min=...)`, which respects a parent's tighter maximum-height constraint and therefore allowed the actual interactive/semantic bounds to shrink below the accessibility minimum in constrained adaptive/fold layouts.
+- Remediation applied only on this isolated branch in `app/src/main/java/com/example/ui/experience/layout/FolioExperienceAdaptiveScaffold.kt`: compact/tabletop/medium tabs and expanded navigation items now use `requiredHeightIn(min = FolioExperienceSpace.MinimumTouchTarget)` so the interactive target cannot be compressed below 48 dp. Obsolete `heightIn` import removed.
+- Remediation commits: `c9b1d1c44a7a54a34dc39421d031ad632f775813` (touch-target modifier) and `f9e1a26aebe4825110780f1acc6ab319ab9c95d8` (import cleanup).
+- A fresh post-fix Gate 3 run has **not yet been returned** for the remediation head. The fix is source-applied but not yet test-verified.
+- Run #85 stopped before debug APK upload and before instrumented emulator tests; no APK artifact was produced. The separate backend validation job was skipped. Android diagnostics artifacts are available for run #85.
+- `main` remains unchanged; PR #8 remains open, draft and unmerged. No production deployment or migration occurred.
