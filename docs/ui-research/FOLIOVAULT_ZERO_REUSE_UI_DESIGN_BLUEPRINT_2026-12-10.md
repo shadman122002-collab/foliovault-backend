@@ -180,3 +180,11 @@ No old `ui/experience` source is a dependency or design template.
 - The reader Lamp is drawn in the reader chrome; its warm surround is behind the page surfaces. Protected PDF page bitmaps are not tinted, blurred or overlaid.
 - The Welcome uses the documented Banff lake photo; Owner/Recipient workspaces use the documented Costa Rica rainforest photo. Gradient remains the offline/error fallback. No AI-generated image is used as production scenery.
 - Source inspection only. The full UI remains incomplete and no build/lint/test/CI/APK/deployment has been run.
+
+
+## 10 December 2026 — authorization and multi-grant continuation
+
+- Added the full-screen Recipient authorization reveal: the actual one-time reveal code and locally bound document/recipient labels appear before the vault workspace automatically opens; the reader's privacy-sensitive reveal state remains covered by the existing secure-window flag.
+- Added the multi-document Recipient path: the library can enter the existing add-another-document state, activate a separate grant and return to the local library; activation remains tied to the existing ViewModel and encrypted binding store.
+- Owner upload completion now stays on the upload surface while the ViewModel reports progress and offers a deliberate transition to Documents only after the real success status appears. Temporary PDF bytes are bounded and cleared or transferred to the ViewModel for its existing zeroization lifecycle.
+- Source inspection only; no Gradle, lint, tests, CI, APK or deployment. The full Owner + Recipient redesign is not yet complete.
