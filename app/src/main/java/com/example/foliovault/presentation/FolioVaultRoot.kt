@@ -1900,8 +1900,8 @@ private fun ProtectedReaderSurface(
                         ),
                     ),
                 ),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 items((1..viewer.totalPages.coerceAtLeast(1)).toList(), key = { it }) { page ->
                     ProtectedPage(page, viewer.pageBitmaps[page], viewer.pageErrors[page], page in viewer.loadingPages, { onRequestPage(page) }, { onRetryPage(page) })
@@ -1979,57 +1979,63 @@ private fun ProtectedPage(page: Int, bitmap: android.graphics.Bitmap?, error: St
         panY = (panY + panChange.y).coerceIn(-maxY, maxY)
     }
     LaunchedEffect(page) { onRequest() }
-    FolioContentSurface(Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            when {
-                bitmap != null -> {
-                    Image(
-                        bitmap.asImageBitmap(),
-                        contentDescription = "Protected PDF page $page, zoom ${(zoom * 100).roundToInt()} percent",
-                        modifier = Modifier.fillMaxWidth()
-                            .heightIn(min = 240.dp)
-                            .onSizeChanged { pageSize = it }
-                            .graphicsLayer {
-                                scaleX = zoom
-                                scaleY = zoom
-                                translationX = panX
-                                translationY = panY
-                            }
-                            .clip(RoundedCornerShape(18.dp))
-                            .transformable(transformState),
-                        contentScale = ContentScale.FillWidth,
-                    )
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text("Page $page", color = FolioPalette.SecondaryInk)
-                        TextButton(
-                            onClick = {
-                                val nextZoom = (zoom / 1.25f).coerceAtLeast(1f)
-                                zoom = nextZoom
-                                val maxX = pageSize.width * (nextZoom - 1f) / 2f
-                                val maxY = pageSize.height * (nextZoom - 1f) / 2f
-                                panX = panX.coerceIn(-maxX, maxX)
-                                panY = panY.coerceIn(-maxY, maxY)
-                            },
-                        ) { Text("−") }
-                        Text("${(zoom * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium)
-                        TextButton(onClick = { zoom = (zoom * 1.25f).coerceAtMost(4f) }) { Text("+") }
-                        TextButton(onClick = { zoom = 1f; panX = 0f; panY = 0f }) { Text("Fit") }
-                    }
+    Column(
+        Modifier.fillMaxWidth().background(FolioPalette.Pearl),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        when {
+            bitmap != null -> {
+                Image(
+                    bitmap.asImageBitmap(),
+                    contentDescription = "Protected PDF page $page, zoom ${(zoom * 100).roundToInt()} percent",
+                    modifier = Modifier.fillMaxWidth()
+                        .heightIn(min = 240.dp)
+                        .onSizeChanged { pageSize = it }
+                        .graphicsLayer {
+                            scaleX = zoom
+                            scaleY = zoom
+                            translationX = panX
+                            translationY = panY
+                        }
+                        .transformable(transformState),
+                    contentScale = ContentScale.FillWidth,
+                )
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("Page $page", color = FolioPalette.SecondaryInk)
+                    TextButton(
+                        onClick = {
+                            val nextZoom = (zoom / 1.25f).coerceAtLeast(1f)
+                            zoom = nextZoom
+                            val maxX = pageSize.width * (nextZoom - 1f) / 2f
+                            val maxY = pageSize.height * (nextZoom - 1f) / 2f
+                            panX = panX.coerceIn(-maxX, maxX)
+                            panY = panY.coerceIn(-maxY, maxY)
+                        },
+                    ) { Text("−") }
+                    Text("${(zoom * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium)
+                    TextButton(onClick = { zoom = (zoom * 1.25f).coerceAtMost(4f) }) { Text("+") }
+                    TextButton(onClick = { zoom = 1f; panX = 0f; panY = 0f }) { Text("Fit") }
                 }
-                error != null -> Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Page $page could not be loaded", fontWeight = FontWeight.SemiBold)
-                    Text(error, color = FolioPalette.SecondaryInk)
-                    TextButton(onClick = onRetry) { Text("Retry page") }
-                }
-                else -> Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator()
-                    Spacer(Modifier.height(8.dp))
-                    Text(if (isLoading) "Loading page $page" else "Preparing page $page", color = FolioPalette.SecondaryInk)
-                }
+            }
+            error != null -> Column(
+                Modifier.fillMaxWidth().heightIn(min = 220.dp).background(FolioPalette.Porcelain).padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("Page $page could not be loaded", fontWeight = FontWeight.SemiBold)
+                Text(error, color = FolioPalette.SecondaryInk)
+                TextButton(onClick = onRetry) { Text("Retry page") }
+            }
+            else -> Column(
+                Modifier.fillMaxWidth().heightIn(min = 240.dp).background(FolioPalette.Porcelain).padding(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                CircularProgressIndicator()
+                Spacer(Modifier.height(8.dp))
+                Text(if (isLoading) "Loading page $page" else "Preparing page $page", color = FolioPalette.SecondaryInk)
             }
         }
     }
