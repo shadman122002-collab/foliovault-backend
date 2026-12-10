@@ -608,7 +608,6 @@ def owner_chat_reports(
     return ChatReportInboxResponse(reports=items)
 
 
-@limiter.limit("30/minute")
 @limiter.limit("20/hour")
 @router.post("/api/v1/owner/chat/reports/{report_id}/review", response_model=ChatReportItem)
 def owner_review_chat_report(
