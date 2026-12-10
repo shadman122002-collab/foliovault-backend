@@ -184,8 +184,14 @@ fun FolioVaultRoot(
     @Suppress("UNUSED_PARAMETER") startAtWelcomeForTests: Boolean,
 ) {
     var role by rememberSaveable { mutableStateOf<FolioRole?>(null) }
+    val ownerWorkspaceVisible = role == FolioRole.OWNER && ownerState.isAuthenticated
+    val recipientWorkspaceVisible = role == FolioRole.RECIPIENT &&
+        recipientState.screenState is RecipientScreenState.BoundVault
 
-    BackHandler(enabled = role != null && !recipientState.viewer.isOpen) { role = null }
+    BackHandler(
+        enabled = role != null && !recipientState.viewer.isOpen &&
+            !ownerWorkspaceVisible && !recipientWorkspaceVisible,
+    ) { role = null }
 
     if (recipientState.viewer.isOpen) {
         ProtectedReaderSurface(
@@ -347,6 +353,13 @@ private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExi
     var area by rememberSaveable { mutableStateOf(OwnerArea.OVERVIEW) }
     var selectedDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
     val verticalHinge = rememberVerticalSeparatingFold()
+    BackHandler(enabled = true) {
+        when {
+            selectedDocumentId != null -> selectedDocumentId = null
+            area != OwnerArea.OVERVIEW -> area = OwnerArea.OVERVIEW
+            else -> onExit()
+        }
+    }
     LaunchedEffect(viewModel) { viewModel.refreshDocuments() }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.22f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -1183,6 +1196,16 @@ private fun RecipientWorkspace(
     var area by rememberSaveable { mutableStateOf(RecipientArea.LIBRARY) }
     var selectedDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     val verticalHinge = rememberVerticalSeparatingFold()
+    BackHandler(enabled = true) {
+        when {
+            state.isAddingDocument -> viewModel.cancelAddingDocument()
+            state.activationRevealPending -> viewModel.consumeActivationReveal()
+            state.isPreparingDocument -> viewModel.cancelPreparationWait()
+            selectedDeviceId != null -> selectedDeviceId = null
+            area != RecipientArea.LIBRARY -> area = RecipientArea.LIBRARY
+            else -> onExit()
+        }
+    }
     LaunchedEffect(bindings) { viewModel.refreshNotifications(bindings) }
     if (state.isAddingDocument) {
         RecipientActivation(
@@ -1676,6 +1699,7 @@ private fun ProtectedReaderSurface(
     onVisiblePage: (Int) -> Unit,
     onRetryPage: (Int) -> Unit,
 ) {
+    BackHandler(enabled = true, onBack = onClose)
     val viewer = state.viewer
     val listState = rememberLazyListState()
     LaunchedEffect(listState) {
