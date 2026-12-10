@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.dp
+import com.google.android.filament.LightManager
 import io.github.sceneview.FrameRatePolicy
 import io.github.sceneview.RenderQuality
 import io.github.sceneview.SceneView
@@ -131,6 +132,13 @@ fun FolioVault3DPortal(
                 Position(x = 1.23f, y = -0.91f, z = 0.27f),
             )
         }
+
+        LightNode(
+            type = LightManager.Type.POINT,
+            intensity = 5_000f,
+            position = Position(x = -0.65f, y = 0.7f, z = 1.55f),
+            color = io.github.sceneview.math.Color(1f, 0.84f, 0.68f),
+        )
 
         Node(
             position = Position(x = 0f, y = 0f, z = 0f),
