@@ -66,7 +66,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.border
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -108,7 +111,7 @@ fun FolioVaultRoot(
     recipientState: RecipientUiState,
     ownerViewModel: OwnerViewModel,
     recipientViewModel: RecipientViewModel,
-    @Suppress("UNUSED_PARAMETER") renderHeavyVisuals: Boolean,
+    renderHeavyVisuals: Boolean,
     @Suppress("UNUSED_PARAMETER") startAtWelcomeForTests: Boolean,
 ) {
     var role by rememberSaveable { mutableStateOf<FolioRole?>(null) }
@@ -129,6 +132,7 @@ fun FolioVaultRoot(
     when (role) {
         null -> VaultWelcome(
             ownerState = ownerState,
+            renderHeavyVisuals = renderHeavyVisuals,
             onServerUrlChange = {
                 ownerViewModel.updateServerUrl(it)
                 recipientViewModel.updateServerUrl(it)
@@ -172,6 +176,7 @@ fun FolioVaultRoot(
 @Composable
 private fun VaultWelcome(
     ownerState: OwnerUiState,
+    renderHeavyVisuals: Boolean,
     onServerUrlChange: (String) -> Unit,
     onCheckServer: () -> Unit,
     onChooseRole: (FolioRole) -> Unit,
@@ -181,7 +186,10 @@ private fun VaultWelcome(
             Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 28.dp).padding(WindowInsets.navigationBars.asPaddingValues()),
             verticalArrangement = Arrangement.Center,
         ) {
-            OpalVaultEmblem()
+            OpalVaultPortal(
+                isApproached = ownerState.serviceHealth != null,
+                renderHeavyVisuals = renderHeavyVisuals,
+            )
             Text("FOLIOVAULT", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(18.dp))
             Text("A quieter place for\nimportant documents.", style = MaterialTheme.typography.headlineLarge, color = FolioPalette.Ink, fontWeight = FontWeight.SemiBold)
@@ -203,12 +211,20 @@ private fun VaultWelcome(
                         else Text("Check connection")
                     }
                     ownerState.healthError?.let { Text(it, color = FolioPalette.Danger, style = MaterialTheme.typography.bodySmall) }
-                    ownerState.serviceHealth?.let { health ->
-                        Text("Connected · " + health.status + " · " + health.storageBackend, color = FolioPalette.Success)
+                    val cameraReady = ownerState.serviceHealth != null &&
+                        (!renderHeavyVisuals || vaultCameraProgress >= 0.98f)
+                    if (cameraReady) {
+                        val health = ownerState.serviceHealth
+                        if (health != null) {
+                            Text("Vault link established · " + health.status, color = FolioPalette.Success)
+                            Text("Storage · " + health.storageBackend, color = FolioPalette.SecondaryInk, style = MaterialTheme.typography.bodySmall)
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedButton(onClick = { onChooseRole(FolioRole.OWNER) }, modifier = Modifier.weight(1f)) { Text("Owner space") }
                             Button(onClick = { onChooseRole(FolioRole.RECIPIENT) }, modifier = Modifier.weight(1f)) { Text("Recipient access") }
                         }
+                    } else if (ownerState.serviceHealth != null) {
+                        Text("Vault connection verified · opening the vault…", color = FolioPalette.Success)
                     }
                 }
             }
@@ -1315,48 +1331,85 @@ private fun ProtectedPage(page: Int, bitmap: android.graphics.Bitmap?, error: St
 }
 
 @Composable
-private fun OpalVaultEmblem() {
-    val tilt by animateFloatAsState(1f, animationSpec = tween(900), label = "opal-vault-settle")
-    androidx.compose.foundation.Canvas(
-        Modifier.size(164.dp).graphicsLayer {
-            rotationX = 14f * tilt
-            rotationY = -13f * tilt
-            rotationZ = -2f * tilt
-            shadowElevation = 18.dp.toPx()
-        },
+private var vaultCameraProgress: Float = 0f
+
+@Composable
+private fun OpalVaultPortal(isApproached: Boolean, renderHeavyVisuals: Boolean) {
+    val cameraProgress by animateFloatAsState(
+        targetValue = if (isApproached && renderHeavyVisuals) 1f else 0f,
+        animationSpec = tween(durationMillis = 1_250),
+        label = "vault-camera-approach",
+    )
+    vaultCameraProgress = if (renderHeavyVisuals) cameraProgress else if (isApproached) 1f else 0f
+    Box(
+        Modifier.fillMaxWidth().height(236.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        val left = size.width * 0.12f
-        val top = size.height * 0.10f
-        val width = size.width * 0.76f
-        val height = size.height * 0.78f
-        drawRoundRect(
-            brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                listOf(Color(0xFFEDE4EC), Color(0xFFDDE8EC), Color(0xFFF6E9E8), Color(0xFFE8E4F0)),
-            ),
-            topLeft = androidx.compose.ui.geometry.Offset(left, top),
-            size = androidx.compose.ui.geometry.Size(width, height),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width * 0.16f),
+        Box(
+            Modifier.size(286.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(Color(0x99B9DCE7), Color(0x55D8CBE0), Color.Transparent),
+                    ),
+                    CircleShape,
+                ),
         )
-        drawRoundRect(
-            color = Color.White.copy(alpha = 0.62f),
-            topLeft = androidx.compose.ui.geometry.Offset(left + 5.dp.toPx(), top + 5.dp.toPx()),
-            size = androidx.compose.ui.geometry.Size(width - 10.dp.toPx(), height - 10.dp.toPx()),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width * 0.13f),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
-        )
-        drawCircle(
-            brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                listOf(Color(0xFFB7D6E4), Color(0xFF5D8FA9), Color(0xFF315D7B)),
-            ),
-            radius = size.minDimension * 0.22f,
-            center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f),
-        )
-        drawCircle(Color(0xFFEAF6F7), radius = size.minDimension * 0.085f, center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f))
-        drawCircle(Color(0xFF315D7B), radius = size.minDimension * 0.035f, center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f))
-        drawLine(Color.White.copy(alpha = 0.74f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.04f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.25f), strokeWidth = 2.dp.toPx())
-        drawLine(Color.White.copy(alpha = 0.74f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.75f), androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.96f), strokeWidth = 2.dp.toPx())
-        drawLine(Color.White.copy(alpha = 0.74f), androidx.compose.ui.geometry.Offset(size.width * 0.04f, size.height * 0.5f), androidx.compose.ui.geometry.Offset(size.width * 0.25f, size.height * 0.5f), strokeWidth = 2.dp.toPx())
-        drawLine(Color.White.copy(alpha = 0.74f), androidx.compose.ui.geometry.Offset(size.width * 0.75f, size.height * 0.5f), androidx.compose.ui.geometry.Offset(size.width * 0.96f, size.height * 0.5f), strokeWidth = 2.dp.toPx())
+        Box(
+            Modifier.size(232.dp, 204.dp)
+                .graphicsLayer {
+                    rotationX = 13f - 7f * cameraProgress
+                    rotationY = -18f + 18f * cameraProgress
+                    rotationZ = -2f + 2f * cameraProgress
+                    scaleX = 0.78f + 0.22f * cameraProgress
+                    scaleY = 0.78f + 0.22f * cameraProgress
+                    cameraDistance = 14f * density
+                    shadowElevation = 24.dp.toPx()
+                }
+                .shadow(22.dp, RoundedCornerShape(42.dp))
+                .clip(RoundedCornerShape(42.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFFF7F1F4), Color(0xFFDDEAF0), Color(0xFFF8E9EA), Color(0xFFE5E1F0)),
+                    ),
+                )
+                .border(
+                    1.5.dp,
+                    Brush.linearGradient(listOf(Color.White, Color(0xFFB8D5E0), Color.White, Color(0xFFD9C6DB))),
+                    RoundedCornerShape(42.dp),
+                ),
+        ) {
+            Box(
+                Modifier.fillMaxSize().padding(11.dp)
+                    .border(
+                        1.dp,
+                        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.9f), Color(0xFF9EBFCE), Color.White.copy(alpha = 0.8f))),
+                        RoundedCornerShape(34.dp),
+                    ),
+            )
+            Box(
+                Modifier.align(Alignment.Center).size(136.dp)
+                    .background(
+                        Brush.radialGradient(listOf(Color(0xFFEAF8FA), Color(0xFF9DC8D8), Color(0xFF4F819D))),
+                        CircleShape,
+                    )
+                    .border(3.dp, Color.White.copy(alpha = 0.82f), CircleShape),
+            )
+            Box(
+                Modifier.align(Alignment.Center).size(82.dp)
+                    .background(
+                        Brush.linearGradient(listOf(Color(0xFF315E7A), Color(0xFF79B4C5), Color(0xFF244E6B))),
+                        RoundedCornerShape(24.dp),
+                    )
+                    .border(1.5.dp, Color.White.copy(alpha = 0.86f), RoundedCornerShape(24.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                CoreGlyph()
+            }
+            Box(Modifier.align(Alignment.CenterStart).padding(start = 14.dp).width(28.dp).height(2.dp).background(Color.White.copy(alpha = 0.9f)))
+            Box(Modifier.align(Alignment.CenterEnd).padding(end = 14.dp).width(28.dp).height(2.dp).background(Color.White.copy(alpha = 0.9f)))
+            Box(Modifier.align(Alignment.TopCenter).padding(top = 14.dp).width(2.dp).height(24.dp).background(Color.White.copy(alpha = 0.86f)))
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp).width(2.dp).height(24.dp).background(Color.White.copy(alpha = 0.86f)))
+        }
     }
 }
 
