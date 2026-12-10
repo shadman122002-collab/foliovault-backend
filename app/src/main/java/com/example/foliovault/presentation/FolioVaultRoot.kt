@@ -102,6 +102,7 @@ import com.example.security.PersistedDeviceBinding
 import com.example.ui.profile.LocalOwnerAvatarStore
 import com.example.ui.viewmodel.BoundGrantState
 import com.example.ui.viewmodel.OwnerUiState
+import com.example.ui.viewmodel.OwnerPdfUploadSource
 import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
@@ -762,54 +763,157 @@ private fun OwnerFolderDocumentSummary(
     }
 }
 
+private data class PdfSourceMetadata(
+    val fileName: String,
+    val sizeBytes: Long,
+)
+
+private const val MAX_OWNER_PDF_BYTES = 20L * 1024L * 1024L
+
+private suspend fun inspectPdfSource(context: Context, uri: Uri): PdfSourceMetadata =
+    withContext(Dispatchers.IO) {
+        var fileName = uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "document.pdf"
+        var sizeBytes = -1L
+        context.contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (nameIndex >= 0) cursor.getString(nameIndex)?.takeIf { it.isNotBlank() }?.let { fileName = it }
+                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) sizeBytes = cursor.getLong(sizeIndex)
+            }
+        }
+        if (sizeBytes <= 0L) {
+            context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { descriptor ->
+                if (descriptor.length > 0L) sizeBytes = descriptor.length
+            }
+        }
+        if (sizeBytes <= 0L) {
+            val buffer = ByteArray(8 * 1024)
+            var measured = 0L
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    measured += count
+                    if (measured > MAX_OWNER_PDF_BYTES) {
+                        buffer.fill(0)
+                        throw IllegalArgumentException("PDF exceeds the 20 MiB upload limit: " + fileName)
+                    }
+                }
+            } ?: throw IllegalStateException("The selected PDF could not be opened: " + fileName)
+            buffer.fill(0)
+            sizeBytes = measured
+        }
+        if (sizeBytes <= 0L) throw IllegalArgumentException("The selected PDF is empty or its size could not be verified: " + fileName)
+        if (sizeBytes > MAX_OWNER_PDF_BYTES) throw IllegalArgumentException("PDF exceeds the 20 MiB upload limit: " + fileName)
+        PdfSourceMetadata(fileName, sizeBytes)
+    }
+
+private suspend fun readPdfSource(context: Context, uri: Uri, expectedSize: Long): ByteArray =
+    withContext(Dispatchers.IO) {
+        val scratch = ByteArray(MAX_OWNER_PDF_BYTES.toInt() + 1)
+        var total = 0
+        try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                while (total < scratch.size) {
+                    val count = input.read(scratch, total, scratch.size - total)
+                    if (count < 0) break
+                    total += count
+                }
+            } ?: throw IllegalStateException("The selected PDF could not be opened.")
+            if (total == 0) throw IllegalArgumentException("The selected PDF is empty.")
+            if (total > MAX_OWNER_PDF_BYTES.toInt()) throw IllegalArgumentException("PDF exceeds the 20 MiB upload limit.")
+            if (total.toLong() != expectedSize) {
+                throw IllegalStateException("The selected file size changed before upload. Select the PDF again.")
+            }
+            scratch.copyOf(total)
+        } finally {
+            scratch.fill(0)
+        }
+    }
+
 @Composable
 private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUploaded: () -> Unit) {
-    val context = LocalContext.current
-    var selectedUri by rememberSaveable { mutableStateOf<String?>(null) }
-    var selectedName by rememberSaveable { mutableStateOf("") }
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    var selectedUris by remember { mutableStateOf<List<String>>(emptyList()) }
     var title by rememberSaveable { mutableStateOf("") }
     var recipient by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var folderMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var localError by rememberSaveable { mutableStateOf<String?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        selectedUri = uri?.toString()
-        selectedName = uri?.let { picked ->
-            context.contentResolver.query(picked, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else null
-            } ?: picked.lastPathSegment ?: "document.pdf"
-        } ?: ""
+    var isPreflighting by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        selectedUris = uris.map { it.toString() }
+        title = ""
         localError = null
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         item {
-            Text("Upload a protected PDF", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            Text("One PDF is assigned to one recipient grant. The original file is sent to the configured vault server.", color = FolioPalette.SecondaryInk)
+            Text("Upload protected PDFs", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Each PDF becomes a separate protected grant. A batch shares one Recipient and one Folder; each document keeps its own access and activation code.",
+                color = FolioPalette.SecondaryInk,
+            )
         }
         item {
             FolioContentSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = { picker.launch("application/pdf") }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = { picker.launch("application/pdf") },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.isBusy && !isPreflighting,
+                    ) {
                         Icon(Icons.Outlined.FolderOpen, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text(if (selectedName.isBlank()) "Choose PDF" else selectedName)
+                        Text(if (selectedUris.isEmpty()) "Choose one or more PDFs" else "${selectedUris.size} PDF(s) selected")
                     }
-                    OutlinedTextField(value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Document title") }, singleLine = true)
-                    OutlinedTextField(value = recipient, onValueChange = { recipient = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Recipient name") }, singleLine = true)
+                    if (selectedUris.size == 1) {
+                        OutlinedTextField(
+                            value = title,
+                            onValueChange = { title = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Document title") },
+                            singleLine = true,
+                            enabled = !state.isBusy && !isPreflighting,
+                        )
+                    } else if (selectedUris.size > 1) {
+                        Text(
+                            "Each document title will use its selected filename.",
+                            color = FolioPalette.SecondaryInk,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    OutlinedTextField(
+                        value = recipient,
+                        onValueChange = { recipient = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Recipient name") },
+                        singleLine = true,
+                        enabled = !state.isBusy && !isPreflighting,
+                    )
                     Box(Modifier.fillMaxWidth()) {
                         OutlinedButton(
                             onClick = { folderMenuExpanded = true },
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = !state.isFoldersBusy,
+                            enabled = !state.isBusy && !isPreflighting && !state.isFoldersBusy,
                         ) {
                             val selectedFolderName = state.folders.firstOrNull { it.folderId == selectedFolderId }?.name
                             Text("Folder · " + (selectedFolderName ?: "Unfiled"))
                         }
-                        DropdownMenu(
-                            expanded = folderMenuExpanded,
-                            onDismissRequest = { folderMenuExpanded = false },
-                        ) {
+                        DropdownMenu(expanded = folderMenuExpanded, onDismissRequest = { folderMenuExpanded = false }) {
                             DropdownMenuItem(
                                 text = { Text("Unfiled") },
                                 onClick = { selectedFolderId = null; folderMenuExpanded = false },
@@ -822,70 +926,112 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                             }
                         }
                     }
-                    OutlinedTextField(value = note, onValueChange = { note = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Private note (optional)") }, minLines = 2)
+                    OutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Private note (optional)") },
+                        minLines = 2,
+                        enabled = !state.isBusy && !isPreflighting,
+                    )
+                    if (selectedUris.size > 1 && selectedFolderId == null) {
+                        Text("Choose a Folder before uploading multiple PDFs.", color = FolioPalette.Warning)
+                    }
                     localError?.let { LiveStatusText(it, FolioPalette.Danger) }
                     state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
                     Button(
                         onClick = {
-                            val uri = selectedUri?.let(Uri::parse)
-                            if (uri == null || title.isBlank() || recipient.isBlank()) {
-                                localError = "Choose a PDF and enter both the document title and recipient name."
+                            if (selectedUris.isEmpty() || recipient.isBlank()) {
+                                localError = "Choose at least one PDF and enter the intended Recipient name."
+                            } else if (selectedUris.size > 1 && selectedFolderId == null) {
+                                localError = "Choose a Folder before uploading multiple PDFs."
                             } else {
-                                var localBytes: ByteArray? = null
-                                try {
-                                    val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-                                        val maxBytes = 20 * 1024 * 1024
-                                        val scratch = ByteArray(maxBytes + 1)
-                                        var total = 0
-                                        while (total < scratch.size) {
-                                            val count = input.read(scratch, total, scratch.size - total)
-                                            if (count < 0) break
-                                            total += count
+                                isPreflighting = true
+                                localError = null
+                                scope.launch {
+                                    try {
+                                        val uris = selectedUris.map(Uri::parse)
+                                        val metadata = uris.map { uri -> inspectPdfSource(context, uri) }
+                                        val sources = uris.mapIndexed { index, uri ->
+                                            val info = metadata[index]
+                                            OwnerPdfUploadSource(
+                                                fileName = info.fileName,
+                                                title = if (uris.size == 1 && title.isNotBlank()) title.trim()
+                                                    else info.fileName.substringBeforeLast('.', info.fileName),
+                                                sizeBytes = info.sizeBytes,
+                                                readBytes = { readPdfSource(context, uri, info.sizeBytes) },
+                                            )
                                         }
-                                        if (total > maxBytes) {
-                                            scratch.fill(0)
-                                            throw IllegalArgumentException("PDF exceeds the 20 MiB upload limit.")
+                                        val started = viewModel.uploadPdfBatch(
+                                            files = sources,
+                                            recipientLabel = recipient.trim(),
+                                            ownerNote = note.trim(),
+                                            folderId = selectedFolderId,
+                                        )
+                                        if (started) {
+                                            selectedUris = emptyList()
+                                            title = ""
+                                            recipient = ""
+                                            note = ""
+                                            selectedFolderId = null
+                                        } else {
+                                            localError = "The upload batch could not be started. Review the error and try again."
                                         }
-                                        val result = scratch.copyOf(total)
-                                        scratch.fill(0)
-                                        result
-                                    } ?: throw IllegalStateException("The selected PDF could not be opened.")
-                                    localBytes = bytes
-                                    val accepted = viewModel.uploadPdf(bytes, selectedName.ifBlank { "document.pdf" }, title.trim(), recipient.trim(), note.trim(), selectedFolderId)
-                                    if (accepted) {
-                                        localBytes = null
-                                        selectedUri = null
-                                        selectedName = ""
-                                        title = ""
-                                        recipient = ""
-                                        note = ""
-                                        selectedFolderId = null
-                                        localError = null
-                                    } else {
-                                        localBytes?.fill(0)
-                                        localBytes = null
+                                    } catch (error: Exception) {
+                                        localError = error.message ?: "The selected PDFs could not be prepared for upload."
+                                    } finally {
+                                        isPreflighting = false
                                     }
-                                } catch (error: Exception) {
-                                    localBytes?.fill(0)
-                                    localError = error.message ?: "The selected PDF could not be prepared for upload."
                                 }
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !state.isBusy && selectedUri != null && title.isNotBlank() && recipient.isNotBlank(),
+                        enabled = !state.isBusy && !isPreflighting && selectedUris.isNotEmpty() && recipient.isNotBlank(),
                     ) {
-                        if (state.isBusy && state.uploadProgressPercent != null) Text("Uploading " + state.uploadProgressPercent + "%")
-                        else Text("Upload to vault")
+                        when {
+                            isPreflighting -> {
+                                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Checking selected PDFs…")
+                            }
+                            state.isBusy -> Text("Uploading PDFs…")
+                            else -> Text("Upload selected PDFs")
+                        }
                     }
-                    state.uploadStage?.let { Text(it, color = FolioPalette.SecondaryInk) }
-                    if (state.uploadProgressPercent == null && state.statusBanner?.startsWith("Prepared") == true) {
-                        Button(onClick = onUploaded, modifier = Modifier.fillMaxWidth()) { Text("View documents") }
-                    }
-                    state.uploadProgressPercent?.let { progress ->
+
+                    if (state.uploadTotalFiles > 0) {
+                        Text(
+                            "Folder upload · ${state.uploadOverallProgressPercent ?: 0}% · ${state.uploadCompletedFiles} of ${state.uploadTotalFiles} PDFs complete",
+                            fontWeight = FontWeight.SemiBold,
+                        )
                         androidx.compose.material3.LinearProgressIndicator(
-                            progress = { progress.coerceIn(0, 100) / 100f },
+                            progress = { (state.uploadOverallProgressPercent ?: 0).coerceIn(0, 100) / 100f },
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        state.uploadCurrentFileName?.let { fileName ->
+                            Text("Current PDF · " + fileName, color = FolioPalette.SecondaryInk)
+                        }
+                        Text(
+                            "Current PDF upload · ${state.uploadProgressPercent ?: 0}%",
+                            color = FolioPalette.SecondaryInk,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { (state.uploadProgressPercent ?: 0).coerceIn(0, 100) / 100f },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    state.uploadStage?.let { Text(it, color = FolioPalette.SecondaryInk) }
+                    state.uploadFailedFileName?.let { failedName ->
+                        Text("Upload stopped at " + failedName + ". Earlier successful PDFs were kept.", color = FolioPalette.Danger)
+                        Button(
+                            onClick = viewModel::retryFailedUpload,
+                            enabled = !state.isBusy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Retry failed PDF") }
+                    }
+                    if (!state.isBusy && !isPreflighting && state.statusBanner?.startsWith("Uploaded") == true) {
+                        Button(onClick = onUploaded, modifier = Modifier.fillMaxWidth()) { Text("View documents") }
                     }
                 }
             }
