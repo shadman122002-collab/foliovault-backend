@@ -3168,7 +3168,10 @@ private fun RecipientMessages(
             onDismissRequest = { reportDialogOpen = false },
             title = { Text(if (reportMessageId == null) "Report conversation" else "Report message") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Text("The report is private and sent to the Owner for review.")
                     listOf("harassment", "threat", "spam", "suspicious_link", "impersonation", "other").forEach { category ->
                         FilterChip(selected = reportCategory == category, onClick = { reportCategory = category }, label = { Text(category.replace('_', ' ')) })
