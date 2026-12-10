@@ -43,6 +43,7 @@ import com.example.security.PersistedDeviceBinding
 import com.example.security.RequestProofSigner
 import com.example.security.SecureBindingStore
 import com.example.ui.profile.LocalOwnerAvatarStore
+import com.example.foliovault.design.FolioPalette
 import com.example.foliovault.design.FolioVaultTheme
 import androidx.window.layout.FoldingFeature
 import com.example.ui.viewmodel.RecipientUiState
