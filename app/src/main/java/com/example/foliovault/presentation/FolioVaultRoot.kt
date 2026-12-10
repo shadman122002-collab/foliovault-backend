@@ -88,6 +88,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -157,38 +160,60 @@ private fun AdaptiveSplitPane(
     leftContent: @Composable () -> Unit,
     rightContent: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    var containerOriginInWindow by remember { mutableStateOf(Offset.Zero) }
+    BoxWithConstraints(
+        Modifier.fillMaxSize().onGloballyPositioned { coordinates ->
+            containerOriginInWindow = coordinates.positionInWindow()
+        },
+    ) {
         val density = LocalDensity.current
         val fold = foldingFeature
         val leftWidth = fold?.takeIf { it.orientation == FoldingFeature.Orientation.VERTICAL }
-            ?.let { with(density) { it.bounds.left.toDp() } }?.coerceIn(0.dp, maxWidth) ?: 0.dp
+            ?.let { with(density) { (it.bounds.left - containerOriginInWindow.x).toDp() } }
+            ?.coerceIn(0.dp, maxWidth) ?: 0.dp
         val rightStart = fold?.takeIf { it.orientation == FoldingFeature.Orientation.VERTICAL }
-            ?.let { with(density) { it.bounds.right.toDp() } }?.coerceIn(leftWidth, maxWidth) ?: 0.dp
+            ?.let { with(density) { (it.bounds.right - containerOriginInWindow.x).toDp() } }
+            ?.coerceIn(leftWidth, maxWidth) ?: 0.dp
         val rightWidth = (maxWidth - rightStart).coerceAtLeast(0.dp)
         val topHeight = fold?.takeIf { it.orientation == FoldingFeature.Orientation.HORIZONTAL }
-            ?.let { with(density) { it.bounds.top.toDp() } }?.coerceIn(0.dp, maxHeight) ?: 0.dp
+            ?.let { with(density) { (it.bounds.top - containerOriginInWindow.y).toDp() } }
+            ?.coerceIn(0.dp, maxHeight) ?: 0.dp
         val bottomStart = fold?.takeIf { it.orientation == FoldingFeature.Orientation.HORIZONTAL }
-            ?.let { with(density) { it.bounds.bottom.toDp() } }?.coerceIn(topHeight, maxHeight) ?: 0.dp
+            ?.let { with(density) { (it.bounds.bottom - containerOriginInWindow.y).toDp() } }
+            ?.coerceIn(topHeight, maxHeight) ?: 0.dp
         val bottomHeight = (maxHeight - bottomStart).coerceAtLeast(0.dp)
         when {
-            fold?.orientation == FoldingFeature.Orientation.VERTICAL && leftWidth >= 220.dp && rightWidth >= 220.dp -> {
+            fold?.orientation == FoldingFeature.Orientation.VERTICAL && leftWidth >= 200.dp && rightWidth >= 220.dp -> {
                 Row(Modifier.fillMaxSize()) {
                     Box(Modifier.width(leftWidth).fillMaxSize()) { leftContent() }
                     Spacer(Modifier.width((rightStart - leftWidth).coerceAtLeast(0.dp)))
                     Box(Modifier.width(rightWidth).fillMaxSize()) { rightContent() }
                 }
             }
-            fold?.orientation == FoldingFeature.Orientation.HORIZONTAL && topHeight >= 180.dp && bottomHeight >= 180.dp -> {
+            fold?.orientation == FoldingFeature.Orientation.HORIZONTAL && topHeight >= 180.dp && bottomHeight >= 200.dp -> {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxWidth().height(topHeight)) { leftContent() }
                     Spacer(Modifier.height((bottomStart - topHeight).coerceAtLeast(0.dp)))
                     Box(Modifier.fillMaxWidth().height(bottomHeight)) { rightContent() }
                 }
             }
-            else -> {
+            fold == null -> {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.weight(0.44f).fillMaxSize()) { leftContent() }
                     Box(Modifier.weight(0.56f).fillMaxSize()) { rightContent() }
+                }
+            }
+            else -> {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    FolioContentSurface(Modifier.fillMaxWidth().padding(24.dp)) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Adjust the fold posture", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "The current hinge position leaves too little room for both panes. Rotate or unfold the device to continue with the full workspace.",
+                                color = FolioPalette.SecondaryInk,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -475,8 +500,8 @@ private fun OwnerWorkspace(
     }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.22f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val expanded = maxWidth >= 840.dp || separatingFold != null
-            val showRail = maxWidth >= 840.dp && separatingFold == null
+            val expanded = maxHeight >= 520.dp && (maxWidth >= 840.dp || separatingFold != null && maxWidth >= 600.dp)
+            val showRail = maxWidth >= 840.dp && maxHeight >= 520.dp && separatingFold == null
             Row(Modifier.fillMaxSize()) {
                 if (showRail) {
                     Column(Modifier.width(188.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1536,8 +1561,8 @@ private fun RecipientWorkspace(
     }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.18f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val expanded = maxWidth >= 840.dp || separatingFold != null
-            val showRail = maxWidth >= 840.dp && separatingFold == null
+            val expanded = maxHeight >= 520.dp && (maxWidth >= 840.dp || separatingFold != null && maxWidth >= 600.dp)
+            val showRail = maxWidth >= 840.dp && maxHeight >= 520.dp && separatingFold == null
             Row(Modifier.fillMaxSize()) {
                 if (showRail) {
                     Column(Modifier.width(180.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
