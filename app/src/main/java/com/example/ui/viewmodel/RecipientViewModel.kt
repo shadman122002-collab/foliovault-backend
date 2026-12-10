@@ -564,6 +564,10 @@ class RecipientViewModel(
                 ),
             )
         }
+        // Keep a small rolling window ahead of the visible page so the
+        // continuous reader does not wait for each page to enter the viewport.
+        requestViewerPage(pageNumber + 1)
+        requestViewerPage(pageNumber + 2)
     }
 
     fun requestViewerPage(pageNumber: Int) {
