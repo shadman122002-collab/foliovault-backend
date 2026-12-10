@@ -13,6 +13,16 @@ class HealthResponse(BaseModel):
     server_epoch_seconds: int
 
 
+class OwnerStorageInventoryResponse(BaseModel):
+    source_object_count: int
+    source_bytes: int
+    prepared_page_object_count: int
+    prepared_page_bytes: int
+    total_object_count: int
+    total_bytes: int
+    measured_at: datetime
+
+
 class OwnerLoginRequest(BaseModel):
     passphrase: str = Field(..., min_length=8, max_length=256)
 
