@@ -445,12 +445,9 @@ private fun OwnerAuthorizationReveal(
                 dialProgress = (progress / 0.58f).coerceIn(0f, 1f),
                 doorProgress = ((progress - 0.58f) / 0.42f).coerceIn(0f, 1f),
             )
-            FolioGlassSurface(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Owner identity and document index verified", fontWeight = FontWeight.SemiBold, color = FolioPalette.Ink)
-                    Text("The vault is opening. You can enter as soon as the sequence completes.", color = FolioPalette.SecondaryInk)
-                }
-            }
+            Text("OWNER IDENTITY VERIFIED", style = MaterialTheme.typography.labelSmall, color = FolioPalette.CoreBlue, fontWeight = FontWeight.SemiBold)
+            Text("Your protected document index is ready.", color = FolioPalette.SecondaryInk)
+            Box(Modifier.width(176.dp).height(1.dp).background(FolioPalette.Outline))
             Spacer(Modifier.height(14.dp))
             TextButton(onClick = completeReveal) { Text("Enter vault") }
         }
