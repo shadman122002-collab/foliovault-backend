@@ -865,7 +865,7 @@ private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpe
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(folder.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text("\${folder.documentCount} PDFs · server folder", color = FolioPalette.SecondaryInk)
+                            Text("${folder.documentCount} PDFs · server folder", color = FolioPalette.SecondaryInk)
                         }
                     }
                     if (folder.documents.isEmpty()) {
@@ -901,7 +901,7 @@ private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpe
                 FolioGlassSurface(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("Folder activation codes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("\${assignment.folderName} · \${assignment.recipientLabel}", color = FolioPalette.SecondaryInk)
+                        Text("${assignment.folderName} · ${assignment.recipientLabel}", color = FolioPalette.SecondaryInk)
                         Text("Each PDF has its own single-use code. Share each code only with its intended Recipient.", color = FolioPalette.SecondaryInk)
                         assignment.codes.forEach { code ->
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
