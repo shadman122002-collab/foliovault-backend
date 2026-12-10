@@ -217,8 +217,16 @@ internal fun FolioProtectedReaderSurface(
                                 onLampToggle = { lampLowered = !lampLowered },
                                 onBedtimeToggle = { bedtimeMode = !bedtimeMode },
                                 onZoomChange = { zoom = it.coerceIn(1f, 4f) },
-                                onPrevious = { scrollToPage(currentPage - 2) },
-                                onNext = { scrollToPage(currentPage) },
+                                onPrevious = {
+                                    val targetPage = currentPage - 1
+                                    viewModel.navigateToPage(targetPage)
+                                    scrollToPage(targetPage - 1)
+                                },
+                                onNext = {
+                                    val targetPage = currentPage + 1
+                                    viewModel.navigateToPage(targetPage)
+                                    scrollToPage(targetPage - 1)
+                                },
                                 onBreakMinutes = {
                                     breakReminderMinutes = it
                                     breakElapsedMinutes = 0
