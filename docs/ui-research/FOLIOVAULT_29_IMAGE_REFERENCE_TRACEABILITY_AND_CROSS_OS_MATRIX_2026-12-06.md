@@ -279,3 +279,10 @@ The latest source review has closed the remaining known UI-source gaps identifie
 The user's latest instruction supersedes the older image-16/image-21 interpretations above: **both image 16 and image 21 are now the forest authentication references** for Owner sign-in and Recipient activation. The current replacement Compose root uses the dedicated `AUTHENTICATION` forest scene at 0.46 alpha on both routes, with stable light-mode foreground surfaces. This is a user-approved route mapping and source-level check only; it is not a rendered comparison or visual acceptance.
 
 The approved product direction remains **Light Mode only**. Do not reintroduce Dark Mode based on older reference-board imagery. Image 24's dark palette remains rejected. The reference images are design inputs only; their original image bytes are not shipped as production assets.
+
+
+## 10 December 2026 — source and gate-status correction
+
+- Owner sign-in and Recipient activation now use the same `FolioGlassSurface` form foreground over the dedicated forest authentication scene at 0.46 alpha. This is the latest source-level alignment with the user's image 16 and image 21 mapping.
+- The previous statement that Gate 2 was complete at source level is superseded by the 10 December continuation: the complete screen-by-screen/per-reference audit and action/state coverage remain in progress. Do not mark Gate 2 finally closed or begin Gate 3 without the user's required authorization.
+- The product is Light Mode only. The current authentication photo/card mapping is not rendered acceptance; crop, contrast, typography, focus, TalkBack, motion and device behavior remain unverified.
