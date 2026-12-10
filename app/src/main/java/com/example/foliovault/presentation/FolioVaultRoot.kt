@@ -961,7 +961,7 @@ private fun OwnerActivity(state: OwnerUiState, viewModel: OwnerViewModel) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Renewals & activity", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                TextButton(onClick = viewModel::refreshActivity) { Text("Refresh") }
+                TextButton(onClick = viewModel::refreshActivity, enabled = !state.isActivityBusy) { Text("Refresh") }
             }
         }
         state.renewalRequestsError?.let { item { Text(it, color = FolioPalette.Danger) } }
@@ -1053,7 +1053,7 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Messages", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                TextButton(onClick = viewModel::refreshChatInbox) { Text("Refresh") }
+                TextButton(onClick = viewModel::refreshChatInbox, enabled = !state.isChatBusy) { Text("Refresh") }
             }
         }
         state.chatError?.let { item { Text(it, color = FolioPalette.Danger) } }
