@@ -622,7 +622,7 @@ private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpe
         state.documentsLoadError?.let { item { Text(it, color = FolioPalette.Danger) } }
         if (state.isLoadingDocuments) item { CircularProgressIndicator() }
         if (state.documents.isEmpty() && state.hasLoadedDocuments && !state.isLoadingDocuments) item { EmptySurface("No PDFs have been uploaded to this vault yet.") }
-        items(state.documents, key = { it.documentId }) { document -> OwnerDocumentCard(document, viewModel, onOpenDetails) }
+        items(state.documents, key = { it.documentId }) { document -> OwnerDocumentCard(document, onOpenDetails) }
         state.latestGeneratedCode?.let { code ->
             item {
                 FolioGlassSurface(Modifier.fillMaxWidth()) {
@@ -642,7 +642,7 @@ private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpe
 }
 
 @Composable
-private fun OwnerDocumentCard(document: OwnerDocumentItemDto, viewModel: OwnerViewModel, onOpenDetails: (String) -> Unit) {
+private fun OwnerDocumentCard(document: OwnerDocumentItemDto, onOpenDetails: (String) -> Unit) {
     FolioContentSurface(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(document.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
