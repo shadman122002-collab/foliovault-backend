@@ -36,6 +36,7 @@ from app.models import (
     AuthChallenge,
     DeviceBinding,
     Document,
+    Folder,
     OwnerCredential,
     OwnerSession,
     VaultNotification,
@@ -51,6 +52,7 @@ from app.chat_routes import router as chat_router
 from app.renewal import router as renewal_router, renewal_access_window_or_raise
 from app.preparation import prepare_document_pages
 from app.preparation_routes import router as preparation_router
+from app.folder_routes import router as folder_router
 from app.renderer import inspect_pdf_page_count, render_watermarked_page_png
 from app.schemas import (
     ActivateRequest,
@@ -233,6 +235,7 @@ app = FastAPI(
 app.include_router(chat_router)
 app.include_router(renewal_router)
 app.include_router(preparation_router)
+app.include_router(folder_router)
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -510,6 +513,7 @@ async def upload_document(
     title: str = Form(..., min_length=1, max_length=180),
     recipient_label: str = Form(..., min_length=1, max_length=120),
     owner_note: str = Form(default="", max_length=500),
+    folder_id: str | None = Form(default=None, max_length=36),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
@@ -531,6 +535,11 @@ async def upload_document(
         )
 
     page_count = await inspect_pdf_page_count(raw_bytes, settings)
+    if folder_id and db.get(Folder, folder_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "FOLDER_NOT_FOUND", "message": "The selected folder no longer exists."},
+        )
 
     document_id = str(uuid.uuid4())
     blob_key = f"documents/{document_id}.enc"
@@ -541,6 +550,7 @@ async def upload_document(
 
     doc = Document(
         id=document_id,
+        folder_id=folder_id,
         title=title.strip(),
         recipient_label=recipient_label.strip(),
         owner_note=owner_note.strip(),
@@ -561,6 +571,8 @@ async def upload_document(
         document_id=doc.id,
         title=doc.title,
         recipient_label=doc.recipient_label,
+        folder_id=doc.folder_id,
+        folder_name=doc.folder.name if doc.folder else None,
         file_size_bytes=doc.file_size_bytes,
         page_count=doc.page_count,
         is_enabled=doc.is_enabled,
@@ -593,6 +605,8 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
                 document_id=doc.id,
                 title=doc.title,
                 recipient_label=doc.recipient_label,
+                folder_id=doc.folder_id,
+                folder_name=doc.folder.name if doc.folder else None,
                 owner_note=doc.owner_note,
                 file_size_bytes=doc.file_size_bytes,
                 page_count=doc.page_count,
@@ -806,6 +820,8 @@ def update_document_access(
         document_id=doc.id,
         title=doc.title,
         recipient_label=doc.recipient_label,
+        folder_id=doc.folder_id,
+        folder_name=doc.folder.name if doc.folder else None,
         file_size_bytes=doc.file_size_bytes,
         page_count=doc.page_count,
         is_enabled=doc.is_enabled,
@@ -1342,6 +1358,8 @@ def activate_device(
             page_count=doc.page_count,
             activation_ref=device.activation_ref,
             is_enabled=doc.is_enabled,
+            folder_id=doc.folder_id,
+            folder_name=doc.folder.name if doc.folder else None,
             created_at=ensure_utc(doc.created_at),
             server_epoch_seconds=int(now.timestamp()),
         ),
@@ -1560,6 +1578,8 @@ def get_document_meta(
         page_count=doc.page_count,
         activation_ref=auth.device.activation_ref,
         is_enabled=doc.is_enabled,
+        folder_id=doc.folder_id,
+        folder_name=doc.folder.name if doc.folder else None,
         created_at=ensure_utc(doc.created_at),
         server_epoch_seconds=int(now.timestamp()),
     )

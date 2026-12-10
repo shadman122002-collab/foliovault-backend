@@ -62,6 +62,8 @@ class OwnerDocumentItem(BaseModel):
     document_id: str
     title: str
     recipient_label: str
+    folder_id: str | None = None
+    folder_name: str | None = None
     owner_note: str
     file_size_bytes: int
     page_count: int
@@ -75,6 +77,8 @@ class OwnerDocumentUploadResponse(BaseModel):
     document_id: str
     title: str
     recipient_label: str
+    folder_id: str | None = None
+    folder_name: str | None = None
     file_size_bytes: int
     page_count: int
     is_enabled: bool
@@ -104,6 +108,8 @@ class DocumentMetaResponse(BaseModel):
     document_id: str
     title: str
     recipient_label: str
+    folder_id: str | None = None
+    folder_name: str | None = None
     owner_note: str
     file_size_bytes: int
     page_count: int

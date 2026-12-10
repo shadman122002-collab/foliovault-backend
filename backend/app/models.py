@@ -41,10 +41,25 @@ class OwnerSession(Base):
     credential: Mapped["OwnerCredential"] = relationship(back_populates="sessions")
 
 
+class Folder(Base):
+    __tablename__ = "folders"
+    __table_args__ = (Index("ix_folders_created_at", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+    documents: Mapped[list["Document"]] = relationship(back_populates="folder")
+
+
 class Document(Base):
     __tablename__ = "documents"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    folder_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("folders.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     title: Mapped[str] = mapped_column(String(180), nullable=False)
     recipient_label: Mapped[str] = mapped_column(String(120), nullable=False)
     owner_note: Mapped[str] = mapped_column(String(500), nullable=False, default="")
@@ -67,6 +82,7 @@ class Document(Base):
     device_bindings: Mapped[list["DeviceBinding"]] = relationship(
         back_populates="document", cascade="all, delete-orphan"
     )
+    folder: Mapped["Folder | None"] = relationship(back_populates="documents")
 
 
 class ActivationCode(Base):
