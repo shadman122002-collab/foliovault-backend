@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,6 +84,8 @@ import com.example.foliovault.design.FolioContentSurface
 import com.example.foliovault.design.FolioGlassSurface
 import com.example.foliovault.design.FolioPalette
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import com.example.foliovault.design.FolioNatureScene
@@ -109,6 +112,7 @@ fun FolioVaultRoot(
             state = recipientState,
             onClose = recipientViewModel::closeProtectedViewer,
             onRequestPage = recipientViewModel::requestViewerPage,
+            onVisiblePage = recipientViewModel::markViewerPageVisible,
             onRetryPage = recipientViewModel::retryViewerPage,
         )
         return
@@ -1057,9 +1061,16 @@ private fun ProtectedReaderSurface(
     state: RecipientUiState,
     onClose: () -> Unit,
     onRequestPage: (Int) -> Unit,
+    onVisiblePage: (Int) -> Unit,
     onRetryPage: (Int) -> Unit,
 ) {
     val viewer = state.viewer
+    val listState = rememberLazyListState()
+    LaunchedEffect(listState) {
+        kotlinx.coroutines.flow.snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.index?.plus(1) }
+            .distinctUntilChanged()
+            .collect { page -> if (page != null) onVisiblePage(page) }
+    }
     var lampLowered by rememberSaveable { mutableStateOf(false) }
     var bedtimeMode by rememberSaveable { mutableStateOf(false) }
     val lampDrop by animateDpAsState(if (lampLowered) 46.dp else 8.dp, animationSpec = tween(420), label = "lamp-cable")
@@ -1082,7 +1093,8 @@ private fun ProtectedReaderSurface(
                 TextButton(onClick = { onRequestPage(viewer.currentPage) }) { Text("Retry") }
             }
             LazyColumn(
-                Modifier.fillMaxSize().background(
+                state = listState,
+                modifier = Modifier.fillMaxSize().background(
                     androidx.compose.ui.graphics.Brush.radialGradient(
                         colors = listOf(
                             Color(0xFFFFE7B8).copy(alpha = lampGlow),
