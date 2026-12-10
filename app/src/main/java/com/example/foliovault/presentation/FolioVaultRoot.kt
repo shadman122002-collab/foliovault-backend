@@ -420,7 +420,7 @@ private fun OwnerAuthorizationReveal(
         completeReveal()
     }
     val progress = (rotation.value / 360f).coerceIn(0f, 1f)
-    FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.22f) {
+    FolioAtmosphere(scene = null) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -476,7 +476,7 @@ private fun OwnerWorkspace(
             state.isLoadingDocuments || !state.hasLoadedDocuments && state.documentsLoadError == null ->
                 LoadingSurface("Preparing your protected document index…")
             state.documentsLoadError != null -> {
-                FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.22f) {
+                FolioAtmosphere(scene = null) {
                     Column(
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -497,7 +497,10 @@ private fun OwnerWorkspace(
         }
         return
     }
-    FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.22f) {
+    FolioAtmosphere(
+        scene = if (area == OwnerArea.OVERVIEW || area == OwnerArea.DOCUMENTS) FolioNatureScene.WORKSPACE else null,
+        photoAlpha = 0.22f,
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val expanded = maxHeight >= 520.dp && (maxWidth >= 840.dp || separatingFold != null && maxWidth >= 600.dp)
             val showRail = maxWidth >= 600.dp && maxHeight >= 520.dp && separatingFold == null
@@ -1791,7 +1794,10 @@ private fun RecipientWorkspace(
         )
         return
     }
-    FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.18f) {
+    FolioAtmosphere(
+        scene = if (area == RecipientArea.LIBRARY) FolioNatureScene.WORKSPACE else null,
+        photoAlpha = 0.18f,
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val expanded = maxHeight >= 520.dp && (maxWidth >= 840.dp || separatingFold != null && maxWidth >= 600.dp)
             val showRail = maxWidth >= 600.dp && maxHeight >= 520.dp && separatingFold == null
@@ -1902,7 +1908,7 @@ private fun RecipientPreparationSurface(
     onContinueLater: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.12f) {
+    FolioAtmosphere(scene = null) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val horizontalPadding = if (maxWidth >= 700.dp) 64.dp else 22.dp
             FolioGlassSurface(Modifier.fillMaxWidth().padding(horizontal = horizontalPadding)) {
@@ -1970,7 +1976,7 @@ private fun AuthorizationReveal(
         if (motionEnabled) delay(250L) else delay(80L)
         completeReveal()
     }
-    FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.14f) {
+    FolioAtmosphere(scene = null) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
