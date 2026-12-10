@@ -286,3 +286,8 @@ The current source was re-inspected before continuing; several items listed as o
 - Source commit: `3952aa648b21e51c33ea79a57a5c663282ba52cb`.
 - This is source-only. No Kotlin compilation, Gradle build, lint, test, CI, APK, installation, deployment or migration was run. The verification freeze remains active.
 - Remaining: continue complete Owner/Recipient state and action traceability; finish TalkBack/focus/contrast/reduced-motion source review; reconcile pre-reset Robolectric/UI test references only after Gate 2 source completion; retain the later rendered/device acceptance boundary.
+
+
+### Static source-shape recheck — 10 December 2026
+
+After the Reader correction, a read-only source-shape scan covered the new Root, Reader, 3D portal, design theme, MainActivity and both preserved Owner/Recipient ViewModels. All seven files had balanced brace/parenthesis counts, no duplicate imports, no empty `onClick = {}` handlers and no TODO/FIXME/NotImplemented markers. Every file using `.semantics { ... }` had the corresponding Compose semantics import. This scan does not establish Kotlin compilation, dependency/API compatibility, runtime behavior or UI acceptance.
