@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.ChatConversationItemDto
 import com.example.data.ChatTimelineResponseDto
 import com.example.data.GenerateActivationCodeResponseDto
+import com.example.data.FolderAssignmentResponseDto
+import com.example.data.OwnerFolderDto
 import com.example.data.HealthDto
 import com.example.data.OwnerDocumentItemDto
 import com.example.data.RenewalRequestDto
@@ -32,6 +34,10 @@ data class OwnerUiState(
     val sessionExpiresAtEpoch: Long = 0L,
     val isBusy: Boolean = false,
     val documents: List<OwnerDocumentItemDto> = emptyList(),
+    val folders: List<OwnerFolderDto> = emptyList(),
+    val isFoldersBusy: Boolean = false,
+    val foldersLoadError: String? = null,
+    val latestFolderAssignment: FolderAssignmentResponseDto? = null,
     val serviceHealth: HealthDto? = null,
     val isHealthBusy: Boolean = false,
     val healthError: String? = null,
@@ -287,6 +293,7 @@ class OwnerViewModel(
                             documentsLoadError = null,
                         )
                     }
+                    refreshFolders()
                 }
             }
         
@@ -356,6 +363,7 @@ class OwnerViewModel(
         title: String,
         recipientLabel: String,
         ownerNote: String,
+        folderId: String? = null,
     ): Boolean {
         if (_uiState.value.isBusy) {
             if (activeUploadBuffer !== pdfBytes) pdfBytes.fill(0)
@@ -384,6 +392,7 @@ class OwnerViewModel(
                         title = title,
                         recipientLabel = recipientLabel,
                         ownerNote = ownerNote,
+                        folderId = folderId,
                         onUploadProgress = { sentBytes, totalBytes ->
                             val percent = if (totalBytes > 0L) {
                                 ((sentBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
@@ -474,6 +483,150 @@ class OwnerViewModel(
 
     fun dismissGeneratedCode() {
         _uiState.update { it.copy(latestGeneratedCode = null) }
+    }
+
+
+    fun refreshFolders() {
+        if (_uiState.value.isFoldersBusy) return
+        val serverUrl = _uiState.value.serverUrl
+        _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null) }
+        viewModelScope.launch {
+            when (val result = repository.ownerListFolders(serverUrl)) {
+                is VaultResult.Failure -> {
+                    if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
+                    _uiState.update { it.copy(isFoldersBusy = false, foldersLoadError = result.message) }
+                }
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(isFoldersBusy = false, folders = result.data, foldersLoadError = null)
+                    }
+                }
+            }
+        }
+    }
+
+    fun createFolder(name: String) {
+        if (name.isBlank() || _uiState.value.isFoldersBusy) return
+        val serverUrl = _uiState.value.serverUrl
+        _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
+        viewModelScope.launch {
+            when (val result = repository.ownerCreateFolder(serverUrl, name.trim())) {
+                is VaultResult.Failure -> {
+                    if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
+                    _uiState.update { it.copy(isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
+                }
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isFoldersBusy = false, statusBanner = "Created folder '${result.data.name}'.") }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun renameFolder(folderId: String, name: String) {
+        if (name.isBlank() || _uiState.value.isFoldersBusy) return
+        val serverUrl = _uiState.value.serverUrl
+        _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
+        viewModelScope.launch {
+            when (val result = repository.ownerRenameFolder(serverUrl, folderId, name.trim())) {
+                is VaultResult.Failure -> {
+                    if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
+                    _uiState.update { it.copy(isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
+                }
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isFoldersBusy = false, statusBanner = "Renamed folder to '${result.data.name}'.") }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun deleteFolder(folderId: String) {
+        if (_uiState.value.isFoldersBusy) return
+        val serverUrl = _uiState.value.serverUrl
+        _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
+        viewModelScope.launch {
+            when (val result = repository.ownerDeleteFolder(serverUrl, folderId)) {
+                is VaultResult.Failure -> {
+                    if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
+                    _uiState.update { it.copy(isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
+                }
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(isFoldersBusy = false, statusBanner = "Folder deleted. Its PDFs remain in the unfiled library.")
+                    }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun moveDocumentToFolder(documentId: String, folderId: String?) {
+        if (_uiState.value.isFoldersBusy) return
+        val serverUrl = _uiState.value.serverUrl
+        _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
+        viewModelScope.launch {
+            when (val result = repository.ownerMoveDocumentToFolder(serverUrl, documentId, folderId)) {
+                is VaultResult.Failure -> {
+                    if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
+                    _uiState.update { it.copy(isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
+                }
+                is VaultResult.Success -> {
+                    _uiState.update { it.copy(isFoldersBusy = false, statusBanner = "Document folder updated.") }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun issueFolderActivationCodes(folderId: String) {
+        if (_uiState.value.isFoldersBusy) return
+        val serverUrl = _uiState.value.serverUrl
+        _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
+        viewModelScope.launch {
+            when (val result = repository.ownerIssueFolderActivationCodes(serverUrl, folderId)) {
+                is VaultResult.Failure -> {
+                    if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
+                    _uiState.update { it.copy(isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
+                }
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isFoldersBusy = false,
+                            latestFolderAssignment = result.data,
+                            statusBanner = "Issued one private activation code for each PDF in '${result.data.folderName}'.",
+                        )
+                    }
+                    refreshDocuments()
+                }
+            }
+        }
+    }
+
+    fun dismissFolderAssignment() {
+        _uiState.update { it.copy(latestFolderAssignment = null) }
+    }
+
+    fun deleteDocument(documentId: String) {
+        if (_uiState.value.isBusy) return
+        val serverUrl = _uiState.value.serverUrl
+        _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+        viewModelScope.launch {
+            when (val result = repository.ownerDeleteDocument(serverUrl, documentId)) {
+                is VaultResult.Failure -> handleOwnerFailure(result)
+                is VaultResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            latestGeneratedCode = null,
+                            latestFolderAssignment = null,
+                            statusBanner = "The PDF and its prepared server copies were deleted; recipient access was revoked.",
+                        )
+                    }
+                    refreshDocuments()
+                }
+            }
+        }
     }
 
     fun toggleDocumentEnabled(documentId: String, enabled: Boolean) {
