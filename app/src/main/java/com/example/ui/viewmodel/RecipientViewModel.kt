@@ -1182,6 +1182,62 @@ class RecipientViewModel(
         }
     }
 
+    fun reportChatMessage(
+        binding: PersistedDeviceBinding,
+        messageId: String?,
+        category: String = "other",
+        details: String = "",
+    ) {
+        if (_uiState.value.isChatBusy) return
+        launchChatOperation {
+            try {
+                _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+                when (val result = repository.recipientReportChat(binding, messageId, category, details)) {
+                    is VaultResult.Failure -> _uiState.update {
+                        it.copy(isChatBusy = false, chatError = result.message)
+                    }
+                    is VaultResult.Success -> _uiState.update {
+                        it.copy(isChatBusy = false, chatStatus = "Report submitted privately to the Owner for review.")
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update { it.copy(isChatBusy = false, chatError = error.message ?: "The report could not be submitted.") }
+            }
+        }
+    }
+
+    fun manageChatConversation(binding: PersistedDeviceBinding, action: String) {
+        if (_uiState.value.isChatBusy || action !in setOf("close", "reopen", "block", "unblock")) return
+        launchChatOperation {
+            try {
+                _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+                when (val result = repository.recipientChatLifecycle(binding, action)) {
+                    is VaultResult.Failure -> _uiState.update {
+                        it.copy(isChatBusy = false, chatError = result.message)
+                    }
+                    is VaultResult.Success -> when (val timeline = repository.recipientChatTimeline(binding)) {
+                        is VaultResult.Failure -> _uiState.update {
+                            it.copy(isChatBusy = false, chatError = timeline.message, chatStatus = "Conversation action completed. Refresh to confirm its current state.")
+                        }
+                        is VaultResult.Success -> _uiState.update {
+                            it.copy(
+                                isChatBusy = false,
+                                chatTimeline = timeline.data,
+                                chatStatus = "Conversation action completed: " + action + ".",
+                            )
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update { it.copy(isChatBusy = false, chatError = error.message ?: "The conversation action could not be completed.") }
+            }
+        }
+    }
+
     fun clearChatState() {
         activeChatOperation?.cancel()
         activeChatOperation = null
