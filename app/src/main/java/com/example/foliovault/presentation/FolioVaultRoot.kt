@@ -305,12 +305,22 @@ fun FolioVaultRoot(
                 recipientViewModel.updateActivationCode("")
                 role = null
             }
-            is RecipientScreenState.BoundVault -> RecipientWorkspace(
-                state = recipientState,
-                grants = screen.grants,
-                viewModel = recipientViewModel,
-                motionEnabled = motionEnabled,
-            ) { role = null }
+            is RecipientScreenState.BoundVault -> {
+                if (recipientState.activationRevealPending) {
+                    RecipientAuthorizationReveal(
+                        state = recipientState,
+                        motionEnabled = motionEnabled,
+                        onComplete = recipientViewModel::completeActivationReveal,
+                    )
+                } else {
+                    RecipientWorkspace(
+                        state = recipientState,
+                        grants = screen.grants,
+                        viewModel = recipientViewModel,
+                        motionEnabled = motionEnabled,
+                    ) { role = null }
+                }
+            }
             is RecipientScreenState.Disabled -> MessageSurface("Access disabled", screen.reason, "Return", { role = null }) { role = null }
             is RecipientScreenState.Revoked -> MessageSurface("Access revoked", screen.reason, "Return", { role = null }) { role = null }
         }
@@ -1988,6 +1998,72 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                 ) { Text("Cancel") }
             },
         )
+    }
+}
+
+
+@Composable
+private fun RecipientAuthorizationReveal(
+    state: RecipientUiState,
+    motionEnabled: Boolean,
+    onComplete: () -> Unit,
+) {
+    val rotation = remember { Animatable(0f) }
+    var didComplete by remember { mutableStateOf(false) }
+    val grants = (state.screenState as? RecipientScreenState.BoundVault)?.grants?.bindings.orEmpty()
+    val recipientLabel = grants.firstOrNull()?.recipientLabel?.takeIf { it.isNotBlank() } ?: "Recipient"
+    val documentTitle = grants.firstOrNull()?.documentTitle
+    val completeReveal = {
+        if (!didComplete) {
+            didComplete = true
+            onComplete()
+        }
+    }
+    LaunchedEffect(motionEnabled) {
+        if (motionEnabled) delay(520L)
+        if (motionEnabled) rotation.animateTo(360f, animationSpec = tween(2_300))
+        else rotation.snapTo(360f)
+        if (motionEnabled) delay(220L)
+        completeReveal()
+    }
+    val progress = (rotation.value / 360f).coerceIn(0f, 1f)
+    FolioAtmosphere(scene = FolioNatureScene.WELCOME, photoAlpha = 0.76f) {
+        Column(
+            Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 22.dp)
+                .padding(
+                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
+                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text("RECIPIENT ACCESS VERIFIED", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(12.dp))
+            FolioGlassSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Vault identity", color = FolioPalette.SecondaryInk, style = MaterialTheme.typography.labelMedium)
+                    Text(recipientLabel, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = FolioPalette.Ink)
+                    documentTitle?.let { Text(it, color = FolioPalette.SecondaryInk, textAlign = TextAlign.Center) }
+                    Text(
+                        if (grants.size > 1) "\${grants.size} protected documents are assigned to this device."
+                        else "Your protected document is assigned to this device.",
+                        color = FolioPalette.SecondaryInk,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            FolioVault3DPortal(
+                approachProgress = 1f,
+                dialProgress = (progress / 0.58f).coerceIn(0f, 1f),
+                doorProgress = ((progress - 0.58f) / 0.42f).coerceIn(0f, 1f),
+            )
+            Text("Your private vault is opening…", style = MaterialTheme.typography.titleMedium, color = FolioPalette.Ink, fontWeight = FontWeight.SemiBold)
+            Text("Access is protected by this device's secure binding.", color = FolioPalette.SecondaryInk, textAlign = TextAlign.Center)
+            TextButton(onClick = completeReveal) { Text("Enter vault") }
+        }
     }
 }
 

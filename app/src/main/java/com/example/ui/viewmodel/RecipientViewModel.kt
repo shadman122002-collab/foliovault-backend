@@ -312,6 +312,15 @@ class RecipientViewModel(
         }
     }
 
+    fun completeActivationReveal() {
+        _uiState.update {
+            it.copy(
+                activationRevealPending = false,
+                authorizationRevealCode = null,
+            )
+        }
+    }
+
     fun renewTokenManually(binding: PersistedDeviceBinding) {
         if (_uiState.value.isBusy) return
         viewModelScope.launch {
