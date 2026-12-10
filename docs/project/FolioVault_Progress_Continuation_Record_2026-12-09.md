@@ -313,3 +313,35 @@ Continue the remaining route-by-route UI review and source implementation on thi
 - A fresh post-fix Gate 3 run has **not yet been returned** for the remediation head. The fix is source-applied but not yet test-verified.
 - Run #85 stopped before debug APK upload and before instrumented emulator tests; no APK artifact was produced. The separate backend validation job was skipped. Android diagnostics artifacts are available for run #85.
 - `main` remains unchanged; PR #8 remains open, draft and unmerged. No production deployment or migration occurred.
+
+
+## 10 December 2026 — resumed zero-reuse UI source continuation
+
+### Live repository state
+- Canonical repository: shadman122007/foliovault-backend.
+- Working branch: work/folio-ui-source-completion-20261209.
+- PR #8: open, draft, unmerged; base main remains unchanged at 0a725c339863fe0894871da14d546380b64aba87.
+- Branch comparison before this documentation continuation: 279 commits ahead / 0 behind.
+- Source checkpoint before documentation updates: 4c32e206e84ffda450c2dca53862b0a234234328. Blueprint update commit: eb6954198bd45b9ee9a7e77d98863859c0441204.
+- The rejected app/src/main/java/com/example/ui/experience/ package remains removed on this branch. The new presentation root is app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt; preserved ViewModels, repository/API, Keystore, encrypted bindings and memory-only token architecture remain the backing contracts.
+
+### Source work completed in this continuation
+- Added Recipient grant detail with document/recipient metadata, activation reference, device security level/fingerprint, token-in-memory status/expiry, access issue display, refresh-access action and unlink confirmation.
+- Added Owner document detail with recipient assignment, document/file metadata, Owner note, latest activation status, bound-device status, code issuance and grant enable/disable actions.
+- Expanded Owner profile to show authenticated Owner identity/session metadata without exposing credentials; local portrait remains cosmetic.
+- Added adjustable local Owner portrait crop (drag + zoom), bounded source decode, local compressed save, cancellation cleanup and bitmap lifecycle handling.
+- Added state-driven Milky Opal Vault camera approach after successful server health verification; role selection is revealed after the transition. The Blue System Core remains a separate visual center.
+- Added a dedicated Recipient server-preparation stage. RecipientUiState.preparingBinding tracks the active grant; progress/error/retry/return-to-library and resume-on-card behavior are connected to existing ViewModel operations. Reader entry still waits for server preparation completion.
+- Added per-page Reader zoom/pan gestures and explicit +/−/Fit controls; added optional 20/30/45/60-minute break reminders, off by default and paused while the privacy veil is active. Lamp/bedtime decoration does not alter protected page bitmaps.
+- Added tablet two-pane Owner/Recipient grant details and vertical separating-fold detection with hinge-aware split layout. Compact navigation is horizontally scrollable.
+- Restored hierarchical Android Back behavior across Owner/Recipient workspaces, detail routes, activation/preparation stages and protected reader.
+- Source commits include Recipient details 5bd0732..., vault camera approach 1524d08... / state correction 449c5b4..., portrait crop/lifecycle 9027589... / 177db48..., Owner details aec2220..., Reader zoom/pan be44af2..., break reminders c8799ae..., preparation tracking/screen 26cb6eb... / 1ee398e..., adaptive split/fold b39c2ee... / c9e1de4..., navigation c476505..., and Owner identity e4b617e... / 4c32e20....
+
+### Verification and gate status
+- This continuation was source-only. No Gradle build, lint, unit/Robolectric/UI/instrumentation test, CI run, APK assembly, install, deployment or database migration was run.
+- Latest branch head at the end of the source continuation had no associated workflow run or combined status. The historical Gate 3 run #85 failure occurred on the pre-reset UI source; it does not validate or invalidate this new presentation root.
+- Gate 2 remains in progress, not accepted. Gate 3 remains frozen until the full replacement UI source is complete. Do not start builds/tests/CI/APK before that milestone.
+- main, production secrets, storage, migrations and deployment remain untouched. PR #8 remains draft/unmerged.
+
+### Exact next resume point
+Continue the new UI source to completion, not tests. Prioritize final full-screen vault/authorization choreography against the supplied reference, an intentional dark-appearance strategy (the current token/theme foundation is Light-only), horizontal tabletop-fold and large-font layouts, accessibility/focus/TalkBack/reduced-motion coverage, low-end performance and nature-image cache/network review, and a full screen-by-screen source-of-truth/reference/API-action audit. Update this continuation record after the next meaningful source milestone. Only then resume section-wise verification and Gate 3 acceptance.
