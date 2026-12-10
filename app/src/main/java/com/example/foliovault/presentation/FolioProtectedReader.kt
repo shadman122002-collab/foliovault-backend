@@ -491,6 +491,7 @@ private fun ReaderControls(
                             tint = if (lampLowered) FolioPalette.Warning else FolioPalette.SecondaryInk,
                         )
                     }
+                    Text(if (lampLowered) "Retract lamp" else "Lower lamp", style = MaterialTheme.typography.labelSmall, color = FolioPalette.SecondaryInk)
                 }
             }
             Row(
