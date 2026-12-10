@@ -93,3 +93,24 @@ The Welcome lake continues to use Sergey Pesterev's Banff photograph. The older 
 ### Current acceptance boundary
 
 The above are source-level implementations and static calculations only. Real photo/glass composite contrast, focus order, TalkBack traversal, large font scale, touch target hit-region size, rendered window/hinge alignment, CDN behavior and low-end memory/performance still require the later approved verification phase. No build, lint, tests, CI, APK, install, deployment or migration was run.
+
+
+## 10 December 2026 — latest source continuation checkpoint
+
+- Adaptive navigation now matches the planned compact/medium/expanded composition: compact bottom glass navigation, medium 132dp rail, expanded full rail; all nav targets are declared at least 48dp. The selected detail pane is shown as a single-pane fallback when a separating hinge cannot fit both panes.
+- Edge-to-edge content now applies top status-bar insets to workspace headers and full-screen scroll surfaces; bottom navigation respects the navigation-bar inset.
+- Owner portrait crop can be adjusted by drag or named 48dp directional buttons; the zoom slider exposes an accessible zoom label and spoken percentage.
+- Important Owner/Recipient status and error messages use polite live-region semantics. Reader page changes and privacy veil state are also announced; the privacy veil offers a named close action.
+- Semantic palette values were adjusted. Current source-token contrast minima against the declared solid light surfaces: Ink 9.94:1, SecondaryInk 4.58:1, MutedInk 4.80:1, CoreBlue 4.67:1, CoreBlueDeep 6.16:1, Success 5.02:1, Warning 5.42:1, Danger 5.06:1. This is not rendered/photo-composite acceptance.
+- Protected Reader no longer loads nature photography. Its G4 base is opaque/matte; Lamp page illumination is a restrained 0.08 maximum-alpha drawing overlay, does not mutate the PDF bitmap, and uses the same progress as cable/body/bulb. Cable retracts to zero. Lamp/Bedtime/zoom/break state is transient per Reader composition pending a complete user persistence rule.
+- Nature imagery is restricted to Welcome, Owner Overview/Documents and Recipient Library. Other access, activity, chat, profile, security, preparation, reveal and Reader views use the native gradient. The downloader checks coroutine cancellation during reads and after bitmap decode.
+- Latest static source-shape scan covered seven files: Root, Reader, 3D Portal, Theme, MainActivity, OwnerViewModel and RecipientViewModel. Balanced braces/parentheses/brackets; no duplicate or unused imports; no empty click callbacks; no TODO/FIXME/NotImplemented markers. This is not Kotlin compilation.
+- Latest comparison at this checkpoint: 409 commits ahead / 0 behind `main`; merge base `0a725c339863fe0894871da14d546380b64aba87`. PR #8 remains draft and unmerged. No build, lint, tests, CI, APK, installation, deployment or migration was run. Verification freeze remains active.
+
+### Remaining Gate 2 work
+
+- Final per-screen review against the complete accessible user source and 29-image board, including Owner/Recipient auth, upload, details, security, profile, chat and protected Reader states.
+- Review status/empty/loading/retry/stale transitions against every API operation; verify local-search behavior and adaptive navigation/fold transitions at source level.
+- Review contrast on actual G0 photo/veil/G1 composites, keyboard/pointer focus, TalkBack traversal, font scaling, touch-target hit regions and reduced-motion behavior; these require rendered acceptance later.
+- Review CDN/photo behavior, cache lifecycle and memory/performance on lower-tier hardware; physical tablet/foldable hinge alignment remains unverified.
+- Keep the no-build/no-test/no-CI/no-APK gate active until the entire UI source milestone is complete and the user authorizes verification.
