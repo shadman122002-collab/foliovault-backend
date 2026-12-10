@@ -118,3 +118,21 @@ The separate 5 December 3D/toolchain research record preserves the explicit mast
 | Adaptive navigation | compact bottom bar, rail, split pane, fold fallback | exact width/hinge breakpoints, 2.0 font scale, IME, keyboard focus, TalkBack traversal and reduced motion |
 
 This is a source-review checklist, not evidence that each behavior has passed runtime acceptance. For each route, continue mapping actual ViewModel state transitions and UI branches before changing implementation. Do not add speculative behavior merely to fill a matrix cell.
+
+
+### ViewModel-level state transition evidence — 11 December 2026
+
+The following source behaviors were checked directly in the current Owner and Recipient ViewModels. They refine the route matrix above; they do not prove server/runtime behavior.
+
+- **Owner authentication and document list:** sign-in rejects missing/short passphrases, publishes busy/error/status state, preserves session-failure handling, and refreshes documents after success. Document refresh has a dedicated loading flag and separate load-error state; successful document refresh chains folder refresh. Health checks have independent busy/error state.
+- **Owner folders/documents:** create/rename/delete/move operations use a shared folder-busy guard and explicit folder error state; successful mutations refresh documents. Document enable/disable, activation-code generation, and deletion have operation feedback and refresh paths. These are source-level sequential flows; concurrent server edits and idempotency remain unverified.
+- **Owner Activity:** renewal requests and notifications refresh together while retaining the last successful data when one side fails; independent error fields are maintained. Renewal decisions and notification-read actions expose busy/error handling and refresh follow-up.
+- **Owner chat:** inbox/timeline open, request creation/decision, send, report queue refresh/review, and conversation lifecycle actions have dedicated busy/error/status state. Several actions distinguish “primary action succeeded, follow-up refresh failed” from an action failure. The chat code should be checked for stale selection, duplicate submission, paging and report privacy during later integration review.
+- **Recipient bootstrap/activation:** local binding initialization exposes Bootstrapping and BootstrapFailed states; an empty binding set becomes NeedsActivation; bound grants are classified into a BoundVault state with per-grant access issues. Activation and manual token renewal publish busy/error/status and refresh the local binding snapshot after success.
+- **Recipient preparation/Reader:** preparation refreshes document metadata, tracks preparation error/progress, supports cancelling the local wait and retrying preparation. Viewer page requests track per-page loading, failure and retry; page-fetch jobs are cancelled on pause/close; memory page cache entries are recycled/cleared on lifecycle transitions. These cancellation semantics still require runtime stress and memory testing.
+- **Recipient notifications:** notification refresh is keyed to the current set of device bindings; a new refresh key is published before cancelling the previous job so stale responses can be rejected. Partial failures are retained as notification error information; mark-read has busy/error handling.
+- **Recipient chat:** timeline load, request create/decision, send, report and conversation lifecycle actions have dedicated busy/error/status state. A successful request/decision may still report a separate refresh failure. Duplicate submission is guarded by `isChatBusy`; paging and stale-grant concurrency remain to be verified.
+
+### Remaining source-audit discipline
+
+For every action above, the final audit still needs the corresponding composable branch, ViewModel state mutation, repository/API contract and backend response semantics joined into one trace. In particular, distinguish local wait cancellation from server job cancellation, local avatar persistence from cloud identity, in-app notifications from FCM push, and source-level chat controls from verified moderation enforcement.
