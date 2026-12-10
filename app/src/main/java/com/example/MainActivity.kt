@@ -29,8 +29,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_DISABLE_HEAVY_VISUALS_FOR_TESTS =
             "com.example.extra.DISABLE_HEAVY_VISUALS_FOR_TESTS"
-        const val EXTRA_START_AT_WELCOME_FOR_TESTS =
-            "com.example.extra.START_AT_WELCOME_FOR_TESTS"
     }
 
     private var onFocusLostCallback: (() -> Unit)? = null
@@ -56,11 +54,6 @@ class MainActivity : ComponentActivity() {
             BuildConfig.DEBUG &&
                 intent.getBooleanExtra(EXTRA_DISABLE_HEAVY_VISUALS_FOR_TESTS, false)
             )
-        // This debug-only entry point isolates Owner/Recipient route tests from the
-        // first-run server-health gate. Release builds always use the real onboarding flow.
-        val startAtWelcomeForTests = BuildConfig.DEBUG &&
-            intent.getBooleanExtra(EXTRA_START_AT_WELCOME_FOR_TESTS, false)
-
         val repository = VaultRepository(
             bindingStore = SecureBindingStore(applicationContext),
             keyManager = AndroidKeystoreDeviceKeyManager(),
@@ -116,7 +109,6 @@ class MainActivity : ComponentActivity() {
                     ownerViewModel = ownerViewModel,
                     recipientViewModel = recipientViewModel,
                     renderHeavyVisuals = renderHeavyVisuals,
-                    startAtWelcomeForTests = startAtWelcomeForTests,
                 )
             }
         }
