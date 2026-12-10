@@ -1198,7 +1198,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                                 pendingAction = "revoke"
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = !device.isRevoked,
+                            enabled = !device.isRevoked && !state.isBusy,
                         ) { Text("Revoke") }
                         OutlinedButton(
                             onClick = {
@@ -1206,6 +1206,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                                 pendingAction = "grant"
                             },
                             modifier = Modifier.fillMaxWidth(),
+                            enabled = !state.isBusy,
                         ) { Text(if (device.isDocumentBanned) "Unban grant" else "Ban grant") }
                         OutlinedButton(
                             onClick = {
@@ -1213,6 +1214,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                                 pendingAction = "global"
                             },
                             modifier = Modifier.fillMaxWidth(),
+                            enabled = !state.isBusy,
                         ) { Text(if (device.isGlobalDeviceBanned) "Unban device" else "Ban device") }
                     }
                 }
@@ -1246,7 +1248,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !state.isBusy && state.rotationCurrentPassphraseInput.isNotBlank() && state.rotationNewPassphraseInput.length >= 14,
                     ) { Text("Rotate Owner credential") }
-                    TextButton(onClick = { confirmRevokeAllSessions = true }) { Text("Revoke all sessions") }
+                    TextButton(onClick = { confirmRevokeAllSessions = true }, enabled = !state.isBusy) { Text("Revoke all sessions") }
                     state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
                     state.statusBanner?.let { Text(it, color = FolioPalette.Success) }
                 }
