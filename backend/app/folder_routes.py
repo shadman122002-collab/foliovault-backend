@@ -252,13 +252,53 @@ def move_document_to_folder(
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
+    # Read the current folder without locking, then lock both affected folder
+    # rows in deterministic order before locking the document. Upload, move and
+    # folder-delete paths use folder -> document lock ordering.
+    document_snapshot = db.get(Document, document_id)
+    if document_snapshot is None:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
+    previous_folder_id = document_snapshot.folder_id
+    folder_ids = sorted({value for value in (previous_folder_id, body.folder_id) if value})
+    locked_folders = (
+        db.scalars(select(Folder).where(Folder.id.in_(folder_ids)).order_by(Folder.id).with_for_update()).all()
+        if folder_ids
+        else []
+    )
+    folders_by_id = {item.id: item for item in locked_folders}
+    folder = folders_by_id.get(body.folder_id) if body.folder_id else None
+    if body.folder_id and folder is None:
+        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
+
     document = db.scalar(select(Document).where(Document.id == document_id).with_for_update())
     if document is None:
         raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
-    folder = db.get(Folder, body.folder_id) if body.folder_id else None
-    if body.folder_id and folder is None:
-        raise HTTPException(status_code=404, detail={"code": "FOLDER_NOT_FOUND", "message": "Folder not found."})
-    previous_folder_id = document.folder_id
+    if document.folder_id != previous_folder_id:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "DOCUMENT_FOLDER_CHANGED",
+                "message": "This PDF's folder changed during the request. Refresh the folder list and try again.",
+            },
+        )
+
+    if folder:
+        folder_documents = db.scalars(
+            select(Document)
+            .where(Document.folder_id == folder.id, Document.id != document.id)
+            .order_by(Document.id)
+            .with_for_update()
+        ).all()
+        recipient_key = document.recipient_label.strip().casefold()
+        if any(item.recipient_label.strip().casefold() != recipient_key for item in folder_documents):
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "FOLDER_RECIPIENT_MISMATCH",
+                    "message": "All PDFs in a folder must belong to the same Recipient. Move this PDF to a matching folder or an empty folder.",
+                },
+            )
+
     document.folder_id = folder.id if folder else None
     now = datetime.now(timezone.utc)
     document_folder_reason = "Owner moved a document into a folder." if folder else "Owner removed a document from its folder."
