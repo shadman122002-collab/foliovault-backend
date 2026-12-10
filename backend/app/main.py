@@ -598,12 +598,12 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
 @app.post(
     "/api/v1/owner/documents/{document_id}/activation-code",
     response_model=GenerateActivationCodeResponse,
-    dependencies=[Depends(require_owner_session)],
-)
+ )
 @limiter.limit("30/hour")
 def generate_document_activation_code(
     request: Request,
     document_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
@@ -659,6 +659,14 @@ def generate_document_activation_code(
         expires_at=expires_at,
     )
     db.add(entry)
+    db.add(SecurityAuditEvent(
+        event_type="ACTIVATION_CODE_ISSUED",
+        subject_type="activation_code",
+        subject_id=entry.id,
+        reason="Owner issued a single-use 24-hour activation code.",
+        owner_session_id=owner.session.id,
+        created_at=datetime.now(timezone.utc),
+    ))
     db.commit()
 
     return GenerateActivationCodeResponse(
@@ -746,12 +754,12 @@ def update_document_access(
 @app.post(
     "/api/v1/owner/devices/{device_id}/revoke",
     response_model=DeviceSummary,
-    dependencies=[Depends(require_owner_session)],
-)
+ )
 @limiter.limit("60/minute")
 def revoke_device(
     request: Request,
     device_id: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
@@ -772,6 +780,15 @@ def revoke_device(
     if newly_revoked:
         device.is_revoked = True
         device.revoked_at = now
+        db.add(SecurityAuditEvent(
+            event_type="DEVICE_GRANT_REVOKED",
+            subject_type="device",
+            subject_id=device.id,
+            key_fingerprint=device.key_fingerprint,
+            reason="Owner revoked this document-device grant.",
+            owner_session_id=owner.session.id,
+            created_at=now,
+        ))
         prep = db.scalar(
             select(DocumentPreparation).where(
                 DocumentPreparation.device_id == device.id
@@ -1125,6 +1142,14 @@ def activate_device(
         )
     now = datetime.now(timezone.utc)
     if ensure_utc(activation.expires_at) <= now:
+        db.add(SecurityAuditEvent(
+            event_type="ACTIVATION_CODE_EXPIRED",
+            subject_type="activation_code",
+            subject_id=activation.id,
+            reason="Single-use activation code expired before redemption.",
+            created_at=now,
+        ))
+        db.commit()
         raise HTTPException(
             status_code=status.HTTP_410_GONE,
             detail={"code": "CODE_EXPIRED", "message": "Activation code has expired. Request a new code from the owner."},
@@ -1185,6 +1210,14 @@ def activate_device(
         last_seen_at=now,
     )
     db.add(device)
+    db.add(SecurityAuditEvent(
+        event_type="ACTIVATION_CODE_REDEEMED",
+        subject_type="activation_code",
+        subject_id=activation.id,
+        key_fingerprint=key_fingerprint,
+        reason="Activation code atomically consumed for a new device grant.",
+        created_at=now,
+    ))
     try:
         db.flush()
     except IntegrityError as exc:
