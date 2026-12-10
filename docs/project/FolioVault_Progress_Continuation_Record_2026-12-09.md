@@ -283,3 +283,13 @@ Continue the remaining route-by-route UI review and source implementation on thi
 - Source commits: `a7edd6bd2898de7cf7fb60523db1dd07062a1c57` (global device-key revocation), `e95c81fb045bcadf7404bc0d79db5532f9e74634` (regression test). Follow-up source/docs commits will be recorded after the documentation update.
 - Verification boundary: changes have not been run through backend pytest, Alembic validation, Android build/lint/Robolectric/emulator, or APK packaging. The manual Gate 3 workflow has no current-head run; the available GitHub connector does not expose a workflow-dispatch action. No production migration/deployment or `main` change was made.
 - Remaining security work: server-verified managed bot challenge for Owner and Recipient flows, privileged MFA/step-up, complete security audit coverage, and full automated/runtime verification. Do not claim the security addendum complete until these gates pass.
+
+
+## 10 December 2026 — latest source checkpoint
+
+- Follow-up commit `29bfe7ffce73978de791f561c25ef13563211891` makes activation-code expiry a fixed 24-hour product invariant in the issuance endpoint; deployment environment overrides cannot extend it.
+- Follow-up commit `7afd90221abfdfc85ddb8948c712fbd539d1be93` updates the Owner confirmation dialog to explain that global-ban recovery does not restore previously revoked credentials.
+- Commit `8b8eff9f0e30e64c57d848d846835c1af3cbffd4` records the partial security implementation and remaining work in the security addendum.
+- Commit `baabf52aa9362df0d7ab65477181f9bf17a76706` strengthens the 24-hour expiry regression test by setting a stale 168-hour environment override and asserting the API still returns a 24-hour maximum.
+- Current latest source commit at this record update: `baabf52aa9362df0d7ab65477181f9bf17a76706`. PR #8 remains open and draft. Latest compare remains 214 commits ahead / 0 behind; no current-head Actions runs or commit status checks are available. GitHub reports mergeability as unknown while the newest commits are being processed; do not merge.
+- Remaining release blockers are unchanged: current-head backend pytest and migration validation; Android Gate 3 manual workflow dispatch, Gradle/lint/Robolectric/emulator/screenshot acceptance; server-verified managed bot challenge and privileged MFA/step-up; complete security audit coverage; APK packaging and install/physical-device acceptance. No production migration/deployment and no `main` update has occurred.
