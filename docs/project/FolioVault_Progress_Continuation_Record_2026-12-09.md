@@ -345,3 +345,35 @@ Continue the remaining route-by-route UI review and source implementation on thi
 
 ### Exact next resume point
 Continue the new UI source to completion, not tests. Prioritize final full-screen vault/authorization choreography against the supplied reference, an intentional dark-appearance strategy (the current token/theme foundation is Light-only), horizontal tabletop-fold and large-font layouts, accessibility/focus/TalkBack/reduced-motion coverage, low-end performance and nature-image cache/network review, and a full screen-by-screen source-of-truth/reference/API-action audit. Update this continuation record after the next meaningful source milestone. Only then resume section-wise verification and Gate 3 acceptance.
+
+
+## 10 December 2026 — continued UI implementation and source review
+
+### Repository / PR checkpoint
+- Canonical repository: shadman122007/foliovault-backend.
+- Branch: work/folio-ui-source-completion-20261209; PR #8 remains open, draft and unmerged.
+- Base main remains 0a725c339863fe0894871da14d546380b64aba87 and is untouched.
+- At the source checkpoint before documentation updates, branch comparison was 325 commits ahead / 0 behind main. Source checkpoint commit: 8cfcb6ccb78aaf2a03b461118f490fe35898c798. UI blueprint update commit: c2448337ee67b6cd2262d9f900d4e559b08f0a9c.
+- Current-head workflow runs and combined CI status were both empty at that checkpoint. No workflow was started.
+
+### Additional source changes
+- Implemented system-aware Light/Dark palettes using a Compose-local token set, distinct Material 3 schemes and matching edge-to-edge system-bar styles. The active Android system appearance selects the palette.
+- Added Android reduced-motion detection from global animator, transition and window animation scales. Vault approach, authorization door opening and Reader lamp transitions now skip motion when system animations are disabled.
+- Refined acrylic surfaces with translucent opal fill, gradient edge border and a subtle top sheen. This is a translucent Compose surface treatment, not true backdrop blur.
+- Added weak-reference in-memory caching for nature-scene bitmaps. Image loading remains non-blocking, with bounded response size, RGB_565 decode, a 1600 px ceiling and gradient fallback.
+- Made the Milky Opal portal responsive to available width. Replaced the simple core rotation with a label-first reveal: Recipient/document/code are shown before the two door panels rotate apart to reveal the System Core. Added a generic vector Owner portrait insignia with a crown motif; no generated bitmap assets were introduced.
+- Added horizontal tabletop-fold as well as vertical book-fold layout branches. Hinge alignment still requires rendered/device validation.
+- Improved large-font resilience through scroll-safe onboarding/reveal screens, stacked full-width action layouts and horizontally scrollable nav/filter/Reader controls.
+- Reworked PDF rendering as an uncarded continuous vertical stream, with zero inter-page card spacing, unchanged PDF page bitmaps, pinch/drag and +/-/Fit zoom, warm page-edge surround and two-page look-ahead prefetch.
+- Added confirmation for Owner grant enable/disable, device revoke, document grant ban/unban, global device ban/unban and revoke-all-sessions. Recipient unlink is only available from its confirmed grant-detail route.
+- Recipient grant detail now explains the 24-hour Owner-approved renewal flow and handles missing token expiry without showing the Unix epoch. Returning to the library after a failed preparation preserves the failure context and exposes a retry action on that grant.
+- Added accessibility descriptions for the vault portal, default Owner identity emblem and PDF page images.
+
+### Source-only review and verification
+- Static delimiter/source-shape scan passed for FolioVaultRoot.kt (2422 lines at checkpoint), FolioVaultTheme.kt (383 lines), MainActivity.kt, OwnerViewModel.kt and RecipientViewModel.kt. This is not a Kotlin compile.
+- Confirmed MainActivity still retains FLAG_SECURE enforcement for sensitive credential/code/reader states and lifecycle/window-focus privacy-veil callbacks. System-bar appearance was adapted without removing the security wiring.
+- No Gradle build, lint, unit/Robolectric/UI/instrumentation test, CI, APK assembly, install, deployment or migration was run. The test freeze remains active. The Robolectric test file still contains pre-reset UI references and must be reconciled after the replacement UI is complete.
+- The old UI experience package remains deleted from this branch. No source from that package was restored or reused.
+
+### Exact next resume point
+Continue Gate 2 source completion. Do not start tests/build/CI/APK yet. Next: finish traceability against all 29 supplied reference images and the master brief; inspect each Owner/Recipient screen and ViewModel action for correct loading/error/empty/success state; complete TalkBack, keyboard/focus, contrast and reduced-motion audit; review large-font and vertical/horizontal fold layouts; refine the vault scene and evaluate true backdrop blur without harming low-end performance; audit image provenance/cache lifecycle; then do the final API/security action review. Only after the entire replacement UI source is complete should section-wise verification and Gate 3 resume.
