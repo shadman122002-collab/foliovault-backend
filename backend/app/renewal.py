@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.crypto import ensure_utc
 from app.database import get_db
-from app.models import DeviceBinding, Document, RenewalRequest, VaultNotification
+from app.models import DeviceBinding, Document, RenewalRequest, SecurityAuditEvent, VaultNotification
 from app.rate_limit import limiter
 from app.schemas import RenewalRequestItem, VaultNotificationInbox, VaultNotificationItem
 from app.security import (
@@ -93,6 +93,14 @@ def renewal_access_window_or_raise(
                 },
             )
         latest.status = "expired"
+        db.add(SecurityAuditEvent(
+            event_type="RENEWAL_REQUEST_EXPIRED",
+            subject_type="renewal_request",
+            subject_id=latest.id,
+            key_fingerprint=device.key_fingerprint,
+            reason="The Owner decision window elapsed without a decision.",
+            created_at=now,
+        ))
 
     if (
         latest is not None
@@ -118,6 +126,14 @@ def renewal_access_window_or_raise(
     )
     db.add(request_record)
     db.flush()
+    db.add(SecurityAuditEvent(
+        event_type="RENEWAL_REQUESTED",
+        subject_type="renewal_request",
+        subject_id=request_record.id,
+        key_fingerprint=device.key_fingerprint,
+        reason="Recipient requested renewal after the approved access window expired.",
+        created_at=now,
+    ))
     db.add(
         VaultNotification(
             device_id=device.id,
@@ -212,6 +228,15 @@ def owner_renewal_requests(
         if converted is not None:
             items.append(converted)
     if changed:
+        for item in pending:
+            if ensure_utc(item.decision_deadline) <= now:
+                db.add(SecurityAuditEvent(
+                    event_type="RENEWAL_REQUEST_EXPIRED",
+                    subject_type="renewal_request",
+                    subject_id=item.id,
+                    reason="The Owner decision window elapsed without a decision.",
+                    created_at=now,
+                ))
         db.commit()
     return items
 
@@ -264,6 +289,15 @@ def _decide_renewal(
         )
     if ensure_utc(item.decision_deadline) <= now:
         item.status = "expired"
+        db.add(SecurityAuditEvent(
+            event_type="RENEWAL_REQUEST_EXPIRED",
+            subject_type="renewal_request",
+            subject_id=item.id,
+            key_fingerprint=device.key_fingerprint if device is not None else None,
+            reason="The Owner attempted to decide after the request deadline.",
+            owner_session_id=owner.session.id,
+            created_at=now,
+        ))
         db.commit()
         raise HTTPException(
             status_code=status.HTTP_410_GONE,
@@ -291,6 +325,15 @@ def _decide_renewal(
 
     item.status = "approved" if approve else "denied"
     item.decided_at = now
+    db.add(SecurityAuditEvent(
+        event_type="RENEWAL_APPROVED" if approve else "RENEWAL_DENIED",
+        subject_type="renewal_request",
+        subject_id=item.id,
+        key_fingerprint=device.key_fingerprint,
+        reason="Owner approved the renewal." if approve else "Owner denied the renewal.",
+        owner_session_id=owner.session.id,
+        created_at=now,
+    ))
     item.decided_by_owner_session_id = owner.session.id
     request_notification = db.scalar(
         select(VaultNotification).where(
