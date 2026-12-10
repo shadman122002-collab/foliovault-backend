@@ -7,7 +7,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.dp
@@ -37,7 +36,7 @@ fun FolioVault3DPortal(
     val engine = rememberEngine()
     val cameraNode = rememberCameraNode(engine) {
         lookAt(
-            eye = Position(x = 0f, y = 0f, z = 4.35f),
+            eye = Position(x = 0f, y = 0f, z = 4.0f),
             center = Position(x = 0f, y = 0f, z = 0f),
             up = Direction(0f, 1f, 0f),
         )
