@@ -8,7 +8,7 @@
 - Sources inspected: 29-image reference implementation matrix, natural-photo asset manifest, replacement Compose root and Reader, Owner/Recipient ViewModels, chat API routes/models/schemas, Android API/Repository contracts, and the active incomplete-task checklist.
 - Approved theme: **Light Mode only**. Dark Mode is not part of the current product direction.
 - This is a preliminary source/reference pass, not the final complete screen-by-screen acceptance audit. It does not establish rendered fidelity, compilation, runtime behavior, accessibility acceptance, network performance, device acceptance or deployment.
-- The saved `Pasted text(2).txt` source is visibly truncated at “Context window full”. Requirements absent beyond that marker—especially exact Reader Lamp timing, interaction and persistence—must not be invented.
+- The saved `Pasted text(2).txt` source is visibly truncated at “Context window full”. Requirements absent beyond that marker must not be invented. The explicit Lamp synchronization/descent requirement is separately preserved in the 5 December 3D/toolchain research record; its numeric dimensions and timing remain unspecified by the user.
 
 ## Screen-by-screen traceability
 
@@ -83,7 +83,7 @@ No Gradle/Kotlin build, lint, unit/Robolectric/UI/instrumentation test, CI, APK 
 - Owner and Recipient workspaces are mutually exclusive at the root. Compact layouts use horizontal bottom navigation; medium/expanded layouts use a glass navigation rail; wide layouts can use split panes; the Reader separately handles vertical/horizontal fold posture and wide tablets.
 - Owner Profile currently has a crowned vector silhouette as the default emblem (not a generated/photographic default face), plus optional local portrait crop and compressed storage. This is source evidence; user visual acceptance is still needed.
 - Owner Overview currently has one compact Service status card in addition to document/grant/folder metrics. Its necessity must be judged against the user's instruction to remove unnecessary Owner server panels.
-- Reader source evidence: one continuous `LazyColumn` page stream; no previous/next/page-jump controls; 1×–4× zoom/pan; per-page loading/error/retry; privacy veil and `FLAG_SECURE` lifecycle; Lamp overlay and break reminders; bedtime mode changes the reader canvas only. The exact missing user-authored Lamp rules remain unavailable, so no further behavior is inferred.
+- Reader source evidence: one continuous `LazyColumn` page stream; no previous/next/page-jump controls; 1×–4× zoom/pan; per-page loading/error/retry; privacy veil and `FLAG_SECURE` lifecycle; synchronized Lamp overlay/page glow and break reminders; bedtime mode changes the reader canvas only. Lamp dimensions/intensity/timing are implementation choices, not user-specified values.
 
 
 ## Reader Lamp requirement recovery — 10 December 2026
