@@ -128,3 +128,20 @@ Render production service `foliovault-api` was read-only inspected and still poi
 - Inspected Recipient Library and grant-detail composables. Confirmed independent grant cards, empty/no-search-result states, open/details/refresh-access actions, server preparation progress and retry/resume controls, explicit expired-access state, server-verified renewal explanation, access-issue/error/status feedback and unlink confirmation.
 - These are source observations. The full route trace still needs to join each UI branch to ViewModel mutations, repository/API result contracts and backend authorization/response semantics; stale API responses, concurrency, network failure recovery and actual rendering remain unverified.
 - Latest screen audit commit: `9c48f2a26871f9eb11cb4b64be3bc0daebf68c68`; the checkpoint file is updated in the next commit. Verification freeze unchanged: no build/compile, lint, tests, CI, APK, install, migration, staging/production deployment or production data/secret/storage change.
+
+
+## 11 December 2026 — resumed continuation checkpoint
+
+- Canonical repository: `shadman122007/foliovault-backend`; branch: `work/folio-ui-source-completion-20261209`; PR #8 remains open, draft and unmerged; base `main` remains untouched.
+- Commit reconciliation: user supplied commit `5d9c89a2d71b6cd5f6628c056907d221ae18e021` exists. The connected GitHub PR metadata initially reported `03a09e52961dec84d16681120e283628fa4610bf`; subsequent source-only commits on the same working branch are recorded below. The live PR head must be re-read at each resume.
+- Source-only commits made in this continuation:
+  - `f4f65f1a8ba819ccff9774bd8077f46a7bebd4a1` — changed Owner document-detail metric from “Stored PDF data” to “Source PDF size”, consistent with the actual original-upload-byte calculation.
+  - `c73483052630fc0367bff171d5444b6b26497b51` — added Owner UI checks that prevent selecting/moving PDFs into folders assigned to a different Recipient; disabled folder-code issuance when contents are mixed-recipient, disabled, or already device-bound.
+  - `4680b9de7b7e1cb1de6772a6691751fa31a8bb6a` — hardened the upload form against a selected folder disappearing from refreshed state.
+  - `c7ba822e8b33f0c81b89a8d89c76de34ee6f5252` — recorded the Owner Documents and Recipient Library cross-layer trace findings in the screen-by-screen audit.
+- Owner cross-layer trace covered the active root composables, OwnerViewModel state/actions, VaultRepository methods, Retrofit API contracts, and backend document/folder routes. Recipient trace covered library/detail/preparation composables, RecipientViewModel transitions, proof-of-possession repository/API calls, and backend preparation/page routes.
+- Newly identified server-side gap for later backend work: upload and move-to-folder endpoints do not themselves enforce Recipient-label consistency, although folder-code issuance rejects mixed Recipient folders. The new Android UI guards improve the normal user flow but are not a security boundary; backend enforcement remains required.
+- Recipient unlink is local-only and does not revoke the Owner's server-side authorization. Cancelling preparation wait stops local polling only; the server worker continues. These distinctions are recorded in the audit.
+- Gate status: Gate 2 UI source implementation is treated as complete for this checkpoint. Gate 3 rendered screenshot comparison, accessibility/runtime acceptance and physical-device acceptance remain outstanding. Source audit findings and backend integration gaps remain explicitly tracked.
+- Verification freeze unchanged: no build/compile, lint, unit/Robolectric/UI/instrumentation tests, CI, APK, install, database migration, staging/production deployment or production data/secret/storage change was run. No production changes were made.
+- Next safe action: continue source-only route/action trace and responsive/accessibility review without running verification. Open Gate 3 only after the user authorizes it; keep backend deployment/migration and production changes held for their later explicit gate.
