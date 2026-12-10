@@ -381,13 +381,24 @@ internal fun FolioProtectedReaderSurface(
             }
 
             if (viewer.isPrivacyVeilActive) {
-                Box(Modifier.fillMaxSize().background(FolioPalette.Scrim), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.fillMaxSize()
+                        .background(FolioPalette.Scrim)
+                        .semantics {
+                            contentDescription = "Protected reading paused. The document is hidden while FolioVault is inactive."
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
                     FolioGlassSurface(Modifier.padding(24.dp)) {
                         Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Outlined.Lock, contentDescription = null, tint = FolioPalette.CoreBlue, modifier = Modifier.height(34.dp))
                             Spacer(Modifier.height(12.dp))
                             Text("Protected reading paused", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                             Text("The document is hidden while FolioVault is inactive.", color = FolioPalette.SecondaryInk)
+                            TextButton(onClick = onClose, enabled = !closeRequested) {
+                                Text("Close protected reader")
+                            }
                         }
                     }
                 }
