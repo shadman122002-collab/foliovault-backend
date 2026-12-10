@@ -3016,7 +3016,15 @@ private fun RecipientMessages(
 ) {
     var selectedBindingId by rememberSaveable { mutableStateOf(bindings.firstOrNull()?.deviceId) }
     var draft by rememberSaveable { mutableStateOf("") }
-    val chatAccepted = state.chatTimeline?.requestStatus?.equals("accepted", ignoreCase = true) == true
+    var reportDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var reportMessageId by rememberSaveable { mutableStateOf<String?>(null) }
+    var reportCategory by rememberSaveable { mutableStateOf("other") }
+    var reportDetails by rememberSaveable { mutableStateOf("") }
+    var pendingConversationAction by rememberSaveable { mutableStateOf<String?>(null) }
+    val timeline = state.chatTimeline
+    val chatAccepted = timeline?.requestStatus?.equals("accepted", ignoreCase = true) == true
+    val chatWritable = chatAccepted && timeline?.isClosed == false &&
+        timeline?.blockedByOwner == false && timeline?.blockedByRecipient == false
     val selectedBinding = bindings.firstOrNull { it.deviceId == selectedBindingId } ?: bindings.firstOrNull()
     LaunchedEffect(selectedBinding?.deviceId) {
         selectedBinding?.let(viewModel::loadChatTimeline)
@@ -3025,55 +3033,80 @@ private fun RecipientMessages(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Messages", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                TextButton(
-                    onClick = { selectedBinding?.let(viewModel::loadChatTimeline) },
-                    enabled = selectedBinding != null && !state.isChatBusy,
-                ) { Text("Refresh") }
+                TextButton(onClick = { selectedBinding?.let(viewModel::loadChatTimeline) }, enabled = selectedBinding != null && !state.isChatBusy) { Text("Refresh") }
             }
         }
-        if (bindings.isEmpty()) {
-            item { EmptySurface("No linked document grants are available for messaging.") }
-        }
+        if (bindings.isEmpty()) item { EmptySurface("No linked document grants are available for messaging.") }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 bindings.forEach { binding ->
                     FilterChip(
                         selected = selectedBinding?.deviceId == binding.deviceId,
                         onClick = { selectedBindingId = binding.deviceId },
+                        modifier = Modifier.heightIn(min = 48.dp),
                         label = { Text(binding.documentTitle, maxLines = 1) },
                     )
                 }
             }
         }
-        state.chatError?.let { item { Text(it, color = FolioPalette.Danger) } }
-        state.chatStatus?.let { item { Text(it, color = FolioPalette.Success) } }
-        if (state.isChatBusy && state.chatTimeline == null) {
-            item { LoadingSurface("Loading this document's conversation…") }
-        } else if (state.isChatBusy) {
-            item { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        }
-        state.chatTimeline?.let { timeline ->
-            timeline.requestStatus?.let { status ->
-                item {
-                    Text("Chat request status · " + status, color = FolioPalette.SecondaryInk, style = MaterialTheme.typography.labelMedium)
-                }
-            }
-            if (timeline.messages.isEmpty() && timeline.requests.isEmpty()) {
-                item { EmptySurface("No messages or pending chat requests for this grant yet.") }
-            }
-            items(timeline.messages, key = { it.id }) { message ->
+        state.chatError?.let { item { LiveStatusText(it, FolioPalette.Danger) } }
+        state.chatStatus?.let { item { LiveStatusText(it, FolioPalette.Success) } }
+        if (state.isChatBusy && state.chatTimeline == null) item { LoadingSurface("Loading this document's conversation…") }
+        else if (state.isChatBusy) item { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        timeline?.let { current ->
+            item {
                 FolioContentSurface(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(message.senderLabel, fontWeight = FontWeight.SemiBold)
-                        Text(message.body)
-                        Text(message.moderationStatus, style = MaterialTheme.typography.labelSmall, color = FolioPalette.MutedInk)
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            when {
+                                current.isClosed -> "Conversation closed"
+                                current.blockedByOwner -> "Messaging blocked by Owner"
+                                current.blockedByRecipient -> "You blocked this conversation"
+                                else -> "Conversation open"
+                            },
+                            color = if (chatWritable) FolioPalette.Success else FolioPalette.SecondaryInk,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { pendingConversationAction = if (current.isClosed) "reopen" else "close" },
+                                enabled = !state.isChatBusy,
+                            ) { Text(if (current.isClosed) "Reopen" else "Close") }
+                            if (current.blockedByRecipient) {
+                                OutlinedButton(onClick = { pendingConversationAction = "unblock" }, enabled = !state.isChatBusy) { Text("Unblock Owner") }
+                            } else if (!current.blockedByOwner) {
+                                OutlinedButton(onClick = { pendingConversationAction = "block" }, enabled = !state.isChatBusy) { Text("Block Owner") }
+                            }
+                            TextButton(onClick = { reportMessageId = null; reportCategory = "other"; reportDetails = ""; reportDialogOpen = true }, enabled = !state.isChatBusy) { Text("Report conversation") }
+                        }
+                        if (current.blockedByOwner) Text("The Owner has blocked messaging for this grant.", color = FolioPalette.Danger)
                     }
                 }
             }
-            items(timeline.requests.filter { it.status == "pending" }, key = { it.id }) { request ->
+            current.requestStatus?.let { status ->
+                item { Text("Chat request status · " + status, color = FolioPalette.SecondaryInk, style = MaterialTheme.typography.labelMedium) }
+            }
+            if (current.messages.isEmpty() && current.requests.isEmpty()) item { EmptySurface("No messages or pending chat requests for this grant yet.") }
+            items(current.messages, key = { "recipient-message-" + it.id }) { message ->
+                FolioContentSurface(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(message.senderLabel, fontWeight = FontWeight.SemiBold)
+                        Text(message.body)
+                        Text(message.moderationStatus, style = MaterialTheme.typography.labelSmall, color = FolioPalette.MutedInk)
+                        if (message.senderRole == "owner") {
+                            TextButton(
+                                onClick = { reportMessageId = message.id; reportCategory = "other"; reportDetails = ""; reportDialogOpen = true },
+                                enabled = !state.isChatBusy,
+                            ) { Text("Report message") }
+                        }
+                    }
+                }
+            }
+            items(current.requests.filter { it.status == "pending" }, key = { "recipient-request-" + it.id }) { request ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { selectedBinding?.let { viewModel.decideChatRequest(it, request.id, true) } }, modifier = Modifier.fillMaxWidth()) { Text("Accept") }
-                    OutlinedButton(onClick = { selectedBinding?.let { viewModel.decideChatRequest(it, request.id, false) } }, modifier = Modifier.fillMaxWidth()) { Text("Reject") }
+                    Text("Chat request from " + request.senderRole, fontWeight = FontWeight.SemiBold)
+                    Button(onClick = { selectedBinding?.let { viewModel.decideChatRequest(it, request.id, true) } }, modifier = Modifier.fillMaxWidth(), enabled = selectedBinding != null && !state.isChatBusy) { Text("Accept") }
+                    OutlinedButton(onClick = { selectedBinding?.let { viewModel.decideChatRequest(it, request.id, false) } }, modifier = Modifier.fillMaxWidth(), enabled = selectedBinding != null && !state.isChatBusy) { Text("Reject") }
                 }
             }
         }
@@ -3086,32 +3119,77 @@ private fun RecipientMessages(
                             onValueChange = { draft = it },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Message") },
+                            enabled = chatWritable && !state.isChatBusy,
                         )
-                        if (!chatAccepted) {
-                            Text("The chat request must be accepted before messages can be sent.", color = FolioPalette.SecondaryInk)
+                        if (chatAccepted && !chatWritable) {
+                            Text("Messaging is unavailable while the conversation is closed or blocked.", color = FolioPalette.SecondaryInk)
+                        } else if (!chatAccepted && timeline?.requestStatus == "pending") {
+                            Text("Your chat request is waiting for the Owner's decision.", color = FolioPalette.SecondaryInk)
+                        } else if (!chatAccepted) {
+                            Text("Request permission to start a conversation before sending messages.", color = FolioPalette.SecondaryInk)
                         }
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!chatAccepted && timeline?.requestStatus != "pending") {
                             OutlinedButton(
-                                onClick = {
-                                    viewModel.startChatRequest(selectedBinding, draft)
-                                    draft = ""
-                                },
+                                onClick = { viewModel.startChatRequest(selectedBinding, draft); draft = "" },
                                 modifier = Modifier.fillMaxWidth(),
-                                enabled = draft.isNotBlank() && !state.isChatBusy,
+                                enabled = draft.isNotBlank() && !state.isChatBusy && timeline?.isClosed != true &&
+                                    timeline?.blockedByOwner != true && timeline?.blockedByRecipient != true,
                             ) { Text("Request chat") }
-                            Button(
-                                onClick = {
-                                    viewModel.sendChatMessage(selectedBinding, draft)
-                                    draft = ""
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                enabled = draft.isNotBlank() && chatAccepted && !state.isChatBusy,
-                            ) { Text("Send") }
                         }
+                        Button(
+                            onClick = { viewModel.sendChatMessage(selectedBinding, draft); draft = "" },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = draft.isNotBlank() && chatWritable && !state.isChatBusy,
+                        ) { Text("Send") }
                     }
                 }
             }
         }
+    }
+
+    pendingConversationAction?.let { action ->
+        AlertDialog(
+            onDismissRequest = { pendingConversationAction = null },
+            title = { Text(when (action) {
+                "block" -> "Block this conversation?"
+                "unblock" -> "Unblock this conversation?"
+                "close" -> "Close this conversation?"
+                else -> "Reopen this conversation?"
+            }) },
+            text = { Text("This changes chat availability for this document grant. It does not revoke or restore PDF access.") },
+            confirmButton = {
+                TextButton(onClick = { selectedBinding?.let { viewModel.manageChatConversation(it, action) }; pendingConversationAction = null }) { Text("Confirm") }
+            },
+            dismissButton = { TextButton(onClick = { pendingConversationAction = null }) { Text("Cancel") } },
+        )
+    }
+    if (reportDialogOpen) {
+        AlertDialog(
+            onDismissRequest = { reportDialogOpen = false },
+            title = { Text(if (reportMessageId == null) "Report conversation" else "Report message") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("The report is private and sent to the Owner for review.")
+                    listOf("harassment", "threat", "spam", "suspicious_link", "impersonation", "other").forEach { category ->
+                        FilterChip(selected = reportCategory == category, onClick = { reportCategory = category }, label = { Text(category.replace('_', ' ')) })
+                    }
+                    OutlinedTextField(
+                        value = reportDetails,
+                        onValueChange = { reportDetails = it.take(1000) },
+                        label = { Text("Additional details (optional)") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    selectedBinding?.let { viewModel.reportChatMessage(it, reportMessageId, reportCategory, reportDetails) }
+                    reportDialogOpen = false
+                    reportDetails = ""
+                }, enabled = selectedBinding != null && !state.isChatBusy) { Text("Submit report") }
+            },
+            dismissButton = { TextButton(onClick = { reportDialogOpen = false }) { Text("Cancel") } },
+        )
     }
 }
 
