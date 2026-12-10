@@ -236,3 +236,28 @@ No old `ui/experience` source is a dependency or design template.
 
 ### Master-brief correction — Light-only requirement
 The saved canonical Pasted text(2).txt explicitly states “LIGHT MODE ONLY for this redesign.” The temporary system-dark experiment has been removed from FolioVaultTheme.kt, Reader colors and MainActivity system bars. All further visual implementation and acceptance must target the Light design only; do not add a Dark variant unless the user explicitly revises the requirement.
+
+## 10 December 2026 — resumed implementation and source correction
+
+The current source was re-inspected before continuing; several items listed as outstanding in the earlier checkpoint are already implemented in the branch and are now recorded as such:
+
+- Owner Profile includes an editable local portrait flow: bounded source decode, draggable circular crop, zoom slider, local compressed save, cancellation, removal and bitmap cleanup. The portrait remains independent of Owner authorization.
+- Owner and Recipient document detail surfaces exist. The expanded-width path already supports list/detail panes, and the adaptive split helper accounts for vertical book folds and horizontal tabletop folds using the reported separating hinge bounds.
+- The Welcome and authorization reveal already use the procedural Milky Opal 3D vault with the Blue System Core. The welcome camera approach is gated on the actual server-health response; the authorization sequence rotates the lock before swinging the door.
+- Recipient detail now distinguishes active, expired and inactive in-memory access-token states. When expiry is known and has passed, the action is labelled “Request access renewal”; the copy explains that the Owner must approve the next access window. This remains driven by the existing challenge/Keystore-proof/token-exchange repository flow, not a new API.
+
+### Rendering and verification correction
+
+- Found a mismatch between the MainActivity debug-only heavy-visual switch and the 3D portal: the flag disabled motion but still initialized Filament/SceneView. Added LocalFolioVault3DEnabled, provided from FolioVaultRoot, so debug verification launches can render a lightweight Compose opal/core fallback without initializing the 3D engine. Release composition keeps the procedural 3D portal.
+- Static source inspection after the change: balanced delimiters in FolioVault3DPortal.kt and FolioVaultRoot.kt; confirmed the local provider encloses the role destinations and the renderer initialization is inside the enabled branch. This is a source-shape check only, not Kotlin compilation.
+- Current branch checkpoint after the implementation batch: 2ff83dbda8e530882b3b1dacfc0f1fdd62c6648f. The branch comparison reports 352 commits ahead / 0 behind main; merge base remains 0a725c339863fe0894871da14d546380b64aba87. main was not modified.
+- PR #8 remains open, draft and unmerged. No Gradle build, lint, unit/Robolectric/UI/instrumentation tests, CI, APK, install, deployment or migration was run. The testing freeze remains active.
+
+### Remaining Gate 2 work
+
+- Complete the screen-by-screen traceability pass against the full user master brief and all 29 reference images; the saved master text is truncated, so exact Lamp timing/placement/persistence still needs recovery rather than invention.
+- Complete rendered-state accessibility review: TalkBack labels and announcements, keyboard/focus order, contrast over actual photo/glass composites, touch-target audit, large-font and reduced-motion behavior.
+- Review adaptive behavior across compact, medium, expanded, vertical book-fold and horizontal tabletop-fold postures; verify actual hinge coordinate alignment later on rendered hardware/emulator output.
+- Review all Owner/Recipient ViewModel action paths, empty/loading/error/retry/confirmation states, reader privacy lifecycle and server preparation behavior for truthful state display.
+- Review image source provenance, network failure/cancellation/cache lifecycle and low-end performance. The true backdrop-blur question remains an explicit performance trade-off, not a reason to blur content indiscriminately.
+- Finish the final screen/API/security/source audit. Do not begin Gate 3 until the complete UI source milestone is finished and the user authorizes verification.
