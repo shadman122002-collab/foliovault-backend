@@ -8,6 +8,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -36,6 +39,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -945,6 +949,10 @@ private fun ProtectedReaderSurface(
     onRetryPage: (Int) -> Unit,
 ) {
     val viewer = state.viewer
+    var lampLowered by rememberSaveable { mutableStateOf(false) }
+    var bedtimeMode by rememberSaveable { mutableStateOf(false) }
+    val lampDrop by animateDpAsState(if (lampLowered) 46.dp else 8.dp, animationSpec = tween(420), label = "lamp-cable")
+    val lampGlow by animateFloatAsState(if (lampLowered) 0.24f else 0.04f, animationSpec = tween(420), label = "lamp-glow")
     FolioAtmosphere {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -953,15 +961,33 @@ private fun ProtectedReaderSurface(
                     Text(viewer.documentBinding?.documentTitle ?: "Protected document", fontWeight = FontWeight.SemiBold)
                     Text("Page " + viewer.currentPage + " of " + viewer.totalPages, style = MaterialTheme.typography.labelSmall, color = FolioPalette.SecondaryInk)
                 }
-                TextButton(onClick = { onRequestPage(viewer.currentPage) }) { Text("Retry current") }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconButton(onClick = { lampLowered = !lampLowered }) {
+                        Icon(Icons.Outlined.Lightbulb, contentDescription = if (lampLowered) "Retract reading lamp" else "Lower reading lamp", tint = if (lampLowered) FolioPalette.Warning else FolioPalette.SecondaryInk)
+                    }
+                    TextButton(onClick = { bedtimeMode = !bedtimeMode }) { Text(if (bedtimeMode) "Day" else "Bedtime") }
+                }
+                TextButton(onClick = { onRequestPage(viewer.currentPage) }) { Text("Retry") }
             }
-            LazyColumn(
-                Modifier.fillMaxSize().background(Color(0xFFE8E5E0)),
+            Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        androidx.compose.ui.graphics.Brush.radialGradient(
+                            colors = listOf(Color(0xFFFFE7B8).copy(alpha = lampGlow), if (bedtimeMode) Color(0xFFF0E7D8) else Color(0xFFE8E5E0)),
+                        ),
+                    ),
+                )
+                LazyColumn(
+                Modifier.fillMaxSize(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 items((1..viewer.totalPages.coerceAtLeast(1)).toList(), key = { it }) { page ->
                     ProtectedPage(page, viewer.pageBitmaps[page], viewer.pageErrors[page], page in viewer.loadingPages, { onRequestPage(page) }, { onRetryPage(page) })
+                }
+                }
+                Box(Modifier.align(Alignment.TopEnd).padding(end = 18.dp)) {
+                    LampAssembly(cableHeight = lampDrop, isLowered = lampLowered)
                 }
             }
         }
@@ -977,6 +1003,22 @@ private fun ProtectedReaderSurface(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LampAssembly(cableHeight: androidx.compose.ui.unit.Dp, isLowered: Boolean) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.width(2.dp).height(cableHeight).background(FolioPalette.SecondaryInk.copy(alpha = 0.55f)))
+        Box(
+            Modifier.size(if (isLowered) 30.dp else 22.dp)
+                .background(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        listOf(Color(0xFFFFF2D6), FolioPalette.Warning.copy(alpha = 0.72f)),
+                    ),
+                    RoundedCornerShape(50),
+                ),
+        )
     }
 }
 
