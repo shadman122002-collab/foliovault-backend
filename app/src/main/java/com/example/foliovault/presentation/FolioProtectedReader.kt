@@ -703,7 +703,7 @@ private fun ProtectedPage(
 
 @Composable
 private fun LampAssembly(progress: Float) {
-    val cableHeight = 8.dp + 52.dp * progress
+    val cableHeight = 52.dp * progress
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.width(2.dp).height(cableHeight).background(FolioPalette.SecondaryInk.copy(alpha = 0.58f)))
         Box(
