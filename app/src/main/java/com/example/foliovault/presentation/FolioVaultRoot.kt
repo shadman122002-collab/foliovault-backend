@@ -241,7 +241,10 @@ fun FolioVaultRoot(
             onClose = recipientViewModel::closeProtectedViewer,
             onRequestPage = recipientViewModel::requestViewerPage,
             onVisiblePage = recipientViewModel::markViewerPageVisible,
-            onRetryPage = recipientViewModel::retryViewerPage,
+            onRetryPage = { pageNumber ->
+                if (pageNumber == recipientState.viewer.currentPage) recipientViewModel.retryCurrentPage()
+                else recipientViewModel.retryViewerPage(pageNumber)
+            },
         )
         return
     }
