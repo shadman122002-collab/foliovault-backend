@@ -118,7 +118,7 @@ internal fun FolioProtectedReaderSurface(
     var didClose by remember { mutableStateOf(false) }
     val controlsEnabled = !viewer.isPrivacyVeilActive && !closeRequested
     val lampValue = lampProgress.value
-    val lampGlow = 0.12f * lampValue
+    val lampGlow = 0.08f * lampValue
 
     BackHandler(enabled = !closeRequested) { closeRequested = true }
 
