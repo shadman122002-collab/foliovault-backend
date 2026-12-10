@@ -246,6 +246,26 @@ interface FolioVaultApi {
         @Body body: ChatMessageCreateDto,
     ): Response<ChatMessageItemDto>
 
+    @GET("api/v1/owner/chat/reports")
+    suspend fun ownerChatReports(
+        @Header("Authorization") authorization: String,
+        @Query("status_filter") status: String = "open",
+    ): Response<ChatReportInboxResponseDto>
+
+    @POST("api/v1/owner/chat/reports/{reportId}/review")
+    suspend fun ownerReviewChatReport(
+        @Header("Authorization") authorization: String,
+        @Path("reportId") reportId: String,
+        @Body body: ChatReportReviewDto,
+    ): Response<ChatReportDto>
+
+    @POST("api/v1/owner/chat/conversations/{conversationId}/{action}")
+    suspend fun ownerChatLifecycle(
+        @Header("Authorization") authorization: String,
+        @Path("conversationId") conversationId: String,
+        @Path("action") action: String,
+    ): Response<ChatConversationStateDto>
+
     @POST("api/v1/owner/devices/{deviceId}/policy-reset")
     suspend fun ownerResetDevicePolicy(
         @Header("Authorization") authorization: String,
@@ -317,6 +337,28 @@ interface FolioVaultApi {
         @Header("X-Request-Nonce") nonce: String,
         @Header("X-Request-Signature") signature: String,
     ): Response<ChatRequestItemDto>
+
+    @POST("api/v1/documents/{documentId}/chat/reports")
+    suspend fun recipientReportChat(
+        @Path("documentId") documentId: String,
+        @Body body: ChatReportCreateDto,
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+    ): Response<ChatReportDto>
+
+    @POST("api/v1/documents/{documentId}/chat/{action}")
+    suspend fun recipientChatLifecycle(
+        @Path("documentId") documentId: String,
+        @Path("action") action: String,
+        @Header("Authorization") authorization: String,
+        @Header("X-Device-Id") deviceId: String,
+        @Header("X-Request-Timestamp") timestamp: String,
+        @Header("X-Request-Nonce") nonce: String,
+        @Header("X-Request-Signature") signature: String,
+    ): Response<ChatConversationStateDto>
 
     @POST("api/v1/documents/{documentId}/chat/messages")
     suspend fun recipientSendChatMessage(
