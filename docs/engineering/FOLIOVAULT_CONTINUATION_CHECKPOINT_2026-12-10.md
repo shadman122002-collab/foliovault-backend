@@ -247,3 +247,12 @@ Render production service `foliovault-api` was read-only inspected and still poi
 - Migration evidence boundary: the working branch contains the known 0010_owner_folders and 0011_chat_management migrations. The historical SQLite 0014 blocker is referenced in older project notes but was not located in the current branch's visible migration files/search results during this pass. Do not invent a replacement migration, renumber revisions, or modify production migration history. Reconcile the exact legacy database's alembic_version, migration source and SQLite schema before proposing a fix.
 - FCM remains blocked on the user's Firebase project/application configuration and credentials. No fake project ID, service-account secret, or Android Firebase configuration was introduced.
 - Gate 3 is not complete: this continuation did not run any build, compile, lint, tests, CI, APK, install, staging/production deployment or migration. The broad instruction to continue does not authorize production mutation, secret changes, merge, or physical-device acceptance. These remain explicit gates.
+
+
+## 11 December 2026 — current branch and Gate 3 capability check
+
+- The user's latest instruction is to continue and finish the remaining project work. Gate 3 may now be prepared as the next project phase; production mutation, secret rotation, migration, merge and physical-device acceptance are still not implicitly authorized.
+- Updated the PR #8 description with the preparation/storage audit. Latest resulting branch/PR head: 4151c159d1fa80bf7a2c1af58b5047d56293dc06.
+- GitHub compare reports the working branch is 568 commits ahead and 0 behind `main`; merge base is `0a725c339863fe0894871da14d546380b64aba87`. The working branch remains isolated; `main` was not modified.
+- Read-only status inspection for this exact head returned no associated pull-request workflow runs and an empty combined commit-status list. The UI acceptance workflow is configured for manual workflow dispatch. The connected GitHub Actions interface available in this session exposes run/status/log reads and reruns, but no workflow-dispatch operation; therefore no CI/build/test/APK run was started. Do not mistake an empty status list for a passing check.
+- The current PR remains open, draft and unmerged. Gate 2 remains source-complete; Gate 3 runtime/rendered acceptance is not yet evidenced. Continue by obtaining an authorized way to run the existing manual acceptance workflow, then fix all failures before considering release or APK handoff.
