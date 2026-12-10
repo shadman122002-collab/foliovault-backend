@@ -1173,13 +1173,53 @@ private fun DefaultOwnerPortrait() {
                 .border(1.dp, Color.White.copy(alpha = 0.86f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            CoreGlyph()
+            DefaultPortraitSilhouette()
         }
-        Text(
-            "✦",
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 3.dp),
-            color = Color(0xFFE8C77D),
-            style = MaterialTheme.typography.titleLarge,
+    }
+}
+
+@Composable
+private fun DefaultPortraitSilhouette() {
+    androidx.compose.foundation.Canvas(Modifier.size(68.dp)) {
+        val centerX = size.width / 2f
+        val headCenter = androidx.compose.ui.geometry.Offset(centerX, size.height * 0.37f)
+        drawCircle(
+            color = Color(0xFFF1F5F6),
+            radius = size.minDimension * 0.145f,
+            center = headCenter,
+        )
+        val shoulders = androidx.compose.ui.graphics.Path().apply {
+            moveTo(size.width * 0.16f, size.height * 0.94f)
+            cubicTo(
+                size.width * 0.18f, size.height * 0.65f,
+                size.width * 0.82f, size.height * 0.65f,
+                size.width * 0.84f, size.height * 0.94f,
+            )
+            close()
+        }
+        drawPath(
+            shoulders,
+            brush = Brush.linearGradient(listOf(Color(0xFFF1F5F6), Color(0xFFB7D6E0))),
+        )
+        val crown = androidx.compose.ui.graphics.Path().apply {
+            moveTo(size.width * 0.31f, size.height * 0.14f)
+            lineTo(size.width * 0.25f, size.height * 0.02f)
+            lineTo(size.width * 0.43f, size.height * 0.10f)
+            lineTo(size.width * 0.50f, size.height * 0.00f)
+            lineTo(size.width * 0.57f, size.height * 0.10f)
+            lineTo(size.width * 0.75f, size.height * 0.02f)
+            lineTo(size.width * 0.69f, size.height * 0.14f)
+            close()
+        }
+        drawPath(
+            crown,
+            brush = Brush.linearGradient(listOf(Color(0xFFF4D99A), Color(0xFFB88C4D))),
+        )
+        drawLine(
+            color = Color(0xFFFFE9B8),
+            start = androidx.compose.ui.geometry.Offset(size.width * 0.28f, size.height * 0.16f),
+            end = androidx.compose.ui.geometry.Offset(size.width * 0.72f, size.height * 0.16f),
+            strokeWidth = 2.dp.toPx(),
         )
     }
 }
