@@ -277,3 +277,12 @@ The current source was re-inspected before continuing; several items listed as o
 - Source commits: portal semantic correction 9f77aea6646adb030acf34347e62464cb41901f5; Reader break-control sizing b96eac06a3254e3bf9de6e63b5e1f22f57252954.
 - PR #8 description has been reconciled with the latest source status; it remains open, draft and unmerged. Its base SHA remains 0a725c339863fe0894871da14d546380b64aba87.
 - Branch comparison: 357 ahead / 0 behind main. No build, test, lint, CI, APK, install, deployment or migration was run.
+
+## 10 December 2026 — resumed Reader source correction
+
+- Re-inspected the current Reader source before continuing. The page/zoom semantics already present in the file referenced Compose semantics extensions without importing them; added the required `semantics` and `stateDescription` imports so the source declarations are explicit.
+- The Lamp control now exposes a state description for assistive technology: lowered/page illumination active versus retracted/page illumination off.
+- Removed the residual page-light baseline when the Lamp is retracted. The radial page illumination is now proportional to the same Lamp progress value and reaches zero at the retracted endpoint. Cable/shade/body/bulb and page-light layers continue to derive from the shared progress state; page bitmap pixels remain unchanged.
+- Source commit: `3952aa648b21e51c33ea79a57a5c663282ba52cb`.
+- This is source-only. No Kotlin compilation, Gradle build, lint, test, CI, APK, installation, deployment or migration was run. The verification freeze remains active.
+- Remaining: continue complete Owner/Recipient state and action traceability; finish TalkBack/focus/contrast/reduced-motion source review; reconcile pre-reset Robolectric/UI test references only after Gate 2 source completion; retain the later rendered/device acceptance boundary.
