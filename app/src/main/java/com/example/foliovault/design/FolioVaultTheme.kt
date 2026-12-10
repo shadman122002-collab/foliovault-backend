@@ -113,6 +113,7 @@ fun rememberFolioMotionEnabled(): Boolean {
 
 enum class FolioNatureScene(val url: String) {
     WELCOME("https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82"),
+    AUTHENTICATION("https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82"),
     WORKSPACE("https://images.unsplash.com/photo-1750209297509-fac28ff65d02?auto=format&fit=crop&w=1800&q=82"),
 }
 
