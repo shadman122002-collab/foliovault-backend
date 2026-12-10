@@ -33,12 +33,12 @@ The redesign is **Light Mode only**. Use G0 atmospheric base, G1 bounded signatu
 | 13 | Modular analytics workspace | Workspace grouping | Principles only; Overview uses real API metrics/health, not sample analytics |
 | 14 | Light document table | Document rows, metadata and actions | Partially applied in searchable records, G3 surfaces and adaptive grid |
 | 15 | Editorial web page with side panel | Editorial spacing and content/action separation | Principles only; web layout not transplanted |
-| 16 | Minimal light login panels | Focused authentication form | Partially applied in new Owner/Recipient access screens |
+| 16 | Forest-backed frosted login panel with wide, quiet form controls | Owner sign-in / Recipient activation foreground and forest atmosphere | Current user direction: dedicated forest authentication scene on both access routes; source mapping confirmed, rendered fidelity pending |
 | 17 | Mountain sunset with floating glass navigation | G0 plus distinct functional glass | Partially applied: alpine Welcome image and signature-glass navigation |
 | 18 | Nature-backed multi-screen collage | Consistent system with per-screen atmosphere | Principles applied through scene variants, shared tokens and components |
 | 19 | Terraced landscape with login overlay | Natural depth behind readable form | Principles applied; this image is not shipped |
-| 20 | Misty forest login card | Forest atmosphere and focused foreground | Applied as a principle to selected Owner/Recipient workspace routes only; access routes remain gradient-led with G3 foregrounds |
-| 21 | Snow mountain identity/login card | Quiet alpine atmosphere | Partially applied through Banff lake/mountain Welcome G0 |
+| 20 | Misty forest login card | Forest atmosphere and focused foreground | Forest authentication reference; related to the current Owner sign-in and Recipient activation scene, with a stable light G3 foreground |
+| 21 | Misty mountain/forest login panel with centered translucent form | Quiet natural authentication atmosphere and readable controls | Current user direction: dedicated forest authentication scene on both Owner sign-in and Recipient activation; rendered fidelity pending |
 | 22 | Outdoor calendar/control panel | Compact bounded controls | Calendar feature intentionally not adopted; no product requirement/API |
 | 23 | Misty mountain login panel | Atmospheric depth and readable form | Principles applied through G0 separation and focused access screens |
 | 24 | Dark forest/cabin landing page | Editorial atmosphere | Dark palette rejected by Light Mode-only rule; restraint/depth only |
@@ -66,7 +66,7 @@ The redesign is **Light Mode only**. Use G0 atmospheric base, G1 bounded signatu
 
 ## Material roles and real product boundaries
 
-- **G0:** Banff lake Welcome; misty forest across Owner and Recipient access/workspace routes with route-specific opacity and pearl/opal/sage gradients; no photo in Reader. CDN-backed, not offline bundled. `RefImg/fav.jpeg` informs composition only and is not a production asset.
+- **G0:** Banff lake Welcome; dedicated misty-forest authentication scene on Owner sign-in and Recipient activation (user's latest explicit mapping for images 16 and 21); Costa Rica rainforest on Owner Overview/Documents and Recipient Library. Route-specific opacity and pearl/opal/sage gradients remain. No photo in Reader. CDN-backed, not offline bundled. `RefImg/fav.jpeg` informs composition only and is not a production asset.
 - **G1:** bounded milky porcelain signature glass with sheen/pearlescent edge treatment.
 - **G2:** transient, more opaque porcelain/acrylic dialogs, menus and popovers; static material cue, not proven live backdrop blur.
 - **G3:** stable mostly opaque documents, metadata, forms, messages, settings and security.
@@ -272,3 +272,10 @@ The latest source review has closed the remaining known UI-source gaps identifie
 - Static source review covers all seven primary Kotlin files. All custom replacement composables referenced by Root are now defined; all public Owner/Recipient ViewModel methods have a UI/lifecycle reference. Balanced delimiter, import, empty-handler and unfinished-marker checks passed. This is source-shape verification only, not Kotlin compilation.
 
 **Gate 2 — UI source implementation: complete at source level.** This does not mean rendered or device acceptance is complete. Gate 3 must still verify Kotlin/Gradle compilation, lint, Robolectric, emulator screenshots/instrumentation, TalkBack/focus, actual photo/glass contrast, font scaling, touch target hit regions, reduced-motion runtime, responsive/fold hinge alignment, CDN/network behavior and low-end performance. The manual workflow requires user authorization before Gate 3. No build, lint, test, CI, APK, installation, deployment or migration has yet been run in this continuation.
+
+
+## 10 December 2026 — explicit authentication reference correction
+
+The user's latest instruction supersedes the older image-16/image-21 interpretations above: **both image 16 and image 21 are now the forest authentication references** for Owner sign-in and Recipient activation. The current replacement Compose root uses the dedicated `AUTHENTICATION` forest scene at 0.46 alpha on both routes, with stable light-mode foreground surfaces. This is a user-approved route mapping and source-level check only; it is not a rendered comparison or visual acceptance.
+
+The approved product direction remains **Light Mode only**. Do not reintroduce Dark Mode based on older reference-board imagery. Image 24's dark palette remains rejected. The reference images are design inputs only; their original image bytes are not shipped as production assets.
