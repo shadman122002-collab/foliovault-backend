@@ -2047,7 +2047,7 @@ private fun RecipientAuthorizationReveal(
                     Text(recipientLabel, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = FolioPalette.Ink)
                     documentTitle?.let { Text(it, color = FolioPalette.SecondaryInk, textAlign = TextAlign.Center) }
                     Text(
-                        if (grants.size > 1) "\${grants.size} protected documents are assigned to this device."
+                        if (grants.size > 1) "${grants.size} protected documents are assigned to this device."
                         else "Your protected document is assigned to this device.",
                         color = FolioPalette.SecondaryInk,
                         textAlign = TextAlign.Center,
