@@ -415,7 +415,7 @@ private fun OwnerSignIn(state: OwnerUiState, onPassphraseChange: (String) -> Uni
             Text("Owner access", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             Text("Sign in with the Owner passphrase configured for this vault.", color = FolioPalette.SecondaryInk)
             Spacer(Modifier.height(22.dp))
-            FolioContentSurface(Modifier.fillMaxWidth()) {
+            FolioGlassSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     OutlinedTextField(
                         value = state.passphraseInput,
