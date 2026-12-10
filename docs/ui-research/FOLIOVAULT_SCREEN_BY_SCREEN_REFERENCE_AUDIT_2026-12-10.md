@@ -173,3 +173,41 @@ Removed the standalone `Service status` panel from the Owner Overview. It duplic
 ### Verification boundary
 
 This continuation is source inspection and source editing only. No Gradle/Kotlin build or compile, lint, unit/Robolectric/UI/instrumentation test, CI, APK assembly, install, database migration, deployment or production data/secret/storage change was performed. Rendered fidelity, accessibility, runtime behavior and physical-device acceptance remain outstanding.
+
+
+## 11 December 2026 — Activity, messaging, security and Reader cross-layer trace continuation
+
+### Owner Activity and 24-hour renewal approval
+
+- Active Owner UI: `FolioVaultRoot.kt` around lines 1515–1607. It shows pending renewal requests, Recipient/device/document identity, the decision deadline, explicit Approve/Deny confirmation, notification loading/error/empty states and mark-read actions.
+- ViewModel: `OwnerViewModel.kt` around 1178–1316. `refreshActivity()` loads renewals and Owner notifications independently, retains prior successful data when one request fails, and exposes separate error fields. Renewal decisions refresh activity and document state; notification read state updates locally after server success.
+- Repository/API: `VaultRepository.kt` around 778–830; `FolioVaultApi.kt` around 182–208.
+- Backend: `backend/app/renewal.py`. Renewal exchange serializes on the device/document rows, requires Owner approval after expiry, rejects revoked/disabled/banned grants, creates a pending request with a 24-hour decision deadline, and sends in-app Owner/Recipient notifications. Owner decisions reject already-decided requests with conflict and expired requests with Gone; approval sets the new server-side access expiry.
+- Boundary: these are in-app notification records, not FCM push delivery. FCM remains inactive. Network races, exact UI behavior at expiry and accessibility are not runtime-verified.
+
+### Owner and Recipient Messages
+
+- Active Owner UI: `FolioVaultRoot.kt` around lines 1608–1769. It includes inbox refresh, moderation report queue, report dismiss/hide/block decisions with confirmation, conversation list/status/unread summary, timeline, pending request accept/reject, close/reopen/block/unblock and send gating. Sending is allowed only after request acceptance while the conversation is open and neither participant has blocked it.
+- Active Recipient UI: `FolioVaultRoot.kt` around lines 3039–3227. It loads chat per selected grant, supports request/accept/reject, send gating, close/reopen/block/unblock and private report submission for a message or conversation.
+- ViewModels: Owner chat transitions in `OwnerViewModel.kt` around 1317–1693; Recipient chat transitions in `RecipientViewModel.kt` around 941–1241. Operations expose busy/error/status state and distinguish a successful server mutation from a failed follow-up timeline/inbox refresh.
+- Repository/API: Owner chat methods in `VaultRepository.kt` around 831–959; Recipient chat methods around 960–1074; corresponding endpoints are in `FolioVaultApi.kt` around 211–270 and 299–375.
+- Backend: `backend/app/chat_routes.py` includes role-specific request/timeline/message endpoints, Owner-only report review, Recipient reports, close/reopen/block/unblock for both roles, audit records and message visibility rules.
+- Security limitation: existing prohibited-language matching is a limited phrase/token filter, not comprehensive moderation for coercion, threats, suspicious links or abuse. The source-only chat lifecycle/report implementation and migration 0011 remain unexecuted and unverified. Runtime authorization, report privacy and race handling remain later verification work.
+
+### Owner Devices and Security
+
+- Active UI: `FolioVaultRoot.kt` around lines 2125–2302. It lists device grants and offers revoke, document-specific ban/unban, global device-key ban/unban, device chat-policy reset, credential rotation, revoke-all-sessions and sign-out, with confirmation flows.
+- ViewModel: `OwnerViewModel.kt` around 852–1117 and 1694 onward. Revoke handles the special `PREPARED_PAGE_CLEANUP_PENDING` response by retaining the confirmed revoked state while exposing cleanup retry guidance; successful security changes refresh server-backed records.
+- Repository/API: `VaultRepository.kt` around 511–554 and 730–777; `FolioVaultApi.kt` around 68–78 and 151–180, 270–275.
+- Backend: `backend/app/main.py` around 832–1184 contains device revoke and document/global ban routes. Revocation disables the grant first and attempts prepared-page cleanup; cleanup failures are surfaced without restoring access.
+- Release gaps remain: privileged step-up/MFA, trusted Android Key Attestation and complete audit/concurrency/replay/expiry/security assessment are not accepted. No source inspection here substitutes for a security test.
+
+### Owner Profile and Reader
+
+- Owner Profile remains local-device portrait selection/crop/compression with a default vector emblem; the portrait is presentation-only and does not alter Owner authorization identity. Permission denial, decode/storage failures, process recreation and accessibility still need runtime acceptance.
+- Reader controls are in `FolioProtectedReader.kt` around 432–690; the page stream is a continuous `LazyColumn` with per-page loading/error/retry, bounded zoom/pan and no Previous/Next/page-jump controls. Lamp control state is shared with the hanging Lamp assembly and page illumination; bedtime mode changes the reader canvas without mutating PDF content.
+- Recipient page state and cache behavior are in `RecipientViewModel.kt` around 558–775 and 1324 onward. The source includes page-level fetch/cancel/retry and memory-cache cleanup; process recreation, memory pressure, long-PDF performance and screen-capture lifecycle remain unverified.
+
+### Remaining acceptance limits
+
+The route/action source mapping is now recorded across Owner Overview/Documents, Recipient Library/detail/preparation, Owner Activity/Messages/Security, Recipient Activity/Messages and Reader. It remains a code-level trace, not rendered acceptance. Adaptive breakpoints/fold posture, large font scale, IME/keyboard behavior, TalkBack traversal, reduced motion, stale responses, pagination and network/server failure recovery still require the held Gate 3 and later authorized integration/security verification.
