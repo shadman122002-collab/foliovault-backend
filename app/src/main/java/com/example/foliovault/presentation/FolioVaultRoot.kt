@@ -471,7 +471,10 @@ private fun OwnerWorkspace(
     BackHandler(enabled = true) {
         when {
             selectedDocumentId != null -> selectedDocumentId = null
-            area != OwnerArea.OVERVIEW -> area = OwnerArea.OVERVIEW
+            area != OwnerArea.OVERVIEW -> {
+                if (area == OwnerArea.MESSAGES) viewModel.clearSelectedChat()
+                area = OwnerArea.OVERVIEW
+            }
             else -> onExit()
         }
     }
@@ -514,6 +517,7 @@ private fun OwnerWorkspace(
                             FilterChip(
                                 selected = area == item,
                                 onClick = {
+                                    if (area == OwnerArea.MESSAGES && item != OwnerArea.MESSAGES) viewModel.clearSelectedChat()
                                     area = item
                                     when (item) {
                                         OwnerArea.DOCUMENTS -> viewModel.refreshDocuments()
@@ -535,6 +539,7 @@ private fun OwnerWorkspace(
                                 FilterChip(
                                     selected = area == item,
                                     onClick = {
+                                        if (area == OwnerArea.MESSAGES && item != OwnerArea.MESSAGES) viewModel.clearSelectedChat()
                                         area = item
                                         when (item) {
                                             OwnerArea.DOCUMENTS -> viewModel.refreshDocuments()
@@ -1678,7 +1683,10 @@ private fun RecipientWorkspace(
             state.activationRevealPending -> viewModel.consumeActivationReveal()
             state.isPreparingDocument -> viewModel.cancelPreparationWait()
             selectedDeviceId != null -> selectedDeviceId = null
-            area != RecipientArea.LIBRARY -> area = RecipientArea.LIBRARY
+            area != RecipientArea.LIBRARY -> {
+                if (area == RecipientArea.MESSAGES) viewModel.clearChatState()
+                area = RecipientArea.LIBRARY
+            }
             else -> onExit()
         }
     }
@@ -1721,7 +1729,14 @@ private fun RecipientWorkspace(
                     Column(Modifier.width(180.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("RECIPIENT", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
                         RecipientArea.entries.forEach { item ->
-                            FilterChip(selected = area == item, onClick = { area = item }, label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) })
+                            FilterChip(
+                                selected = area == item,
+                                onClick = {
+                                    if (area == RecipientArea.MESSAGES && item != RecipientArea.MESSAGES) viewModel.clearChatState()
+                                    area = item
+                                },
+                                label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
+                            )
                         }
                     }
                 }
