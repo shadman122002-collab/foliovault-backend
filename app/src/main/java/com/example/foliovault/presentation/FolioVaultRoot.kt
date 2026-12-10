@@ -5,7 +5,6 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
-import java.io.ByteArrayOutputStream
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -334,21 +333,21 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                             } else {
                                 try {
                                     val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-                                        val output = ByteArrayOutputStream()
-                                        val buffer = ByteArray(16 * 1024)
+                                        val maxBytes = 20 * 1024 * 1024
+                                        val scratch = ByteArray(maxBytes + 1)
                                         var total = 0
-                                        while (true) {
-                                            val count = input.read(buffer)
+                                        while (total < scratch.size) {
+                                            val count = input.read(scratch, total, scratch.size - total)
                                             if (count < 0) break
                                             total += count
-                                            if (total > 20 * 1024 * 1024) {
-                                                output.toByteArray().fill(0)
-                                                throw IllegalArgumentException("PDF exceeds the 20 MiB upload limit.")
-                                            }
-                                            output.write(buffer, 0, count)
                                         }
-                                        buffer.fill(0)
-                                        output.toByteArray()
+                                        if (total > maxBytes) {
+                                            scratch.fill(0)
+                                            throw IllegalArgumentException("PDF exceeds the 20 MiB upload limit.")
+                                        }
+                                        val result = scratch.copyOf(total)
+                                        scratch.fill(0)
+                                        result
                                     } ?: throw IllegalStateException("The selected PDF could not be opened.")
                                     val accepted = viewModel.uploadPdf(bytes, selectedName.ifBlank { "document.pdf" }, title.trim(), recipient.trim(), note.trim())
                                     if (accepted) {
