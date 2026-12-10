@@ -210,6 +210,7 @@ def owner_renewal_requests(
         .limit(100)
     ).all()
     changed = False
+    expired_ids: list[str] = []
     items = []
     for item in pending:
         if ensure_utc(item.decision_deadline) <= now:
@@ -222,21 +223,22 @@ def owner_renewal_requests(
                 )
                 .values(status="expired")
             )
-            changed = changed or expired.rowcount == 1
+            if expired.rowcount == 1:
+                changed = True
+                expired_ids.append(item.id)
             continue
         converted = _renewal_item(db, item)
         if converted is not None:
             items.append(converted)
     if changed:
-        for item in pending:
-            if ensure_utc(item.decision_deadline) <= now:
-                db.add(SecurityAuditEvent(
-                    event_type="RENEWAL_REQUEST_EXPIRED",
-                    subject_type="renewal_request",
-                    subject_id=item.id,
-                    reason="The Owner decision window elapsed without a decision.",
-                    created_at=now,
-                ))
+        for expired_id in expired_ids:
+            db.add(SecurityAuditEvent(
+                event_type="RENEWAL_REQUEST_EXPIRED",
+                subject_type="renewal_request",
+                subject_id=expired_id,
+                reason="The Owner decision window elapsed without a decision.",
+                created_at=now,
+            ))
         db.commit()
     return items
 
