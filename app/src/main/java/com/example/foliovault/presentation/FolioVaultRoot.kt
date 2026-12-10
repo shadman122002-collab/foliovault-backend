@@ -508,24 +508,27 @@ private fun OwnerWorkspace(
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.22f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val expanded = maxHeight >= 520.dp && (maxWidth >= 840.dp || separatingFold != null && maxWidth >= 600.dp)
-            val showRail = maxWidth >= 840.dp && maxHeight >= 520.dp && separatingFold == null
+            val showRail = maxWidth >= 600.dp && maxHeight >= 520.dp && separatingFold == null
+            val railWidth = if (maxWidth >= 840.dp) 188.dp else 132.dp
+            val selectArea: (OwnerArea) -> Unit = { item ->
+                if (area == OwnerArea.MESSAGES && item != OwnerArea.MESSAGES) viewModel.clearSelectedChat()
+                area = item
+                when (item) {
+                    OwnerArea.DOCUMENTS -> viewModel.refreshDocuments()
+                    OwnerArea.ACTIVITY -> viewModel.refreshActivity()
+                    OwnerArea.MESSAGES -> viewModel.refreshChatInbox()
+                    else -> Unit
+                }
+            }
             Row(Modifier.fillMaxSize()) {
                 if (showRail) {
-                    Column(Modifier.width(188.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.width(railWidth).fillMaxHeight().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("OWNER", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
                         OwnerArea.entries.forEach { item ->
                             FilterChip(
                                 selected = area == item,
-                                onClick = {
-                                    if (area == OwnerArea.MESSAGES && item != OwnerArea.MESSAGES) viewModel.clearSelectedChat()
-                                    area = item
-                                    when (item) {
-                                        OwnerArea.DOCUMENTS -> viewModel.refreshDocuments()
-                                        OwnerArea.ACTIVITY -> viewModel.refreshActivity()
-                                        OwnerArea.MESSAGES -> viewModel.refreshChatInbox()
-                                        else -> Unit
-                                    }
-                                },
+                                onClick = { selectArea(item) },
+                                modifier = Modifier.fillMaxWidth(),
                                 label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
                             )
                         }
@@ -533,59 +536,59 @@ private fun OwnerWorkspace(
                 }
                 Column(Modifier.weight(1f).fillMaxSize()) {
                     WorkspaceHeader("Owner workspace", onExit)
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        when (area) {
+                            OwnerArea.OVERVIEW -> OwnerOverview(state) { area = OwnerArea.DOCUMENTS }
+                            OwnerArea.DOCUMENTS -> {
+                                val selectedDocument = state.documents.firstOrNull { it.documentId == selectedDocumentId }
+                                if (selectedDocument == null) {
+                                    OwnerDocuments(state, viewModel) { selectedDocumentId = it }
+                                } else if (expanded) {
+                                    AdaptiveSplitPane(
+                                        foldingFeature = separatingFold,
+                                        leftContent = { OwnerDocuments(state, viewModel) { selectedDocumentId = it } },
+                                        rightContent = {
+                                            OwnerDocumentDetail(
+                                                document = selectedDocument,
+                                                state = state,
+                                                viewModel = viewModel,
+                                                onBack = { selectedDocumentId = null },
+                                            )
+                                        },
+                                    )
+                                } else {
+                                    OwnerDocumentDetail(
+                                        document = selectedDocument,
+                                        state = state,
+                                        viewModel = viewModel,
+                                        onBack = { selectedDocumentId = null },
+                                    )
+                                }
+                            }
+                            OwnerArea.UPLOAD -> OwnerUpload(state, viewModel) { area = OwnerArea.DOCUMENTS }
+                            OwnerArea.ACTIVITY -> OwnerActivity(state, viewModel)
+                            OwnerArea.MESSAGES -> OwnerMessages(state, viewModel)
+                            OwnerArea.SECURITY -> OwnerSecurity(state, viewModel)
+                            OwnerArea.PROFILE -> OwnerProfile(state)
+                        }
+                    }
                     if (!showRail) {
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                                .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             OwnerArea.entries.forEach { item ->
                                 FilterChip(
                                     selected = area == item,
-                                    onClick = {
-                                        if (area == OwnerArea.MESSAGES && item != OwnerArea.MESSAGES) viewModel.clearSelectedChat()
-                                        area = item
-                                        when (item) {
-                                            OwnerArea.DOCUMENTS -> viewModel.refreshDocuments()
-                                            OwnerArea.ACTIVITY -> viewModel.refreshActivity()
-                                            OwnerArea.MESSAGES -> viewModel.refreshChatInbox()
-                                            else -> Unit
-                                        }
-                                    },
+                                    onClick = { selectArea(item) },
                                     label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
                                 )
                             }
                         }
-                    }
-                    when (area) {
-                        OwnerArea.OVERVIEW -> OwnerOverview(state) { area = OwnerArea.DOCUMENTS }
-                        OwnerArea.DOCUMENTS -> {
-                            val selectedDocument = state.documents.firstOrNull { it.documentId == selectedDocumentId }
-                            if (selectedDocument == null) {
-                                OwnerDocuments(state, viewModel) { selectedDocumentId = it }
-                            } else if (expanded) {
-                                AdaptiveSplitPane(
-                                    foldingFeature = separatingFold,
-                                    leftContent = { OwnerDocuments(state, viewModel) { selectedDocumentId = it } },
-                                    rightContent = {
-                                        OwnerDocumentDetail(
-                                            document = selectedDocument,
-                                            state = state,
-                                            viewModel = viewModel,
-                                            onBack = { selectedDocumentId = null },
-                                        )
-                                    },
-                                )
-                            } else {
-                                OwnerDocumentDetail(
-                                    document = selectedDocument,
-                                    state = state,
-                                    viewModel = viewModel,
-                                    onBack = { selectedDocumentId = null },
-                                )
-                            }
-                        }
-                        OwnerArea.UPLOAD -> OwnerUpload(state, viewModel) { area = OwnerArea.DOCUMENTS }
-                        OwnerArea.ACTIVITY -> OwnerActivity(state, viewModel)
-                        OwnerArea.MESSAGES -> OwnerMessages(state, viewModel)
-                        OwnerArea.SECURITY -> OwnerSecurity(state, viewModel)
-                        OwnerArea.PROFILE -> OwnerProfile(state)
                     }
                 }
             }
