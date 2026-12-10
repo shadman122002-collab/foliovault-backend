@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -72,6 +71,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -227,8 +227,7 @@ internal fun FolioProtectedReaderSurface(
                                 onZoomChange = { zoom = it.coerceIn(1f, 4f) },
                                 onPrevious = {
                                     val targetPage = currentPage - 1
-                                    viewModel.navigateToPage(targetPage)
-                                    scrollToPage(targetPage - 1)
+                                                                        scrollToPage(targetPage - 1)
                                 },
                                 onNext = {
                                     val targetPage = currentPage + 1
@@ -592,7 +591,7 @@ private fun ReaderPageStream(
     listState: LazyListState,
     documentKey: String,
     pageCount: Int,
-    viewer: com.example.ui.viewmodel.ProtectedViewerState,
+    viewer: com.example.ui.viewmodel.ViewerState,
     zoom: Float,
     onZoomChange: (Float) -> Unit,
     lampProgress: Float,
