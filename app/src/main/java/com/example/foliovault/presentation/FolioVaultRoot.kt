@@ -965,7 +965,7 @@ private fun OwnerActivity(state: OwnerUiState, viewModel: OwnerViewModel) {
             }
         }
         state.renewalRequestsError?.let { item { Text(it, color = FolioPalette.Danger) } }
-        if (state.isActivityBusy) {
+        if (state.isActivityBusy && (state.renewalRequests.isNotEmpty() || state.activityNotifications.isNotEmpty())) {
             item {
                 androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
             }
