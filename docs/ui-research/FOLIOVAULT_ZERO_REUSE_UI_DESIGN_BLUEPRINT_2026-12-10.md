@@ -319,3 +319,21 @@ A static source-shape scan after these edits found balanced brace/parenthesis co
 - Finish contrast checks over actual nature-photo/glass composites, TalkBack traversal and announcements, keyboard/focus order, large font scale, reduced-motion coverage and all adaptive/fold branches.
 - Audit network-photo cancellation, cache/recomposition lifecycle and low-memory behavior; inspect screen-level error/retry/confirmation transitions and PDF preparation truthfulness.
 - Complete the final source audit before requesting the user's approval to lift the build/test freeze.
+
+
+## 10 December 2026 — visual, adaptive, reader and accessibility refinements
+
+- Compact windows now use a bottom horizontal navigation surface; medium windows use a bounded 132dp navigation rail; expanded windows use a full-width rail. Rail/bottom navigation uses the bounded G1 opalescent glass primitive and 48dp minimum chip targets. Short-height or separating-fold windows fall back to compact navigation; selected content remains in a single pane when a hinge leaves insufficient width for two panes.
+- Owner and Recipient document libraries now support local search over returned title, Recipient label and document ID only; no remote search endpoint or unsupported folder behavior was invented.
+- Owner dashboard Active grants now excludes disabled documents, revoked grants, document-banned grants and globally banned device keys. The metric remains derived from actual returned records.
+- Owner and Recipient chat timelines display API-backed request status; Owner inbox displays actual conversation status and unread count. Message composers remain disabled until the request status is accepted. Manual refresh is disabled during an in-flight refresh, and refresh progress is shown without discarding existing records.
+- Owner and Recipient workspace photo layers are now limited to Welcome, Owner Overview/Documents and Recipient Library. Sign-in/error, activity, messaging, profile, security, preparation, authorization reveal and protected Reader routes use the native pearl/opal/sage gradient. Protected Reader is explicitly photo-free.
+- Authorization reveal now presents Recipient/document labels and the one-time vault code as full-screen typography around the procedural vault, not as a floating popup/card. The Owner reveal also avoids a floating card.
+- Protected Reader G4 canvas is opaque/matte. The synchronized Lamp radial light is drawn as a restrained presentation overlay over the page workspace (maximum alpha 0.08), with no PDF bitmap mutation; the cable fully retracts to zero and the same progress drives cable, bulb and page light. Reader controls are transient per document because the truncated master source does not define persistence rules.
+- Reader page changes and privacy-veil state use polite live-region semantics. The privacy veil includes an accessible “Close protected reader” action. Portrait crop now includes 48dp directional nudge buttons and a zoom slider with spoken percentage semantics, so crop positioning is not drag-only.
+- Semantic text colors were darkened to meet AA against the current solid light surfaces. Source-token contrast ratios, calculated against Porcelain, Pearl, Opal, Sage, matte Reader canvas, primary/secondary/tertiary containers and surfaceVariant, have minima: Ink 9.94:1; SecondaryInk 4.58:1; MutedInk 4.80:1; CoreBlue 4.67:1; CoreBlueDeep 6.16:1; Success 5.02:1; Warning 5.42:1; Danger 5.06:1. These are token-to-solid-surface calculations, not rendered composite/photo contrast acceptance.
+- Atmosphere image download now checks coroutine cancellation during bounded reads and after decode; the request remains HTTPS, redirect-disabled, 12MiB encoded cap, max 1600px edge, RGB_565 and RAM-only with a native gradient fallback.
+
+### Current acceptance boundary
+
+The above are source-level implementations and static calculations only. Real photo/glass composite contrast, focus order, TalkBack traversal, large font scale, touch target hit-region size, rendered window/hinge alignment, CDN behavior and low-end memory/performance still require the later approved verification phase. No build, lint, tests, CI, APK, install, deployment or migration was run.
