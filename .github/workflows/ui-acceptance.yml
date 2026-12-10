@@ -1,8 +1,11 @@
 name: Android UI acceptance (Gate 3)
 
-# The complete UI must be finished before any build/test/CI work starts.
-# Keep this workflow manual so ordinary PR updates cannot violate the UI-first gate.
+# Gate 2 source implementation is complete. Gate 3 now validates the completed UI
+# on this isolated PR branch; backend validation remains a separate later gate.
 on:
+  push:
+    branches:
+      - work/folio-ui-source-completion-20261209
   workflow_dispatch:
     inputs:
       run_android_validation:
@@ -25,7 +28,7 @@ concurrency:
 
 jobs:
   android-ui-acceptance:
-    if: inputs.run_android_validation == true
+    if: github.event_name == 'push' || inputs.run_android_validation == true
     name: Android lint, Robolectric, emulator and debug APK
     uses: ./.github/workflows/android-validation.yml
     with:
