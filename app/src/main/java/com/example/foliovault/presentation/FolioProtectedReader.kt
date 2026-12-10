@@ -42,7 +42,6 @@ import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -81,7 +80,6 @@ import androidx.compose.ui.unit.dp
 import androidx.window.layout.FoldingFeature
 import com.example.foliovault.design.FolioAtmosphere
 import com.example.foliovault.design.FolioGlassSurface
-import com.example.foliovault.design.FolioNatureScene
 import com.example.foliovault.design.FolioPalette
 import com.example.ui.viewmodel.RecipientUiState
 import kotlinx.coroutines.delay
