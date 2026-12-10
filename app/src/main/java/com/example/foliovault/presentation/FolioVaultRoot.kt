@@ -1281,7 +1281,7 @@ private fun OwnerDocumentDetail(
                     DetailLine("Recipient", document.recipientLabel)
                     DetailLine("Folder", document.folderName ?: "Unfiled")
                     DetailLine("Pages", document.pageCount.toString())
-                    DetailLine("Stored PDF data", formatBytes(document.fileSizeBytes.toLong()))
+                    DetailLine("Source PDF size", formatBytes(document.fileSizeBytes.toLong()))
                     DetailLine("Created", document.createdAt)
                     DetailLine("Document ID", document.documentId)
                     if (document.ownerNote.isNotBlank()) DetailLine("Private Owner note", document.ownerNote)
