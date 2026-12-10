@@ -720,15 +720,6 @@ private fun OwnerOverview(
             }
         }
         item {
-            FolioContentSurface(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Service status", fontWeight = FontWeight.SemiBold)
-                    Text(state.serviceHealth?.status ?: "Not checked", color = FolioPalette.SecondaryInk)
-                    Text(state.serviceHealth?.storageBackend ?: "Connect and check the server to view its reported storage backend.", color = FolioPalette.MutedInk)
-                }
-            }
-        }
-        item {
             Button(onClick = onDocuments, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Outlined.FolderOpen, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
