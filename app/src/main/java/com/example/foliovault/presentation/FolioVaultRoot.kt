@@ -1173,9 +1173,13 @@ private fun DefaultOwnerPortrait() {
 
 @Composable
 private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
+    var pendingDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingAction by rememberSaveable { mutableStateOf<String?>(null) }
+    val allDevices = state.documents.flatMap { document -> document.boundDevices.map { document to it } }
+    val pendingDevice = allDevices.firstOrNull { it.second.deviceId == pendingDeviceId }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("Devices & security", style = MaterialTheme.typography.headlineSmall) }
-        items(state.documents.flatMap { document -> document.boundDevices.map { document to it } }, key = { it.second.deviceId }) { pair ->
+        items(allDevices, key = { it.second.deviceId }) { pair ->
             val document = pair.first
             val device = pair.second
             FolioContentSurface(Modifier.fillMaxWidth()) {
@@ -1185,16 +1189,25 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                     Text(device.keyFingerprint, style = MaterialTheme.typography.labelSmall, color = FolioPalette.MutedInk)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
-                            onClick = { viewModel.revokeDevice(device.deviceId) },
+                            onClick = {
+                                pendingDeviceId = device.deviceId
+                                pendingAction = "revoke"
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = !device.isRevoked,
                         ) { Text("Revoke") }
                         OutlinedButton(
-                            onClick = { viewModel.setDocumentGrantBanned(device.deviceId, !device.isDocumentBanned) },
+                            onClick = {
+                                pendingDeviceId = device.deviceId
+                                pendingAction = "grant"
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(if (device.isDocumentBanned) "Unban grant" else "Ban grant") }
                         OutlinedButton(
-                            onClick = { viewModel.setGlobalDeviceBanned(device.deviceId, !device.isGlobalDeviceBanned) },
+                            onClick = {
+                                pendingDeviceId = device.deviceId
+                                pendingAction = "global"
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(if (device.isGlobalDeviceBanned) "Unban device" else "Ban device") }
                     }
@@ -1203,7 +1216,7 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
         }
         item {
             FolioContentSurface(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Owner credential", fontWeight = FontWeight.SemiBold)
                     Text("Credential version " + state.credentialVersion, color = FolioPalette.SecondaryInk)
                     OutlinedTextField(
@@ -1230,37 +1243,66 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                         enabled = !state.isBusy && state.rotationCurrentPassphraseInput.isNotBlank() && state.rotationNewPassphraseInput.length >= 14,
                     ) { Text("Rotate Owner credential") }
                     TextButton(onClick = viewModel::revokeAllSessions) { Text("Revoke all sessions") }
+                    state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
+                    state.statusBanner?.let { Text(it, color = FolioPalette.Success) }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun RecipientActivation(
-    state: RecipientUiState,
-    onServerUrlChange: (String) -> Unit,
-    onCodeChange: (String) -> Unit,
-    onActivate: () -> Unit,
-    onBack: () -> Unit,
-) {
-    FolioAtmosphere {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center) {
-            IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, contentDescription = "Back") }
-            Text("Recipient access", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-            Text("Enter the server address and your single-use code from the Owner.", color = FolioPalette.SecondaryInk)
-            Spacer(Modifier.height(20.dp))
-            FolioContentSurface(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(value = state.serverUrl, onValueChange = onServerUrlChange, modifier = Modifier.fillMaxWidth(), label = { Text("Vault server URL") }, singleLine = true)
-                    OutlinedTextField(value = state.activationCodeInput, onValueChange = onCodeChange, modifier = Modifier.fillMaxWidth(), label = { Text("One-time activation code") }, singleLine = true)
-                    state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
-                    Button(onClick = onActivate, modifier = Modifier.fillMaxWidth(), enabled = !state.isBusy && state.activationCodeInput.isNotBlank()) {
-                        if (state.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Activate this device")
-                    }
-                }
+    if (pendingDevice != null && pendingAction != null) {
+        val document = pendingDevice.first
+        val device = pendingDevice.second
+        val dialogTitle = when (pendingAction) {
+            "revoke" -> "Revoke this device grant?"
+            "grant" -> if (device.isDocumentBanned) "Remove document grant ban?" else "Ban this document grant?"
+            else -> if (device.isGlobalDeviceBanned) "Remove global device ban?" else "Ban this device key?"
+        }
+        val dialogMessage = when (pendingAction) {
+            "revoke" -> "This revokes access to " + document.title + " on " + device.deviceLabel + ". A fresh Owner-issued grant will be required."
+            "grant" -> "This changes the document-specific ban for " + document.title + ". It does not change other document grants."
+            else -> if (device.isGlobalDeviceBanned) {
+                "Removing the global policy ban does not restore revoked credentials. A fresh Owner-issued code and new device-key registration are required."
+            } else {
+                "This affects every document associated with this device key. Existing bindings will be revoked; removing the ban later will not restore old credentials."
             }
         }
+        AlertDialog(
+            onDismissRequest = {
+                pendingDeviceId = null
+                pendingAction = null
+            },
+            title = { Text(dialogTitle) },
+            text = { Text(dialogMessage) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        when (pendingAction) {
+                            "revoke" -> viewModel.revokeDevice(device.deviceId)
+                            "grant" -> viewModel.setDocumentGrantBanned(device.deviceId, !device.isDocumentBanned)
+                            "global" -> viewModel.setGlobalDeviceBanned(device.deviceId, !device.isGlobalDeviceBanned)
+                        }
+                        pendingDeviceId = null
+                        pendingAction = null
+                    },
+                ) {
+                    Text(
+                        when (pendingAction) {
+                            "revoke" -> "Revoke grant"
+                            "grant" -> if (device.isDocumentBanned) "Remove ban" else "Ban grant"
+                            else -> if (device.isGlobalDeviceBanned) "Remove global ban" else "Ban device"
+                        },
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        pendingDeviceId = null
+                        pendingAction = null
+                    },
+                ) { Text("Cancel") }
+            },
+        )
     }
 }
 
