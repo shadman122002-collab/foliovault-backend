@@ -255,3 +255,20 @@ The above are source-level implementations and static calculations only. Real ph
 ### Reader Lamp placement correction — 10 December 2026
 
 The Reader Lamp is now split correctly across the book-reading layout: its accessible Lower/Retract control remains in the left control pane (or compact top controls), while the physical hanging assembly is rendered over the right PDF workspace at the upper-right edge. The page workspace reserves an 88dp top clearance so the hanging assembly does not cover PDF content. The cable extends up to 52dp; body/shade and bulb follow the same progress, the assembly retracts/fades at zero, and the page-light radial overlay is centered under the hanging Lamp at 0.08 maximum alpha. One no-bounce spring drives the transition; reduced-motion mode snaps to the endpoint. The bitmap itself is never modified. The 52dp cable travel, 88dp clearance, spring constants and 0.08 intensity are engineering choices, not numeric requirements in the truncated user source. No rendered acceptance has been performed.
+
+
+## 10 December 2026 — Gate 2 source milestone completion candidate
+
+The latest source review has closed the remaining known UI-source gaps identified during this continuation:
+
+- Added the missing new RecipientActivation screen after a call-site/source-definition audit identified the unresolved replacement screen left by the zero-reuse deletion.
+- Completed the current Root/Reader/Portal/Theme/MainActivity integration path and reconciled public Owner/Recipient ViewModel actions with UI or lifecycle call sites.
+- Completed Owner/Recipient library local search, action confirmations, accepted-state chat gating/status, unread counts, refresh behavior, empty/loading/error/status states, and sensitive auth/security input cleanup on explicit/system Back and route exit.
+- Completed compact/medium/expanded navigation and fold fallback source paths; added top/bottom system-bar insets to major screens and the protected Reader.
+- Completed source-level accessibility declarations for Reader page/zoom/Lamp, privacy veil, page-load errors, live status/error messages and portrait crop. The crop supports drag plus directional controls and spoken zoom percentage.
+- Reconciled the Reader Lamp to the research layout: control on the left/compact control area; physical hanging assembly and page-light overlay on the right PDF workspace. One spring progress drives cable travel, assembly opacity/translation, bulb state and page light; reduced motion snaps. The page list reserves 88dp at top, cable travel is 52dp, and light alpha is capped at 0.08. These numeric values are implementation choices, not specified source requirements.
+- Removed nature photography from Reader and sensitive/dense routes; restricted G0 photography to Welcome, Owner Overview/Documents and Recipient Library. G4 Reader canvas is opaque/matte.
+- Corrected Owner Active grants metric and chat status semantics; no unsupported folder/cloud/profile feature was added.
+- Static source review covers all seven primary Kotlin files. All custom replacement composables referenced by Root are now defined; all public Owner/Recipient ViewModel methods have a UI/lifecycle reference. Balanced delimiter, import, empty-handler and unfinished-marker checks passed. This is source-shape verification only, not Kotlin compilation.
+
+**Gate 2 — UI source implementation: complete at source level.** This does not mean rendered or device acceptance is complete. Gate 3 must still verify Kotlin/Gradle compilation, lint, Robolectric, emulator screenshots/instrumentation, TalkBack/focus, actual photo/glass contrast, font scaling, touch target hit regions, reduced-motion runtime, responsive/fold hinge alignment, CDN/network behavior and low-end performance. The manual workflow requires user authorization before Gate 3. No build, lint, test, CI, APK, installation, deployment or migration has yet been run in this continuation.
