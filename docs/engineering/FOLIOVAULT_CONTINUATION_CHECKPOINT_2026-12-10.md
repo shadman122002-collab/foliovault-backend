@@ -208,3 +208,31 @@ Render production service `foliovault-api` was read-only inspected and still poi
 - Updated the screen-by-screen audit to reflect that folder-delete preservation is now represented in regression-test source. Storage-provider failure/retry, concurrent membership writes and PostgreSQL row-lock behavior remain untested.
 - Latest screen-audit commit: `7a702b8384ce7e25460d1561623559edddde9560`.
 - No tests were executed; no build, CI, APK, migration or deployment was performed.
+
+
+## 11 December 2026 — managed encrypted storage inventory implementation
+
+- Implemented a server-backed Owner storage inventory across storage adapters, backend API/schema, Android API/repository/ViewModel and Owner Overview UI.
+- Backend:
+  - `backend/app/storage.py` now exposes prefix-scoped inventory for local files and paginated S3-compatible inventory for Neon Object Storage and Cloudflare R2.
+  - `GET /api/v1/owner/storage/inventory` requires an Owner session and reports object count/bytes for `documents/` and `prepared-pages/`, broken down by source PDFs and prepared reader pages.
+  - Listing failures return explicit HTTP 503 `STORAGE_INVENTORY_UNAVAILABLE`; no fake zero result is returned.
+- Android:
+  - Added `OwnerStorageInventoryDto`, Retrofit route and repository method.
+  - OwnerViewModel now loads, refreshes and retains inventory/error state; results are discarded after sign-out/server change, and inventory is cleared on server switch, sign-out, revoke-all-sessions and expired session.
+  - Owner Overview now shows **Encrypted storage** bytes/object count with source/prepared-page breakdown. The existing **Source PDF size** remains a distinct plaintext-upload metric.
+- Measurement semantics: totals include actual encrypted objects under the two FolioVault-managed prefixes, including any orphan objects still present there; unrelated bucket objects and health-check probes are excluded. This is not provider billing usage or total bucket usage. Neon/R2 require S3 ListBucket permission for those prefixes; if absent, the UI displays the explicit unavailable state.
+- Added backend regression-test source for Owner authorization and local inventory totals. Not executed. S3 pagination, Neon/R2 provider compatibility, permissions, consistency and large-bucket latency remain unverified.
+- Source commits in this feature slice:
+  - `da92d7e2d579c193b18177db5f6da78566054869` — add managed-prefix inventory to storage adapters.
+  - `bc282edf2573d137c3a431e77567dee79f815420` — define Owner inventory response.
+  - `b0d2035b2a36c5576d1a5b9c6485c47fa21a5fa7` — add Owner inventory backend route.
+  - `d625bc5055c6804f1222d21ef7bc126decea16ea` — Android inventory DTO.
+  - `a8bac01ca16f5f291c6782516c003894a7e859b5` — Retrofit endpoint.
+  - `198d982046802e68a42b9da809c6c75c2e63c467` — authenticated repository method.
+  - `ae0fb1458916bb593bcf09a6dc533a8cff68dd4d` — OwnerViewModel state and refresh flow.
+  - `70cb1932291b7312e48cafb1a4f8b52c13b5ca1f` — Owner Overview storage panel.
+  - `7345e77109461d2323b91017249eb556690ace68` — backend inventory regression-test source.
+  - `6a659478b03310265d22261c8d1f772f77a58230` — stale response/session clearing protection.
+  - `ed79c6d9e90363b0d5ada9ce12d9345e87950b7d` — source audit update.
+- Verification freeze unchanged: no tests, build, lint, CI, APK, migration, staging/production deployment or production data/secret/storage mutation was performed.
