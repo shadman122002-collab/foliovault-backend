@@ -217,7 +217,7 @@ internal fun FolioProtectedReaderSurface(
                                 currentPage = currentPage,
                                 pageCount = pageCount,
                                 zoom = zoom,
-                                lampLowered = lampLowered,
+                                lampLowered = lampLowered && !viewer.isPrivacyVeilActive && !closeRequested,
                                 bedtimeMode = bedtimeMode,
                                 breakReminderMinutes = breakReminderMinutes,
                                 enabled = controlsEnabled,
