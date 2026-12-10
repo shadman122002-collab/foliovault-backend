@@ -996,6 +996,50 @@ def owner_ban_device_globally(
         ban.banned_at = now
         ban.unbanned_at = None
         ban.banned_by_owner_session_id = owner.session.id
+
+    # A global device ban revokes every credential bound to this key, not merely
+    # the binding used to open this Owner action. Unbanning the fingerprint must
+    # never resurrect old grants or their previously issued access tokens.
+    matching_devices = db.scalars(
+        select(DeviceBinding)
+        .where(DeviceBinding.key_fingerprint == fingerprint)
+        .with_for_update()
+    ).all()
+    revoked_count = 0
+    for bound_device in matching_devices:
+        if not bound_device.is_revoked:
+            bound_device.is_revoked = True
+            bound_device.revoked_at = now
+            bound_device.access_expires_at = now
+            revoked_count += 1
+            document = db.get(Document, bound_device.document_id)
+            db.add(VaultNotification(
+                device_id=bound_device.id,
+                audience="recipient",
+                notification_type="DEVICE_REVOKED",
+                title="Device blocked",
+                body=(
+                    f"The Owner blocked this device's access to {document.title}."
+                    if document is not None
+                    else "The Owner blocked this device's FolioVault access."
+                ),
+                related_id=bound_device.document_id,
+                created_at=now,
+            ))
+        db.execute(
+            update(AuthChallenge)
+            .where(AuthChallenge.device_id == bound_device.id, AuthChallenge.is_used.is_(False))
+            .values(is_used=True)
+        )
+        preparation = db.scalar(
+            select(DocumentPreparation).where(DocumentPreparation.device_id == bound_device.id)
+        )
+        if preparation is not None and preparation.status in {"pending", "processing"}:
+            preparation.status = "cancelled"
+            preparation.worker_token = None
+            preparation.last_error = "The Owner globally banned this device key."
+            preparation.updated_at = now
+
     db.add(SecurityAuditEvent(
         event_type="GLOBAL_DEVICE_BANNED",
         subject_type="device_key",
@@ -1006,7 +1050,7 @@ def owner_ban_device_globally(
         created_at=now,
     ))
     db.commit()
-    return OwnerActionResponse(status="global_device_banned", affected_records=1)
+    return OwnerActionResponse(status="global_device_banned", affected_records=revoked_count)
 
 
 @app.post("/api/v1/owner/devices/{device_id}/global-unban", response_model=OwnerActionResponse)
@@ -1211,12 +1255,12 @@ def create_auth_challenge(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
         )
+    ensure_device_not_banned(db, device.key_fingerprint)
     if device.is_revoked:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
-    ensure_device_not_banned(db, device.key_fingerprint)
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
@@ -1260,12 +1304,12 @@ def exchange_signed_challenge_for_token(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
         )
+    ensure_device_not_banned(db, device.key_fingerprint)
     if device.is_revoked:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
-    ensure_device_not_banned(db, device.key_fingerprint)
     doc = db.get(Document, device.document_id)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
