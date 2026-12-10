@@ -1,5 +1,7 @@
 package com.example.foliovault.presentation
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -52,6 +55,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -61,6 +65,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.data.OwnerDocumentItemDto
 import com.example.security.PersistedDeviceBinding
+import com.example.ui.profile.LocalOwnerAvatarStore
 import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientScreenState
@@ -70,10 +75,12 @@ import com.example.foliovault.design.FolioAtmosphere
 import com.example.foliovault.design.FolioContentSurface
 import com.example.foliovault.design.FolioGlassSurface
 import com.example.foliovault.design.FolioPalette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.example.foliovault.design.FolioNatureScene
 
 private enum class FolioRole { OWNER, RECIPIENT }
-private enum class OwnerArea { OVERVIEW, DOCUMENTS, UPLOAD, ACTIVITY, MESSAGES, SECURITY }
+private enum class OwnerArea { OVERVIEW, DOCUMENTS, UPLOAD, ACTIVITY, MESSAGES, SECURITY, PROFILE }
 private enum class RecipientArea { LIBRARY, ACTIVITY, MESSAGES }
 
 @Composable
@@ -253,6 +260,7 @@ private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExi
                 OwnerArea.ACTIVITY -> OwnerActivity(state, viewModel)
                 OwnerArea.MESSAGES -> OwnerMessages(state, viewModel)
                 OwnerArea.SECURITY -> OwnerSecurity(state, viewModel)
+                OwnerArea.PROFILE -> OwnerProfile()
             }
         }
     }
@@ -531,6 +539,60 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
                         },
                         enabled = draft.isNotBlank() && !state.isChatBusy,
                     ) { Text("Send") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwnerProfile() {
+    val context = LocalContext.current
+    val store = remember(context) { LocalOwnerAvatarStore(context) }
+    var avatar by remember { mutableStateOf<Bitmap?>(null) }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            status = null
+            androidx.compose.runtime.LaunchedEffect(uri) { }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(store) {
+        avatar = withContext(Dispatchers.IO) { store.load() }
+    }
+    androidx.compose.runtime.DisposableEffect(avatar) {
+        onDispose { avatar?.let { if (!it.isRecycled) it.recycle() } }
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item {
+            Text("Owner profile", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text("The portrait is stored locally on this device. It never changes Owner authorization.", color = FolioPalette.SecondaryInk)
+        }
+        item {
+            FolioContentSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (avatar != null && !avatar!!.isRecycled) {
+                        Image(avatar!!.asImageBitmap(), contentDescription = "Local Owner portrait", modifier = Modifier.size(112.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                    } else {
+                        Box(Modifier.size(112.dp).background(FolioPalette.Lavender, CircleShape), contentAlignment = Alignment.Center) {
+                            Text("F", style = MaterialTheme.typography.displayMedium, color = FolioPalette.CoreBlueDeep, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Text("Owner identity portrait", fontWeight = FontWeight.SemiBold)
+                    OutlinedButton(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text("Choose portrait") }
+                    OutlinedButton(
+                        onClick = {
+                            val removed = store.delete()
+                            if (removed) {
+                                avatar?.let { if (!it.isRecycled) it.recycle() }
+                                avatar = null
+                                status = "Local portrait removed."
+                            } else status = "The local portrait could not be removed."
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Remove portrait") }
+                    status?.let { Text(it, color = FolioPalette.SecondaryInk) }
+                    Text("Maximum stored image size: 512 KiB by default. Portrait is cosmetic only.", style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk)
                 }
             }
         }
