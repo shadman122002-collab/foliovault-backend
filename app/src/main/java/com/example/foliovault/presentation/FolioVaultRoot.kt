@@ -1,5 +1,11 @@
 package com.example.foliovault.presentation
 
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import java.io.ByteArrayOutputStream
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -65,7 +71,7 @@ import com.example.foliovault.design.FolioGlassSurface
 import com.example.foliovault.design.FolioPalette
 
 private enum class FolioRole { OWNER, RECIPIENT }
-private enum class OwnerArea { OVERVIEW, DOCUMENTS, ACTIVITY, MESSAGES, SECURITY }
+private enum class OwnerArea { OVERVIEW, DOCUMENTS, UPLOAD, ACTIVITY, MESSAGES, SECURITY }
 private enum class RecipientArea { LIBRARY, ACTIVITY, MESSAGES }
 
 @Composable
@@ -239,6 +245,7 @@ private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExi
             when (area) {
                 OwnerArea.OVERVIEW -> OwnerOverview(state) { area = OwnerArea.DOCUMENTS }
                 OwnerArea.DOCUMENTS -> OwnerDocuments(state, viewModel)
+                OwnerArea.UPLOAD -> OwnerUpload(state, viewModel) { area = OwnerArea.DOCUMENTS }
                 OwnerArea.ACTIVITY -> OwnerActivity(state, viewModel)
                 OwnerArea.MESSAGES -> OwnerMessages(state, viewModel)
                 OwnerArea.SECURITY -> OwnerSecurity(state, viewModel)
@@ -280,6 +287,100 @@ private fun OwnerOverview(state: OwnerUiState, onDocuments: () -> Unit) {
             Spacer(Modifier.width(8.dp))
             Text("Open documents")
         } }
+    }
+}
+
+@Composable
+private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUploaded: () -> Unit) {
+    val context = LocalContext.current
+    var selectedUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedName by rememberSaveable { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf("") }
+    var recipient by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
+    var localError by rememberSaveable { mutableStateOf<String?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        selectedUri = uri?.toString()
+        selectedName = uri?.let { picked ->
+            context.contentResolver.query(picked, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            } ?: picked.lastPathSegment ?: "document.pdf"
+        } ?: ""
+        localError = null
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text("Upload a protected PDF", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text("One PDF is assigned to one recipient grant. The original file is sent to the configured vault server.", color = FolioPalette.SecondaryInk)
+        }
+        item {
+            FolioContentSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(onClick = { picker.launch("application/pdf") }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Outlined.FolderOpen, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (selectedName.isBlank()) "Choose PDF" else selectedName)
+                    }
+                    OutlinedTextField(value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Document title") }, singleLine = true)
+                    OutlinedTextField(value = recipient, onValueChange = { recipient = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Recipient name") }, singleLine = true)
+                    OutlinedTextField(value = note, onValueChange = { note = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Private note (optional)") }, minLines = 2)
+                    localError?.let { Text(it, color = FolioPalette.Danger) }
+                    state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
+                    Button(
+                        onClick = {
+                            val uri = selectedUri?.let(Uri::parse)
+                            if (uri == null || title.isBlank() || recipient.isBlank()) {
+                                localError = "Choose a PDF and enter both the document title and recipient name."
+                            } else {
+                                try {
+                                    val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                                        val output = ByteArrayOutputStream()
+                                        val buffer = ByteArray(16 * 1024)
+                                        var total = 0
+                                        while (true) {
+                                            val count = input.read(buffer)
+                                            if (count < 0) break
+                                            total += count
+                                            if (total > 20 * 1024 * 1024) {
+                                                output.toByteArray().fill(0)
+                                                throw IllegalArgumentException("PDF exceeds the 20 MiB upload limit.")
+                                            }
+                                            output.write(buffer, 0, count)
+                                        }
+                                        buffer.fill(0)
+                                        output.toByteArray()
+                                    } ?: throw IllegalStateException("The selected PDF could not be opened.")
+                                    val accepted = viewModel.uploadPdf(bytes, selectedName.ifBlank { "document.pdf" }, title.trim(), recipient.trim(), note.trim())
+                                    if (accepted) {
+                                        selectedUri = null
+                                        selectedName = ""
+                                        title = ""
+                                        recipient = ""
+                                        note = ""
+                                        localError = null
+                                        onUploaded()
+                                    }
+                                } catch (error: Exception) {
+                                    localError = error.message ?: "The selected PDF could not be prepared for upload."
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.isBusy && selectedUri != null && title.isNotBlank() && recipient.isNotBlank(),
+                    ) {
+                        if (state.isBusy && state.uploadProgressPercent != null) Text("Uploading " + state.uploadProgressPercent + "%")
+                        else Text("Upload to vault")
+                    }
+                    state.uploadStage?.let { Text(it, color = FolioPalette.SecondaryInk) }
+                    state.uploadProgressPercent?.let { progress ->
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { progress.coerceIn(0, 100) / 100f },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
