@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import androidx.lifecycle.viewModelScope
 import com.example.data.ChatConversationItemDto
+import com.example.data.ChatReportDto
 import com.example.data.ChatTimelineResponseDto
 import com.example.data.GenerateActivationCodeResponseDto
 import com.example.data.FolderAssignmentResponseDto
@@ -54,6 +55,9 @@ data class OwnerUiState(
     val isChatBusy: Boolean = false,
     val chatError: String? = null,
     val chatStatus: String? = null,
+    val chatReports: List<ChatReportDto> = emptyList(),
+    val isChatReportsBusy: Boolean = false,
+    val chatReportsError: String? = null,
     val renewalRequests: List<RenewalRequestDto> = emptyList(),
     val activityNotifications: List<VaultNotificationDto> = emptyList(),
     val isActivityBusy: Boolean = false,
@@ -1573,6 +1577,102 @@ class OwnerViewModel(
                         chatError = error.message ?: "The message could not be sent.",
                     )
                 }
+            }
+        }
+    }
+
+    fun refreshChatReports(status: String = "open") {
+        val current = _uiState.value
+        if (!current.isAuthenticated || current.isChatReportsBusy) return
+        viewModelScope.launch {
+            try {
+                _uiState.update { it.copy(isChatReportsBusy = true, chatReportsError = null) }
+                when (val result = repository.ownerChatReports(current.serverUrl, status)) {
+                    is VaultResult.Failure -> _uiState.update {
+                        it.copy(isChatReportsBusy = false, chatReportsError = result.message)
+                    }
+                    is VaultResult.Success -> _uiState.update {
+                        it.copy(isChatReportsBusy = false, chatReports = result.data)
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(isChatReportsBusy = false, chatReportsError = error.message ?: "The moderation queue could not be loaded.")
+                }
+            }
+        }
+    }
+
+    fun reviewChatReport(reportId: String, decision: String, reviewNote: String = "") {
+        val current = _uiState.value
+        if (!current.isAuthenticated || current.isChatReportsBusy) return
+        viewModelScope.launch {
+            try {
+                _uiState.update { it.copy(isChatReportsBusy = true, chatReportsError = null, chatStatus = null) }
+                when (val result = repository.ownerReviewChatReport(current.serverUrl, reportId, decision, reviewNote)) {
+                    is VaultResult.Failure -> _uiState.update {
+                        it.copy(isChatReportsBusy = false, chatReportsError = result.message)
+                    }
+                    is VaultResult.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                isChatReportsBusy = false,
+                                chatReports = it.chatReports.filterNot { report -> report.id == reportId },
+                                chatStatus = when (decision) {
+                                    "dismiss" -> "Report dismissed."
+                                    "hide_message" -> "Reported message hidden and report resolved."
+                                    "block_conversation" -> "Conversation messaging blocked and report resolved."
+                                    else -> "Report reviewed."
+                                },
+                            )
+                        }
+                        if (_uiState.value.selectedChatConversationId == result.data.conversationId) {
+                            openChatConversation(result.data.conversationId)
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(isChatReportsBusy = false, chatReportsError = error.message ?: "The report review could not be completed.")
+                }
+            }
+        }
+    }
+
+    fun manageChatConversation(action: String) {
+        val current = _uiState.value
+        val conversationId = current.selectedChatConversationId ?: return
+        if (!current.isAuthenticated || current.isChatBusy) return
+        if (action !in setOf("close", "reopen", "block", "unblock")) return
+        launchChatOperation {
+            try {
+                _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+                when (val result = repository.ownerChatLifecycle(current.serverUrl, conversationId, action)) {
+                    is VaultResult.Failure -> _uiState.update {
+                        it.copy(isChatBusy = false, chatError = result.message)
+                    }
+                    is VaultResult.Success -> {
+                        val timeline = repository.ownerChatTimeline(current.serverUrl, conversationId)
+                        val inbox = repository.ownerChatInbox(current.serverUrl)
+                        _uiState.update { state ->
+                            state.copy(
+                                isChatBusy = false,
+                                selectedChatTimeline = (timeline as? VaultResult.Success)?.data ?: state.selectedChatTimeline,
+                                chatConversations = (inbox as? VaultResult.Success)?.data?.conversations ?: state.chatConversations,
+                                chatError = (timeline as? VaultResult.Failure)?.message ?: (inbox as? VaultResult.Failure)?.message,
+                                chatStatus = "Conversation action completed: " + action + ".",
+                            )
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update { it.copy(isChatBusy = false, chatError = error.message ?: "The conversation action could not be completed.") }
             }
         }
     }
