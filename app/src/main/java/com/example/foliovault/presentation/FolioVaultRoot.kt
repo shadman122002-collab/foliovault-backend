@@ -566,6 +566,29 @@ private fun OwnerSecurity(state: OwnerUiState, viewModel: OwnerViewModel) {
                 Column(Modifier.padding(16.dp)) {
                     Text("Owner credential", fontWeight = FontWeight.SemiBold)
                     Text("Credential version " + state.credentialVersion, color = FolioPalette.SecondaryInk)
+                    OutlinedTextField(
+                        value = state.rotationCurrentPassphraseInput,
+                        onValueChange = viewModel::updateRotationCurrentPassphrase,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Current passphrase") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = state.rotationNewPassphraseInput,
+                        onValueChange = viewModel::updateRotationNewPassphrase,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("New passphrase (14+ characters)") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        singleLine = true,
+                    )
+                    Button(
+                        onClick = viewModel::rotateCredential,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.isBusy && state.rotationCurrentPassphraseInput.isNotBlank() && state.rotationNewPassphraseInput.length >= 14,
+                    ) { Text("Rotate Owner credential") }
                     TextButton(onClick = viewModel::revokeAllSessions) { Text("Revoke all sessions") }
                 }
             }
