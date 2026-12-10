@@ -18,6 +18,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -241,33 +242,60 @@ private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExi
     var area by rememberSaveable { mutableStateOf(OwnerArea.OVERVIEW) }
     LaunchedEffect(viewModel) { viewModel.refreshDocuments() }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.22f) {
-        Column(Modifier.fillMaxSize()) {
-            WorkspaceHeader("Owner workspace", onExit)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OwnerArea.entries.forEach { item ->
-                    FilterChip(
-                        selected = area == item,
-                        onClick = {
-                            area = item
-                            when (item) {
-                                OwnerArea.DOCUMENTS -> viewModel.refreshDocuments()
-                                OwnerArea.ACTIVITY -> viewModel.refreshActivity()
-                                OwnerArea.MESSAGES -> viewModel.refreshChatInbox()
-                                else -> Unit
-                            }
-                        },
-                        label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
-                    )
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val expanded = maxWidth >= 840.dp
+            Row(Modifier.fillMaxSize()) {
+                if (expanded) {
+                    Column(Modifier.width(188.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("OWNER", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
+                        OwnerArea.entries.forEach { item ->
+                            FilterChip(
+                                selected = area == item,
+                                onClick = {
+                                    area = item
+                                    when (item) {
+                                        OwnerArea.DOCUMENTS -> viewModel.refreshDocuments()
+                                        OwnerArea.ACTIVITY -> viewModel.refreshActivity()
+                                        OwnerArea.MESSAGES -> viewModel.refreshChatInbox()
+                                        else -> Unit
+                                    }
+                                },
+                                label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
+                            )
+                        }
+                    }
                 }
-            }
-            when (area) {
-                OwnerArea.OVERVIEW -> OwnerOverview(state) { area = OwnerArea.DOCUMENTS }
-                OwnerArea.DOCUMENTS -> OwnerDocuments(state, viewModel)
-                OwnerArea.UPLOAD -> OwnerUpload(state, viewModel) { area = OwnerArea.DOCUMENTS }
-                OwnerArea.ACTIVITY -> OwnerActivity(state, viewModel)
-                OwnerArea.MESSAGES -> OwnerMessages(state, viewModel)
-                OwnerArea.SECURITY -> OwnerSecurity(state, viewModel)
-                OwnerArea.PROFILE -> OwnerProfile()
+                Column(Modifier.weight(1f).fillMaxSize()) {
+                    WorkspaceHeader("Owner workspace", onExit)
+                    if (!expanded) {
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OwnerArea.entries.forEach { item ->
+                                FilterChip(
+                                    selected = area == item,
+                                    onClick = {
+                                        area = item
+                                        when (item) {
+                                            OwnerArea.DOCUMENTS -> viewModel.refreshDocuments()
+                                            OwnerArea.ACTIVITY -> viewModel.refreshActivity()
+                                            OwnerArea.MESSAGES -> viewModel.refreshChatInbox()
+                                            else -> Unit
+                                        }
+                                    },
+                                    label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
+                                )
+                            }
+                        }
+                    }
+                    when (area) {
+                        OwnerArea.OVERVIEW -> OwnerOverview(state) { area = OwnerArea.DOCUMENTS }
+                        OwnerArea.DOCUMENTS -> OwnerDocuments(state, viewModel)
+                        OwnerArea.UPLOAD -> OwnerUpload(state, viewModel) { area = OwnerArea.DOCUMENTS }
+                        OwnerArea.ACTIVITY -> OwnerActivity(state, viewModel)
+                        OwnerArea.MESSAGES -> OwnerMessages(state, viewModel)
+                        OwnerArea.SECURITY -> OwnerSecurity(state, viewModel)
+                        OwnerArea.PROFILE -> OwnerProfile()
+                    }
+                }
             }
         }
     }
@@ -793,60 +821,33 @@ private fun RecipientWorkspace(
         return
     }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.18f) {
-        Column(Modifier.fillMaxSize()) {
-            WorkspaceHeader("Recipient vault", onExit)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RecipientArea.entries.forEach { item ->
-                    FilterChip(
-                        selected = area == item,
-                        onClick = { area = item },
-                        label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) },
-                    )
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val expanded = maxWidth >= 840.dp
+            Row(Modifier.fillMaxSize()) {
+                if (expanded) {
+                    Column(Modifier.width(180.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("RECIPIENT", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
+                        RecipientArea.entries.forEach { item ->
+                            FilterChip(selected = area == item, onClick = { area = item }, label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) })
+                        }
+                    }
+                }
+                Column(Modifier.weight(1f).fillMaxSize()) {
+                    WorkspaceHeader("Recipient vault", onExit)
+                    if (!expanded) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            RecipientArea.entries.forEach { item ->
+                                FilterChip(selected = area == item, onClick = { area = item }, label = { Text(item.name.lowercase().replaceFirstChar(Char::uppercase)) })
+                            }
+                        }
+                    }
+                    when (area) {
+                        RecipientArea.LIBRARY -> RecipientLibraryContent(state, bindings, viewModel)
+                        RecipientArea.ACTIVITY -> RecipientActivity(state, bindings, viewModel)
+                        RecipientArea.MESSAGES -> RecipientMessages(state, bindings, viewModel)
+                    }
                 }
             }
-            when (area) {
-                RecipientArea.LIBRARY -> RecipientLibraryContent(state, bindings, viewModel)
-                RecipientArea.ACTIVITY -> RecipientActivity(state, bindings, viewModel)
-                RecipientArea.MESSAGES -> RecipientMessages(state, bindings, viewModel)
-            }
-        }
-    }
-}
-
-@Composable
-private fun AuthorizationReveal(
-    code: String,
-    binding: PersistedDeviceBinding?,
-    onComplete: () -> Unit,
-) {
-    val rotation = remember(code) { Animatable(0f) }
-    LaunchedEffect(code) {
-        rotation.animateTo(360f, animationSpec = tween(1_650))
-        kotlinx.coroutines.delay(250)
-        onComplete()
-    }
-    FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.14f) {
-        Column(
-            Modifier.fillMaxSize().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text("ACCESS VERIFIED", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(24.dp))
-            Box(Modifier.graphicsLayer { rotationY = rotation.value }) { CoreGlyph() }
-            Spacer(Modifier.height(24.dp))
-            Text(binding?.documentTitle ?: "Protected document", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            Text(binding?.recipientLabel ?: "Recipient", color = FolioPalette.SecondaryInk)
-            Spacer(Modifier.height(18.dp))
-            FolioGlassSurface(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Vault authorization code", style = MaterialTheme.typography.labelMedium, color = FolioPalette.SecondaryInk)
-                    Text(code, style = MaterialTheme.typography.headlineMedium, color = FolioPalette.CoreBlueDeep, fontWeight = FontWeight.SemiBold)
-                }
-            }
-            Spacer(Modifier.height(20.dp))
-            Text("Opening your protected space…", color = FolioPalette.SecondaryInk)
-            TextButton(onClick = onComplete) { Text("Enter now") }
         }
     }
 }
