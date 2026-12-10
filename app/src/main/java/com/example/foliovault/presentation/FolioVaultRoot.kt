@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -60,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -782,6 +784,14 @@ private fun RecipientWorkspace(
         )
         return
     }
+    if (state.activationRevealPending && !state.authorizationRevealCode.isNullOrBlank()) {
+        AuthorizationReveal(
+            code = state.authorizationRevealCode,
+            binding = bindings.lastOrNull(),
+            onComplete = viewModel::consumeActivationReveal,
+        )
+        return
+    }
     FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.18f) {
         Column(Modifier.fillMaxSize()) {
             WorkspaceHeader("Recipient vault", onExit)
@@ -799,6 +809,44 @@ private fun RecipientWorkspace(
                 RecipientArea.ACTIVITY -> RecipientActivity(state, bindings, viewModel)
                 RecipientArea.MESSAGES -> RecipientMessages(state, bindings, viewModel)
             }
+        }
+    }
+}
+
+@Composable
+private fun AuthorizationReveal(
+    code: String,
+    binding: PersistedDeviceBinding?,
+    onComplete: () -> Unit,
+) {
+    val rotation = remember(code) { Animatable(0f) }
+    LaunchedEffect(code) {
+        rotation.animateTo(360f, animationSpec = tween(1_650))
+        kotlinx.coroutines.delay(250)
+        onComplete()
+    }
+    FolioAtmosphere(scene = FolioNatureScene.WORKSPACE, photoAlpha = 0.14f) {
+        Column(
+            Modifier.fillMaxSize().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text("ACCESS VERIFIED", style = MaterialTheme.typography.labelLarge, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(24.dp))
+            Box(Modifier.graphicsLayer { rotationY = rotation.value }) { CoreGlyph() }
+            Spacer(Modifier.height(24.dp))
+            Text(binding?.documentTitle ?: "Protected document", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(binding?.recipientLabel ?: "Recipient", color = FolioPalette.SecondaryInk)
+            Spacer(Modifier.height(18.dp))
+            FolioGlassSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Vault authorization code", style = MaterialTheme.typography.labelMedium, color = FolioPalette.SecondaryInk)
+                    Text(code, style = MaterialTheme.typography.headlineMedium, color = FolioPalette.CoreBlueDeep, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+            Text("Opening your protected space…", color = FolioPalette.SecondaryInk)
+            TextButton(onClick = onComplete) { Text("Enter now") }
         }
     }
 }
