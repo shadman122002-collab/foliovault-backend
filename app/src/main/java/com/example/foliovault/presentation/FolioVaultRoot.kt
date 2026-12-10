@@ -331,7 +331,19 @@ private fun OwnerWorkspace(state: OwnerUiState, viewModel: OwnerViewModel, onExi
                     }
                     when (area) {
                         OwnerArea.OVERVIEW -> OwnerOverview(state) { area = OwnerArea.DOCUMENTS }
-                        OwnerArea.DOCUMENTS -> OwnerDocuments(state, viewModel)
+                        OwnerArea.DOCUMENTS -> {
+                            val selectedDocument = state.documents.firstOrNull { it.documentId == selectedDocumentId }
+                            if (selectedDocument == null) {
+                                OwnerDocuments(state, viewModel) { selectedDocumentId = it }
+                            } else {
+                                OwnerDocumentDetail(
+                                    document = selectedDocument,
+                                    state = state,
+                                    viewModel = viewModel,
+                                    onBack = { selectedDocumentId = null },
+                                )
+                            }
+                        }
                         OwnerArea.UPLOAD -> OwnerUpload(state, viewModel) { area = OwnerArea.DOCUMENTS }
                         OwnerArea.ACTIVITY -> OwnerActivity(state, viewModel)
                         OwnerArea.MESSAGES -> OwnerMessages(state, viewModel)
@@ -484,7 +496,7 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
 }
 
 @Composable
-private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel) {
+private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel, onOpenDetails: (String) -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -498,7 +510,7 @@ private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel) {
         state.documentsLoadError?.let { item { Text(it, color = FolioPalette.Danger) } }
         if (state.isLoadingDocuments) item { CircularProgressIndicator() }
         if (state.documents.isEmpty() && state.hasLoadedDocuments && !state.isLoadingDocuments) item { EmptySurface("No PDFs have been uploaded to this vault yet.") }
-        items(state.documents, key = { it.documentId }) { document -> OwnerDocumentCard(document, viewModel) }
+        items(state.documents, key = { it.documentId }) { document -> OwnerDocumentCard(document, viewModel, onOpenDetails) }
         state.latestGeneratedCode?.let { code ->
             item {
                 FolioGlassSurface(Modifier.fillMaxWidth()) {
@@ -518,7 +530,7 @@ private fun OwnerDocuments(state: OwnerUiState, viewModel: OwnerViewModel) {
 }
 
 @Composable
-private fun OwnerDocumentCard(document: OwnerDocumentItemDto, viewModel: OwnerViewModel) {
+private fun OwnerDocumentCard(document: OwnerDocumentItemDto, viewModel: OwnerViewModel, onOpenDetails: (String) -> Unit) {
     FolioContentSurface(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(document.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -529,6 +541,127 @@ private fun OwnerDocumentCard(document: OwnerDocumentItemDto, viewModel: OwnerVi
                 OutlinedButton(onClick = { viewModel.generateActivationCode(document.documentId) }, enabled = document.isEnabled) { Text("Issue code") }
                 OutlinedButton(onClick = { viewModel.toggleDocumentEnabled(document.documentId, !document.isEnabled) }) {
                     Text(if (document.isEnabled) "Disable" else "Enable")
+                }
+            }
+            TextButton(onClick = { onOpenDetails(document.documentId) }) { Text("View grant details") }
+        }
+    }
+}
+
+@Composable
+private fun OwnerDocumentDetail(
+    document: OwnerDocumentItemDto,
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    onBack: () -> Unit,
+) {
+    val generatedCode = state.latestGeneratedCode?.takeIf { it.documentId == document.documentId }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            TextButton(onClick = onBack) { Text("Back to documents") }
+            Text(document.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text("Document and recipient grant", color = FolioPalette.SecondaryInk)
+        }
+        item {
+            FolioContentSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Document", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    DetailLine("Recipient", document.recipientLabel)
+                    DetailLine("Pages", document.pageCount.toString())
+                    DetailLine("Stored PDF data", formatBytes(document.fileSizeBytes.toLong()))
+                    DetailLine("Created", document.createdAt)
+                    DetailLine("Document ID", document.documentId)
+                    if (document.ownerNote.isNotBlank()) DetailLine("Private Owner note", document.ownerNote)
+                    Text(
+                        if (document.isEnabled) "Grant enabled" else "Grant disabled",
+                        color = if (document.isEnabled) FolioPalette.Success else FolioPalette.Warning,
+                    )
+                }
+            }
+        }
+        item {
+            FolioContentSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Latest activation", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    val activation = document.latestActivation
+                    if (activation == null) {
+                        Text("No activation code has been issued for this document.", color = FolioPalette.SecondaryInk)
+                    } else {
+                        DetailLine("Reference", activation.activationRef)
+                        DetailLine(
+                            "State",
+                            when {
+                                activation.isInvalidated -> "Invalidated"
+                                activation.isConsumed -> "Redeemed"
+                                else -> "Unused"
+                            },
+                        )
+                        DetailLine("Expires", activation.expiresAt)
+                        activation.consumedAt?.let { DetailLine("Redeemed at", it) }
+                    }
+                }
+            }
+        }
+        item {
+            FolioContentSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Recipient devices", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    if (document.boundDevices.isEmpty()) {
+                        Text("No device has activated this document yet.", color = FolioPalette.SecondaryInk)
+                    } else {
+                        document.boundDevices.forEachIndexed { index, device ->
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(device.deviceLabel, fontWeight = FontWeight.SemiBold)
+                                Text(device.keySecurityLevel + " · " + device.keyAlgorithm, color = FolioPalette.SecondaryInk)
+                                Text("Fingerprint · " + device.keyFingerprint, style = MaterialTheme.typography.labelSmall, color = FolioPalette.MutedInk)
+                                Text(
+                                    when {
+                                        device.isRevoked -> "Revoked"
+                                        device.isGlobalDeviceBanned -> "Globally banned"
+                                        device.isDocumentBanned -> "Grant banned"
+                                        else -> "Bound"
+                                    },
+                                    color = if (device.isRevoked || device.isGlobalDeviceBanned || device.isDocumentBanned) FolioPalette.Warning else FolioPalette.Success,
+                                )
+                                device.lastSeenAt?.let { Text("Last seen · $it", style = MaterialTheme.typography.bodySmall, color = FolioPalette.MutedInk) }
+                            }
+                            if (index < document.boundDevices.lastIndex) androidx.compose.material3.HorizontalDivider()
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { viewModel.generateActivationCode(document.documentId) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = document.isEnabled && !state.isBusy,
+                ) { Text("Issue new one-time code") }
+                OutlinedButton(
+                    onClick = { viewModel.toggleDocumentEnabled(document.documentId, !document.isEnabled) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.isBusy,
+                ) { Text(if (document.isEnabled) "Disable this grant" else "Enable this grant") }
+                state.errorBanner?.let { Text(it, color = FolioPalette.Danger) }
+                state.statusBanner?.let { Text(it, color = FolioPalette.Success) }
+            }
+        }
+        generatedCode?.let { code ->
+            item {
+                FolioGlassSurface(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("One-time activation code", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(code.activationCode, style = MaterialTheme.typography.headlineSmall, color = FolioPalette.CoreBlue)
+                        DetailLine("Reference", code.activationRef)
+                        DetailLine("Expires", code.expiresAt)
+                        Text("Share this code only with the intended Recipient.", color = FolioPalette.SecondaryInk)
+                        TextButton(onClick = viewModel::dismissGeneratedCode) { Text("Hide code") }
+                    }
                 }
             }
         }
