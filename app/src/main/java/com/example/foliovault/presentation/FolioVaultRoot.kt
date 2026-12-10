@@ -990,7 +990,12 @@ private fun OwnerMessages(state: OwnerUiState, viewModel: OwnerViewModel) {
             item { LoadingSurface("Loading the selected conversation…") }
         }
         if (timeline != null) {
-            item { Text("Conversation", style = MaterialTheme.typography.titleLarge) }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Conversation", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    TextButton(onClick = viewModel::clearSelectedChat) { Text("Back to inbox") }
+                }
+            }
             if (timeline.messages.isEmpty() && timeline.requests.isEmpty()) {
                 item { EmptySurface("This conversation has no messages yet.") }
             }
