@@ -22,7 +22,7 @@ from app.models import (
     UsedRequestNonce,
     VaultNotification,
 )
-from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState
+from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState, ChatReport
 from app.rate_limit import limiter
 from app.schemas import OwnerActionResponse
 from app.security import AuthorizedOwnerContext, require_owner_session
@@ -492,6 +492,7 @@ def delete_document_from_server(
         select(ChatConversation.id).where(ChatConversation.grant_id.in_(device_ids))
     ).all() if device_ids else []
     if conversation_ids:
+        db.execute(delete(ChatReport).where(ChatReport.conversation_id.in_(conversation_ids)))
         db.execute(delete(ChatMessage).where(ChatMessage.conversation_id.in_(conversation_ids)))
         db.execute(delete(ChatMessageRequest).where(ChatMessageRequest.conversation_id.in_(conversation_ids)))
         db.execute(delete(ChatConversation).where(ChatConversation.id.in_(conversation_ids)))
