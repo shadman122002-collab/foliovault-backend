@@ -596,7 +596,11 @@ private fun OwnerWorkspace(
 @Composable
 private fun OwnerOverview(state: OwnerUiState, onDocuments: () -> Unit) {
     val documents = state.documents
-    val activeGrants = documents.sumOf { document -> document.boundDevices.count { !it.isRevoked } }
+    val activeGrants = documents.sumOf { document ->
+        if (!document.isEnabled) 0 else document.boundDevices.count {
+            !it.isRevoked && !it.isDocumentBanned && !it.isGlobalDeviceBanned
+        }
+    }
     val totalBytes = documents.sumOf { it.fileSizeBytes.toLong() }
     LazyColumn(
         Modifier.fillMaxSize(),
