@@ -349,6 +349,7 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                             if (uri == null || title.isBlank() || recipient.isBlank()) {
                                 localError = "Choose a PDF and enter both the document title and recipient name."
                             } else {
+                                var localBytes: ByteArray? = null
                                 try {
                                     val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
                                         val maxBytes = 20 * 1024 * 1024
@@ -367,17 +368,22 @@ private fun OwnerUpload(state: OwnerUiState, viewModel: OwnerViewModel, onUpload
                                         scratch.fill(0)
                                         result
                                     } ?: throw IllegalStateException("The selected PDF could not be opened.")
+                                    localBytes = bytes
                                     val accepted = viewModel.uploadPdf(bytes, selectedName.ifBlank { "document.pdf" }, title.trim(), recipient.trim(), note.trim())
                                     if (accepted) {
+                                        localBytes = null
                                         selectedUri = null
                                         selectedName = ""
                                         title = ""
                                         recipient = ""
                                         note = ""
                                         localError = null
-                                        }
+                                    } else {
+                                        localBytes?.fill(0)
+                                        localBytes = null
                                     }
                                 } catch (error: Exception) {
+                                    localBytes?.fill(0)
                                     localError = error.message ?: "The selected PDF could not be prepared for upload."
                                 }
                             }
