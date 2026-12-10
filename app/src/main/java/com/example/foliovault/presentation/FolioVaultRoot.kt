@@ -971,25 +971,27 @@ private fun OwnerDocumentDetail(
                 state.statusBanner?.let { Text(it, color = FolioPalette.Success) }
             }
         }
-        if (confirmToggle) {
-        AlertDialog(
-            onDismissRequest = { confirmToggle = false },
-            title = { Text(if (document.isEnabled) "Disable this grant?" else "Enable this grant?") },
-            text = { Text("This changes the server access policy for " + document.title + " and its assigned Recipient. Confirm only if this is the intended document grant.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmToggle = false
-                        viewModel.toggleDocumentEnabled(document.documentId, !document.isEnabled)
+        item {
+            if (confirmToggle) {
+                AlertDialog(
+                    onDismissRequest = { confirmToggle = false },
+                    title = { Text(if (document.isEnabled) "Disable this grant?" else "Enable this grant?") },
+                    text = { Text("This changes the server access policy for " + document.title + " and its assigned Recipient. Confirm only if this is the intended document grant.") },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                confirmToggle = false
+                                viewModel.toggleDocumentEnabled(document.documentId, !document.isEnabled)
+                            },
+                            enabled = !state.isBusy,
+                        ) { Text(if (document.isEnabled) "Disable grant" else "Enable grant") }
                     },
-                    enabled = !state.isBusy,
-                ) { Text(if (document.isEnabled) "Disable grant" else "Enable grant") }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmToggle = false }) { Text("Cancel") }
-            },
-        )
-    }
+                    dismissButton = {
+                        TextButton(onClick = { confirmToggle = false }) { Text("Cancel") }
+                    },
+                )
+            }
+        }
     generatedCode?.let { code ->
             item {
                 FolioGlassSurface(Modifier.fillMaxWidth()) {
