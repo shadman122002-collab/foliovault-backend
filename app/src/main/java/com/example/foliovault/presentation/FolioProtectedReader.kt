@@ -68,6 +68,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -486,7 +488,10 @@ private fun ReaderControls(
                 ) { Text("Previous") }
                 Text(
                     "Page $currentPage of $pageCount",
-                    modifier = Modifier.semantics { contentDescription = "Current page $currentPage of $pageCount" },
+                    modifier = Modifier.semantics {
+                        contentDescription = "Current page $currentPage of $pageCount"
+                        liveRegion = LiveRegionMode.Polite
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = FolioPalette.SecondaryInk,
                 )
