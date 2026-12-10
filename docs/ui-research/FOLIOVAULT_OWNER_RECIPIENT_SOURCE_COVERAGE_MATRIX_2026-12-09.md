@@ -78,10 +78,10 @@ Reader page pixels remain the actual protected server-rendered pages. Do not blu
 
 | Route | Current visual source direction |
 |---|---|
-| Welcome | Authentic Banff alpine-lake photo (Sergey Pesterev / Unsplash) with restrained pearl/opal atmosphere. |
-| Authenticated Owner Overview/Documents | Authentic misty evergreen forest photo (Martina Nette / Unsplash) with restrained glass/gradient composition. |
+| Welcome | Authentic Banff alpine-lake photo (Sergey Pesterev / Unsplash) with pearl/opal atmosphere; current root photo alpha is 0.34f. |
+| Authenticated Owner Overview/Documents | Authentic Costa Rica rainforest photo (Katherina Lipatnikova / Unsplash) with route-specific glass/gradient composition; current root photo alpha is 0.40f. |
 | Connection setup | Full-screen distant procedural Opalescent Vault / Blue System Core behind the URL form; fixed distant camera, no orbit and no scenic photo. A successful health check proceeds to the Welcome camera approach. |
-| Recipient Home / My Folder | Authentic misty evergreen forest photo (Martina Nette / Unsplash) at restrained lower opacity (0.13f), with pearl/opal/sage gradient and opaque G3 foreground content. |
+| Recipient Home / My Folder | Authentic Costa Rica rainforest photo (Katherina Lipatnikova / Unsplash) at 0.30f alpha, with pearl/opal/sage gradient and opaque G3 foreground content. |
 | Protected Reader | No nature image, no droplets and no blur; matte G4 canvas only. |
 
 `RefImg/fav.jpeg` (image 09 of `refimg.zip`) informs the nature-integrated glass-workspace composition; it is not a shipped asset. The controlling later 8 December manifest/traceability update permits the misty forest on Recipient Home/My Folder as well as Owner Overview/Documents; Recipient Home/My Folder uses lower opacity. This is implemented by the current `FolioVaultExperienceRoot.kt` route selector. The older 7 December source-review exclusion of all Recipient photo routes is superseded. Check creator/source/license metadata before shipping any production photo.
@@ -230,3 +230,14 @@ The open draft review checkpoint is PR #8: https://github.com/shadman122001/foli
 - Current source regression covers 23 page/state palettes × 14 color pairs and asserts every route/state has a unique primary accent.
 - Navigation touch-target source checks cover compact phone, medium window, expanded window, vertical book-fold, horizontal tabletop-fold and short-landscape layouts; large-font source case uses 2.0 font scale.
 - Latest branch head: `570dcc78ec69add024b419e39783b95640f7a3c8`. Test code is not executed; rendered/device acceptance remains pending.
+
+
+## 10. 10 December 2026 — photo route source-of-truth reconciliation
+
+The earlier 0.13f Recipient opacity and Martina Nette forest description in this matrix were stale and contradicted the controlling 9 December asset manifest. The live `FolioVaultExperienceRoot.kt` route selector and the 9 December manifest agree on the current photo routing:
+- Welcome / Banff lake: 0.34f alpha.
+- Owner Overview/Documents / Costa Rica rainforest: 0.40f alpha.
+- Recipient Home/My Folder / Costa Rica rainforest: 0.30f alpha.
+- All other non-Reader routes: no photo; protected Reader: no photo.
+
+This is a documentation correction only. It does not claim rendered crop, contrast, memory, network or device acceptance; those remain Gate 3 checks.
