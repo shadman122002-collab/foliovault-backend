@@ -64,6 +64,7 @@ from app.schemas import (
     DocumentMetaResponse,
     GenerateActivationCodeResponse,
     HealthResponse,
+    OwnerStorageInventoryResponse,
     OwnerActionResponse,
     OwnerDocumentItem,
     OwnerDocumentUploadResponse,
@@ -329,6 +330,40 @@ def health(db: Session = Depends(get_db), settings: Settings = Depends(get_setti
         storage_backend=settings.STORAGE_BACKEND,
         server_time=now,
         server_epoch_seconds=int(now.timestamp()),
+    )
+
+
+@app.get("/api/v1/owner/storage/inventory", response_model=OwnerStorageInventoryResponse)
+@limiter.limit("12/hour")
+def owner_storage_inventory(
+    request: Request,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    settings: Settings = Depends(get_settings),
+):
+    # Only managed FolioVault object prefixes are counted; unrelated bucket
+    # objects and health-check probes are intentionally excluded.
+    try:
+        inventory = get_blob_store(settings).get_inventory(("documents/", "prepared-pages/"))
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "STORAGE_INVENTORY_UNAVAILABLE",
+                "message": "Encrypted storage usage could not be measured. Refresh and try again later.",
+            },
+        ) from exc
+
+    source_count, source_bytes = inventory.get("documents/", (0, 0))
+    prepared_count, prepared_bytes = inventory.get("prepared-pages/", (0, 0))
+    now = datetime.now(timezone.utc)
+    return OwnerStorageInventoryResponse(
+        source_object_count=source_count,
+        source_bytes=source_bytes,
+        prepared_page_object_count=prepared_count,
+        prepared_page_bytes=prepared_bytes,
+        total_object_count=source_count + prepared_count,
+        total_bytes=source_bytes + prepared_bytes,
+        measured_at=now,
     )
 
 
