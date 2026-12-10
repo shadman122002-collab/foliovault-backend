@@ -1955,14 +1955,14 @@ private fun AuthorizationReveal(
                 doorProgress = ((revealProgress - 0.58f) / 0.42f).coerceIn(0f, 1f),
             )
             Spacer(Modifier.height(24.dp))
+            Text("AUTHORIZED RECIPIENT", style = MaterialTheme.typography.labelSmall, color = FolioPalette.CoreBlue, fontWeight = FontWeight.Bold)
+            Text(binding?.recipientLabel ?: "Recipient", style = MaterialTheme.typography.titleMedium, color = FolioPalette.Ink)
             Text(binding?.documentTitle ?: "Protected document", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            Text(binding?.recipientLabel ?: "Recipient", color = FolioPalette.SecondaryInk)
             Spacer(Modifier.height(18.dp))
-            FolioGlassSurface(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Vault authorization code", style = MaterialTheme.typography.labelMedium, color = FolioPalette.SecondaryInk)
-                    Text(code, style = MaterialTheme.typography.headlineMedium, color = FolioPalette.CoreBlueDeep, fontWeight = FontWeight.SemiBold)
-                }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("VAULT AUTHORIZATION CODE", style = MaterialTheme.typography.labelSmall, color = FolioPalette.SecondaryInk, fontWeight = FontWeight.SemiBold)
+                Text(code, style = MaterialTheme.typography.headlineMedium, color = FolioPalette.CoreBlueDeep, fontWeight = FontWeight.SemiBold)
+                Box(Modifier.width(176.dp).height(1.dp).background(FolioPalette.Outline))
             }
             Spacer(Modifier.height(20.dp))
             Text("Opening your protected space…", color = FolioPalette.SecondaryInk)
