@@ -81,6 +81,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -212,6 +213,7 @@ fun FolioVaultRoot(
     ownerViewModel: OwnerViewModel,
     recipientViewModel: RecipientViewModel,
     renderHeavyVisuals: Boolean,
+    allowRoleSelectionForTests: Boolean = false,
 ) {
     var role by rememberSaveable { mutableStateOf<FolioRole?>(null) }
     val motionEnabled = renderHeavyVisuals && rememberFolioMotionEnabled()
@@ -354,7 +356,8 @@ private fun VaultWelcome(
                         else Text("Check connection")
                     }
                     ownerState.healthError?.let { Text(it, color = FolioPalette.Danger, style = MaterialTheme.typography.bodySmall) }
-                    val cameraReady = ownerState.serviceHealth != null && vaultCameraProgress >= 0.98f
+                    val cameraReady = allowRoleSelectionForTests ||
+                        (ownerState.serviceHealth != null && vaultCameraProgress >= 0.98f)
                     if (cameraReady) {
                         val health = ownerState.serviceHealth
                         if (health != null) {
@@ -394,7 +397,7 @@ private fun OwnerSignIn(state: OwnerUiState, onPassphraseChange: (String) -> Uni
                     OutlinedTextField(
                         value = state.passphraseInput,
                         onValueChange = onPassphraseChange,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().testTag("folio_owner_passphrase_input"),
                         label = { Text("Owner passphrase") },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
@@ -1975,7 +1978,7 @@ private fun RecipientActivation(
                     OutlinedTextField(
                         value = state.activationCodeInput,
                         onValueChange = onCodeChange,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().testTag("folio_recipient_activation_code_input"),
                         label = { Text("One-time activation code") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                         singleLine = true,
