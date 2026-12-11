@@ -297,12 +297,16 @@ def require_authorized_device_with_pop(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Registered device not found."},
         )
+    # Check the global device ban before per-grant revocation. A global ban
+    # revokes every binding as a containment action, but the client must still
+    # receive the app-wide DEVICE_POLICY_BANNED state rather than a single-grant
+    # DEVICE_REVOKED response.
+    ensure_device_not_banned(db, device.key_fingerprint)
     if device.is_revoked:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "DEVICE_REVOKED", "message": "This device authorization has been revoked by the owner."},
+            detail={"code": "DEVICE_REVOKED", "message": "This document grant has been revoked by the owner."},
         )
-    ensure_device_not_banned(db, device.key_fingerprint)
 
     document = db.get(Document, claims["doc"])
     if document is None or document.id != device.document_id:
