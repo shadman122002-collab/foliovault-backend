@@ -698,6 +698,7 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
                 Text(note.title, color = Ink, fontWeight = FontWeight.SemiBold)
                 Text(note.body, color = MutedInk, fontSize = 12.sp)
                 Text(note.createdAt, color = MutedInk, fontSize = 10.sp)
+                if (!note.isRead) TextButton(onClick = { vm.markActivityNotificationRead(note.id) }) { Text("Mark as read") }
             }
         }
         state.renewalRequestsError?.let { item { InlineNotice(it, true) } }
@@ -879,7 +880,7 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
                         ) {
                             when (tab) {
                                 "Library" -> RecipientLibrary(screen.grants.bindings, state, viewModel)
-                                "Notifications" -> RecipientNotifications(state, screen.grants.bindings)
+                                "Notifications" -> RecipientNotifications(state, screen.grants.bindings, viewModel)
                                 else -> RecipientMessages(state, screen.grants.bindings, viewModel)
                             }
                         }
@@ -975,16 +976,23 @@ private fun ProtectedReader(state: RecipientUiState, vm: RecipientViewModel) {
 }
 
 @Composable
-private fun RecipientNotifications(state: RecipientUiState, bindings: List<PersistedDeviceBinding>) {
+private fun RecipientNotifications(state: RecipientUiState, bindings: List<PersistedDeviceBinding>, vm: RecipientViewModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
-        item { GlassPanel(Modifier.fillMaxWidth()) { Text("Notifications", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold) } }
+        item {
+            GlassPanel(Modifier.fillMaxWidth()) {
+                Text("Notifications", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { vm.refreshNotifications(bindings) }, enabled = !state.isNotificationsBusy) { Text("Refresh") }
+            }
+        }
         items(state.notifications, key = { it.id }) { n ->
             GlassPanel(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
                 Text(n.title, color = Ink, fontWeight = FontWeight.SemiBold)
                 Text(n.body, color = MutedInk, fontSize = 12.sp)
                 Text(n.createdAt, color = MutedInk, fontSize = 10.sp)
+                if (!n.isRead) TextButton(onClick = { vm.markNotificationRead(bindings, n) }, enabled = !state.isNotificationsBusy) { Text("Mark as read") }
             }
         }
+        state.notificationsError?.let { item { InlineNotice(it, true) } }
         if (state.notifications.isEmpty()) item { EmptyState("No notifications", "Notifications will appear here when the server sends them.") }
     }
 }
