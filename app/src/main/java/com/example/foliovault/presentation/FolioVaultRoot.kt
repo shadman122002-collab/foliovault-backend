@@ -1980,7 +1980,7 @@ private fun RecipientLocalRecovery(
                 TextButton(
                     onClick = {
                         confirmReset = false
-                        viewModel.resetLocalVaultAfterKeyLoss()
+                        viewModel.resetUnrecoverableLocalVault()
                     },
                     enabled = !state.isBusy,
                 ) {
