@@ -7,6 +7,7 @@ import com.example.security.DeviceKeyUnavailableException
 import com.example.security.LocalBindingKeyUnavailableException
 import com.example.security.LocalBindingDataUnavailableException
 import com.example.security.LocalBindingRecordNoLongerExistsException
+import com.example.security.LocalRecoveryPendingReason
 import com.example.security.DeviceSigningBackend
 import com.example.security.InMemoryTokenVault
 import com.example.security.PersistedDeviceBinding
@@ -156,10 +157,22 @@ class VaultRepository(
         tokenVault.clearRecipientTokens()
     }
 
-    suspend fun resetUnrecoverableLocalRecipientVault() = withContext(Dispatchers.IO) {
+    suspend fun pendingLocalRecoveryReason(): LocalRecoveryPendingReason? =
+        bindingStore.loadUnrecoverableLocalRecoveryPending()
+
+    suspend fun resetUnrecoverableLocalRecipientVault(
+        reason: LocalRecoveryPendingReason,
+    ) = withContext(Dispatchers.IO) {
+        // This durable marker is deliberately the first persistent mutation. If the
+        // process stops during any following cleanup step, startup must not expose
+        // NeedsActivation until the user explicitly resumes and completes recovery.
+        bindingStore.markUnrecoverableLocalRecoveryPending(reason)
         tokenVault.clearRecipientTokens()
         bindingStore.resetUnrecoverableLocalData()
         keyManager.deleteDeviceKey(DeviceSigningBackend.DEFAULT_DEVICE_KEY_ALIAS)
+        // Clear the marker only after both encrypted grant storage/AES and the
+        // installation-wide signing alias have been removed successfully.
+        bindingStore.clearUnrecoverableLocalRecoveryPending()
     }
 
     fun ownerSessionToken(): String? = tokenVault.ownerSessionToken
