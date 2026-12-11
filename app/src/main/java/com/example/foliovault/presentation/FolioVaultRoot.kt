@@ -531,6 +531,7 @@ private fun AdaptiveWorkspaceNavigation(
                             Column(
                                 Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
                                     .clickable { onSelect(destination.label) }
+                                    .semantics { selected = active }
                                     .background(if (active) Color(0x6689B8C8) else Color.Transparent)
                                     .heightIn(min = 48.dp).padding(vertical = 7.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -555,7 +556,7 @@ private fun AdaptiveWorkspaceNavigation(
         } else {
             Row(Modifier.fillMaxSize()) {
                 GlassNavigationSurface(
-                    Modifier.width(if (maxWidth < 960.dp) 132.dp else 220.dp).fillMaxHeight(),
+                    Modifier.width(if (maxWidth < 840.dp) 132.dp else 220.dp).fillMaxHeight(),
                     PaddingValues(10.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -564,12 +565,13 @@ private fun AdaptiveWorkspaceNavigation(
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
                                     .clickable { onSelect(destination.label) }
+                                    .semantics { selected = active }
                                     .background(if (active) Color(0x6689B8C8) else Color.Transparent)
                                     .heightIn(min = 48.dp).padding(horizontal = 9.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk)
-                                if (maxWidth >= 960.dp) {
+                                if (maxWidth >= 840.dp) {
                                     Spacer(Modifier.width(12.dp))
                                     Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 12.sp)
                                 }
