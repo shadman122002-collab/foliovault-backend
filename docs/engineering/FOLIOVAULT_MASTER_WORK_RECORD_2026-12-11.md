@@ -870,3 +870,101 @@ Continue the active-screen × state × action review on the current source. Prio
 - stale asynchronous response handling when switching Recipient grants or server origins;
 - confirm Loading/Empty/Error/Retry/Revoked/Disabled states do not contradict server-backed state;
 - then complete per-screen compact/landscape/2× type, focus/TalkBack, contrast/reduced-motion source review and 29-reference-to-active-composable reconciliation.
+
+---
+
+## 11 December 2026 — Owner session isolation and Recipient grant-bound chat response correction
+
+### Task and live state at start of this checkpoint
+
+Resumed the exact Gate 2 continuation from the preceding checkpoint. Re-read the live Master Work Record, Execution Protocol, current-source traceability audit, screen audit, ViewModel action matrix and relevant Library materials before making source changes.
+
+- Canonical repository: `shadman122007/foliovault-backend`
+- Working branch: `work/folio-ui-source-completion-20261209`
+- PR #8: open, draft, unmerged, mergeable=false; base `main`
+- Base SHA: `0a725c339863fe0894871da14d546380b64aba87`
+- Branch/PR HEAD immediately before this documentation update: `62df0f930d01aecc7d0324152789cad7600e2395`
+- PR metadata at that head: 946 commits, 98 changed files, 13,960 additions, 12,637 deletions.
+- Gate 2 remains incomplete. Gate 3 remains frozen.
+
+### Source findings and corrections made
+
+#### Owner session isolation
+
+A concrete stale-request race was found: authenticated Owner document, folder, storage, activity, upload and chat requests were running in the ViewModel lifetime. If a 24-hour session expiry, server-origin change, sign-out or revoke-all occurred while one of those requests was in flight, a late success could repopulate Owner-private UI state after the session had been cleared.
+
+Source changes:
+- Added a dedicated authenticated Owner-operation child scope backed by `SupervisorJob(viewModelScope.coroutineContext[Job])`.
+- Moved authenticated workspace API launches and the shared Owner chat launch into that child scope. Session restoration, sign-in, server health/origin checks, explicit sign-out and the expiry timer remain in the parent ViewModel lifecycle.
+- Added `cancelOwnerOperations()`, which cancels the existing child scope, creates a fresh scope for a later login, clears tracked chat work, zeroes the active upload byte buffer and discards URI-backed pending upload source closures plus associated metadata.
+- Scope invalidation is connected to server-origin changes, successful revoke-all, sign-out, session-expired/revoked/credential-revoked handling and ViewModel teardown.
+- Session-failure handling now clears Owner-private state before invalidating outstanding requests, including documents/folders/storage, generated codes, activity/renewal, chat, sensitive credentials, upload progress and session expiry.
+- A second race was found during read-back: reauthentication must not be enabled until the old repository token has been locally cleared. The session-failure path now keeps the sign-in busy state active while best-effort `repository.ownerLogout()` performs its local RAM-token clear, and re-enables sign-in only after that cleanup phase.
+- Successful revoke-all now also clears renewal/activity data and upload presentation state.
+
+Source commits:
+- `83a807428e26445afb2c0ffb5b04125533bdaf41` — add cancellable Owner authenticated-operation scope and invalidation.
+- `9c87c4ae1a21e6d64852ec101a081cb084f7568f` — keep session restoration outside the authenticated-operation scope.
+- `b6d5a7090e5599ae5a484fe71b997baebadb2819` — clear remaining Owner renewal/activity/upload state after revoke-all.
+- `4374af19adb0aea61410ca52357dc5aa7f3bc4a6` — prevent reauthentication until stale local token cleanup completes.
+
+Final Owner source read-back:
+- File: `app/src/main/java/com/example/ui/viewmodel/OwnerViewModel.kt`
+- Blob: `0f6528833d71eb7daccdeed0c416a797fc7938aa`
+- Confirmed 24 direct authenticated-operation launches plus the shared chat-operation launch use the cancellable Owner scope. Parent-scope launches remain only for session restoration, sign-in, old-origin detached logout, origin health verification, explicit sign-out and the session-expiry timer.
+
+#### Recipient Messenger grant identity
+
+A second concrete stale-response issue was found: asynchronous conversation responses and exception paths could update the chat timeline, busy state, status or error after the Recipient had switched document grants.
+
+Source changes:
+- Guarded timeline load, opening chat request, message send, message report and conversation lifecycle/reload responses by the active `chatBindingDeviceId`.
+- Guarded both success and failure/exception state transitions, including Send's initial loading-state update.
+- Preserved the existing `clearChatState()` cancellation and identity reset.
+- Re-fetched Root and confirmed the active grant-switch handlers call `clearChatState()` before loading the newly selected document conversation.
+- These guards prevent stale UI state from one grant appearing under another. They do not claim to undo a server mutation already accepted by the API.
+
+Source commits:
+- `e90c071bf92f3a57a64cad50a3e240fc0b1b986a` — grant-bound chat result guards.
+- `f3da5283f914e54a954de7d01a279a21624f4b3a` — guard timeline-load exception state.
+- `63a8dff9a717163e15b26518393b7badb8aa5ee0` — guard chat-send loading state.
+
+Final Recipient source read-back:
+- File: `app/src/main/java/com/example/ui/viewmodel/RecipientViewModel.kt`
+- Blob: `8a0a80355fc17cfe75755d772b7640d592e713bc`
+- Root file checked: `app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt`, blob `84baab0a7f77605022df0cdb6764fb67f60d6d91`.
+
+### Documentation synchronized
+
+- Updated `docs/ui-research/FOLIOVAULT_CURRENT_SOURCE_TRACEABILITY_AUDIT_2026-12-11.md` with the Owner scope invalidation model, Recipient grant-bound chat guards, source commits, final read-back blobs, exact workflow evidence, verification boundary and next Gate 2 task.
+- Audit documentation commit: `62df0f930d01aecc7d0324152789cad7600e2395`.
+- Resulting audit blob: `211a7c58d761aa5abb30f159e05c3fb8cdf58cbd`.
+
+### Exact workflow evidence and test truth
+
+For Owner source HEAD `4374af19adb0aea61410ca52357dc5aa7f3bc4a6`:
+- Push workflow run #497 (`48831013232`), Android UI acceptance / Gate 3, completed with conclusion **skipped**.
+- `Backend security, API and migration validation`: skipped.
+- `Android lint, Robolectric, emulator and debug APK`: skipped.
+- Pull-request-event run list: empty.
+- Combined commit statuses: empty.
+
+For the subsequent audit documentation commit `62df0f930d01aecc7d0324152789cad7600e2395`:
+- Push workflow run list: empty.
+- Combined commit statuses: empty.
+
+These are not passing checks. No Gradle/Kotlin build, lint, unit/Robolectric/UI/instrumentation test, backend runtime/API test, emulator render, screenshot review, TalkBack, APK assembly, installation, migration, deployment, physical-device acceptance or enterprise security assessment was performed. The UI-first Gate 3 freeze remains active.
+
+### Remaining Gate 2 work — next exact task
+
+Continue Recipient and Owner lifecycle source closure, prioritizing:
+1. Recipient token expiry/renewal and explicit expired-session response paths across the Repository, ViewModel and Root screens.
+2. Local encrypted binding-save/read failure, Keystore lost-key and recovery behavior, including `LOCAL_BINDING_SAVE_FAILED` handling after activation, token renewal, protected-page fetch, notification and chat operations.
+3. Revoke/device-ban/document-ban state transitions, ensuring global device restriction remains app-wide while document-only restrictions affect only that grant.
+4. Recheck Loading/Empty/Error/Retry/Revoked/Disabled screens against server-backed state and guard any remaining cross-grant asynchronous updates.
+
+After this task, continue compact/landscape/fold, 2× text scaling, focus/TalkBack, contrast, reduced-motion and 29-reference mapping. Do not start Gate 3 until the full Gate 2 source/reference milestone is actually complete.
+
+### Work status
+
+The Owner operation-scope and Recipient grant-bound Messenger source corrections are implemented and statically re-fetched. Gate 2 is still in progress; FolioVault is not complete. The branded Multi-Model Engineering Education AI remains a separate research/design-only workstream with runtime disabled.
