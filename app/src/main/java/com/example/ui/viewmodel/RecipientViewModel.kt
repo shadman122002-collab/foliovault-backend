@@ -207,15 +207,6 @@ class RecipientViewModel(
         }
     }
 
-    fun consumeActivationReveal() {
-        _uiState.update {
-            it.copy(
-                activationRevealPending = false,
-                authorizationRevealCode = null,
-            )
-        }
-    }
-
     fun activateDevice() {
         val current = _uiState.value
         if (current.isBusy) return
@@ -544,11 +535,6 @@ class RecipientViewModel(
         retryJob.start()
     }
 
-    fun navigateToPage(pageNumber: Int) {
-        markViewerPageVisible(pageNumber)
-        requestViewerPage(pageNumber)
-    }
-
     fun markViewerPageVisible(pageNumber: Int) {
         val viewer = _uiState.value.viewer
         if (!viewer.isOpen || viewer.isPrivacyVeilActive || pageNumber !in 1..viewer.totalPages) return
@@ -568,7 +554,7 @@ class RecipientViewModel(
         requestViewerPage(pageNumber + 2)
     }
 
-    fun requestViewerPage(pageNumber: Int) {
+    private fun requestViewerPage(pageNumber: Int) {
         val viewer = _uiState.value.viewer
         val binding = viewer.documentBinding ?: return
         if (!viewer.isOpen || viewer.isPrivacyVeilActive || pageNumber !in 1..viewer.totalPages) return
@@ -699,10 +685,6 @@ class RecipientViewModel(
     fun retryViewerPage(pageNumber: Int) {
         val viewer = _uiState.value.viewer
         if (viewer.isOpen && pageNumber in 1..viewer.totalPages) requestViewerPage(pageNumber)
-    }
-
-    fun retryCurrentPage() {
-        retryViewerPage(_uiState.value.viewer.currentPage)
     }
 
     private fun cacheBitmapInMemory(cacheKey: Pair<String, Int>, bitmap: Bitmap) {
