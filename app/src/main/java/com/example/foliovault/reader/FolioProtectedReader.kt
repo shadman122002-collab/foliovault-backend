@@ -88,16 +88,30 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                             Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF607985), fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         }
                     }
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ReaderZoomOutButton(zoom, viewer.isPrivacyVeilActive) { zoom = (zoom - 0.25f).coerceAtLeast(1f) }
-                        ReaderZoomInButton(zoom, viewer.isPrivacyVeilActive) { zoom = (zoom + 0.25f).coerceAtMost(3.5f) }
-                        ReaderBedtimeButton(bedtime) { bedtime = !bedtime }
-                        ReaderBreakButton(breakMode) { breakMode = !breakMode }
-                        ReaderLampButton(lampLowered, viewer.isPrivacyVeilActive) { lampLowered = !lampLowered }
+                    if (maxWidth >= 264.dp) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ReaderZoomOutButton(zoom, viewer.isPrivacyVeilActive) { zoom = (zoom - 0.25f).coerceAtLeast(1f) }
+                            ReaderZoomInButton(zoom, viewer.isPrivacyVeilActive) { zoom = (zoom + 0.25f).coerceAtMost(3.5f) }
+                            ReaderBedtimeButton(bedtime) { bedtime = !bedtime }
+                            ReaderBreakButton(breakMode) { breakMode = !breakMode }
+                            ReaderLampButton(lampLowered, viewer.isPrivacyVeilActive) { lampLowered = !lampLowered }
+                        }
+                    } else {
+                        Column {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                                ReaderZoomOutButton(zoom, viewer.isPrivacyVeilActive) { zoom = (zoom - 0.25f).coerceAtLeast(1f) }
+                                ReaderZoomInButton(zoom, viewer.isPrivacyVeilActive) { zoom = (zoom + 0.25f).coerceAtMost(3.5f) }
+                                ReaderBedtimeButton(bedtime) { bedtime = !bedtime }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                ReaderBreakButton(breakMode) { breakMode = !breakMode }
+                                ReaderLampButton(lampLowered, viewer.isPrivacyVeilActive) { lampLowered = !lampLowered }
+                            }
+                        }
                     }
                 }
             } else {
