@@ -1542,7 +1542,14 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                         items(state.chatConversations, key = { it.id }) { conversation ->
                             val selected = conversation.id == state.selectedChatConversationId
                             GlassNavigationSurface(
-                                Modifier.fillMaxWidth().clickable { vm.openChatConversation(conversation.id) },
+                                Modifier.fillMaxWidth()
+                                    .heightIn(min = 56.dp)
+                                    .clickable { vm.openChatConversation(conversation.id) }
+                                    .semantics {
+                                        role = Role.Button
+                                        selected = selected
+                                        stateDescription = if (selected) "Selected conversation" else "Open conversation"
+                                    },
                                 PaddingValues(12.dp),
                             ) {
                                 Text(conversation.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
@@ -1900,12 +1907,19 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
                         items(bindings, key = { it.deviceId }) { item ->
                             val selected = item.deviceId == selectedDeviceId
                             GlassNavigationSurface(
-                                Modifier.fillMaxWidth().clickable {
-                                    selectedDeviceId = item.deviceId
-                                    draft = ""
-                                    vm.clearChatState()
-                                    vm.loadChatTimeline(item)
-                                },
+                                Modifier.fillMaxWidth()
+                                    .heightIn(min = 56.dp)
+                                    .clickable {
+                                        selectedDeviceId = item.deviceId
+                                        draft = ""
+                                        vm.clearChatState()
+                                        vm.loadChatTimeline(item)
+                                    }
+                                    .semantics {
+                                        role = Role.Button
+                                        selected = selected
+                                        stateDescription = if (selected) "Selected document conversation" else "Open document conversation"
+                                    },
                                 PaddingValues(12.dp),
                             ) {
                                 Text(item.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
