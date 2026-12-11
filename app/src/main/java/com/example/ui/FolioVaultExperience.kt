@@ -136,6 +136,9 @@ fun FolioVaultExperience(
             ) { current ->
                 when (current) {
                     "welcome" -> WelcomeVault(
+                        ownerState = ownerState,
+                        owner = owner,
+                        recipient = recipient,
                         onOwner = { role = "owner" },
                         onRecipient = { role = "recipient" },
                     )
@@ -196,22 +199,30 @@ private fun GlassPanel(
 }
 
 @Composable
-private fun WelcomeVault(onOwner: () -> Unit, onRecipient: () -> Unit) {
+private fun WelcomeVault(
+    ownerState: OwnerUiState,
+    owner: OwnerViewModel,
+    recipient: RecipientViewModel,
+    onOwner: () -> Unit,
+    onRecipient: () -> Unit,
+) {
+    val connected = ownerState.serviceHealth != null
     var approachStarted by remember { mutableStateOf(false) }
     val cameraApproach by animateFloatAsState(
-        targetValue = if (approachStarted) 1f else 0.12f,
+        targetValue = if (connected && approachStarted) 1f else 0.08f,
         animationSpec = tween(2600, easing = FastOutSlowInEasing),
         label = "distant-vault-camera-approach",
     )
-    LaunchedEffect(Unit) { approachStarted = true }
+    LaunchedEffect(connected) { if (connected) approachStarted = true }
 
     Box(Modifier.fillMaxSize()) {
-        // Full-screen SceneView portal: the camera approaches the chamber from a distance.
-        FolioDigitalVault3D(
-            modifier = Modifier.fillMaxSize(),
-            cameraApproach = cameraApproach,
-            openingProgress = 0f,
-        )
+        if (connected) {
+            FolioDigitalVault3D(
+                modifier = Modifier.fillMaxSize(),
+                cameraApproach = cameraApproach,
+                openingProgress = 0f,
+            )
+        }
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -221,17 +232,53 @@ private fun WelcomeVault(onOwner: () -> Unit, onRecipient: () -> Unit) {
                 Text("FOLIOVAULT", color = DeepBlue, fontSize = 12.sp, letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
                 Text("SECURE DIGITAL CHAMBER", color = MutedInk, fontSize = 9.sp, letterSpacing = 2.sp)
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Your documents. Your control.", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-                Text("A private space for protected documents.", color = MutedInk, fontSize = 13.sp)
-                Spacer(Modifier.height(18.dp))
-                GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
-                    RoleButton("Owner workspace", "Manage documents, access and recipients", Icons.Rounded.AdminPanelSettings, onOwner)
-                    Spacer(Modifier.height(8.dp))
-                    RoleButton("Recipient vault", "Open documents shared securely with you", Icons.Rounded.FolderOpen, onRecipient)
+            if (!connected) {
+                GlassPanel(Modifier.fillMaxWidth(), PaddingValues(18.dp)) {
+                    Text("Connect your vault", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Enter the HTTPS server address before entering an Owner or Recipient workspace.", color = MutedInk, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = ownerState.serverUrl,
+                        onValueChange = owner::updateServerUrl,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Vault server URL") },
+                        singleLine = true,
+                        enabled = !ownerState.isBusy && !ownerState.isHealthBusy,
+                    )
+                    Button(
+                        onClick = {
+                            owner.persistConnectionServerUrl { error ->
+                                if (error == null) {
+                                    recipient.updateServerUrl(ownerState.serverUrl)
+                                    owner.checkServiceHealth()
+                                }
+                            }
+                        },
+                        enabled = !ownerState.isBusy && !ownerState.isHealthBusy && ownerState.serverUrl.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (ownerState.isBusy || ownerState.isHealthBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else Text("Save address & check connection")
+                    }
+                    ownerState.healthError?.let { InlineNotice(it, true) }
+                    ownerState.errorBanner?.let { InlineNotice(it, true) }
+                    ownerState.statusBanner?.let { InlineNotice(it, false) }
                 }
-                Spacer(Modifier.height(12.dp))
-                Text("PRIVATE BY DESIGN  •  PROTECTED ACCESS", color = MutedInk, fontSize = 9.sp, letterSpacing = 1.5.sp)
+            } else if (cameraApproach < 0.98f) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Approaching the secure chamber", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Vault connection verified", color = MutedInk, fontSize = 12.sp)
+                }
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Your documents. Your control.", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Choose the workspace that matches your access.", color = MutedInk, fontSize = 13.sp)
+                    Spacer(Modifier.height(18.dp))
+                    GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                        RoleButton("Owner workspace", "Manage documents, access and recipients", Icons.Rounded.AdminPanelSettings, onOwner)
+                        Spacer(Modifier.height(8.dp))
+                        RoleButton("Recipient vault", "Open documents shared securely with you", Icons.Rounded.FolderOpen, onRecipient)
+                    }
+                }
             }
         }
     }
