@@ -169,7 +169,7 @@ Remaining work after this matrix: continue the screen-by-screen adaptive/accessi
 ## 14. Welcome-stage compact-height and IME reachability correction
 
 - The Welcome screen's overlay previously had no IME inset and its server-entry panel was not independently scrollable. A focused URL field could therefore compete for vertical space with the Connect action on compact-height, split-screen or folded viewports.
-- The Welcome overlay now applies `imePadding()`; the central connection/role stage is a vertically scrollable weighted viewport tagged `welcome-stage-scroll`. The URL field retains `welcome-server-url`.
+- The Welcome overlay now applies `imePadding()`; the central connection/role stage is a vertically scrollable weighted viewport tagged `welcome-stage-scroll`. MainActivity's manifest also declares `android:windowSoftInputMode="adjustResize"` for the edge-to-edge window. The URL field retains `welcome-server-url`.
 - `FolioVaultWelcomeInstrumentedTest` now checks that the scroll container exists and that the Connect action can be brought into view with `performScrollTo()` while the URL entry test is active.
-- Source commits: `13bda7667f981accc32790886de483cff48e0372` (IME/scroll viewport) and `b8f6533065595cd2bc99270282dfeb942c14abcb` (instrumented reachability assertion).
+- Source commits: `13bda7667f981accc32790886de483cff48e0372` (IME/scroll viewport), `b8f6533065595cd2bc99270282dfeb942c14abcb` (instrumented reachability assertion), and `8f4d51fdeeaf4f8e1aa98321681866e92e7dcc7c` (Android `adjustResize` configuration).
 - This is source/test-harness work only. It has not been compiled or run on an emulator; actual keyboard resizing, scrolling, display capture, font scaling and focus restoration remain unverified.
