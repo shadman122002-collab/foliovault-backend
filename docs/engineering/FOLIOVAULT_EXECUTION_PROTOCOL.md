@@ -77,3 +77,16 @@ A source read-back or delimiter scan is not a compile. A passing historical CI r
 ## 7. Current continuation pointer
 
 At protocol creation, PR #8 is open, draft and unmerged on `work/folio-ui-source-completion-20261209`; the latest source change is recorded in the 11 December checkpoint. Read the live GitHub state before any subsequent write. The next assistant must continue from the latest checkpoint and must not restart old-UI deletion or repeat the initial design explanation.
+
+
+## 8. 11 December 2026 — mandatory expanded completion record
+
+Read `docs/engineering/FOLIOVAULT_MASTER_WORK_RECORD_2026-12-11.md` before resuming. It is the durable master status and post-APK handoff record.
+
+The user has clarified that APK delivery is **not** the end of FolioVault. Five or six substantial stages remain after APK handoff, and the final testing stage is enterprise-level security assessment. The master work record consolidates the post-APK sequence: artifact handoff/integrity, Owner-run physical-device acceptance, staging end-to-end integration, performance/reliability/recovery, production readiness, and final authorized enterprise security assessment. The exact wording of every intermediate item in the truncated source TXT must not be invented.
+
+This latest direct user instruction supersedes any assistant assumption that APK is project completion and any conflicting ordering in older assistant-authored summaries. Keep the 8 December seven-gate handoff as historical governance evidence, but reconcile it with this latest user direction before reporting a final project sequence.
+
+**Visual correction:** Liquid Glass is the Mother Theme and remains entirely distinct from Milky Opal. FAV Natural Glass Gradient is a third separate treatment. Nature scenery is a separate background layer. Never mix these three identities.
+
+**Current source fact:** PR #8 current head at the time this record was created was `ac69285b7c1a3daeb7614d381a0d6af23ea84a9c`, whose latest commit separates Messenger Liquid Glass from Milky Opal and adds subtle nature atmosphere. No workflow runs or combined statuses were returned for that exact HEAD. Re-query live GitHub on every resume.
