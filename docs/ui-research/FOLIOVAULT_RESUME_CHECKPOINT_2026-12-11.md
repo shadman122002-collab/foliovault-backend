@@ -3,7 +3,7 @@
 **Date:** 11 December 2026  
 **Canonical repository:** `shadman122007/foliovault-backend`  
 **Working branch:** `work/folio-ui-source-completion-20261209`  
-**Current branch HEAD:** `ebcdb93736d0bb88dcbaa0127b565652d8152371`  
+**Last inspected PR head before this checkpoint refresh:** `95c279421f78afa6acc748c4876896081abe236f`  
 **PR:** #8, open, draft, unmerged. Base `main` at `0a725c339863fe0894871da14d546380b64aba87`.
 
 ## Governing user clarification
@@ -47,9 +47,9 @@
 - Added polite live-region announcements for Reader page position, loading and error states, plus a spoken zoom-level value.
 - Corrected `MainActivity.kt` secure-window coverage so a non-empty Owner sign-in passphrase also activates `FLAG_SECURE`.
 - Added `docs/ui-research/FOLIOVAULT_CURRENT_SOURCE_TRACEABILITY_AUDIT_2026-12-11.md`, which maps visible requirements to the current `com.example.foliovault` source path and records source discrepancies and remaining UI-first work.
-- The audit identified a mismatch that must not be overstated: OwnerViewModel has batch-upload methods, but the new UI currently calls the single-file `uploadPdf` path; the batch methods are not UI-wired. The old 9 December coverage matrix also points to deleted `ui/experience/` paths and is superseded by the new audit.
+- The initial audit found that Owner batch-upload methods were not wired to the new UI; this discrepancy was resolved in the later multi-PDF continuation below. The old 9 December coverage matrix points to deleted `ui/experience/` paths and is superseded by the new audit.
 - Latest source files read back after edits: `FolioVaultRoot.kt` blob `00bd60b74c11d59ace9d1478b93f8f3431068cf2`; `FolioProtectedReader.kt` blob `d71c0e4cd1c711517e4826b2a333f2d398bcfdf8`; `MainActivity.kt` blob `6f8c8c411b87a7d60a9e4d53a3d4a21baa169b67`.
-- Latest checkpoint commit: `ebcdb93736d0bb88dcbaa0127b565652d8152371`. PR #8 remains draft/unmerged.
+- Latest checkpoint commit before this refresh: `95c279421f78afa6acc748c4876896081abe236f`. PR #8 remains draft/unmerged.
 - No Gradle sync/build, compilation, lint, tests, CI, APK, emulator screenshot, TalkBack, GPU profiling, deployment or migration was run. The testing freeze remains active. No backend performance or API/404 audit was started.
 - Continue the screen/state/action traceability audit, close UI-source gaps, complete adaptive/accessibility source review, then perform visual calibration. Only after the full UI-first gate may verification begin; server performance and API/404 work remain later.
 
@@ -60,5 +60,16 @@
 - Each selected PDF is independently uploaded in sequence to the single Recipient selected in the form. The picker checks MIME/name and the 20 MiB per-file limit; unknown provider sizes are measured with a bounded stream pass before upload. The ViewModel reads one file at a time and clears its temporary byte array in its existing cleanup path.
 - Added completed-file progress, failed-file identification, retry-failed-PDF and clear-upload-summary controls. No cancel button was added because the current upload operation has no cancellation contract.
 - Updated the current source traceability audit and appended the superseding status clarification to PR #8's description. The PR remains open/draft/unmerged.
-- Latest source root blob: `efaccb87cc213bbcb8bf872cae94e5ee3f79de5b`. Latest branch/PR head: `ebcdb93736d0bb88dcbaa0127b565652d8152371`.
+- Latest source root blob: `efaccb87cc213bbcb8bf872cae94e5ee3f79de5b`. Latest inspected branch/PR head before this refresh: `95c279421f78afa6acc748c4876896081abe236f`.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run. Testing freeze remains active.
+
+
+## 11 December 2026 — Owner profile and security accessibility continuation
+
+- Added polite live-region semantics to Owner profile save/error feedback and Owner security status/error feedback.
+- Added explicit spoken labels and percentage state descriptions to the Owner portrait zoom and horizontal/vertical crop sliders.
+- Raised the Owner profile Security navigation row to a 48 dp minimum touch height.
+- Confirmed the Owner profile shows the server-returned credential version and session expiry separately from the local-only portrait, and explicitly states that the portrait does not alter authentication identity.
+- Material source review: the 3D vault uses reflective/metallic Filament material parameters, while general `GlassPanel`/navigation surfaces use layered translucent fills, borders and shadows. No true backdrop blur/refraction or procedural water-droplet overlay was verified in the inspected root/nature components. Those details remain visual calibration work and must not be claimed complete.
+- Latest inspected Owner profile blob: `79fe98b60f390c54e5000eeff75d8bf2ce3ad79d`; Owner security blob: `0050804ad605bc8562aeea83464720f2df31d3ea`.
+- No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
