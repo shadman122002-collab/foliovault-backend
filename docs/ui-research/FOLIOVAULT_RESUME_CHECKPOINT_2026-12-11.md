@@ -155,3 +155,12 @@
 - Owner upload failure handling now clears all URI-backed source closures; the Owner must reselect exactly the failed PDF (matching display filename). Previously successful PDFs remain uploaded; no source URI or PDF byte array is retained for retry.
 - Latest Root blob: `3c5d8893677ab3ea7f481683b4030aba3887911d`; OwnerViewModel blob: `a01e67851d8d3bd9150231225763bf5078d8c53e`.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
+
+
+## 11 December 2026 — current photo routes and license record
+
+- Reconciled the current Compose photo routing and updated `docs/ui-references/NATURAL_PHOTO_ASSET_MANIFEST.md`. Welcome Banff uses 0.40 alpha; Owner sign-in and Recipient activation misty forest use 0.46; Owner Overview/Library rainforest uses 0.40; Recipient Library rainforest uses 0.42. Other routes and protected Reader use native gradients/no photo.
+- Current photo delivery code is `FolioNaturalAtmosphere.kt`: bounded HTTPS, redirects disabled, 12 MiB encoded cap, 1600 px max decoded edge, RGB_565, RAM-only and native fallback.
+- Checked the official Unsplash License. Standard license permits free commercial/non-commercial use without mandatory attribution, but separate rights may still be needed for recognizable people, trademarks/logos and other protected works. The app keeps the creator credit line. Image-by-image third-party rights and final crops remain to be checked before release.
+- Latest Root blob: `25141c056d8b86b9774048e5522786a57c57519d`; asset manifest blob: `7386b24eae79d3eed2b85d47cdac35e6e2e6c067`; latest PR head before this checkpoint update: `0e231cb12bd2073aab95deee695aefd00fce263d`.
+- No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run. Testing freeze remains active.
