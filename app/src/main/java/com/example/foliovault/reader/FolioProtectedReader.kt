@@ -71,13 +71,23 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
         if (!posture.isSeparating) {
             ProtectedReaderContent(state, viewModel)
         } else if (posture.orientation == FoldingFeature.Orientation.VERTICAL) {
-            val readerStart = (hingeEnd + 12.dp).coerceIn(0.dp, maxWidth)
-            val readerWidth = (maxWidth - readerStart - 8.dp).coerceAtLeast(0.dp)
-            if (readerWidth >= 240.dp && maxHeight >= 360.dp) {
+            val leftPaneWidth = (hingeStart - 8.dp).coerceAtLeast(0.dp)
+            val rightPaneStart = (hingeEnd + 12.dp).coerceIn(0.dp, maxWidth)
+            val rightPaneWidth = (maxWidth - rightPaneStart - 8.dp).coerceAtLeast(0.dp)
+            val useRightPane = rightPaneWidth >= leftPaneWidth
+            val chosenPaneWidth = if (useRightPane) rightPaneWidth else leftPaneWidth
+            if (chosenPaneWidth >= 240.dp && maxHeight >= 360.dp) {
                 Row(Modifier.fillMaxSize()) {
-                    Spacer(Modifier.width(readerStart))
-                    Box(Modifier.width(readerWidth).fillMaxHeight()) {
-                        ProtectedReaderContent(state, viewModel)
+                    if (useRightPane) {
+                        Spacer(Modifier.width(rightPaneStart))
+                        Box(Modifier.width(rightPaneWidth).fillMaxHeight()) {
+                            ProtectedReaderContent(state, viewModel)
+                        }
+                    } else {
+                        Box(Modifier.width(leftPaneWidth).fillMaxHeight()) {
+                            ProtectedReaderContent(state, viewModel)
+                        }
+                        Spacer(Modifier.weight(1f))
                     }
                 }
             } else {
