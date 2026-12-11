@@ -1,6 +1,7 @@
 package com.example.foliovault.reader
 
 import android.animation.ValueAnimator
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -53,6 +54,7 @@ import com.example.ui.viewmodel.RecipientViewModel
 @Composable
 fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel) {
     val posture = rememberFolioWindowPosture()
+    BackHandler(enabled = state.viewer.isOpen) { viewModel.closeProtectedViewer() }
     val density = LocalDensity.current
     var containerPositionInWindow by remember { mutableStateOf(Offset.Zero) }
 
@@ -77,22 +79,26 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
             val rightPaneWidth = (maxWidth - rightPaneStart - 8.dp).coerceAtLeast(0.dp)
             val useRightPane = rightPaneWidth >= leftPaneWidth
             val chosenPaneWidth = if (useRightPane) rightPaneWidth else leftPaneWidth
-            if (chosenPaneWidth >= 240.dp && maxHeight >= 360.dp) {
-                Row(Modifier.fillMaxSize()) {
-                    if (useRightPane) {
-                        Spacer(Modifier.width(rightPaneStart))
-                        Box(Modifier.width(rightPaneWidth).fillMaxHeight()) {
+            Row(Modifier.fillMaxSize()) {
+                if (useRightPane) {
+                    Spacer(Modifier.width(rightPaneStart))
+                    Box(Modifier.width(rightPaneWidth).fillMaxHeight()) {
+                        if (rightPaneWidth >= 240.dp && maxHeight >= 360.dp) {
                             ProtectedReaderContent(state, viewModel)
+                        } else {
+                            FoldedReaderUnavailable(Modifier.fillMaxSize(), viewModel::closeProtectedViewer)
                         }
-                    } else {
-                        Box(Modifier.width(leftPaneWidth).fillMaxHeight()) {
-                            ProtectedReaderContent(state, viewModel)
-                        }
-                        Spacer(Modifier.weight(1f))
                     }
+                } else {
+                    Box(Modifier.width(leftPaneWidth).fillMaxHeight()) {
+                        if (leftPaneWidth >= 240.dp && maxHeight >= 360.dp) {
+                            ProtectedReaderContent(state, viewModel)
+                        } else {
+                            FoldedReaderUnavailable(Modifier.fillMaxSize(), viewModel::closeProtectedViewer)
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
                 }
-            } else {
-                FoldedReaderUnavailable()
             }
         } else if (posture.orientation == FoldingFeature.Orientation.HORIZONTAL) {
             val upperPaneHeight = (hingeTop - 8.dp).coerceIn(0.dp, maxHeight)
@@ -110,7 +116,7 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                         Spacer(Modifier.weight(1f))
                     }
                 }
-                lowerPaneHeight >= 360.dp -> {
+                lowerPaneHeight > upperPaneHeight && lowerPaneHeight >= 360.dp -> {
                     Column(Modifier.fillMaxSize()) {
                         Spacer(Modifier.height(upperPaneHeight))
                         Spacer(Modifier.height(hingeGutter))
@@ -119,26 +125,47 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                         }
                     }
                 }
-                else -> FoldedReaderUnavailable()
+                upperPaneHeight >= lowerPaneHeight && upperPaneHeight > 0.dp -> {
+                    Column(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxWidth().height(upperPaneHeight)) {
+                            FoldedReaderUnavailable(Modifier.fillMaxSize(), viewModel::closeProtectedViewer)
+                        }
+                        Spacer(Modifier.height(hingeGutter))
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+                lowerPaneHeight > 0.dp -> {
+                    Column(Modifier.fillMaxSize()) {
+                        Spacer(Modifier.height(upperPaneHeight))
+                        Spacer(Modifier.height(hingeGutter))
+                        Box(Modifier.fillMaxWidth().height(lowerPaneHeight)) {
+                            FoldedReaderUnavailable(Modifier.fillMaxSize(), viewModel::closeProtectedViewer)
+                        }
+                    }
+                }
+                else -> FoldedReaderUnavailable(Modifier.fillMaxSize(), viewModel::closeProtectedViewer)
             }
         } else {
-            FoldedReaderUnavailable()
+            FoldedReaderUnavailable(Modifier.fillMaxSize(), viewModel::closeProtectedViewer)
         }
     }
 }
 
 @Composable
-private fun FoldedReaderUnavailable() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Rounded.Info, null, tint = Color(0xFF1C5874), modifier = Modifier.size(32.dp))
-            Text("Adjust the foldable posture", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold)
-            Text(
-                "The current hinge leaves too little clear space for the protected Reader. Change the posture or resize the app to continue.",
-                color = Color(0xFF607985),
-                fontSize = 12.sp,
-            )
-        }
+private fun FoldedReaderUnavailable(modifier: Modifier, onClose: () -> Unit) {
+    Column(
+        modifier.fillMaxSize().padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(Icons.Rounded.Info, null, tint = Color(0xFF1C5874), modifier = Modifier.size(32.dp))
+        Text("Adjust the foldable posture", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        Text(
+            "The current hinge leaves too little clear space for the protected Reader. Change the posture or resize the app to continue.",
+            color = Color(0xFF607985),
+            fontSize = 12.sp,
+        )
+        Button(onClick = onClose) { Text("Close reader") }
     }
 }
 
