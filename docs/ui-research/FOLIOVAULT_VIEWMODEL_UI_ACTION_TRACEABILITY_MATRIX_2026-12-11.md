@@ -100,7 +100,7 @@ The following methods had no active call site, duplicated an active method, or c
 - Recipient preparation already shows both percentage and prepared/total pages using the actual `preparedPages` and `totalPages` fields, plus stage/error and stop/retry actions.
 - Security actions have explicit confirm/cancel dialogs, and Owner Security error/status banners are polite live regions. Owner Profile local image-picker/crop/save/remove error and success messages are also polite live regions.
 - MainActivity focus/lifecycle callbacks drive Reader privacy-veil and RAM purge behaviour. Reader exposes visible-page callbacks, per-page loading/errors/retry, zoom controls and close.
-- Screen state branches include Bootstrapping, BootstrapFailed, NeedsActivation, BoundVault, GlobalDeviceBanned, Revoked and Disabled; legacy Revoked/Disabled sealed-state types remain as model compatibility, not as a second UI implementation.
+- Screen state branches include Bootstrapping, BootstrapFailed, NeedsActivation, BoundVault, GlobalDeviceBanned and the explicit LocalRecoveryRequired state; legacy Revoked/Disabled sealed-state types remain as model compatibility, not as a second UI implementation.
 
 ## 6. State intentionally internal or not displayed directly
 
@@ -193,3 +193,31 @@ Current source blobs used for this re-check:
 - FolioProtectedReader.kt: 53845ca072b48484aa8d9035bce0d8938706c52f
 - OwnerSecurityScreen.kt: 27f8b290642f82e52a8dda26c5b11e6a9b47911a
 - OwnerProfileScreen.kt: 8124bf8c3d88c8555e0d00301ab23d454f9ca8a2
+
+
+## 16. Exact current action inventory — 11 December 2026 (after local recovery source work)
+
+The active declarations were re-fetched from the live working branch and counted by public ViewModel method name. The exact current source inventory is **41 OwnerViewModel actions and 26 RecipientViewModel actions**. This supersedes Section 15's earlier 39/24 checkpoint count.
+
+New/previously unmapped Recipient actions now represented in the active presentation:
+
+| Action | Active call site | Contract / state |
+|---|---|---|
+| `updateServerUrl` | `WelcomeVault` passes `recipient::updateServerUrl` to Owner's health-confirmed `connectToServer` callback | Local Recipient selected-origin state for future activation only. Existing persisted bindings retain their individual `serverUrl`. |
+| `resetLocalVaultAfterKeyLoss` | `RecipientLocalRecovery` destructive confirmation in `FolioVaultRoot.kt` | User-confirmed, local-only reset. Clears this installation's encrypted local grants, Recipient RAM tokens, AES binding-key alias and shared device signing-key alias. It does not revoke the Owner's server grants or delete documents; Owner revocation and a fresh one-time activation code are required. The same recovery screen is used for lost/unavailable keys and corrupted/unverifiable encrypted binding data. |
+
+Updated state handling now also includes:
+- `LocalRecoveryRequired` on bootstrap when the AES key is absent/unusable or local binding ciphertext/records cannot be verified.
+- Activation is stopped before a network activation request when existing local grants cannot be read, local data is corrupt or the shared signing key is missing. A new signing key can be generated only when no persisted grants exist; otherwise the existing signing key must be present and usable.
+- `LOCAL_BINDING_SAVE_FAILED` clears only the affected RAM token. `LOCAL_METADATA_SAVE_FAILED` reports the local metadata-write failure without claiming the token has been revoked.
+- Notification refresh checks the current device-binding-set identity before each result can alter state; a cancelled prior refresh cannot run an access transition under a newer selected binding set.
+
+Exact active source blobs:
+- `OwnerViewModel.kt`: `0f6528833d71eb7daccdeed0c416a797fc7938aa`.
+- `RecipientViewModel.kt`: `e401092e6ea8e4ce44cb429d16e21985cb5a50ea`.
+- `FolioVaultRoot.kt`: `aef81f01184ec03eff582c5c2f9311421e57e17a`.
+- `DeviceKeyManager.kt`: `bb3543b02c3073d518a8a73683a2d67f678ad89e`.
+- `SecureBindingStore.kt`: `ff68b4b5b0b633b07273b2d6452bb9d586ad3fe6`.
+- `VaultRepository.kt`: `384ac28a3eaacbb448dec7e6525c55954477f1a0`.
+
+This is an updated static declaration/call-site matrix. The new local recovery action and states have not been compiled or executed. No Gradle build, lint, unit/Robolectric/instrumentation test, backend test, CI job, emulator, screenshot, TalkBack, APK, staging request, migration, deployment or device test was performed. Gate 2 remains incomplete and Gate 3 remains frozen.
