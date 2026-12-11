@@ -161,7 +161,7 @@ private fun SecuritySurface(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(
             androidx.compose.ui.graphics.Brush.linearGradient(
-                listOf(Color(0xF7FBFDFE), Color(0xEAF0F6F5), Color(0xF4FFFFFF))
+                listOf(MaterialTheme.colorScheme.surface.copy(alpha = 0.97f), MaterialTheme.colorScheme.surface.copy(alpha = 0.90f), MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
             ),
             RoundedCornerShape(24.dp),
         ).padding(16.dp),
@@ -170,7 +170,7 @@ private fun SecuritySurface(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-private val SecurityInk = Color(0xFF18384D)
-private val SecurityMuted = Color(0xFF607985)
-private val SecurityDanger = Color(0xFF9B3E38)
-private val SecuritySuccess = Color(0xFF286A5A)
+private val SecurityInk: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val SecurityMuted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val SecurityDanger: Color @Composable get() = MaterialTheme.colorScheme.error
+private val SecuritySuccess: Color @Composable get() = MaterialTheme.colorScheme.secondary
