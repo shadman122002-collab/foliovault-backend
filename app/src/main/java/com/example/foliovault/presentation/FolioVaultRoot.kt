@@ -13,6 +13,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.LazyColumn
@@ -244,6 +246,21 @@ private fun StableSurface(
             .shadow(FolioVaultTokens.Elevation.surface, RoundedCornerShape(FolioVaultTokens.Radius.surface), ambientColor = Color(0x143D6574), spotColor = Color(0x143D6574))
             .clip(RoundedCornerShape(FolioVaultTokens.Radius.surface))
             .background(MaterialTheme.colorScheme.surface)
+            .drawWithCache {
+                val stableSheen = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.18f),
+                        Color.White.copy(alpha = 0.05f),
+                        Color.Transparent,
+                    ),
+                    startY = 0f,
+                    endY = size.height * 0.24f,
+                )
+                onDrawWithContent {
+                    drawRect(stableSheen)
+                    drawContent()
+                }
+            }
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(FolioVaultTokens.Radius.surface))
             .padding(contentPadding),
         content = content,
@@ -347,7 +364,32 @@ private fun WelcomeVault(
 
 @Composable
 private fun RoleButton(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).background(Color(0x66FFFFFF)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val sheenAlpha by animateFloatAsState(
+        targetValue = if (pressed) 0.22f else 0f,
+        animationSpec = tween(130),
+        label = "role-selection-liquid-glass-press",
+    )
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0x66FFFFFF))
+            .drawWithCache {
+                val sheen = Brush.linearGradient(
+                    colors = listOf(Color.White.copy(alpha = sheenAlpha), Color(0xFFD7EAF1).copy(alpha = sheenAlpha * 0.45f), Color.Transparent),
+                    start = Offset.Zero,
+                    end = Offset(size.width, size.height),
+                )
+                onDrawWithContent {
+                    if (sheenAlpha > 0f) drawRect(sheen)
+                    drawContent()
+                }
+            }
+            .clickable(interactionSource = interactionSource, onClick = onClick)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Icon(icon, null, tint = DeepBlue, modifier = Modifier.size(30.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -392,9 +434,26 @@ private fun GlassNavigationSurface(
                     center = Offset(size.width * 0.88f, size.height * 0.10f),
                     radius = size.minDimension * 0.72f,
                 )
+                val dropletRadius = size.minDimension * 0.075f
+                val dropletA = Offset(size.width * 0.12f, size.height * 0.18f)
+                val dropletB = Offset(size.width * 0.88f, size.height * 0.82f)
+                val dropletBrushA = Brush.radialGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.24f), Color(0xFFB9DDEC).copy(alpha = 0.09f), Color.Transparent),
+                    center = dropletA,
+                    radius = dropletRadius,
+                )
+                val dropletBrushB = Brush.radialGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.18f), Color(0xFFE8D8F0).copy(alpha = 0.07f), Color.Transparent),
+                    center = dropletB,
+                    radius = dropletRadius * 0.72f,
+                )
                 onDrawWithContent {
                     drawRect(pearlescentSheen)
                     drawRect(softIridescence)
+                    drawCircle(brush = dropletBrushA, radius = dropletRadius, center = dropletA)
+                    drawCircle(Color.White.copy(alpha = 0.42f), radius = dropletRadius * 0.13f, center = Offset(dropletA.x - dropletRadius * 0.24f, dropletA.y - dropletRadius * 0.24f))
+                    drawCircle(brush = dropletBrushB, radius = dropletRadius * 0.72f, center = dropletB)
+                    drawCircle(Color.White.copy(alpha = 0.30f), radius = dropletRadius * 0.09f, center = Offset(dropletB.x - dropletRadius * 0.18f, dropletB.y - dropletRadius * 0.18f))
                     drawContent()
                 }
             }
@@ -408,6 +467,76 @@ private fun GlassNavigationSurface(
             .padding(contentPadding),
         content = content,
     )
+}
+
+@Composable
+private fun GlassNavigationItem(
+    modifier: Modifier = Modifier,
+    selected: Boolean,
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    vertical: Boolean,
+    showLabel: Boolean,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    iconSize: androidx.compose.ui.unit.Dp,
+    contentPadding: PaddingValues,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val sheenAlpha by animateFloatAsState(
+        targetValue = if (pressed) 0.24f else 0f,
+        animationSpec = tween(130),
+        label = "navigation-liquid-glass-press",
+    )
+    val tint = if (selected) DeepBlue else MutedInk
+    val itemModifier = modifier
+        .clip(RoundedCornerShape(15.dp))
+        .background(if (selected) Color(0x6689B8C8) else Color.Transparent)
+        .drawWithCache {
+            val pressSheen = Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = sheenAlpha),
+                    Color(0xFFCDEAF2).copy(alpha = sheenAlpha * 0.48f),
+                    Color.Transparent,
+                ),
+                start = Offset.Zero,
+                end = Offset(size.width, size.height),
+            )
+            onDrawWithContent {
+                if (sheenAlpha > 0f) drawRect(pressSheen)
+                drawContent()
+            }
+        }
+        .clickable(interactionSource = interactionSource, onClick = onClick)
+        .semantics { selected = selected }
+        .heightIn(min = 48.dp)
+        .padding(contentPadding)
+
+    if (vertical) {
+        Column(
+            modifier = itemModifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(icon, label, tint = tint, modifier = Modifier.size(iconSize))
+            if (showLabel) {
+                Text(label, color = tint, fontSize = fontSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    } else {
+        Row(
+            modifier = itemModifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (showLabel) Arrangement.Start else Arrangement.Center,
+        ) {
+            Icon(icon, label, tint = tint, modifier = Modifier.size(iconSize))
+            if (showLabel) {
+                Spacer(Modifier.width(12.dp))
+                Text(label, color = tint, fontSize = fontSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
 }
 
 private data class NavigationDestination(
@@ -466,19 +595,18 @@ private fun AdaptiveWorkspaceNavigation(
                     Text("FOLIOVAULT", color = DeepBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Spacer(Modifier.height(12.dp))
                     destinations.forEach { destination ->
-                        val active = selected == destination.label
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
-                                .clickable { onSelect(destination.label) }
-                                .semantics { selected = active }
-                                .background(if (active) Color(0x6689B8C8) else Color.Transparent)
-                                .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 11.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk)
-                            Spacer(Modifier.width(12.dp))
-                            Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 13.sp)
-                        }
+                        GlassNavigationItem(
+                            modifier = Modifier.fillMaxWidth(),
+                            selected = selected == destination.label,
+                            label = destination.label,
+                            icon = destination.icon,
+                            vertical = false,
+                            showLabel = true,
+                            fontSize = 13.sp,
+                            iconSize = 22.dp,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp),
+                            onClick = { onSelect(destination.label) },
+                        )
                     }
                 }
                 Spacer(Modifier.width(verticalHingeGutter))
@@ -504,18 +632,18 @@ private fun AdaptiveWorkspaceNavigation(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             destinations.forEach { destination ->
-                                val active = selected == destination.label
-                                Column(
-                                    Modifier.weight(1f).clip(RoundedCornerShape(15.dp))
-                                        .clickable { onSelect(destination.label) }
-                                    .semantics { selected = active }
-                                        .background(if (active) Color(0x6689B8C8) else Color.Transparent)
-                                        .heightIn(min = 48.dp).padding(vertical = 1.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(20.dp))
-                                    Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 10.sp, maxLines = 1)
-                                }
+                                GlassNavigationItem(
+                                    modifier = Modifier.weight(1f),
+                                    selected = selected == destination.label,
+                                    label = destination.label,
+                                    icon = destination.icon,
+                                    vertical = true,
+                                    showLabel = true,
+                                    fontSize = 10.sp,
+                                    iconSize = 20.dp,
+                                    contentPadding = PaddingValues(vertical = 1.dp),
+                                    onClick = { onSelect(destination.label) },
+                                )
                             }
                         }
                     }
@@ -530,18 +658,18 @@ private fun AdaptiveWorkspaceNavigation(
                     GlassNavigationSurface(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 3.dp), PaddingValues(horizontal = 6.dp, vertical = 2.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             destinations.forEach { destination ->
-                                val active = selected == destination.label
-                                Column(
-                                    Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(15.dp))
-                                        .clickable { onSelect(destination.label) }
-                                    .semantics { selected = active }
-                                        .background(if (active) Color(0x6689B8C8) else Color.Transparent)
-                                        .padding(vertical = 1.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(19.dp))
-                                    Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 10.sp, maxLines = 1)
-                                }
+                                GlassNavigationItem(
+                                    modifier = Modifier.weight(1f),
+                                    selected = selected == destination.label,
+                                    label = destination.label,
+                                    icon = destination.icon,
+                                    vertical = true,
+                                    showLabel = true,
+                                    fontSize = 10.sp,
+                                    iconSize = 19.dp,
+                                    contentPadding = PaddingValues(vertical = 1.dp),
+                                    onClick = { onSelect(destination.label) },
+                                )
                             }
                         }
                     }
@@ -559,18 +687,18 @@ private fun AdaptiveWorkspaceNavigation(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         destinations.forEach { destination ->
-                            val active = selected == destination.label
-                            Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
-                                    .clickable { onSelect(destination.label) }
-                                    .semantics { selected = active }
-                                    .background(if (active) Color(0x6689B8C8) else Color.Transparent)
-                                    .heightIn(min = 48.dp).padding(vertical = 7.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(21.dp))
-                                Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 10.sp, maxLines = 1)
-                            }
+                            GlassNavigationItem(
+                                modifier = Modifier.weight(1f),
+                                selected = selected == destination.label,
+                                label = destination.label,
+                                icon = destination.icon,
+                                vertical = true,
+                                showLabel = true,
+                                fontSize = 10.sp,
+                                iconSize = 21.dp,
+                                contentPadding = PaddingValues(vertical = 7.dp),
+                                onClick = { onSelect(destination.label) },
+                            )
                         }
                     }
                 }
@@ -593,21 +721,18 @@ private fun AdaptiveWorkspaceNavigation(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         destinations.forEach { destination ->
-                            val active = selected == destination.label
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
-                                    .clickable { onSelect(destination.label) }
-                                    .semantics { selected = active }
-                                    .background(if (active) Color(0x6689B8C8) else Color.Transparent)
-                                    .heightIn(min = 48.dp).padding(horizontal = 9.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk)
-                                if (maxWidth >= 840.dp) {
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 12.sp)
-                                }
-                            }
+                            GlassNavigationItem(
+                                modifier = Modifier.fillMaxWidth(),
+                                selected = selected == destination.label,
+                                label = destination.label,
+                                icon = destination.icon,
+                                vertical = false,
+                                showLabel = maxWidth >= 840.dp,
+                                fontSize = 12.sp,
+                                iconSize = 20.dp,
+                                contentPadding = PaddingValues(horizontal = 9.dp, vertical = 12.dp),
+                                onClick = { onSelect(destination.label) },
+                            )
                         }
                     }
                 }
