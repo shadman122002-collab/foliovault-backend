@@ -406,8 +406,6 @@ class OwnerViewModel(
         }
     }
 
-    fun checkServiceHealth() = connectToServer()
-
     fun uploadPdfBatch(
         files: List<OwnerPdfUploadSource>,
         recipientLabel: String,
