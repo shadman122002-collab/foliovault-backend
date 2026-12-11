@@ -381,11 +381,21 @@ private fun AdaptiveWorkspaceNavigation(
         val verticalBook = posture.isSeparating &&
             posture.orientation == androidx.window.layout.FoldingFeature.Orientation.VERTICAL &&
             maxWidth >= 600.dp && maxHeight >= 520.dp
+        val horizontalTabletop = posture.isSeparating &&
+            posture.orientation == androidx.window.layout.FoldingFeature.Orientation.HORIZONTAL &&
+            maxWidth >= 480.dp && maxHeight >= 600.dp
+
         val leftPaneWidth = (posture.hingeStartDp.dp - 16.dp).coerceAtLeast(0.dp)
-        val hingeGutter = (posture.hingeEndDp - posture.hingeStartDp).dp.coerceAtLeast(12.dp)
-        val rightPaneWidth = maxWidth - (posture.hingeEndDp.dp - 16.dp)
+        val verticalHingeGutter = (posture.hingeEndDp - posture.hingeStartDp).dp.coerceAtLeast(12.dp)
+        val rightPaneWidth = maxWidth - posture.hingeEndDp.dp - 16.dp
+
+        val upperPaneHeight = (posture.hingeTopDp.dp - 12.dp).coerceAtLeast(0.dp)
+        val horizontalHingeGutter = (posture.hingeBottomDp - posture.hingeTopDp).dp.coerceAtLeast(12.dp)
+        val lowerPaneHeight = maxHeight - posture.hingeBottomDp.dp - 12.dp
 
         if (verticalBook && leftPaneWidth >= 160.dp && rightPaneWidth >= 240.dp) {
+            // Book posture: navigation occupies the left display and the selected
+            // workspace occupies the right display. Neither pane crosses the hinge.
             Row(Modifier.fillMaxSize()) {
                 GlassNavigationSurface(
                     Modifier.width(leftPaneWidth).fillMaxHeight(),
@@ -408,10 +418,73 @@ private fun AdaptiveWorkspaceNavigation(
                         }
                     }
                 }
-                Spacer(Modifier.width(hingeGutter))
-                Box(Modifier.width(rightPaneWidth).fillMaxHeight()) { content() }
+                Spacer(Modifier.width(verticalHingeGutter))
+                Box(Modifier.width(rightPaneWidth.coerceAtLeast(240.dp)).fillMaxHeight()) { content() }
             }
-        } else if (maxWidth < 600.dp) {
+        } else if (horizontalTabletop && upperPaneHeight >= 220.dp && lowerPaneHeight >= 64.dp) {
+            // Tabletop posture: keep the active task on the upper display and
+            // place role navigation on the lower display, respecting the hinge.
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxWidth().height(upperPaneHeight)) { content() }
+                Spacer(Modifier.height(horizontalHingeGutter))
+                Box(
+                    Modifier.fillMaxWidth().height(lowerPaneHeight),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    GlassNavigationSurface(
+                        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                        PaddingValues(horizontal = 8.dp, vertical = 7.dp),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            destinations.forEach { destination ->
+                                val active = selected == destination.label
+                                Column(
+                                    Modifier.weight(1f).clip(RoundedCornerShape(15.dp))
+                                        .clickable { onSelect(destination.label) }
+                                        .background(if (active) Color(0x6689B8C8) else Color.Transparent)
+                                        .heightIn(min = 48.dp).padding(vertical = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(20.dp))
+                                    Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 9.sp, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else if (posture.isSeparating && posture.orientation == androidx.window.layout.FoldingFeature.Orientation.HORIZONTAL &&
+            lowerPaneHeight >= 220.dp && upperPaneHeight >= 64.dp) {
+            // Geometry fallback for unusual tabletop proportions: navigation
+            // stays above the hinge and the task stays on the lower display.
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxWidth().height(upperPaneHeight), contentAlignment = Alignment.Center) {
+                    GlassNavigationSurface(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            destinations.forEach { destination ->
+                                val active = selected == destination.label
+                                Column(
+                                    Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(15.dp))
+                                        .clickable { onSelect(destination.label) }
+                                        .background(if (active) Color(0x6689B8C8) else Color.Transparent)
+                                        .padding(vertical = 5.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(19.dp))
+                                    Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 9.sp, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(horizontalHingeGutter))
+                Box(Modifier.fillMaxWidth().height(lowerPaneHeight)) { content() }
+            }
+        } else if (maxWidth < 600.dp && !posture.isSeparating) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
                 GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(horizontal = 6.dp, vertical = 5.dp)) {
@@ -437,10 +510,13 @@ private fun AdaptiveWorkspaceNavigation(
                 }
             }
         } else if (posture.isSeparating) {
+            // Never draw interactive content through a separating hinge. When
+            // neither segment can host a usable adaptive composition, fail
+            // clearly rather than placing controls in an occluded region.
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 EmptyState(
                     "Adjust the foldable posture",
-                    "The current separating hinge does not leave enough clear space for this workspace. Change the window posture or use a compact folded layout.",
+                    "The current hinge leaves too little usable space for this workspace. Change the window posture or resize the app to continue.",
                 )
             }
         } else {
@@ -474,7 +550,6 @@ private fun AdaptiveWorkspaceNavigation(
         }
     }
 }
-
 @Composable
 private fun OwnerWorkspace(
     state: OwnerUiState,
