@@ -606,3 +606,112 @@ Gate 2 UI source work remains in progress; Gate 3 remains held. Do not build, te
 - No merge, main-branch change, deployment, migration, secret/storage/key mutation or device operation occurred.
 - The previous known validation workflow was associated with the earlier record head a81d37b0a92530628d99ac8771e755ecb0d2a4c9, and both jobs were skipped. No validation success is inferred for commit 71d88ff2e8b20abc2e05486cf3e5d726740a9be7.
 - Gate 2 remains in progress; Gate 3 remains guarded/held. The new instrumentation source has not compiled or executed. No APK is available.
+
+
+---
+
+## 11 December 2026 — user-directed expansion: FolioVault-branded multi-model Engineering Education AI
+
+### Authority and scope
+
+This section records the user's explicit direction to add an advanced AI Education System to the existing remaining-work plan and to avoid a generic single-model chatbot. The AI Education System is an additional product/workstream; it does not replace or close the existing UI, Gate 3, APK, backend, staging, device-acceptance, production-readiness or final enterprise-security work.
+
+The AI Education Tutor and the existing AI PDF Assistant are separate features with separate risk and approval gates. The Education Tutor initially handles general learning and user-entered questions. The protected-PDF Assistant may not read or transmit protected PDF material until document-specific authorization, Owner/Recipient consent, data handling and security requirements are separately approved. Existing invariants remain: never send protected PDF files, page images, document keys, activation/share codes, tokens, credentials or private keys to external models.
+
+### User's product requirement
+
+The intended product is a FolioVault-branded, advanced educational and research system, not an ordinary chat screen backed by one generic model. Use the FolioVault product identity and its own approved logo/mark in the UI, navigation, assistant avatar and loading/response surfaces. Do not copy a provider's logo or imply FolioVault trained/owns a third-party foundation model.
+
+The product may combine multiple third-party foundation models and deterministic software tools behind a FolioVault-owned AI Gateway / Orchestrator. FolioVault owns the application layer: interface, branding, task classification, model selection/routing, tool permissions, context policy, verification, citation display, usage limits and education workflow. This is not the same as training a proprietary foundation model from scratch. Provider/model attribution and model licenses must be respected.
+
+The user explicitly instructed: do not settle for a normal single-model AI/chatbot. Design and evaluate a specialist multi-model/tool system. Do not call it "our own trained AI" unless FolioVault actually trains, owns and maintains its model weights.
+
+### Required subject coverage
+
+- EEE: circuit theory/network analysis, analog and digital electronics, electrical machines, power systems, power electronics, control systems, signals and systems, communications, electromagnetics, measurements and related upper-level subjects.
+- Mathematics / Engineering Mathematics: algebra, trigonometry, calculus, complex numbers, linear algebra, differential equations, probability, statistics, numerical methods and applied mathematics.
+- Physics: mechanics, electromagnetism, waves, thermodynamics, optics and modern physics.
+- Mechanical Engineering: statics, dynamics, mechanics of materials, thermodynamics, fluid mechanics, heat transfer, materials and related subjects.
+- Programming / Software: C, C++, Python and other applicable languages; algorithms, data structures, debugging, testing and software engineering.
+- English: grammar, vocabulary, reading, writing, technical communication and English-learning assistance.
+- Research: online search and deeper research, primary-source preference, source-date comparison, traceable citations, evidence synthesis and explicit uncertainty.
+
+### Required learning modes and answer quality
+
+1. Teach: identify prerequisites and learner level; explain concepts, physical intuition, terminology, derivations and examples without silently assuming untaught foundations.
+2. Solve: state givens/unknowns, assumptions, symbols and units; select governing equations; derive; calculate step by step; interpret; and independently verify where possible.
+3. Engineering Tutor: show sign conventions, coordinate systems, equivalent models/free-body assumptions, boundary conditions, units/dimensions and physical plausibility. Do not represent an unverified AI result as certified engineering design.
+4. Research: retrieve current and authoritative source material, preserve URLs/titles/dates, cite individual factual claims, compare sources and distinguish sourced statements from model-generated inference.
+5. Programming Lab: explain, write, debug and test code; execute only inside an isolated, resource-limited sandbox with no production credentials, private filesystem, privileged processes or unrestricted network access.
+6. English Tutor: teach grammar, vocabulary, reading and technical writing with learner-appropriate examples and corrections.
+7. Practice: progressive exercises, hints when requested, worked solutions when requested, and feedback on the exact concept gap.
+8. Support English and Bangla explanation while retaining standard English technical terminology. Never claim guaranteed accuracy.
+
+### Proposed modular architecture — research/design direction, not implemented
+
+- FolioVault AI Gateway / Orchestrator: a single server-side API; authenticated user/session context; task classification; model routing; quotas; prompt policy; retries/timeouts; provider-independent response schema; audit metadata without default prompt-body logging.
+- Model adapter registry: swappable adapters, model IDs, provider terms, license and region metadata, capability declarations, quota/health state and kill switches. Avoid hard-wiring the UI to a vendor SDK.
+- Primary Tutor model: performs the main explanation and teaching workflow.
+- Specialist/reviewer model: invoked selectively for difficult maths/engineering/code questions or risk-based second-pass review. Do not call multiple models for every simple question; that wastes quota and can add cost/latency. Model agreement is not proof of correctness.
+- Research/retrieval layer: web/search connectors and trusted-source retrieval. Prefer standards bodies, official docs, university/open course materials, recognized textbooks/publishers where licensed, peer-reviewed research and official API documentation. Display citations and publication dates. A model provider's free inference does not make web-search APIs free.
+- Deterministic Mathematics Engine: evaluate SymPy, NumPy/SciPy and focused calculators for symbolic equations, matrices, derivatives/integrals/ODEs where supported, numeric solving and independent substitution checks. Add unit/dimension and domain-specific checks. Do not route every calculation solely through a language model.
+- Engineering verification modules: explicit KCL/KVL, nodal/mesh, AC/phasor, sign-convention, control-equation, statics/dynamics, thermodynamic and fluid-mechanics checks. Scope each solver to validated problem classes; unsupported problems should be labelled as such.
+- Programming Lab: isolated execution with strict wall-clock, CPU, memory, filesystem, output and process limits; no secrets; no host mounts; no unrestricted outbound network; tests and reproducible result reporting. A successful run alone does not prove correctness.
+- Evaluation/telemetry: a versioned benchmark set spanning every subject and English/Bangla; correctness, derivation validity, units, code tests, citation grounding, freshness, hallucination rate, latency, quota, failure and privacy metrics. Use privacy-minimized aggregates; do not collect sensitive prompt contents by default.
+- Brand/UI: FolioVault-owned logo and typography/material language; provider identity may appear in About/technical attribution where required. Do not imply a foundation-model ownership claim.
+
+### Initial provider research findings — current as of 11 December 2026
+
+The full primary-source research and links are in FOLIOVAULT_AI_EDUCATION_ASSISTANT_FREE_PROVIDER_RESEARCH_2026-12-11.md. The following correction/addendum supersedes older/inconsistent provider statements in earlier entries:
+
+- Cloudflare Workers AI is the most promising free-first technical candidate found so far, not yet an approved provider. Current official pricing documentation reports 10,000 Neurons/day on Workers Free; calls stop with a daily-allocation error after the limit, rather than silently extending free usage. Some frontier models require paid billing. The 28 July 2026 changelog explicitly listed GLM-4.7-Flash and Gemma 4 26B among models still available on Workers Free at that time. Recheck current catalog/availability immediately before implementation. This free allowance is limited and not a lifetime or production SLA.
+- The Cloudflare AI Gateway core feature set is available on all plans and offers analytics/logging controls, caching, rate limiting and routing/fallback. It is an orchestration/observability layer, not free inference for every provider. Any third-party provider accessed through it has separate billing, terms and data handling. A paid fallback must not be configured.
+- Cloudflare's Workers AI data-usage documentation states that Workers AI Customer Content is processed only as needed, is not used to train/improve models, and has zero-data-retention commitments subject to applicable feature/service requirements. If AI Gateway or another third-party service forwards the content, that third party's own terms/retention apply. Model licenses still need per-model review.
+- Cloudflare Self-Serve Subscription Agreement is a legal agreement for account-based services. Account/contract eligibility and authority to bind the account must be confirmed by an adult/legal account holder as applicable; do not bypass age rules or create an account using false details. Current evidence does not establish that the minor user may personally accept every account contract.
+- Mistral: Mistral consumer Terms show minimum age 13 with parental/legal-guardian permission where required. However Mistral's official current usage/plan documentation is not consistent across pages about Free-mode API allowance; the help/rate-limit page says API use requires pay-as-you-go, and Zero Data Retention is only available on pay-as-you-go for eligible stateless endpoints. Do not count Mistral API as reliably free until the current console plan and terms are verified. Its documented Bengali language coverage makes it a candidate for later quality evaluation only if a permissible, no-cost API path is demonstrated.
+- Hugging Face: its general Terms allow accounts from age 13. The newest Inference Providers pricing page reports no included monthly inference credits for Free users (older documentation showed a $0.10 credit and is superseded/inconsistent); therefore do not count it as a guaranteed free API backend. Any hosted model provider has separate terms.
+- GitHub Models: officially retired on 30 July 2026; do not build on it.
+- NVIDIA NIM: free Developer Program endpoints are for prototyping/research/development/testing; production use serving real end users requires NVIDIA AI Enterprise licensing, so it does not meet the zero-spend production constraint.
+- Alibaba Cloud Model Studio: new-user free quota is region-limited and expires after 90 days; usage after expiry/exhaustion can become billable unless Free Quota Only is safely restricted. This is not a permanent free foundation.
+- Gemini API: its Additional Terms require API users to be 18+ and prohibit use in API clients directed to or likely accessed by under-18 users. Do not select for this app.
+- OpenAI API: OpenAI publishes additional under-18 API safety requirements for organizations serving minors, including age-appropriate safeguards, privacy and oversight. It is not a zero-cost API answer by itself; any future use must pass Business Terms, account authority, safety and budget gates.
+- DeepSeek: current consumer Terms say minors under 18 should read terms with a legal guardian and use only with consent where required. Do not assume that the consumer website terms establish free, permitted production API use; verify API-specific terms, pricing and retention separately.
+
+Provider conclusion: no combination is currently approved for production. Use a gated, interchangeable architecture and benchmark candidate models, with Cloudflare Workers AI first in the technical evaluation queue subject to account authority, product terms, privacy and real free-quota verification. If the legal/account requirement or stable free quota cannot be satisfied, keep the AI disabled rather than bypassing it or incurring cost.
+
+### No-cost and safety gates
+
+- Strict hard stop at zero-cost quotas. Disable paid fallback, prepaid credits, auto top-up and pay-as-you-go. Show quota exhausted and try again after reset; never create surprise spend.
+- No API key in the Android APK or client-side source. Credentials only in an authorized server-side secret store.
+- Do not send protected PDFs, page images, document keys, grant/activation codes, credentials, tokens or private keys to any provider. Treat extracted text from protected PDFs as document content.
+- Establish prompt/data retention, deletion, training opt-out, region, subprocessor, consent, incident-response and user-facing AI disclosure before live use.
+- Apply age-appropriate AI safety, abuse reporting and user controls. Adult/guardian account authority must be respected; no false birth dates, account sharing, borrowed credentials or age-gate evasion.
+- Do not log prompt/response bodies by default. If provider observability needs metadata, use minimized request IDs, model IDs, token/Neuron counts, latency and error codes.
+- AI may tutor; it must never make authorization, document-ban, device-ban, renewal or other security decisions.
+
+### Workstream status and sequence
+
+Status: NEW REQUIREMENT RECORDED — RESEARCH/DESIGN IN PROGRESS — NOT IMPLEMENTED — NOT LIVE — NOT APPROVED FOR PRODUCTION.
+
+Add this workstream alongside the existing plan:
+1. Close the full UI source gate (Gate 2) and Gate 3/runtime/APK sequence already recorded above.
+2. Continue core server/API/storage/FCM/PDF/security blockers as their approved phase permits.
+3. In parallel at the specification/research stage only, complete multi-model provider eligibility/terms, free-quota, privacy, research-search, benchmark and architecture design.
+4. Keep AI runtime integration behind a separate feature flag and approval gate; do not enable until the AI-specific criteria pass and the existing project test/deployment sequence authorizes it.
+5. Post-APK physical-device, staging, performance/recovery, production-readiness and final enterprise security stages remain mandatory and unchanged.
+
+### Mandatory Master Work Record rule — user's latest direct instruction
+
+At every FolioVault resume, every meaningful task/block of work must be recorded in this Master Work Record before moving to another independent task and before ending the session. This includes successful changes, partial work, blocked attempts, research, verification, exact commits, and the next unfinished item. Do not leave work chat-only or unrecorded.
+
+For every checkpoint record:
+- Asia/Dhaka date/time and task intent;
+- exact repository, branch, PR, base and observed HEAD before/after;
+- exact commit(s), files changed and reason;
+- sources/materials inspected and decisions made;
+- completed / partial / blocked / not-started status;
+- exact commands/checks/tests and their real results, or explicitly state not run;
+- limitations, unresolved questions, security/privacy risks and any user decision needed;
+- next concrete task/acceptance criteria.
+
+Never claim work is complete merely because it was discussed or planned. Do not leave a chat-only implementation or unrecorded research. If a task cannot change the repository, record that fact and why in the Master Work Record. Update this record incrementally after each substantial task block; at session end, add the final exact live PR/HEAD and verification snapshot. The record itself is the durable resume source for all future chats.
