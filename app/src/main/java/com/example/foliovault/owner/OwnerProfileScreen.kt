@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.viewmodel.OwnerUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -41,6 +42,7 @@ import kotlin.math.min
 
 @Composable
 fun OwnerProfileScreen(
+    state: OwnerUiState,
     modifier: Modifier = Modifier,
     onSecurity: () -> Unit,
     onSignOut: () -> Unit,
@@ -176,6 +178,28 @@ fun OwnerProfileScreen(
             }
             error?.let { Text(it, color = Color(0xFF9B3E38), fontSize = 12.sp) }
             status?.let { Text(it, color = Color(0xFF286A5A), fontSize = 12.sp) }
+        }
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), RoundedCornerShape(22.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("Verified session", color = ProfileInk, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text("Authenticated Owner session · Credential version ${state.credentialVersion}", color = ProfileInk, fontSize = 13.sp)
+            val expiry = remember(state.sessionExpiresAtEpoch) {
+                if (state.sessionExpiresAtEpoch > 0L) {
+                    java.time.Instant.ofEpochSecond(state.sessionExpiresAtEpoch)
+                        .atZone(java.time.ZoneId.systemDefault())
+                        .format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a"))
+                } else "Not available"
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Session expires", color = ProfileMuted, fontSize = 12.sp)
+                Text(expiry, color = ProfileInk, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            }
+            Text("Session credentials remain in memory and are not part of this local portrait profile.", color = ProfileMuted, fontSize = 11.sp)
         }
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
