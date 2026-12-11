@@ -382,3 +382,15 @@ No Gradle sync/build/compile, lint, tests, CI, APK, emulator render, screenshot,
 - Latest source blobs: Root `ac05ad7ac755a64c6343619a7f9d35a45e151b14`; Reader `ca8be8ea40c0091d9d7523331688516deb4caf7d`; Owner Profile `8124bf8c3d88c8555e0d00301ab23d454f9ca8a2`; Owner Security `c9f329477344bf060a4c7f2585e91e1f6d2d11cf`; MainActivity `6f8c8c411b87a7d60a9e4d53a3d4a21baa169b67`.
 - No Gradle compile/build, lint, backend/Android tests, CI, APK, screenshot, TalkBack, GPU profile, install, deployment or migration was run. All changes remain source-only and verification is frozen.
 
+
+## 11 December 2026 — Reader fold posture and safe-viewport correction
+
+- The protected Reader previously bypassed `AdaptiveWorkspaceNavigation`; it now observes the same separating `FoldingFeature` posture stream through `rememberFolioWindowPosture()` and computes the hinge relative to its own `positionInWindow()`.
+- Vertical Book posture: the Reader is placed entirely within whichever left/right display pane offers more width, with explicit 8–12 dp clearance from the hinge. A pane must meet the current source minimum (240 dp width and 360 dp height) to host the Reader.
+- Horizontal Tabletop posture: the Reader is placed wholly in whichever upper/lower pane has more usable height; upper/lower sizes and hinge gutter are clamped to the actual Reader viewport. The unused pane remains clear.
+- If the selected pane is too small, the posture notice is rendered in the larger visible pane with a **Close reader** action. Android System Back also closes the protected Reader while it is open. This avoids trapping the Recipient on a fold posture that cannot host the document.
+- RecipientWorkspace no longer applies its normal workspace insets/header while Reader is open. The Reader itself owns status/navigation safe insets; its controls/title are not duplicated by a second “Recipient vault” header. This also restores the full available Reader viewport for fold calculations.
+- Compact Reader toolbar and narrow-pane 3+2 fallback remain in place. The page stream remains one continuous vertical LazyColumn inside the selected pane; no Previous/Next or page-jump controls were introduced.
+- Latest source blobs: Reader `abccbd03d7e85007e168eb4db6720f57e4816686`; Root `890abfc15b357c19f66dfc8f2da6540df42c27b9`.
+- Source-only: actual fold sensor reports, OEM coordinate rounding, Book/Tabletop posture transitions during an open document, system-bar behavior on real foldables, and pane threshold calibration are not device-tested. No compile/build/tests/CI/APK/screenshot/TalkBack/deployment/migration was performed.
+
