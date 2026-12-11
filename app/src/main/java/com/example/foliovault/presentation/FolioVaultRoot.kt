@@ -24,6 +24,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -853,8 +855,21 @@ private fun OwnerWorkspace(
 }
 
 @Composable
+private fun ScrollableCenteredColumn(content: @Composable ColumnScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxWidth()
+                .heightIn(min = maxHeight)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center,
+            content = content,
+        )
+    }
+}
+
+@Composable
 private fun OwnerSignIn(state: OwnerUiState, vm: OwnerViewModel) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+    ScrollableCenteredColumn {
         StableSurface(Modifier.fillMaxWidth()) {
             Text("Owner access", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Text("Authenticate to manage your protected library.", color = MutedInk, fontSize = 13.sp)
@@ -1670,7 +1685,7 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
 @Composable
 private fun RecipientPreparation(state: RecipientUiState, vm: RecipientViewModel) {
     val percent = (state.preparationPercent ?: 0).coerceIn(0, 100)
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+    ScrollableCenteredColumn {
         StableSurface(Modifier.fillMaxWidth(), PaddingValues(22.dp)) {
             Icon(Icons.Rounded.CloudSync, null, tint = DeepBlue, modifier = Modifier.size(34.dp))
             Text("Preparing your protected document", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
@@ -1697,7 +1712,7 @@ private fun RecipientPreparation(state: RecipientUiState, vm: RecipientViewModel
 
 @Composable
 private fun RecipientActivation(state: RecipientUiState, vm: RecipientViewModel) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+    ScrollableCenteredColumn {
         StableSurface(Modifier.fillMaxWidth()) {
             Text("Enter your vault", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
             Text("Use the one-time code provided by the Owner to open your assigned documents.", color = MutedInk, fontSize = 13.sp)
