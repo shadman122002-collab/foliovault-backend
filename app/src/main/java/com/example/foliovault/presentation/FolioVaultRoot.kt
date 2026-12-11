@@ -44,6 +44,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithCache
@@ -1047,6 +1049,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
     var expandedDocumentId by remember { mutableStateOf<String?>(null) }
     var documentFolderMenuId by remember { mutableStateOf<String?>(null) }
     var copyCodeStatus by remember { mutableStateOf<String?>(null) }
+    val ownerNoteFocusRequester = remember { FocusRequester() }
 
     val resolver = context.applicationContext.contentResolver
     val uploadScope = rememberCoroutineScope()
@@ -1187,11 +1190,15 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Recipient name / label") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(
+                        onNext = { ownerNoteFocusRequester.requestFocus() },
+                    ),
                 )
                 OutlinedTextField(
                     value = ownerNote,
                     onValueChange = { ownerNote = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(ownerNoteFocusRequester),
                     label = { Text("Private note (optional)") },
                     minLines = 2,
                 )
