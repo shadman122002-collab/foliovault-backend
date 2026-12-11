@@ -13,6 +13,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import com.example.data.DeviceSummaryDto
 import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.OwnerViewModel
@@ -100,8 +103,8 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
                 OutlinedButton(onClick = { sessionAction = "sign-out" }, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
             }
         }
-        state.errorBanner?.let { item { Text(it, color = SecurityDanger, fontSize = 12.sp) } }
-        state.statusBanner?.let { item { Text(it, color = SecuritySuccess, fontSize = 12.sp) } }
+        state.errorBanner?.let { item { Text(it, color = SecurityDanger, fontSize = 12.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } }
+        state.statusBanner?.let { item { Text(it, color = SecuritySuccess, fontSize = 12.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } }
     }
 
     selectedAction?.let { pair ->
