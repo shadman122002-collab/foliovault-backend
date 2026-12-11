@@ -109,7 +109,6 @@ class OwnerViewModel(
     private var pendingUploadRecipientLabel: String? = null
     private var pendingUploadOwnerNote: String = ""
     private var pendingUploadFolderId: String? = null
-    private var pendingUploadFailedIndex: Int? = null
 
     private val _uiState = MutableStateFlow(OwnerUiState(isCheckingSession = true))
     val uiState: StateFlow<OwnerUiState> = _uiState.asStateFlow()
@@ -447,7 +446,6 @@ class OwnerViewModel(
         pendingUploadRecipientLabel = recipientLabel.trim()
         pendingUploadOwnerNote = ownerNote
         pendingUploadFolderId = folderId
-        pendingUploadFailedIndex = null
         startPendingUploadBatch(0)
         return true
     }
@@ -458,7 +456,6 @@ class OwnerViewModel(
         pendingUploadRecipientLabel = null
         pendingUploadOwnerNote = ""
         pendingUploadFolderId = null
-        pendingUploadFailedIndex = null
         _uiState.update {
             it.copy(
                 uploadProgressPercent = null,
@@ -472,13 +469,6 @@ class OwnerViewModel(
                 statusBanner = null,
             )
         }
-    }
-
-    fun retryFailedUpload() {
-        val failedIndex = pendingUploadFailedIndex ?: return
-        if (_uiState.value.isBusy) return
-        _uiState.update { it.copy(errorBanner = null, statusBanner = null, uploadFailedFileName = null) }
-        startPendingUploadBatch(failedIndex)
     }
 
     private fun startPendingUploadBatch(startIndex: Int) {
@@ -571,7 +561,10 @@ class OwnerViewModel(
                     ) {
                         is VaultResult.Failure -> {
                             handleOwnerFailure(result)
-                            pendingUploadFailedIndex = index
+                            pendingUploadBatch = null
+                            pendingUploadRecipientLabel = null
+                            pendingUploadOwnerNote = ""
+                            pendingUploadFolderId = null
                             _uiState.update {
                                 it.copy(
                                     isBusy = false,
@@ -603,7 +596,10 @@ class OwnerViewModel(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
-                    pendingUploadFailedIndex = index
+                    pendingUploadBatch = null
+                    pendingUploadRecipientLabel = null
+                    pendingUploadOwnerNote = ""
+                    pendingUploadFolderId = null
                     _uiState.update {
                         it.copy(
                             isBusy = false,
@@ -627,7 +623,6 @@ class OwnerViewModel(
             pendingUploadRecipientLabel = null
             pendingUploadOwnerNote = ""
             pendingUploadFolderId = null
-            pendingUploadFailedIndex = null
             _uiState.update {
                 it.copy(
                     isBusy = false,
@@ -1823,7 +1818,6 @@ class OwnerViewModel(
         pendingUploadRecipientLabel = null
         pendingUploadOwnerNote = ""
         pendingUploadFolderId = null
-        pendingUploadFailedIndex = null
         super.onCleared()
     }
 
