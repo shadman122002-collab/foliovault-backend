@@ -1,0 +1,201 @@
+package com.example.ui
+
+import android.animation.ValueAnimator
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.ZoomIn
+import androidx.compose.material.icons.rounded.ZoomOut
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ui.viewmodel.RecipientUiState
+import com.example.ui.viewmodel.RecipientViewModel
+import kotlinx.coroutines.delay
+
+@Composable
+fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel) {
+    val viewer = state.viewer
+    var zoom by remember(viewer.documentBinding?.documentId) { mutableFloatStateOf(1f) }
+    var bedtime by remember(viewer.documentBinding?.documentId) { mutableStateOf(false) }
+    var lampLowered by remember(viewer.documentBinding?.documentId) { mutableStateOf(false) }
+    val lampProgress = remember(viewer.documentBinding?.documentId) { Animatable(0f) }
+
+    LaunchedEffect(lampLowered, viewer.isPrivacyVeilActive, viewer.isOpen) {
+        val target = if (lampLowered && viewer.isOpen && !viewer.isPrivacyVeilActive) 1f else 0f
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            lampProgress.animateTo(
+                target,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
+            )
+        } else {
+            lampProgress.snapTo(target)
+        }
+    }
+    LaunchedEffect(viewer.isPrivacyVeilActive) {
+        if (viewer.isPrivacyVeilActive) lampLowered = false
+    }
+
+    Column(
+        Modifier.fillMaxSize().background(if (bedtime) Color(0xFFEAE3D4) else Color(0xFFE9EFF1))
+            .statusBarsPadding().navigationBarsPadding(),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().background(Color(0xEAF8FBFC)).padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = viewModel::closeProtectedViewer) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close protected reader", tint = Color(0xFF18384D))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF607985), fontSize = 10.sp, letterSpacing = 1.sp)
+            }
+            IconButton(onClick = { zoom = (zoom - 0.25f).coerceAtLeast(1f) }, enabled = zoom > 1f && !viewer.isPrivacyVeilActive) {
+                Icon(Icons.Rounded.ZoomOut, "Zoom out")
+            }
+            IconButton(onClick = { zoom = (zoom + 0.25f).coerceAtMost(3.5f) }, enabled = zoom < 3.5f && !viewer.isPrivacyVeilActive) {
+                Icon(Icons.Rounded.ZoomIn, "Zoom in")
+            }
+            IconButton(onClick = { bedtime = !bedtime }) {
+                Icon(Icons.Rounded.Bedtime, if (bedtime) "Turn off reading tone" else "Bedtime reading tone")
+            }
+            IconButton(onClick = { lampLowered = !lampLowered }, enabled = !viewer.isPrivacyVeilActive) {
+                Icon(if (lampLowered) Icons.Rounded.LightMode else Icons.Rounded.LightMode, if (lampLowered) "Retract lamp" else "Lower lamp", tint = if (lampLowered) Color(0xFFB07B35) else Color(0xFF607985))
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().background(Color(0xEAF8FBFC)).padding(horizontal = 16.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Zoom", color = Color(0xFF607985), fontSize = 11.sp)
+            Slider(
+                value = zoom,
+                onValueChange = { zoom = it },
+                valueRange = 1f..3.5f,
+                enabled = !viewer.isPrivacyVeilActive,
+                modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+            )
+            Text("${(zoom * 100).toInt()}%", color = Color(0xFF18384D), fontSize = 11.sp)
+        }
+
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (viewer.isPrivacyVeilActive) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF18384D)), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Rounded.Bedtime, null, tint = Color.White, modifier = Modifier.size(38.dp))
+                        Spacer(Modifier.height(12.dp))
+                        Text("Protected content is hidden", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("Return to the app to restore the reading session.", color = Color(0xFFD6E2E7), fontSize = 12.sp)
+                    }
+                }
+            } else {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 92.dp, bottom = 22.dp),
+                ) {
+                    items((1..viewer.totalPages).toList(), key = { it }) { page ->
+                        LaunchedEffect(page, viewer.documentBinding?.documentId) { viewModel.markViewerPageVisible(page) }
+                        val bitmap = viewer.pageBitmaps[page] ?: if (page == viewer.currentPage) viewer.currentBitmap else null
+                        Box(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color.White),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (bitmap != null) {
+                                androidx.compose.foundation.Image(
+                                    bitmap = bitmap.asImageBitmap(),
+                                    contentDescription = "Protected PDF page $page",
+                                    modifier = Modifier.fillMaxWidth().graphicsLayer { scaleX = zoom; scaleY = zoom },
+                                )
+                            } else if (page in viewer.loadingPages || page == viewer.currentPage && viewer.isLoadingPage) {
+                                Box(Modifier.fillMaxWidth().height(460.dp), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator()
+                                }
+                            } else if (viewer.pageErrors[page] != null) {
+                                Column(Modifier.fillMaxWidth().height(260.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                    Text(viewer.pageErrors[page] ?: "Page unavailable", color = Color(0xFF8E4540))
+                                    TextButton(onClick = { viewModel.retryViewerPage(page) }) { Text("Retry page") }
+                                }
+                            } else {
+                                Box(Modifier.fillMaxWidth().height(460.dp), contentAlignment = Alignment.Center) {
+                                    Text("Preparing page $page", color = Color(0xFF607985))
+                                }
+                            }
+                        }
+                    }
+                }
+                ReaderLampOverlay(progress = lampProgress.value, modifier = Modifier.fillMaxSize())
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().background(Color(0xEAF8FBFC)).padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = { viewModel.navigateToPage((viewer.currentPage - 1).coerceAtLeast(1)) }, enabled = viewer.currentPage > 1 && !viewer.isPrivacyVeilActive) { Text("Previous") }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { zoom = 1f }) { Text("Reset zoom") }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { viewModel.navigateToPage((viewer.currentPage + 1).coerceAtMost(viewer.totalPages)) }, enabled = viewer.currentPage < viewer.totalPages && !viewer.isPrivacyVeilActive) { Text("Next") }
+        }
+        state.errorBanner?.let { Text(it, color = Color(0xFF9B3E38), fontSize = 12.sp, modifier = Modifier.padding(8.dp)) }
+        viewer.pageError?.let { Text(it, color = Color(0xFF9B3E38), fontSize = 12.sp, modifier = Modifier.padding(8.dp)) }
+    }
+}
+
+@Composable
+private fun ReaderLampOverlay(progress: Float, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val p = progress.coerceIn(0f, 1f)
+        if (p <= 0.001f) return@Canvas
+        val x = size.width * 0.86f
+        val cableTop = 0f
+        val cableEnd = 18.dp.toPx() + 52.dp.toPx() * p
+        val shadeTop = cableEnd
+        val shadeBottom = shadeTop + 24.dp.toPx()
+        val lightCenter = Offset(x, shadeBottom + 28.dp.toPx())
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x14F4D7A2).copy(alpha = p), Color.Transparent),
+                center = lightCenter,
+                radius = 420.dp.toPx(),
+            ),
+            size = size,
+        )
+        drawLine(Color(0xFF8B9DA3).copy(alpha = p), Offset(x, cableTop), Offset(x, cableEnd), strokeWidth = 1.5.dp.toPx())
+        val shade = Path().apply {
+            moveTo(x - 24.dp.toPx(), shadeTop)
+            lineTo(x + 24.dp.toPx(), shadeTop)
+            lineTo(x + 34.dp.toPx(), shadeBottom)
+            lineTo(x - 34.dp.toPx(), shadeBottom)
+            close()
+        }
+        drawPath(shade, Color(0xFFDCE6E8).copy(alpha = p))
+        drawPath(shade, Color(0xFF91A9B2).copy(alpha = p), style = Stroke(width = 1.dp.toPx()))
+        drawCircle(Color(0xFFFFE6B8).copy(alpha = p), radius = 7.dp.toPx(), center = Offset(x, shadeBottom + 3.dp.toPx()))
+        drawCircle(Color(0xFFFFD994).copy(alpha = p * 0.35f), radius = 15.dp.toPx(), center = Offset(x, shadeBottom + 5.dp.toPx()))
+    }
+}
