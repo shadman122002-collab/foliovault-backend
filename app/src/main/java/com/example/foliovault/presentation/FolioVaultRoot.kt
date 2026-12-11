@@ -67,6 +67,7 @@ import com.example.foliovault.components.FolioDigitalVault3D
 import com.example.foliovault.components.FolioNaturalPhotoBackground
 import com.example.foliovault.components.FolioVaultAuthorizedReveal
 import com.example.foliovault.design.FolioVaultTheme
+import com.example.foliovault.design.FolioVaultTokens
 import com.example.foliovault.navigation.rememberFolioWindowPosture
 import com.example.foliovault.owner.OwnerProfileScreen
 import com.example.foliovault.owner.OwnerSecurityScreen
@@ -149,7 +150,7 @@ fun FolioVaultRoot(
             AnimatedContent(
                 targetState = role,
                 label = "folio-role-transition",
-                transitionSpec = { tween(520, easing = FastOutSlowInEasing) togetherWith tween(420) },
+                transitionSpec = { tween(FolioVaultTokens.Motion.routeEnterMillis, easing = FastOutSlowInEasing) togetherWith tween(420) },
             ) { current ->
                 when (current) {
                     "welcome" -> WelcomeVault(
@@ -233,17 +234,17 @@ private fun AtmosphericBackdrop() {
 @Composable
 private fun StableSurface(
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(18.dp),
+    contentPadding: PaddingValues = PaddingValues(FolioVaultTokens.Space.md),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // G3 durable content surface: opaque, calm and readable. Signature glass
     // remains limited to the bounded navigation/control surfaces.
     Column(
         modifier
-            .shadow(4.dp, RoundedCornerShape(18.dp), ambientColor = Color(0x143D6574), spotColor = Color(0x143D6574))
-            .clip(RoundedCornerShape(18.dp))
+            .shadow(FolioVaultTokens.Elevation.surface, RoundedCornerShape(FolioVaultTokens.Radius.surface), ambientColor = Color(0x143D6574), spotColor = Color(0x143D6574))
+            .clip(RoundedCornerShape(FolioVaultTokens.Radius.surface))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(FolioVaultTokens.Radius.surface))
             .padding(contentPadding),
         content = content,
     )
@@ -360,12 +361,12 @@ private fun RoleButton(title: String, subtitle: String, icon: androidx.compose.u
 @Composable
 private fun GlassNavigationSurface(
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(10.dp),
+    contentPadding: PaddingValues = PaddingValues(FolioVaultTokens.Space.sm),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier.shadow(20.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x223D6574), spotColor = Color(0x223D6574))
-            .clip(RoundedCornerShape(24.dp))
+        modifier.shadow(FolioVaultTokens.Elevation.navigation, RoundedCornerShape(FolioVaultTokens.Radius.navigation), ambientColor = Color(0x223D6574), spotColor = Color(0x223D6574))
+            .clip(RoundedCornerShape(FolioVaultTokens.Radius.navigation))
             .background(
                 Brush.linearGradient(
                     listOf(
@@ -402,7 +403,7 @@ private fun GlassNavigationSurface(
                 Brush.linearGradient(
                     listOf(Color.White.copy(alpha = 0.94f), MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), Color.White.copy(alpha = 0.86f))
                 ),
-                RoundedCornerShape(24.dp),
+                RoundedCornerShape(FolioVaultTokens.Radius.navigation),
             )
             .padding(contentPadding),
         content = content,
