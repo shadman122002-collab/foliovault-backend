@@ -3,7 +3,10 @@ package com.example.foliovault.presentation
 import android.animation.ValueAnimator
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ClipDescription
 import android.content.Context
+import android.os.Build
+import android.os.PersistableBundle
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -100,7 +103,13 @@ private val Mint = Color(0xFF76B8A5)
 private fun copyActivationCodeToClipboard(context: Context, code: String): Boolean {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
     return runCatching {
-        clipboard.setPrimaryClip(ClipData.newPlainText("FolioVault activation code", code))
+        val clip = ClipData.newPlainText("FolioVault activation code", code)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            clip.description.extras = PersistableBundle().apply {
+                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
+        }
+        clipboard.setPrimaryClip(clip)
     }.isSuccess
 }
 
@@ -1574,6 +1583,10 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
                 RecipientScreenState.NeedsActivation -> RecipientActivation(state, viewModel)
                 is RecipientScreenState.Revoked -> EmptyState(screen.reason, "This local grant is revoked.")
                 is RecipientScreenState.Disabled -> EmptyState(screen.reason, "This document is disabled by its Owner.")
+                is RecipientScreenState.GlobalDeviceBanned -> EmptyState(
+                    "This device is blocked from FolioVault",
+                    screen.reason + " The Owner must remove the device ban and issue fresh activation codes; previously revoked grants are not restored automatically.",
+                )
                 is RecipientScreenState.BoundVault -> {
                     if (state.isPreparingDocument) RecipientPreparation(state, viewModel)
                     else if (state.preparationError != null && state.preparingBinding != null) RecipientPreparation(state, viewModel)
@@ -1658,6 +1671,7 @@ private fun RecipientActivation(state: RecipientUiState, vm: RecipientViewModel)
 private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: RecipientUiState, vm: RecipientViewModel) {
     var expandedDeviceId by remember { mutableStateOf<String?>(null) }
     var unlinkTarget by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
+    val accessIssues = (state.screenState as? RecipientScreenState.BoundVault)?.grants?.accessIssues.orEmpty()
     val groupedBindings = bindings.groupBy { it.folderName?.takeIf { name -> name.isNotBlank() } ?: "" }.toSortedMap()
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp, horizontal = 1.dp)) {
         item {
@@ -1688,9 +1702,10 @@ private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: Reci
                         Text("${binding.recipientLabel} · ${binding.pageCount} pages", color = MutedInk, fontSize = 11.sp)
                     }
                 }
+                accessIssues[binding.deviceId]?.let { issue -> InlineNotice(issue, true) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { vm.openProtectedDocument(binding) }, enabled = !state.isBusy, modifier = Modifier.weight(1f)) { Text("Open protected PDF") }
-                    OutlinedButton(onClick = { vm.renewTokenManually(binding) }, enabled = !state.isBusy) { Text("Renew") }
+                    Button(onClick = { vm.openProtectedDocument(binding) }, enabled = !state.isBusy && accessIssues[binding.deviceId] == null, modifier = Modifier.weight(1f)) { Text("Open protected PDF") }
+                    OutlinedButton(onClick = { vm.renewTokenManually(binding) }, enabled = !state.isBusy && accessIssues[binding.deviceId] == null) { Text("Renew") }
                 }
                 TextButton(onClick = {
                     expandedDeviceId = if (expandedDeviceId == binding.deviceId) null else binding.deviceId
