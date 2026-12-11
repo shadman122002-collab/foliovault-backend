@@ -55,11 +55,11 @@ import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.RecipientViewModel
 
-private val Ink = Color(0xFF142A3A)
-private val MutedInk = Color(0xFF587080)
+private val Ink: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val MutedInk: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 private val GlassBlue = Color(0xFF8DBFD0)
-private val DeepBlue = Color(0xFF143D58)
-private val Pearl = Color(0xFFF2F7F8)
+private val DeepBlue: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val Pearl: Color @Composable get() = MaterialTheme.colorScheme.background
 private const val WELCOME_NATURE_PHOTO = "https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82"
 private const val AUTH_NATURE_PHOTO = "https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82"
 private const val RAINFOREST_NATURE_PHOTO = "https://images.unsplash.com/photo-1750209297509-fac28ff65d02?auto=format&fit=crop&w=1800&q=82"
@@ -79,17 +79,7 @@ fun FolioVaultExperience(
 
     LaunchedEffect(Unit) { recipient.initialize() }
 
-    MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = DeepBlue,
-            secondary = Mint,
-            background = Pearl,
-            surface = Color(0xFFF7FAFB),
-            onPrimary = Color.White,
-            onSurface = Ink,
-            onBackground = Ink,
-        )
-    ) {
+    FolioVaultTheme {
         val isOwnerNatureRoute = role == "owner" && ownerState.isAuthenticated && ownerTab in setOf("Overview", "Library")
         val isRecipientNatureRoute = role == "recipient" && recipientTab == "Library" &&
             recipientState.screenState is RecipientScreenState.BoundVault && !recipientState.viewer.isOpen
@@ -191,8 +181,8 @@ private fun GlassPanel(
         modifier
             .shadow(18.dp, RoundedCornerShape(28.dp), ambientColor = Color(0x223D6574), spotColor = Color(0x223D6574))
             .clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(Color(0xF7FBFDFE), Color(0xEAF0F6F5), Color(0xF4FFFFFF))))
-            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(Color.White, Color(0x9982A9B8), Color(0xCCFFFFFF)))), RoundedCornerShape(28.dp))
+            .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surface.copy(alpha = 0.97f), MaterialTheme.colorScheme.surface.copy(alpha = 0.90f), MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))))
+            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.85f), MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f), Color.White.copy(alpha = 0.70f)))), RoundedCornerShape(28.dp))
             .padding(contentPadding),
         content = content,
     )
