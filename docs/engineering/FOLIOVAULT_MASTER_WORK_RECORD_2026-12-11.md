@@ -1,0 +1,151 @@
+# FolioVault — Master Work Record and Cross-Chat Resume Handoff
+
+**Record date:** 11 December 2026 (Asia/Dhaka)  
+**Canonical repository:** `shadman122007/foliovault-backend`  
+**Working branch:** `work/folio-ui-source-completion-20261209`  
+**Pull request:** #8 — open, draft, unmerged  
+**Observed PR head at record creation:** `ac69285b7c1a3daeb7614d381a0d6af23ea84a9c`  
+**Observed base/main SHA:** `0a725c339863fe0894871da14d546380b64aba87`  
+**Record type:** durable continuation record; not a completion certificate.
+
+---
+
+## 1. Why this record exists
+
+The project has repeatedly lost continuity between chats: the assistant has resumed from a partial summary, omitted user-supplied completion stages, treated an APK as the end of the project, and confused distinct design materials. This record is intended to prevent that.
+
+**Mandatory resume rule:** read this record, `docs/engineering/FOLIOVAULT_EXECUTION_PROTOCOL.md`, the latest source traceability audit, the latest screen-by-screen audit, and the live PR/branch state before making claims or changing code. Search the user's FolioVault Library folder and use the saved originals. Never ask the user to re-upload files that remain in the Library.
+
+A source edit is not a completed feature. A static read-back is not a compile. A historical test pass is not evidence for the current HEAD. An APK is not the end of FolioVault.
+
+## 2. Source-of-truth materials checked / preserved
+
+The user's source materials remain authoritative over assistant summaries:
+
+1. `/FolioVault/Source Materials/Pasted text(2).txt` — zero-reuse policy, research-first direction, visual language, responsive design, interaction/motion guidance. The stored file ends with a literal context-window truncation marker; missing content must not be invented.
+2. `/FolioVault/Source Materials/refimg.zip` — ZIP is readable and contains 29 JPEG images. The saved reference-image analysis records individual inspection of all 29 and maps them to screens/components. `RefImg/fav.jpeg` is the special FAV reference and must be addressed by filename, not an inconsistent numeric image index.
+3. `/FolioVault/Source Materials/FolioVault_Engineering_and_UI_First_Project_Charter.txt` — UI-first sequence, zero-reuse, research-led engineering, testing freeze, preserve verified backend/security logic, no rush-to-APK.
+4. `/FolioVault/Source Materials/FolioVault_Final_Completion_Gates_and_Latest_Discussion_2026-12-08.docx` and its PDF — seven high-level gates and mandatory evidence rules. Preserve as a historical governance document, but do not treat its Gate 7 wording as proof that the wider user-defined project ends at APK handoff.
+5. `/FolioVault/Source Materials/Pasted text.txt` and the 1 December master checklist — the 14-section feature/engineering checklist, including device acceptance, deployment blockers, backup/recovery, and independent security review.
+6. Saved research records — Light Glass OS research, 3D vault/toolchain research, foldable/Reader update, source audits, implementation record, and related addenda.
+
+The 29-image reference map describes a futuristic/cyber-forensic laboratory environment as well as the Pearl/Opalescent Vault shell, Blue System Core, natural-glass pages, authentication, dashboard, library, Reader, profile and Messenger. The ZIP is design reference material, not automatic production-image redistribution permission. Production photos require their own provenance/licensing record. AI-generated images must not be substituted as final production assets.
+
+## 3. Visual and material decisions — do not conflate
+
+### Mother Theme
+The FolioVault Mother Theme is the application's **Liquid Glass / premium glass system**, informed by Apple OS-level Liquid Glass and researched cross-OS principles from Windows Fluent/Mica/Acrylic, KDE Plasma, System76 COSMIC/Pop!_OS, GNOME and Android adaptive design. It is not a direct copy of any OS.
+
+### Milky Opal / Milky Opalescent
+Milky Opal is a **separate material/design system**. Its creamy frosted diffusion and pearlescent pink/lavender/cyan behaviour belong to the dedicated opalescent object/material, especially the vault shell. It must never be mixed into the Messenger's Liquid Glass material or treated as the Liquid Glass finish.
+
+### FAV Natural Glass Gradient
+`RefImg/fav.jpeg` is a **third, distinct visual treatment**: natural rainforest scenery remains visible while a localized scene-matched gradient transitions across the glass interface. FAV is not Milky Opal and is not the definition of Liquid Glass.
+
+### Natural scenery
+Mountains, forest, fog and natural atmosphere are background layers behind selected UI surfaces. They are not the glass material itself. Keep content readable and do not place scenery directly behind dense text without a suitable veil/surface.
+
+### Vault
+The Vault is a futuristic/cyber-forensic digital laboratory/chamber, not an antique bank safe. Keep the outer Milky Opalescent shell, Blue System Core and surrounding forensic/data-centre architecture visually distinct. Follow the user-source cinematic approach, identity/access-code reveal, hinged radial door/iris opening, and warm authorization light response. The animation never grants access.
+
+## 4. Product and security invariants
+
+- Owner and Recipient are mutually exclusive top-level workspaces. Never show both at once.
+- One protected PDF grant is for one Recipient and one approved cryptographic device key. Different PDFs are allocated independently; do not reuse one PDF grant across Recipients.
+- Recipient must receive protected server-rendered page images, not original PDF bytes or document keys. Preserve memory-only handling, privacy veil and `FLAG_SECURE`.
+- The protected Reader is a continuous vertical stream; no Previous/Next or page-jump navigation. Keep page loading/error/retry, zoom/pan, bounded memory, and the integrated Reader Lamp. Lamp body, cable, bulb and page illumination share one state; the PDF's actual rendered pixels remain unmodified.
+- Server-side PDF preparation must complete before the prepared Reader is shown. Progress must be real, errors actionable, and there must not be an indefinite spinner or a fake progress animation.
+- Owner multi-PDF upload is sequential independent document allocation, with real byte progress. After a failure, discard URI-backed source closures and require re-selection of the failed source; preserve prior successes and do not upload them again.
+- **Device/System Ban:** a device-level ban disables FolioVault use on the affected registered device; it is not a single-document denial. Owner/Admin has a separately authorized unban/restore action. Reauthorization is server-checked.
+- **Individual Document Ban:** only the selected PDF is denied. It does not disable the app or unrelated authorized PDFs. Device ban and document ban must be enforced independently at backend/API authorization boundaries and represented separately in state/UI.
+- **24-hour lifecycle:** Recipient first activation uses a one-time activation code; a valid 24-hour session should not repeatedly request codes. After expiry, Recipient may request renewal; Owner/Admin approval is required before server-issued renewal credentials are created. Owner session expiry is separate from Recipient renewal. Preserve the user's existing passkey; do not invent a new passkey requirement.
+- Chat workflow: Recipient initiates a chat request; Owner accepts/rejects. Recipient must not accept/reject their own request or initiate an Owner-originated request. Preserve server-side authorization, reports, moderation/review, close/reopen/block/unblock and notification state.
+- AI PDF Assistant is part of the wider project scope, but the saved current source record says AI runtime remains disabled pending eligibility/age, privacy/retention, provider terms, data region, safety, multilingual quality and cost approval. Never send PDFs, page images, document keys, activation/share codes, tokens, credentials or private keys to an AI provider. Do not represent a UI scaffold or planned server component as a live AI service.
+- Keep the user's personal/free constraint: no paid spend and no user-owned PC/server running 24/7. Do not introduce paid dependencies/services without approval.
+- No production merge/deploy, migration, secret rotation, destructive storage action or production data change without explicit user authorization.
+
+## 5. Live repository snapshot at record creation
+
+Read-only GitHub inspection confirmed:
+
+- Private canonical repository: `shadman122007/foliovault-backend`; default branch `main`.
+- PR #8: open, draft, unmerged; base `main`; mergeability reported as not mergeable in its current metadata at the prior inspection.
+- Working branch: `work/folio-ui-source-completion-20261209`.
+- Current PR head: `ac69285b7c1a3daeb7614d381a0d6af23ea84a9c`.
+- Base/main: `0a725c339863fe0894871da14d546380b64aba87`.
+- The current HEAD commit message is “Separate Messenger Liquid Glass from Milky Opal and add subtle nature backdrop”. Its source diff changes `FolioVaultRoot.kt`: adds the subtle nature atmosphere to Owner/Recipient Messages and changes Messenger navigation reflections to neutral/cool Liquid Glass highlights rather than pink/lavender Milky Opal iridescence.
+- No workflow run and no combined commit status were returned for this exact HEAD during this inspection. Empty status results are **not** a passing build/test result.
+- No current-HEAD build, lint, tests, CI, APK, emulator screenshot, TalkBack session, GPU/performance profile, physical-device acceptance, database migration or deployment was run in this inspection.
+
+## 6. Gate status — evidence-based
+
+| Gate/workstream | Status | Evidence / remaining work |
+|---|---|---|
+| Research and reference analysis | Documented; not final visual acceptance | Cross-OS research and 29-image analysis exist. The master TXT is truncated, so missing portions remain unknown. |
+| Zero-based UI implementation | **In progress** | New `com.example.foliovault` presentation path replaces rejected legacy UI. Current source traceability audit explicitly leaves screen/state/action mappings and visual calibration open. |
+| UI rendered/accessibility/adaptive acceptance | **Not accepted** | No current rendered screenshot review, contrast measurement, TalkBack, large-font, reduced-motion, fold-posture or physical-device acceptance on current HEAD. |
+| Server/API integration | **Source work present; live integration unverified** | Folder routes/migration, chat lifecycle, storage inventory, upload, preparation/cleanup source and Android wiring exist in the branch. Production/staging availability, provider permissions, performance and all cross-layer behaviors still need evidence. |
+| AI PDF Assistant | **Not approved/live** | Runtime remains disabled pending the safety, privacy, provider, data-region, multilingual and cost gates listed above. Audit actual assistant UI/server code before claiming implementation. |
+| Software verification | **Current HEAD unverified** | The 11 Dec checkpoint records historical Run #126: backend validation and six instrumented emulator tests passed, but the workflow failed in screenshot artifact collection. A source fix was made; no successful rerun is recorded for this current HEAD. |
+| APK candidate | **Not produced/verified for current HEAD** | No current-head artifact SHA, size, signing evidence, installability or artifact-to-commit match. |
+| Physical device acceptance | **Not done** | Owner-run device checklist remains open. |
+| Staging/production and operations | **Open** | Render configuration/source drift, Neon/S3 permissions, migration reconciliation, FCM, backup/recovery, monitoring/rollback and production approval remain open. |
+| Enterprise-level security assessment | **Final project stage; not done** | Must be a scoped, authorized, independent/professional assessment with evidence, severity, remediation and retesting. Source review alone is not penetration testing. |
+
+## 7. Correct overall sequence — APK is a milestone, not project completion
+
+The user's latest direct instruction on 11 December clarifies that **five or six substantial stages remain after the APK** and that the **last stage is enterprise-level security testing**. This latest instruction takes precedence over any assistant interpretation that the APK is the final project endpoint.
+
+The following six post-APK work packages consolidate the user's earlier checklists and execution protocol. Treat them as the working sequence; preserve the fact that the exact original wording of every sub-stage has not been recovered from the available truncated master TXT.
+
+1. **APK handoff and artifact verification.** Deliver the candidate for the user to open/check. Record package/application ID, version, signing/configuration, source commit, file size, SHA-256, artifact provenance, installability and startup. The APK must correspond to the intended verified branch HEAD.
+2. **Owner-run physical-device acceptance.** Verify Owner/Recipient entry, activation, one-grant/one-device binding, key-loss/reinstall/restore and renewal; folder upload/assignment, actual progress, notifications, Messenger request/approval/report/block flows, both ban types, protected Reader long-file/zoom/scroll/retry/Lamp/privacy behavior, process death/low memory, keyboard/IME, accessibility, large fonts and supported Android capture behavior. Record device/OS, exact steps, expected/actual results and evidence.
+3. **Staging end-to-end backend integration.** Verify Render API health and every relevant endpoint (including prior 404s), Neon PostgreSQL migrations, private object storage upload/list/read, server-side PDF preparation and progress, page retrieval, folder/grant/device authorization, chat, renewal, storage inventory, cleanup and FCM. Confirm the staging deployment really runs the intended branch/commit. Do not use production as a test environment.
+4. **Performance, reliability and recovery validation.** Measure PDF preparation throughput for the agreed 20 MB/100-page workload, cold/warm Reader behavior, low-memory and process restart, large uploads, offline/reconnect and retry semantics, worker timeout/stale-claim races, storage failure/orphan cleanup, rate limits, concurrency and service stability. Validate backup/restore, rollback and disaster-recovery procedures with evidence. Do not invent performance targets if none are approved.
+5. **Production readiness and controlled release preparation.** Reconcile Render repository/branch/root configuration, database migration history (including the historical SQLite 0014 discrepancy), Firebase/FCM configuration, secrets, encryption-key preservation, environment configuration, logs/monitoring/alerts, backup retention, restore/rollback plan and release/merge checklist. Prepare but do not perform production mutations without explicit Owner approval.
+6. **Enterprise-level security assessment — final testing stage.** Conduct a properly scoped and authorized independent/professional assessment of Android client, backend/API, authentication, authorization, session/renewal, passkey/device proof, device/document bans, cryptography/key handling, secure local storage, protected PDF preparation/rendering, privacy/retention, chat abuse controls, rate limits, storage permissions, secrets and relevant infrastructure. Produce a written report with scope, methodology, evidence, severity, remediation owner/status and retest results. Do not label source review or ordinary regression tests as a penetration test. Close critical/high findings and record accepted residual risk before final sign-off.
+
+**Production release/merge is a separately authorized operation.** Passing a test plan never silently authorizes a production deploy, migration, merge, secret change or destructive operation.
+
+## 8. Immediate open work before the APK milestone
+
+Continue the established UI-first order; do not jump to APK creation:
+
+1. Finish the whole Owner + Recipient UI implementation and exact screen/state/action trace against the current user sources, reference map and real API contracts.
+2. Complete the Messenger Liquid Glass work with natural scenery behind it; keep Liquid Glass, Milky Opal and FAV Natural Glass Gradient as distinct systems.
+3. Finish the cyber-forensic vault sequence, Reader/Lamp, profile, library/folders, dashboard, security, notifications, activity and adaptive/foldable/tablet behavior.
+4. Continue AI PDF Assistant source/specification work only within the safety/privacy boundaries; identify the actual server-side scope and do not enable a provider/runtime until its approval gates pass.
+5. Close UI source accessibility and state gaps; keep dense content stable, matte and readable.
+6. Only after the entire UI source milestone is complete, run the permitted section-wise UI verification and fixes, then full current-head Android/backend CI/build/regression verification. Produce the APK only after that sequence passes.
+
+## 9. Known backend/infrastructure and security blockers to retain
+
+- Render production service was previously observed pointing at the old `SH55052/foliovault-backend` repository/branch with auto-deploy disabled; staging Dockerfile/root-context mismatch was previously observed. Re-inspect live configuration before proposing changes; do not assume these are the only causes of the reported 404s.
+- Neon/S3-compatible object-storage ListBucket permission, pagination, provider compatibility, consistency and large-bucket latency remain unverified.
+- Current branch migration source includes `0010_owner_folders` and `0011_chat_management`. Reconcile the historical SQLite migration 0014 issue with the actual database `alembic_version` and schema before changing migration history.
+- FCM remains inactive pending the user's valid Firebase project/configuration and credentials.
+- Android Key Attestation trusted roots, revocation and challenge validation remain unimplemented; do not claim hardware attestation or immutable physical handset identity.
+- Bot challenge, privileged MFA/step-up, comprehensive audit/replay/expiry/concurrency coverage and professional security assessment remain release/security work.
+- Moderation phrase filtering is not comprehensive threat/coercion/suspicious-link classification.
+- PDF preparation worker lifecycle and durable orphan cleanup have source-level safeguards, but stale-worker races, provider failure behavior and target-workload throughput remain untested.
+
+## 10. Work-record discipline — required at every resume
+
+At the start of every resumed chat:
+- Read this file and `FOLIOVAULT_EXECUTION_PROTOCOL.md` first.
+- Read the latest current source audit/checkpoint and screen-by-screen audit.
+- List/search the FolioVault Library sources; never ask for already-present materials.
+- Inspect the live PR #8, branch HEAD, main and workflow evidence; never reuse old SHAs.
+- Identify the exact next unfinished item and continue from it; do not restart finished work or repeat the same failed action.
+- Treat the newest direct user instruction as authoritative if it supersedes older assistant-authored documents; record the conflict and resolution.
+
+At the end of every work session, update this record or write a dated successor in the repository and the user's FolioVault Library. Include:
+- latest branch/PR/head/base and exact commit(s);
+- exact files changed and source materials followed;
+- completed / in-progress / blocked / not-started status;
+- actual source checks and their boundaries;
+- exact current workflow run, APK artifact/size/hash, screenshots or install evidence—or explicitly state none;
+- unresolved server/API/PDF/AI/storage/migration/notification/security blockers;
+- one exact next task with file path and acceptance criteria.
+
+**Never send a progress-only message in place of a durable record. Never claim the app is complete until the final enterprise security assessment, remediation/retest and the user's final acceptance/release authorization are recorded.**
