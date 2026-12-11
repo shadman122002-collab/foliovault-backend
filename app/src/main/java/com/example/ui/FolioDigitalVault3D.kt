@@ -89,6 +89,22 @@ fun FolioDigitalVault3D(
                 reflectance = 0.88f,
             )
         }
+        val doorGlass = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                Color(0.66f, 0.83f, 0.88f, 0.78f),
+                metallic = 0.20f,
+                roughness = 0.22f,
+                reflectance = 0.78f,
+            )
+        }
+        val roseMetal = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                Color(0.82f, 0.58f, 0.68f, 1f),
+                metallic = 0.78f,
+                roughness = 0.20f,
+                reflectance = 0.84f,
+            )
+        }
         val cyan = remember(materialLoader) {
             materialLoader.createUnlitColorInstance(Color(0.30f, 0.83f, 0.98f, 0.95f))
         }
@@ -115,6 +131,14 @@ fun FolioDigitalVault3D(
         CubeNode(size = Size(3.05f, 0.18f, 0.32f), position = Position(0f, -1.50f, 0f), materialInstance = pearlLight)
         CubeNode(size = Size(2.55f, 0.045f, 0.12f), position = Position(0f, -1.72f, 0.10f), materialInstance = cyan)
 
+        // Layered architectural depth: nested portal frames recede into the chamber.
+        CubeNode(size = Size(2.82f, 3.02f, 0.10f), position = Position(0f, 0f, -0.62f), materialInstance = pearl)
+        CubeNode(size = Size(2.56f, 2.76f, 0.08f), position = Position(0f, 0f, -0.88f), materialInstance = pearlLight)
+        CubeNode(size = Size(0.055f, 2.86f, 0.12f), position = Position(-1.67f, 0f, -0.38f), materialInstance = cyan)
+        CubeNode(size = Size(0.055f, 2.86f, 0.12f), position = Position(1.67f, 0f, -0.38f), materialInstance = cyan)
+        CubeNode(size = Size(2.62f, 0.055f, 0.12f), position = Position(0f, 1.60f, -0.38f), materialInstance = pearlLight)
+        CubeNode(size = Size(2.62f, 0.055f, 0.12f), position = Position(0f, -1.60f, -0.38f), materialInstance = pearlLight)
+
         // Layered optical aperture: thin concentric rings, not a mechanical wheel.
         TorusNode(majorRadius = 1.22f, minorRadius = 0.065f, position = Position(0f, 0f, 0.18f), materialInstance = pearlLight)
         TorusNode(majorRadius = 1.08f, minorRadius = 0.024f, position = Position(0f, 0f, 0.28f), materialInstance = cyan)
@@ -126,7 +150,7 @@ fun FolioDigitalVault3D(
             size = Size(0.72f, 0.72f, 0.075f),
             position = Position(-0.39f - spread, 0.39f + spread, 0.42f),
             rotation = Rotation(z = -twist),
-            materialInstance = glass,
+            materialInstance = doorGlass,
         )
         CubeNode(
             size = Size(0.72f, 0.72f, 0.075f),
@@ -151,8 +175,14 @@ fun FolioDigitalVault3D(
         CubeNode(
             size = Size(0.72f, 0.72f, 0.72f),
             position = Position(0f, 0f, -0.16f),
-            rotation = Rotation(x = 24f, y = 34f, z = 42f),
+            rotation = Rotation(x = 24f + twist * 0.35f, y = 34f + twist * 0.55f, z = 42f),
             materialInstance = coreMaterial,
+        )
+        CubeNode(
+            size = Size(1.18f, 0.075f, 0.92f),
+            position = Position(0f, 0f, 0.10f),
+            rotation = Rotation(x = 0f, y = 0f, z = 0f),
+            materialInstance = cyan,
         )
         TorusNode(majorRadius = 0.48f, minorRadius = 0.026f, position = Position(0f, 0f, -0.02f), rotation = Rotation(x = 56f, y = 0f, z = 0f), materialInstance = cyan)
         TorusNode(majorRadius = 0.40f, minorRadius = 0.018f, position = Position(0f, 0f, -0.01f), rotation = Rotation(x = 0f, y = 54f, z = 18f), materialInstance = pearlLight)
@@ -173,6 +203,14 @@ fun FolioDigitalVault3D(
                 materialInstance = if (index % 2 == 0) cyan else pearlLight,
             )
         }
+
+        // Rose-metal micro-fasteners echo the opal enclosure without a bank-safe wheel.
+        SphereNode(radius = 0.055f, position = Position(-1.34f, 1.34f, 0.26f), materialInstance = roseMetal)
+        SphereNode(radius = 0.055f, position = Position(1.34f, 1.34f, 0.26f), materialInstance = roseMetal)
+        SphereNode(radius = 0.055f, position = Position(-1.34f, -1.34f, 0.26f), materialInstance = roseMetal)
+        SphereNode(radius = 0.055f, position = Position(1.34f, -1.34f, 0.26f), materialInstance = roseMetal)
+        CubeNode(size = Size(0.06f, 0.34f, 0.10f), position = Position(-1.52f, 0f, 0.30f), materialInstance = roseMetal)
+        CubeNode(size = Size(0.06f, 0.34f, 0.10f), position = Position(1.52f, 0f, 0.30f), materialInstance = roseMetal)
 
         // A slim illuminated threshold gives the chamber a grounded architectural base.
         CubeNode(size = Size(2.15f, 0.055f, 0.52f), position = Position(0f, -1.86f, -0.02f), materialInstance = pearl)
