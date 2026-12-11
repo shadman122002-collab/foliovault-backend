@@ -52,3 +52,15 @@ This is a source implementation, not a visual acceptance result. After the full 
 - record screenshots and exact acceptance evidence.
 
 No build, compile, lint, test, CI, APK, emulator render, screenshot, GPU profiling, installation, deployment or migration was run for this source change. The UI-first verification freeze remains active.
+
+
+## 6. Fixed-server configuration versus the required URL-entry stage — unresolved
+
+The sequence above explicitly says: “The distant inactive vault is visible while the user enters the HTTPS server address.” The current source does **not** implement that action:
+
+- `WelcomeVault` currently displays service-health/loading/failure and Retry states, then moves the camera after a real successful health response. It does not render a server URL field.
+- `OwnerViewModel` and `RecipientViewModel` load the persisted server URL but expose no active URL-edit action.
+- `VaultRepository.loadSavedServerUrl()` forces `DEFAULT_PLACEHOLDER_URL`; `saveServerUrl(url)` also persists the constant rather than its argument; `loadBindings()` migrates all local binding URLs back to the fixed host. The repository comment explicitly identifies the API host as application configuration, not a user-editable Owner setting.
+
+Accordingly, the current experience is a **fixed application-configured server health stage**, not a user-entered HTTPS URL stage. This mismatch remains open and must be resolved before claiming the five-stage Welcome/vault sequence is complete. Do not add a decorative URL input, silently send credentials to an arbitrary host, or bypass the HTTPS validation and binding/server isolation rules. A real editable URL feature would require a reviewed persistence and per-server binding migration/recovery contract. No such change was made in this continuation.
+
