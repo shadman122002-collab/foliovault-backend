@@ -96,7 +96,7 @@ fun OwnerProfileScreen(
         }
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                .background(Brush.linearGradient(listOf(Color(0xF7FFFFFF), Color(0xE8EAF3F3), Color(0xF4FFFFFF))))
+                .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surface.copy(alpha = 0.97f), MaterialTheme.colorScheme.surface.copy(alpha = 0.90f), MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))))
                 .border(1.dp, Color(0xBFFFFFFF), RoundedCornerShape(28.dp))
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -179,7 +179,7 @@ fun OwnerProfileScreen(
         }
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-                .background(Color(0xF0F7FAFA)).padding(16.dp),
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)).padding(16.dp),
         ) {
             Row(Modifier.fillMaxWidth().clickable(onClick = onSecurity).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Security, null, tint = Color(0xFF1C506A))
@@ -264,5 +264,5 @@ private fun cropSquare(source: Bitmap, zoom: Float, horizontal: Float, vertical:
 }
 
 private const val MAX_SOURCE_BYTES = 8L * 1024L * 1024L
-private val ProfileInk = Color(0xFF18384D)
-private val ProfileMuted = Color(0xFF607985)
+private val ProfileInk: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val ProfileMuted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
