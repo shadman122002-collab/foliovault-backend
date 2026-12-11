@@ -458,3 +458,10 @@ No Gradle sync/build/compile, lint, tests, CI, APK, emulator render, screenshot,
 - Added a stable semantics test tag to the Welcome server-origin field (Root commit `245343f8f395c7ff7475218c24af1e906905710c`); the instrumentation test uses it to verify text editing.
 - Updated `.github/scripts/android-emulator-validation.sh` (commit `56649250a4a2b07a973287773d9041525955501b`) to derive the debug application ID from `app/build.gradle.kts`, retrieve the screenshot through `adb exec-out run-as <applicationId> cat files/ui-acceptance/welcome-api36.png`, and retain structural PNG/CRC validation. It no longer reads a hard-coded public Downloads path or duplicates the package ID.
 - This restores meaningful instrumentation source after the prior legacy instrumented test files were deleted. The test, screenshot creation, app-private `run-as` extraction and emulator workflow have not been executed. No current-head Gradle build, lint, test, CI job, screenshot, APK, install or runtime acceptance is claimed.
+
+## 11 December 2026 — explicit focus transitions in sequential forms
+
+- `OwnerSecurityScreen.kt` now creates a remembered `FocusRequester` for the New passphrase field. The Current passphrase field's IME Next action requests focus on that exact field; New passphrase keeps IME Done and the existing guarded credential-rotation action. Source commit: `cfa5d97573673c84f243579e128c24f67fc3a000`.
+- `FolioVaultRoot.kt` Owner Library now gives Recipient name / label IME Next and requests focus on the Private note field. The note remains multiline; Enter continues to insert a newline rather than submit an upload. Source commit: `696fec684f278e642c72c85c1edbd91a1fab741c`.
+- This adds explicit focus handoff for the two active multi-field sequential forms. It does not establish a fully authored global focus order for every dialog/navigation/fold posture. Hardware-keyboard traversal, soft-keyboard Next behavior, TalkBack announcements, 1.5×/2× font scale and focus restoration remain runtime acceptance items.
+- No compile, build, lint, unit/Robolectric/instrumentation test, keyboard session, screenshot or device acceptance was run.
