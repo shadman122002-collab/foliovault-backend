@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.os.Build
 import com.example.security.DeviceKeyUnavailableException
 import com.example.security.LocalBindingKeyUnavailableException
+import com.example.security.LocalBindingDataUnavailableException
 import com.example.security.DeviceSigningBackend
 import com.example.security.InMemoryTokenVault
 import com.example.security.PersistedDeviceBinding
@@ -210,8 +211,36 @@ class VaultRepository(
             )
         }
 
+        val existingBindings = try {
+            bindingStore.loadBindings()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: LocalBindingKeyUnavailableException) {
+            return@withContext VaultResult.Failure(
+                "LOCAL_BINDING_KEY_UNAVAILABLE",
+                "The local encryption key is unavailable. Recover the existing local vault before activating another document.",
+            )
+        } catch (_: LocalBindingDataUnavailableException) {
+            return@withContext VaultResult.Failure(
+                "LOCAL_BINDING_DATA_UNAVAILABLE",
+                "The saved local document records cannot be verified. Recover the local vault before activating another document.",
+            )
+        } catch (_: Exception) {
+            return@withContext VaultResult.Failure(
+                "LOCAL_BINDING_STORE_UNAVAILABLE",
+                "The existing local document records could not be read. No new activation request was sent.",
+            )
+        }
+
+        // Every local document grant on this installation is bound to the same
+        // signing-key alias. Never generate a replacement key while any old grant
+        // remains, or those existing grants would silently become unusable.
         val keyMeta = try {
-            keyManager.getOrCreateDeviceKey()
+            if (existingBindings.isEmpty()) {
+                keyManager.getOrCreateDeviceKey()
+            } else {
+                keyManager.getExistingDeviceKey()
+            }
         } catch (_: DeviceKeyUnavailableException) {
             return@withContext VaultResult.Failure(
                 "LOCAL_DEVICE_KEY_UNAVAILABLE",
@@ -247,7 +276,7 @@ class VaultRepository(
                     body.document.serverEpochSeconds?.let { syncClockOffset(it) }
                     // If this is a replacement grant for a document already listed locally,
                     // discard the old device token before replacing the encrypted record.
-                    bindingStore.loadBindings()
+                    existingBindings
                         .filter { it.serverUrl == normalizedUrl && it.documentId == body.document.documentId }
                         .forEach { tokenVault.clearRecipientToken(it.deviceId) }
                     val expEpoch = parseIsoEpochSeconds(body.tokenExpiresAt)
