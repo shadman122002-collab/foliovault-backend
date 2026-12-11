@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -104,7 +105,7 @@ fun OwnerProfileScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column {
-            Text("Owner identity", color = ProfileInk, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+            Text("Owner identity", color = ProfileInk, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             Text("Local presentation profile · stored only on this device", color = ProfileMuted, fontSize = 12.sp)
         }
         Column(
