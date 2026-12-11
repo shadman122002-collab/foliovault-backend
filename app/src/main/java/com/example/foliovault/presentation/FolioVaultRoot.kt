@@ -12,10 +12,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -180,9 +183,10 @@ fun FolioVaultRoot(
                 label = "folio-role-transition",
                 transitionSpec = {
                     if (ValueAnimator.areAnimatorsEnabled()) {
-                        tween(FolioVaultTokens.Motion.routeEnterMillis, easing = FastOutSlowInEasing) togetherWith tween(420)
+                        fadeIn(animationSpec = tween(FolioVaultTokens.Motion.routeEnterMillis, easing = FastOutSlowInEasing)) togetherWith
+                            fadeOut(animationSpec = tween(420))
                     } else {
-                        snap() togetherWith snap()
+                        EnterTransition.None togetherWith ExitTransition.None
                     }
                 },
             ) { current ->
