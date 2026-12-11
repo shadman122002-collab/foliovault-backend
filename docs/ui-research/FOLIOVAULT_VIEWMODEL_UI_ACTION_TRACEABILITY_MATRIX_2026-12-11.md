@@ -1,0 +1,111 @@
+# FolioVault — Owner/Recipient ViewModel-to-UI Action Traceability Matrix
+**Date:** 11 December 2026 (Asia/Dhaka)  
+**Repository:** `shadman122007/foliovault-backend`  
+**Branch:** `work/folio-ui-source-completion-20261209`  
+**Scope:** Static source inspection of active Android presentation, ViewModels, repository and Retrofit API declarations. This is not a compiled or runtime acceptance record.
+
+## 1. Method inventory result
+
+The active `OwnerViewModel` exposes 39 public action methods and the active `RecipientViewModel` exposes 24. Every public action method in the current source has at least one matching call site in the active UI or Activity lifecycle after the cleanup recorded below. Private implementation helpers such as `requestViewerPage`, chat-operation launchers and cancellation/cache helpers are intentionally internal. No previous UI package was used as a source for this matrix.
+
+The same-named `sendChatMessage` and `manageChatConversation` methods are role-separated: Owner composables receive `OwnerViewModel`, Recipient composables receive `RecipientViewModel`. Their repository calls and API contracts differ. No cross-role call site was found in the inspected active presentation files.
+
+## 2. Owner action matrix
+
+| ViewModel action | Active UI / lifecycle call site | Repository and API contract | Observable state / behaviour |
+|---|---|---|---|
+| `updatePassphrase`, `signIn` | Owner sign-in form and unlock button in `FolioVaultRoot.kt` | `ownerLogin` → `POST /api/v1/owner/auth/login` | Passphrase input; busy/error/status; authenticated flag; session expiry and credential version; successful sign-in starts document hydration. |
+| `refreshDocuments` | Owner workspace entry for a restored session; workspace refresh; document-load retry | `ownerListDocuments` → `GET /api/v1/owner/documents` | Loaded/loading/error/document list; on success it also starts folder and storage-inventory refresh. |
+| `checkServiceHealth` | Welcome-vault retry action | `checkServiceHealth` → `GET /api/v1/health` | Health busy/result/error; error is now rendered as a polite live-region message in the unavailable-vault surface. |
+| `uploadPdfBatch` | Owner Library multi-select upload action | Sequential `ownerUploadPdf` calls → multipart `POST /api/v1/owner/documents` (one document/grant per PDF) | Per-file and aggregate progress, current file, completion count, failed file, stage, error/status; successful prior files are not repeated after a failed file. |
+| `clearUploadBatchResult` | Owner Library upload-result dismissal/reset | Local ViewModel state only | Clears progress/result fields and upload banners. |
+| `generateActivationCode`, `dismissGeneratedCode` | Overview document action; Library document action; generated-code reveal close | `ownerGenerateActivationCode` → `POST /api/v1/owner/documents/{documentId}/activation-code` | One-time code, expiry, error/status; dismiss clears transient code state. Clipboard feedback has polite live-region semantics. |
+| `refreshFolders` | Owner Overview/Library entry, Library refresh and workspace reload | `ownerListFolders` → `GET /api/v1/owner/folders` | Folder list, busy state and folder-load error. |
+| `refreshStorageInventory` | Owner Overview entry and storage-use refresh control | `ownerStorageInventory` → `GET /api/v1/owner/storage/inventory` | Inventory, busy/error and measured bytes; busy state disables the control and displays “Refreshing storage use”; errors are visibly announced. |
+| `createFolder` | Owner Library folder-creation dialog | `ownerCreateFolder` → `POST /api/v1/owner/folders` | Folder busy/error/status and refreshed folder/document state. |
+| `renameFolder` | Owner Library folder-rename dialog | `ownerRenameFolder` → `PATCH /api/v1/owner/folders/{folderId}` | Folder busy/error/status. |
+| `deleteFolder` | Owner Library folder-delete confirmation | `ownerDeleteFolder` → `DELETE /api/v1/owner/folders/{folderId}` | Folder busy/error/status; source contract preserves PDFs when a folder is deleted. |
+| `moveDocumentToFolder` | Owner Library move-document dialog | `ownerMoveDocumentToFolder` → `PATCH /api/v1/owner/documents/{documentId}/folder` | Folder busy/error/status and refreshed document state. |
+| `issueFolderActivationCodes`, `dismissFolderAssignment` | Owner Library folder-assignment action and assignment-code reveal close | `ownerIssueFolderActivationCodes` → `POST /api/v1/owner/folders/{folderId}/activation-codes` | Per-document one-time assignment codes/expiry and transient reveal state; dismissal clears it. |
+| `deleteDocument` | Owner Library permanent-delete confirmation | `ownerDeleteDocument` → `DELETE /api/v1/owner/documents/{documentId}` | Busy/error/status, clears relevant code reveals and refreshes documents. |
+| `toggleDocumentEnabled` | Owner Library document access control | `ownerToggleDocumentAccess` → `PATCH /api/v1/owner/documents/{documentId}` | Busy/error/status and refreshed document state. |
+| `revokeDevice` | Owner Security device-action confirmation | `ownerRevokeDevice` → `POST /api/v1/owner/devices/{deviceId}/revoke` | Shared Owner busy/error/status and refreshed device summaries. |
+| `setDocumentGrantBanned` | Owner Security document-ban confirmation | `ownerSetDocumentGrantBan` → `POST .../document-ban` or `POST .../document-unban` | Per-document ban state remains distinct from global device state; error/status and refreshed summaries. |
+| `setGlobalDeviceBanned` | Owner Security global-device-ban confirmation | `ownerSetGlobalDeviceBan` → `POST .../global-ban` or `POST .../global-unban` | App/device-wide scope remains distinct; error/status and refreshed summaries. |
+| `updateRotationCurrentPassphrase`, `updateRotationNewPassphrase` | Owner Security credential-rotation fields | Local ViewModel state only | RAM-only credential fields and secure-window predicate; no persistence. |
+| `clearCredentialRotationInputs` | Owner Security `DisposableEffect` disposal | Local ViewModel state only | Clears both credential buffers when leaving the Security screen. |
+| `rotateCredential` | Owner Security credential-rotation button | `ownerRotateCredential` → `POST /api/v1/owner/auth/rotate` | Busy/error/status, updated credential version/session expiry; clears rotation inputs. |
+| `revokeAllSessions` | Owner Security session confirmation | `ownerRevokeAllSessions` → `POST /api/v1/owner/auth/revoke-sessions` | Revokes sessions and clears local Owner authenticated state; sign-in required again. |
+| `signOut` | Owner Profile sign-out and Owner Security sign-out confirmation | `ownerLogout` → `POST /api/v1/owner/auth/logout` when a token is present; local token is cleared independently | Clears Owner session and sensitive state; visible error/status remains in Owner surfaces. |
+| `refreshActivity` | Owner Overview/Activity entry and toolbar refresh | `ownerListRenewalRequests` → `GET /api/v1/owner/renewal-requests`; `ownerNotifications` → `GET /api/v1/owner/notifications` | Independent renewal/notification loading and error state. |
+| `decideRenewal` | Owner Activity approve/deny action and confirmation | `ownerDecideRenewal` → `POST .../renewal-requests/{requestId}/approve` or `/deny` | Activity busy/error/status; refreshes activity and documents after success. |
+| `markActivityNotificationRead` | Owner Activity notification read action | `ownerMarkNotificationRead` → `POST .../notifications/{notificationId}/read` | Activity busy/error and updated notification read state. |
+| `refreshChatInbox` | Owner Messages entry and active Messages refresh | `ownerChatInbox` → `GET /api/v1/owner/chat/conversations` | Chat busy/error and conversation list. |
+| `openChatConversation`, `clearSelectedChat` | Owner Messages conversation selection and back/clear action | `ownerChatTimeline` → `GET /api/v1/owner/chat/conversations/{conversationId}`; clearing is local/cancels outstanding operation | Selected conversation/timeline, busy/error/status. |
+| `decideChatRequest` | Owner Messages Accept/Decline action on a Recipient-originated pending request | `ownerAcceptChatRequest` or `ownerRejectChatRequest` → `POST .../requests/{requestId}/accept` or `/reject` | Request decision and refreshed timeline/inbox; send remains unavailable until acceptance. |
+| `sendChatMessage` | Owner Messages composer/send action (OwnerViewModel-typed path) | `ownerSendChatMessage` → `POST /api/v1/owner/chat/conversations/{conversationId}/messages` | Busy/error/status and appended message/timeline. |
+| `refreshChatReports` | Owner Messages entry and report-queue refresh | `ownerChatReports` → `GET /api/v1/owner/chat/reports?status_filter=open` (filter can vary) | Report busy/error and report queue. |
+| `reviewChatReport` | Owner Messages report-review dialog | `ownerReviewChatReport` → `POST /api/v1/owner/chat/reports/{reportId}/review` | Report busy/error/status and refreshed report/conversation state. |
+| `manageChatConversation` | Owner Messages close/reopen/block/unblock controls | `ownerChatLifecycle` → `POST /api/v1/owner/chat/conversations/{conversationId}/{action}` | Chat busy/error/status and updated conversation timeline/inbox. |
+| `resetDeviceChatPolicy` | Owner Security messaging-policy reset confirmation | `ownerResetDevicePolicy` → `POST /api/v1/owner/devices/{deviceId}/policy-reset` | Chat busy/error/status; this is moderation-policy reset, not a document ban or global device ban. |
+
+## 3. Recipient action matrix
+
+| ViewModel action | Active UI / lifecycle call site | Repository and API contract | Observable state / behaviour |
+|---|---|---|---|
+| `initialize` | Called once by `RecipientViewModel.init`; explicit Recipient toolbar refresh button is the manual retry | Local `loadSavedServerUrl` and `loadBindings` | Bootstrapping/bindings/NeedsActivation/BoundVault/BootstrapFailed. The redundant Root-level `LaunchedEffect(Unit)` call was removed to avoid a second initialization trigger. |
+| `updateActivationCode` | Recipient activation code field | Local ViewModel state only | Normalized activation input and error clearing. |
+| `addAnotherDocument`, `cancelAddingDocument` | Recipient add-grant flow controls | Local ViewModel state only | Add-document mode and activation form state. |
+| `activateDevice` | Recipient activation submit | `activateDevice` → `POST /api/v1/activate`; local bindings reloaded after success | Busy/error/status, binding list, screen-state transition and transient activation reveal. |
+| `completeActivationReveal` | Authorized vault reveal completion callback | Local ViewModel state only | Clears one-time reveal text/pending flag. |
+| `renewTokenManually` | BoundVault grant renewal action | `renewAccessToken` → `POST /api/v1/auth/challenge` then `POST /api/v1/auth/token` | Busy/error/status, token and binding state refreshed. |
+| `openProtectedDocument` | BoundVault document open action | `refreshDocumentMeta` → `GET /api/v1/documents/{documentId}`; preparation status → `GET /api/v1/documents/{documentId}/preparation`; protected-page fetch uses signed HTTP GET `/api/v1/documents/{documentId}/pages/{page}` | Preparation percentage, prepared/total pages, stage/error; once prepared, opens the continuous reader and requests initial page. |
+| `cancelPreparationWait` | Preparation screen “Stop waiting” control | Local coroutine cancellation; server preparation is not claimed cancelled | Stops local polling only; prepared server state can be checked later. |
+| `retryProtectedDocumentPreparation` | Preparation screen retry action | `retryDocumentPreparation` → `POST /api/v1/documents/{documentId}/preparation/retry`, then resumes preparation polling | Busy, progress, stage and error. |
+| `markViewerPageVisible` | Continuous Reader page-item visibility callback | Internally invokes the private page-fetch worker; signed GET for protected page image | Current page/bitmap/loading/errors plus bounded look-ahead for pages +1 and +2. No page-jump API is exposed. |
+| `retryViewerPage` | Per-page Reader error retry control | Internally invokes private page-fetch worker | Retries only the selected page and preserves other page states. |
+| `onViewerPausedOrBackgrounded` | MainActivity focus loss and Lifecycle `ON_PAUSE` | Local lifecycle security action | Cancels fetches, activates privacy veil, drops page bitmaps and purges RAM page cache. |
+| `onViewerResumed` | MainActivity focus gain and Lifecycle `ON_RESUME` | Local lifecycle restoration | Removes veil and refetches the current page if absent. |
+| `closeProtectedViewer` | Reader close/back control | Local lifecycle cleanup | Cancels page fetches, closes viewer and purges bitmap cache. |
+| `unlinkDevice` | Recipient bound-grant unlink action | Local secure binding/token removal; no claim of Owner-side server revocation | Removes only the selected local grant; signing key deleted only when no local grants remain. |
+| `refreshNotifications` | Recipient Notifications tab entry and refresh control | Device-PoP-signed `GET /api/v1/documents/{documentId}/notifications` | Notifications busy/error, current binding key and list. |
+| `markNotificationRead` | Recipient notification read action | Device-PoP-signed `POST /api/v1/documents/{documentId}/notifications/{notificationId}/read` | Busy/error and updated read state. |
+| `loadChatTimeline` | Recipient Messages entry/re-entry | Device-PoP-signed `GET /api/v1/documents/{documentId}/chat` | Chat busy/error/status and timeline. |
+| `startChatRequest` | Recipient opening-message/request action | Device-PoP-signed `POST /api/v1/documents/{documentId}/chat/requests` | Recipient-created request and refreshed timeline. Owner decides; Recipient cannot accept/reject. |
+| `sendChatMessage` | Recipient Messages composer/send action (RecipientViewModel-typed path) | Device-PoP-signed `POST /api/v1/documents/{documentId}/chat/messages` | Busy/error/status and appended messages; gated by accepted conversation. |
+| `reportChatMessage` | Recipient Messages report action/dialog | Device-PoP-signed `POST /api/v1/documents/{documentId}/chat/reports` | Busy/error/status. |
+| `manageChatConversation` | Recipient Messages close/reopen/block/unblock controls | Device-PoP-signed `POST /api/v1/documents/{documentId}/chat/{action}` | Busy/error/status and refreshed timeline. The same-named Owner action uses a separate OwnerViewModel and Owner endpoint. |
+| `clearChatState` | Recipient conversation clear/switch/unselect | Local state and operation cleanup | Clears selected binding/timeline and outstanding operation state. |
+
+## 4. Source clean-up performed to make the public action surface truthful
+
+The following methods had no active call site, duplicated an active method, or contradicted the continuous-reader interface. They were removed or narrowed on this branch:
+
+- Removed Owner `setSensitiveCredentialInputPresent`: no active caller; sensitive-input state is already derived by the credential fields and consumed by MainActivity.
+- Removed Owner single-file `uploadPdf` wrapper: the active `uploadPdfBatch` supports a single selected file as a one-item batch, preserving one-PDF-per-grant behaviour.
+- Removed Recipient `consumeActivationReveal`: duplicate of active `completeActivationReveal`.
+- Removed Recipient `navigateToPage`: unused page-jump wrapper, incompatible with the continuous vertical reader as the only supported navigation model.
+- Removed Recipient `retryCurrentPage`: duplicate alias; the UI correctly calls page-specific `retryViewerPage(pageNumber)`.
+- Changed `requestViewerPage` to private: internal page fetch/prefetch worker, not a presentation action.
+- Removed duplicate Root `LaunchedEffect(Unit) { recipient.initialize() }`; RecipientViewModel initialization is now the single automatic startup owner. Explicit toolbar refresh remains.
+
+## 5. State-visibility and lifecycle corrections
+
+- Restored Owner session: `OwnerViewModel.init` can restore an authenticated session before document records are loaded. OwnerWorkspace now requests document hydration once on entry when needed. The initial folder/storage requests are not duplicated while document hydration is in progress; `refreshDocuments` already chains them after success.
+- Owner refresh is tab-aware to avoid issuing redundant requests: Messages refreshes inbox/reports, Activity refreshes activity, Overview refreshes documents/activity, and other destinations refresh documents.
+- Owner sign-in is disabled at the ViewModel boundary while session restoration is active. OwnerWorkspace also shows an explicit “Restoring your secure Owner session” loading state before exposing the sign-in form.
+- Owner health-check and storage-inventory errors are now visible as polite live-region messages. Storage refresh shows an in-progress indicator and disables its button while busy.
+- Recipient preparation already shows both percentage and prepared/total pages using the actual `preparedPages` and `totalPages` fields, plus stage/error and stop/retry actions.
+- Security actions have explicit confirm/cancel dialogs, and Owner Security error/status banners are polite live regions. Owner Profile local image-picker/crop/save/remove error and success messages are also polite live regions.
+- MainActivity focus/lifecycle callbacks drive Reader privacy-veil and RAM purge behaviour. Reader exposes visible-page callbacks, per-page loading/errors/retry, zoom controls and close.
+- Screen state branches include Bootstrapping, BootstrapFailed, NeedsActivation, BoundVault, GlobalDeviceBanned, Revoked and Disabled; legacy Revoked/Disabled sealed-state types remain as model compatibility, not as a second UI implementation.
+
+## 6. State intentionally internal or not displayed directly
+
+The following values are not independent UI actions and are retained for implementation/control flow rather than being treated as orphaned features: fixed server URL (application configuration, not a user-editable Owner setting); Owner credential version (session metadata); Recipient active-token device IDs and token expiry maps (grant/token policy data); notification binding key (refresh deduplication); private page-fetch worker and cache/job maps. The static UI-use scan is not a substitute for semantic or runtime accessibility testing.
+
+## 7. Verification boundary and remaining Gate 2 work
+
+This is a static call-site and contract trace from the named source files. No Gradle build/compile, lint, backend tests, unit/Robolectric/UI/instrumentation tests, CI workflow, APK, emulator render, screenshot comparison, TalkBack session, GPU profile, migration, deployment or physical-device test was performed. The existing verification freeze remains active until the entire UI source milestone is completed.
+
+Remaining work after this matrix: continue the screen-by-screen adaptive/accessibility audit (compact-height, landscape and fold/tabletop postures, large font scale, IME/focus traversal, 48 dp interaction targets, TalkBack labels/state semantics, contrast over real photo/gradient backgrounds and reduced motion); reconcile the full 29-image reference map to actual active composables; complete source-level material/visual calibration. Rendered/runtime acceptance and all verification gates remain closed.
