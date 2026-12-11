@@ -959,11 +959,13 @@ class RecipientViewModel(
                 )
             }
             when (val result = repository.recipientChatTimeline(binding)) {
-                is VaultResult.Failure -> _uiState.update {
-                    it.copy(isChatBusy = false, chatError = result.message)
+                is VaultResult.Failure -> _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(isChatBusy = false, chatError = result.message)
                 }
-                is VaultResult.Success -> _uiState.update {
-                    it.copy(isChatBusy = false, chatTimeline = result.data)
+                is VaultResult.Success -> _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(isChatBusy = false, chatTimeline = result.data)
                 }
             }
         
@@ -1003,33 +1005,39 @@ class RecipientViewModel(
                     )
                 }
                 when (val result = repository.recipientCreateChatRequest(binding, initialMessage)) {
-                is VaultResult.Failure -> _uiState.update {
-                    it.copy(isChatBusy = false, chatError = result.message)
+                is VaultResult.Failure -> _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(isChatBusy = false, chatError = result.message)
                 }
                 is VaultResult.Success -> {
                     serverMutationSucceeded = true
                     _uiState.update { current ->
-                        val existingTimeline = current.chatTimeline
-                            ?.takeIf { current.chatBindingDeviceId == binding.deviceId }
-                        val optimisticTimeline = existingTimeline?.copy(
-                            requestStatus = result.data.status,
-                            requests = listOf(result.data) + existingTimeline.requests.filterNot { it.id == result.data.id },
-                        )
-                        current.copy(
-                            chatTimeline = optimisticTimeline ?: current.chatTimeline,
-                            chatStatus = "Request submitted. Refreshing its status…",
-                        )
+                        if (current.chatBindingDeviceId != binding.deviceId) {
+                            current
+                        } else {
+                            val existingTimeline = current.chatTimeline
+                            val optimisticTimeline = existingTimeline?.copy(
+                                requestStatus = result.data.status,
+                                requests = listOf(result.data) + existingTimeline.requests.filterNot { it.id == result.data.id },
+                            )
+                            current.copy(
+                                chatTimeline = optimisticTimeline ?: current.chatTimeline,
+                                chatStatus = "Request submitted. Refreshing its status…",
+                            )
+                        }
                     }
                     when (val timeline = repository.recipientChatTimeline(binding)) {
-                        is VaultResult.Failure -> _uiState.update {
-                            it.copy(
+                        is VaultResult.Failure -> _uiState.update { state ->
+                            if (state.chatBindingDeviceId != binding.deviceId) state
+                            else state.copy(
                                 isChatBusy = false,
                                 chatError = timeline.message,
                                 chatStatus = "Request submitted. Refresh to view its status.",
                             )
                         }
-                        is VaultResult.Success -> _uiState.update {
-                            it.copy(
+                        is VaultResult.Success -> _uiState.update { state ->
+                            if (state.chatBindingDeviceId != binding.deviceId) state
+                            else state.copy(
                                 isChatBusy = false,
                                 chatTimeline = timeline.data,
                                 chatStatus = "Chat request sent to the Owner.",
@@ -1043,20 +1051,24 @@ class RecipientViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isChatBusy = false,
-                        chatError = if (serverMutationSucceeded) {
-                            "The chat request was submitted, but its status could not be refreshed: ${error.message ?: "Refresh failed."}"
-                        } else {
-                            error.message ?: "The chat request could not be created."
-                        },
-                        chatStatus = if (serverMutationSucceeded) {
-                            "Request submitted. Refresh its status before trying again."
-                        } else {
-                            it.chatStatus
-                        },
-                    )
+                _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) {
+                        state
+                    } else {
+                        state.copy(
+                            isChatBusy = false,
+                            chatError = if (serverMutationSucceeded) {
+                                "The chat request was submitted, but its status could not be refreshed: ${error.message ?: "Refresh failed."}"
+                            } else {
+                                error.message ?: "The chat request could not be created."
+                            },
+                            chatStatus = if (serverMutationSucceeded) {
+                                "Request submitted. Refresh its status before trying again."
+                            } else {
+                                state.chatStatus
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -1064,28 +1076,35 @@ class RecipientViewModel(
 
     fun sendChatMessage(binding: PersistedDeviceBinding, body: String) {
         if (_uiState.value.isChatBusy || body.isBlank()) return
+        if (_uiState.value.chatBindingDeviceId != binding.deviceId) return
         launchChatOperation {
             try {
             _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
             when (val result = repository.recipientSendChatMessage(binding, body)) {
-                is VaultResult.Failure -> _uiState.update {
-                    it.copy(isChatBusy = false, chatError = result.message)
+                is VaultResult.Failure -> _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(isChatBusy = false, chatError = result.message)
                 }
-                is VaultResult.Success -> _uiState.update {
-                    val timeline = it.chatTimeline
-                    it.copy(
-                        isChatBusy = false,
-                        chatTimeline = timeline?.copy(messages = timeline.messages + result.data),
-                        chatStatus = "Message sent.",
-                    )
+                is VaultResult.Success -> _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) {
+                        state
+                    } else {
+                        val timeline = state.chatTimeline
+                        state.copy(
+                            isChatBusy = false,
+                            chatTimeline = timeline?.copy(messages = timeline.messages + result.data),
+                            chatStatus = "Message sent.",
+                        )
+                    }
                 }
             }
         
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
+                _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(
                         isChatBusy = false,
                         chatError = error.message ?: "The message could not be sent.",
                     )
@@ -1100,41 +1119,56 @@ class RecipientViewModel(
         category: String = "other",
         details: String = "",
     ) {
-        if (_uiState.value.isChatBusy) return
+        if (_uiState.value.isChatBusy || _uiState.value.chatBindingDeviceId != binding.deviceId) return
         launchChatOperation {
             try {
-                _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+                _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(isChatBusy = true, chatError = null, chatStatus = null)
+                }
                 when (val result = repository.recipientReportChat(binding, messageId, category, details)) {
-                    is VaultResult.Failure -> _uiState.update {
-                        it.copy(isChatBusy = false, chatError = result.message)
+                    is VaultResult.Failure -> _uiState.update { state ->
+                        if (state.chatBindingDeviceId != binding.deviceId) state
+                        else state.copy(isChatBusy = false, chatError = result.message)
                     }
-                    is VaultResult.Success -> _uiState.update {
-                        it.copy(isChatBusy = false, chatStatus = "Report submitted privately to the Owner for review.")
+                    is VaultResult.Success -> _uiState.update { state ->
+                        if (state.chatBindingDeviceId != binding.deviceId) state
+                        else state.copy(isChatBusy = false, chatStatus = "Report submitted privately to the Owner for review.")
                     }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _uiState.update { it.copy(isChatBusy = false, chatError = error.message ?: "The report could not be submitted.") }
+                _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(isChatBusy = false, chatError = error.message ?: "The report could not be submitted.")
+                }
             }
         }
     }
 
     fun manageChatConversation(binding: PersistedDeviceBinding, action: String) {
         if (_uiState.value.isChatBusy || action !in setOf("close", "reopen", "block", "unblock")) return
+        if (_uiState.value.chatBindingDeviceId != binding.deviceId) return
         launchChatOperation {
             try {
-                _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+                _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(isChatBusy = true, chatError = null, chatStatus = null)
+                }
                 when (val result = repository.recipientChatLifecycle(binding, action)) {
-                    is VaultResult.Failure -> _uiState.update {
-                        it.copy(isChatBusy = false, chatError = result.message)
+                    is VaultResult.Failure -> _uiState.update { state ->
+                        if (state.chatBindingDeviceId != binding.deviceId) state
+                        else state.copy(isChatBusy = false, chatError = result.message)
                     }
                     is VaultResult.Success -> when (val timeline = repository.recipientChatTimeline(binding)) {
-                        is VaultResult.Failure -> _uiState.update {
-                            it.copy(isChatBusy = false, chatError = timeline.message, chatStatus = "Conversation action completed. Refresh to confirm its current state.")
+                        is VaultResult.Failure -> _uiState.update { state ->
+                            if (state.chatBindingDeviceId != binding.deviceId) state
+                            else state.copy(isChatBusy = false, chatError = timeline.message, chatStatus = "Conversation action completed. Refresh to confirm its current state.")
                         }
-                        is VaultResult.Success -> _uiState.update {
-                            it.copy(
+                        is VaultResult.Success -> _uiState.update { state ->
+                            if (state.chatBindingDeviceId != binding.deviceId) state
+                            else state.copy(
                                 isChatBusy = false,
                                 chatTimeline = timeline.data,
                                 chatStatus = "Conversation action completed: " + action + ".",
@@ -1145,7 +1179,10 @@ class RecipientViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _uiState.update { it.copy(isChatBusy = false, chatError = error.message ?: "The conversation action could not be completed.") }
+                _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(isChatBusy = false, chatError = error.message ?: "The conversation action could not be completed.")
+                }
             }
         }
     }
