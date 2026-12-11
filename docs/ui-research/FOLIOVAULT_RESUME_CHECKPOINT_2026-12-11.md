@@ -347,3 +347,11 @@
 - Verified source semantics for document access Switch, dialog confirmations, local-unlink scope warning and labelled Reader controls/page status.
 - No explicit FocusRequester order and no runtime TalkBack/hardware-keyboard test yet. Continue adaptive/accessibility source review; keep all build/test/CI/APK/device gates closed.
 
+
+## 11 December — Reader compact toolbar and reduced-motion follow-up
+
+- Reader control toolbar is two rows below 600 dp; under 264 dp it splits its five controls into 3+2, preventing a narrow fold-pane/split-screen row overflow. 600 dp+ stays one row; protected PDF pages remain in a continuous vertical list.
+- Root role transition now disables motion when Android animator scale is disabled. Vault reveal/approach and Reader Lamp have corresponding system-animation branches.
+- Added heading semantics to primary screens and Reader document title. Owner folder create/rename fields now submit via IME Done to the same guarded ViewModel actions.
+- No compile/build/lint/test/CI/APK or device acceptance was performed. Focus traversal, large text, TalkBack, photo contrast and fold/IME behavior remain runtime checks.
+
