@@ -145,6 +145,50 @@ fun FolioDigitalVault3D(
         TorusNode(majorRadius = 0.90f, minorRadius = 0.018f, position = Position(0f, 0f, 0.30f), materialInstance = glass)
         TorusNode(majorRadius = 0.68f, minorRadius = 0.014f, position = Position(0f, 0f, 0.32f), materialInstance = cyan)
 
+        // Quiet forensic-compute bays sit behind the aperture, inspired by the
+        // supplied clean data-lab/server-corridor references. They frame the core
+        // without turning the pearl vault into a dark industrial server room.
+        for (side in listOf(-1f, 1f)) {
+            CubeNode(
+                size = Size(0.42f, 2.18f, 0.10f),
+                position = Position(side * 1.12f, 0f, -1.12f),
+                materialInstance = glass,
+            )
+            CubeNode(
+                size = Size(0.48f, 0.045f, 0.14f),
+                position = Position(side * 1.12f, 1.10f, -1.08f),
+                materialInstance = pearlLight,
+            )
+            CubeNode(
+                size = Size(0.48f, 0.045f, 0.14f),
+                position = Position(side * 1.12f, -1.10f, -1.08f),
+                materialInstance = pearlLight,
+            )
+            for (row in 0 until 7) {
+                val y = -0.78f + row * 0.26f
+                CubeNode(
+                    size = Size(0.31f, 0.035f, 0.075f),
+                    position = Position(side * 1.12f, y, -1.015f),
+                    materialInstance = if (row % 3 == 0) cyan else pearl,
+                )
+                CubeNode(
+                    size = Size(0.035f, 0.075f, 0.055f),
+                    position = Position(side * 0.94f, y, -0.98f),
+                    materialInstance = cyan,
+                )
+            }
+            CubeNode(
+                size = Size(0.035f, 1.72f, 0.07f),
+                position = Position(side * 0.88f, 0f, -0.99f),
+                materialInstance = pearlLight,
+            )
+            CubeNode(
+                size = Size(0.035f, 1.72f, 0.07f),
+                position = Position(side * 1.36f, 0f, -0.99f),
+                materialInstance = pearlLight,
+            )
+        }
+
         // Segmented glass iris. Each quadrant slides and rotates away from the centre.
         CubeNode(
             size = Size(0.72f, 0.72f, 0.075f),
