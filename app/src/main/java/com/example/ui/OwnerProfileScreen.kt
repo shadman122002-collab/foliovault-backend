@@ -3,7 +3,6 @@ package com.example.ui
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -46,6 +46,7 @@ fun OwnerProfileScreen(
     onSignOut: () -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val avatarFile = remember(context) { File(context.filesDir, "owner-portrait-v1.jpg") }
     var avatar by remember { mutableStateOf<Bitmap?>(null) }
     var pending by remember { mutableStateOf<Bitmap?>(null) }
@@ -55,6 +56,7 @@ fun OwnerProfileScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(false) }
 
     LaunchedEffect(avatarFile) {
         avatar = withContext(Dispatchers.IO) {
@@ -66,51 +68,31 @@ fun OwnerProfileScreen(
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
-            error = null
-            status = null
-            try {
-                val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-                    val output = ByteArrayOutputStream()
-                    val buffer = ByteArray(8192)
-                    var total = 0
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        total += count
-                        if (total > MAX_SOURCE_BYTES) throw IllegalArgumentException("Choose an image smaller than 8 MiB.")
-                        output.write(buffer, 0, count)
-                    }
-                    output.toByteArray()
-                } ?: throw IllegalArgumentException("The selected image could not be opened.")
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IllegalArgumentException("The selected file is not a readable image.")
-                var sample = 1
-                while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
-                val options = BitmapFactory.Options().apply {
-                    inSampleSize = sample
-                    inPreferredConfig = Bitmap.Config.ARGB_8888
+            scope.launch {
+                error = null
+                status = null
+                loading = true
+                try {
+                    val decoded = withContext(Dispatchers.IO) { decodeAvatarUri(context, uri) }
+                    pending?.takeIf { !it.isRecycled }?.recycle()
+                    pending = decoded
+                    zoom = 1f
+                    horizontal = 0f
+                    vertical = 0f
+                    status = "Adjust the circular crop, then save it on this device."
+                } catch (failure: Exception) {
+                    error = failure.message ?: "The image could not be loaded."
+                } finally {
+                    loading = false
                 }
-                pending?.recycle()
-                pending = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-                    ?: throw IllegalArgumentException("The selected image could not be decoded.")
-                zoom = 1f
-                horizontal = 0f
-                vertical = 0f
-                status = "Adjust the circular crop, then save it on this device."
-            } catch (failure: Exception) {
-                error = failure.message ?: "The image could not be loaded."
             }
         }
     }
 
-    Column(
-        modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
+    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column {
-            Text("Owner identity", color = Color(0xFF18384D), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-            Text("Local presentation profile · stored only on this device", color = Color(0xFF607985), fontSize = 12.sp)
+            Text("Owner identity", color = ProfileInk, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+            Text("Local presentation profile · stored only on this device", color = ProfileMuted, fontSize = 12.sp)
         }
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
@@ -118,74 +100,72 @@ fun OwnerProfileScreen(
                 .border(1.dp, Color(0xBFFFFFFF), RoundedCornerShape(28.dp))
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (pending != null) {
-                Image(pending!!.asImageBitmap(), contentDescription = "Selected portrait crop preview", contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(132.dp).clip(CircleShape).border(2.dp, Color.White, CircleShape))
-            } else if (avatar != null) {
-                Image(avatar!!.asImageBitmap(), contentDescription = "Saved local Owner portrait", contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(132.dp).clip(CircleShape).border(2.dp, Color.White, CircleShape))
-            } else {
-                DefaultOwnerEmblem()
+            when {
+                pending != null -> Image(
+                    pending!!.asImageBitmap(), contentDescription = "Selected portrait crop preview",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(132.dp).clip(CircleShape).border(2.dp, Color.White, CircleShape),
+                )
+                avatar != null -> Image(
+                    avatar!!.asImageBitmap(), contentDescription = "Saved local Owner portrait",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(132.dp).clip(CircleShape).border(2.dp, Color.White, CircleShape),
+                )
+                else -> DefaultOwnerEmblem()
             }
-            Spacer(Modifier.height(12.dp))
-            Text("Owner", color = Color(0xFF17364B), fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-            Text("This portrait does not change authentication or authorization identity.", color = Color(0xFF607985), fontSize = 11.sp)
+            Text("Owner", color = ProfileInk, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+            Text("This portrait does not change authentication or authorization identity.", color = ProfileMuted, fontSize = 11.sp)
             if (pending != null) {
-                Spacer(Modifier.height(16.dp))
-                Text("Crop zoom", color = Color(0xFF17364B), fontSize = 12.sp)
+                Text("Crop zoom", color = ProfileInk, fontSize = 12.sp)
                 Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 1f..3f)
-                Text("Horizontal crop", color = Color(0xFF17364B), fontSize = 12.sp)
+                Text("Horizontal crop", color = ProfileInk, fontSize = 12.sp)
                 Slider(value = horizontal, onValueChange = { horizontal = it }, valueRange = -1f..1f)
-                Text("Vertical crop", color = Color(0xFF17364B), fontSize = 12.sp)
+                Text("Vertical crop", color = ProfileInk, fontSize = 12.sp)
                 Slider(value = vertical, onValueChange = { vertical = it }, valueRange = -1f..1f)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { pending?.recycle(); pending = null; status = null }) { Text("Cancel") }
-                    Button(onClick = {
-                        val source = pending ?: return@Button
-                        saving = true
-                        error = null
-                        val crop = cropSquare(source, zoom, horizontal, vertical)
-                        val temp = File(context.filesDir, "owner-portrait-v1.tmp")
-                        val backup = File(context.filesDir, "owner-portrait-v1.bak")
-                        try {
-                            FileOutputStream(temp).use { stream ->
-                                if (!crop.compress(Bitmap.CompressFormat.JPEG, 86, stream)) throw IllegalStateException("Portrait compression failed.")
-                                stream.fd.sync()
+                    OutlinedButton(onClick = { pending?.takeIf { !it.isRecycled }?.recycle(); pending = null; status = null }) { Text("Cancel") }
+                    Button(
+                        onClick = {
+                            val source = pending ?: return@Button
+                            saving = true
+                            error = null
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) { saveCroppedAvatar(source, zoom, horizontal, vertical, avatarFile) }
+                                    val updated = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(avatarFile.absolutePath) }
+                                    avatar?.takeIf { !it.isRecycled }?.recycle()
+                                    avatar = updated
+                                    pending?.takeIf { !it.isRecycled }?.recycle()
+                                    pending = null
+                                    status = "Portrait saved locally."
+                                } catch (failure: Exception) {
+                                    error = failure.message ?: "Could not save the portrait."
+                                } finally {
+                                    saving = false
+                                }
                             }
-                            if (avatarFile.exists() && !avatarFile.renameTo(backup)) throw IllegalStateException("Could not preserve the previous portrait.")
-                            if (!temp.renameTo(avatarFile)) {
-                                if (backup.exists()) backup.renameTo(avatarFile)
-                                throw IllegalStateException("Could not save the new portrait.")
-                            }
-                            backup.delete()
-                            avatar?.recycle()
-                            avatar = BitmapFactory.decodeFile(avatarFile.absolutePath)
-                            pending?.recycle()
-                            pending = null
-                            status = "Portrait saved locally."
-                        } catch (failure: Exception) {
-                            temp.delete()
-                            error = failure.message ?: "Could not save the portrait."
-                        } finally {
-                            crop.recycle()
-                            saving = false
-                        }
-                    }, enabled = !saving) {
+                        },
+                        enabled = !saving,
+                    ) {
                         if (saving) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("Save portrait")
                     }
                 }
             } else {
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = { picker.launch(arrayOf("image/jpeg", "image/png", "image/webp")) }) {
-                    Icon(Icons.Rounded.Edit, null)
+                Button(
+                    onClick = { picker.launch(arrayOf("image/jpeg", "image/png", "image/webp")) },
+                    enabled = !loading,
+                ) {
+                    if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Rounded.Edit, null)
                     Spacer(Modifier.width(8.dp))
                     Text(if (avatar == null) "Choose personal portrait" else "Change portrait")
                 }
                 if (avatar != null) {
                     TextButton(onClick = {
                         avatarFile.delete()
-                        avatar?.recycle()
+                        avatar?.takeIf { !it.isRecycled }?.recycle()
                         avatar = null
                         status = "Local portrait removed."
                     }) {
@@ -204,8 +184,8 @@ fun OwnerProfileScreen(
             Row(Modifier.fillMaxWidth().clickable(onClick = onSecurity).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Security, null, tint = Color(0xFF1C506A))
                 Spacer(Modifier.width(12.dp))
-                Text("Security & device sessions", color = Color(0xFF18384D), modifier = Modifier.weight(1f))
-                Text("›", color = Color(0xFF607985), fontSize = 22.sp)
+                Text("Security & device sessions", color = ProfileInk, modifier = Modifier.weight(1f))
+                Text("›", color = ProfileMuted, fontSize = 22.sp)
             }
             Divider()
             TextButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out of Owner session") }
@@ -226,6 +206,52 @@ private fun DefaultOwnerEmblem() {
     }
 }
 
+private fun decodeAvatarUri(context: android.content.Context, uri: Uri): Bitmap {
+    val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            if (total > MAX_SOURCE_BYTES) throw IllegalArgumentException("Choose an image smaller than 8 MiB.")
+            output.write(buffer, 0, count)
+        }
+        output.toByteArray()
+    } ?: throw IllegalArgumentException("The selected image could not be opened.")
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IllegalArgumentException("The selected file is not a readable image.")
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
+    return BitmapFactory.decodeByteArray(
+        bytes, 0, bytes.size,
+        BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 },
+    ) ?: throw IllegalArgumentException("The selected image could not be decoded.")
+}
+
+private fun saveCroppedAvatar(source: Bitmap, zoom: Float, horizontal: Float, vertical: Float, avatarFile: File) {
+    val crop = cropSquare(source, zoom, horizontal, vertical)
+    val temp = File(avatarFile.parentFile, "owner-portrait-v1.tmp")
+    val backup = File(avatarFile.parentFile, "owner-portrait-v1.bak")
+    try {
+        FileOutputStream(temp).use { stream ->
+            if (!crop.compress(Bitmap.CompressFormat.JPEG, 86, stream)) throw IllegalStateException("Portrait compression failed.")
+            stream.fd.sync()
+        }
+        if (avatarFile.exists() && !avatarFile.renameTo(backup)) throw IllegalStateException("Could not preserve the previous portrait.")
+        if (!temp.renameTo(avatarFile)) {
+            if (backup.exists()) backup.renameTo(avatarFile)
+            throw IllegalStateException("Could not save the new portrait.")
+        }
+        backup.delete()
+    } finally {
+        crop.recycle()
+        temp.delete()
+    }
+}
+
 private fun cropSquare(source: Bitmap, zoom: Float, horizontal: Float, vertical: Float): Bitmap {
     val base = min(source.width, source.height).toFloat()
     val cropSize = (base / zoom.coerceIn(1f, 3f)).toInt().coerceAtLeast(1)
@@ -238,3 +264,5 @@ private fun cropSquare(source: Bitmap, zoom: Float, horizontal: Float, vertical:
 }
 
 private const val MAX_SOURCE_BYTES = 8L * 1024L * 1024L
+private val ProfileInk = Color(0xFF18384D)
+private val ProfileMuted = Color(0xFF607985)
