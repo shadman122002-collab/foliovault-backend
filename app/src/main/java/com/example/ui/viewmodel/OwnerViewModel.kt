@@ -1439,69 +1439,6 @@ class OwnerViewModel(
         }
     }
 
-    fun createChatRequest(grantId: String, initialMessage: String) {
-        val current = _uiState.value
-        if (!current.isAuthenticated || current.isChatBusy) return
-        if (initialMessage.isBlank()) {
-            _uiState.update { it.copy(chatError = "Write a short opening message first.") }
-            return
-        }
-        launchChatOperation {
-            var serverMutationSucceeded = false
-            try {
-                _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
-                when (val result = repository.ownerCreateChatRequest(current.serverUrl, grantId, initialMessage)) {
-                is VaultResult.Failure -> _uiState.update {
-                    it.copy(isChatBusy = false, chatError = result.message)
-                }
-                is VaultResult.Success -> {
-                    serverMutationSucceeded = true
-                    _uiState.update {
-                        it.copy(
-                            selectedChatConversationId = result.data.conversationId,
-                            selectedChatTimeline = null,
-                            chatStatus = "Request sent. Refreshing conversation…",
-                        )
-                    }
-                    val timelineResult = repository.ownerChatTimeline(current.serverUrl, result.data.conversationId)
-                    val inboxResult = repository.ownerChatInbox(current.serverUrl)
-                    _uiState.update {
-                        it.copy(
-                            isChatBusy = false,
-                            selectedChatConversationId = result.data.conversationId,
-                            selectedChatTimeline = (timelineResult as? VaultResult.Success)?.data
-                                ?: it.selectedChatTimeline,
-                            chatConversations = (inboxResult as? VaultResult.Success)?.data?.conversations ?: it.chatConversations,
-                            chatError = (timelineResult as? VaultResult.Failure)?.message
-                                ?: (inboxResult as? VaultResult.Failure)?.message,
-                            chatStatus = "Message request sent to the bound Recipient device.",
-                        )
-                    }
-                }
-            }
-        
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isChatBusy = false,
-                        chatError = if (serverMutationSucceeded) {
-                            "The chat request was sent, but its conversation could not be refreshed: ${error.message ?: "Refresh failed."}"
-                        } else {
-                            error.message ?: "The chat request could not be created."
-                        },
-                        chatStatus = if (serverMutationSucceeded) {
-                            "Request sent. Refresh the conversation before trying another request."
-                        } else {
-                            it.chatStatus
-                        },
-                    )
-                }
-            }
-        }
-    }
-
     fun decideChatRequest(requestId: String, accept: Boolean) {
         val current = _uiState.value
         val conversationId = current.selectedChatConversationId ?: return
