@@ -6,7 +6,7 @@
 
 ## 1. Method inventory result
 
-The active `OwnerViewModel` exposes 39 public action methods and the active `RecipientViewModel` exposes 24. Every public action method in the current source has at least one matching call site in the active UI or Activity lifecycle after the cleanup recorded below. Private implementation helpers such as `requestViewerPage`, chat-operation launchers and cancellation/cache helpers are intentionally internal. No previous UI package was used as a source for this matrix.
+The active `OwnerViewModel` exposes 41 public action methods and the active `RecipientViewModel` exposes 26. Every public action method in the current source has at least one matching call site in the active UI or Activity lifecycle after the cleanup recorded below. Private implementation helpers such as `requestViewerPage`, chat-operation launchers and cancellation/cache helpers are intentionally internal. No previous UI package was used as a source for this matrix.
 
 The same-named `sendChatMessage` and `manageChatConversation` methods are role-separated: Owner composables receive `OwnerViewModel`, Recipient composables receive `RecipientViewModel`. Their repository calls and API contracts differ. No cross-role call site was found in the inspected active presentation files.
 
@@ -53,11 +53,13 @@ The same-named `sendChatMessage` and `manageChatConversation` methods are role-s
 
 | ViewModel action | Active UI / lifecycle call site | Repository and API contract | Observable state / behaviour |
 |---|---|---|---|
-| `initialize` | Called once by `RecipientViewModel.init`; explicit Recipient toolbar refresh button is the manual retry | Local `loadSavedServerUrl` and `loadBindings` | Bootstrapping/bindings/NeedsActivation/BoundVault/BootstrapFailed. The redundant Root-level `LaunchedEffect(Unit)` call was removed to avoid a second initialization trigger. |
+| `updateServerUrl` | Welcome health-confirmed connection callback from `connectToServer` | Local Recipient ViewModel state only | Updates the endpoint used for a new activation; existing persisted grants continue to use their own issuing server origin. |
+| `initialize` | Called once by `RecipientViewModel.init`; explicit Recipient toolbar refresh button is the manual retry | Local `loadSavedServerUrl` and `loadBindings` | Bootstrapping/bindings/NeedsActivation/BoundVault/BootstrapFailed/LocalRecoveryRequired. The redundant Root-level `LaunchedEffect(Unit)` call was removed to avoid a second initialization trigger. |
 | `updateActivationCode` | Recipient activation code field | Local ViewModel state only | Normalized activation input and error clearing. |
 | `addAnotherDocument`, `cancelAddingDocument` | Recipient add-grant flow controls | Local ViewModel state only | Add-document mode and activation form state. |
 | `activateDevice` | Recipient activation submit | `activateDevice` → `POST /api/v1/activate`; local bindings reloaded after success | Busy/error/status, binding list, screen-state transition and transient activation reveal. |
 | `completeActivationReveal` | Authorized vault reveal completion callback | Local ViewModel state only | Clears one-time reveal text/pending flag. |
+| `resetLocalVaultAfterKeyLoss` | Explicit destructive confirmation in the Recipient Local Recovery screen | Local-only repository/store/key-manager reset; no server revoke endpoint is called | Clears encrypted local binding metadata and this installation's device signing/AES aliases, then returns to activation. Owner must revoke old server-side device grants and issue a fresh one-time code. This screen also covers locally corrupted/unverifiable binding data; it is not an automatic repair. |
 | `renewTokenManually` | BoundVault grant renewal action | `renewAccessToken` → `POST /api/v1/auth/challenge` then `POST /api/v1/auth/token` | Busy/error/status, token and binding state refreshed. |
 | `openProtectedDocument` | BoundVault document open action | `refreshDocumentMeta` → `GET /api/v1/documents/{documentId}`; preparation status → `GET /api/v1/documents/{documentId}/preparation`; protected-page fetch uses signed HTTP GET `/api/v1/documents/{documentId}/pages/{page}` | Preparation percentage, prepared/total pages, stage/error; once prepared, opens the continuous reader and requests initial page. |
 | `cancelPreparationWait` | Preparation screen “Stop waiting” control | Local coroutine cancellation; server preparation is not claimed cancelled | Stops local polling only; prepared server state can be checked later. |
