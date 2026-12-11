@@ -70,7 +70,7 @@
 - Added explicit spoken labels and percentage state descriptions to the Owner portrait zoom and horizontal/vertical crop sliders.
 - Raised the Owner profile Security navigation row to a 48 dp minimum touch height.
 - Confirmed the Owner profile shows the server-returned credential version and session expiry separately from the local-only portrait, and explicitly states that the portrait does not alter authentication identity.
-- Material source review: the 3D vault uses reflective/metallic Filament material parameters, while general `GlassPanel`/navigation surfaces use layered translucent fills, borders and shadows. No true backdrop blur/refraction or procedural water-droplet overlay was verified in the inspected root/nature components. Those details remain visual calibration work and must not be claimed complete.
+- Material source review: the 3D vault uses reflective/metallic Filament parameters. The former `GlassPanel` is now an opaque G3 `StableSurface` with restrained border/shadow; `GlassNavigationSurface` remains bounded translucent G1 navigation. Neither is true verified backdrop blur/refraction, and no procedural water-droplet overlay is present. Realistic refraction, droplet highlights and visual fidelity remain open calibration work.
 - Latest inspected Owner profile blob: `79fe98b60f390c54e5000eeff75d8bf2ce3ad79d`; Owner security blob: `0050804ad605bc8562aeea83464720f2df31d3ea`.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
 
@@ -142,4 +142,16 @@
 - Corrected `OwnerViewModel`: on API or read failure it now clears the pending batch list and all URI-backed source closures immediately, retaining only failed filename/count/status. It no longer exposes the failed-index retry action.
 - Owner UI now asks for exactly one PDF again after a failure and checks the selected display name against the failed filename. Recipient/note/folder form metadata remains available; earlier successful PDFs stay uploaded and are not repeated.
 - No source URI or PDF byte array is retained for retry. Each upload byte array remains cleared in the ViewModel's `finally` block.
+- No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
+
+
+## 11 December 2026 — Recipient folder grouping and material hierarchy
+
+- Recipient Library now groups its persisted local grants by the actual returned `folderName`, with a Personal vault group for unfiled documents, accessible folder headings and real per-folder document counts. No Recipient folder API was invented.
+- The current working branch includes Owner folder API/repository/backend route/migration source; this differs from the 5 December specification's then-correct “folder CRUD unverified” note. Production migration/deployment and endpoint/404 availability remain unverified and are deferred.
+- Renamed the Root's generic `GlassPanel` helper to opaque G3 `StableSurface` (solid theme surface, restrained outline, 18 dp radius, 4 dp shadow). Signature translucency is limited to `GlassNavigationSurface`; the protected PDF canvas remains matte.
+- Removed the redundant Owner Overview Service connection panel; retained document/grant/folder/renewal metrics, storage footprint and recent documents.
+- Messaging split panes now use 700 dp available content width; the 132 dp medium navigation rail remains until 960 dp workspace width, then expands to 220 dp.
+- Owner upload failure handling now clears all URI-backed source closures; the Owner must reselect exactly the failed PDF (matching display filename). Previously successful PDFs remain uploaded; no source URI or PDF byte array is retained for retry.
+- Latest Root blob: `3c5d8893677ab3ea7f481683b4030aba3887911d`; OwnerViewModel blob: `a01e67851d8d3bd9150231225763bf5078d8c53e`.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
