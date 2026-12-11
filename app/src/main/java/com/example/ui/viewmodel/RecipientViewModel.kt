@@ -1173,7 +1173,7 @@ class RecipientViewModel(
                 .getOrDefault(listOf(binding))
                 .filter { it.keyFingerprint.equals(binding.keyFingerprint, ignoreCase = true) }
                 .ifEmpty { listOf(binding) }
-            affectedBindings.forEach(repository::clearRecipientToken)
+            for (affected in affectedBindings) repository.clearRecipientToken(affected)
             cancelPageFetches()
             preparationWaitJob?.cancel()
             preparationRetryJob?.cancel()
