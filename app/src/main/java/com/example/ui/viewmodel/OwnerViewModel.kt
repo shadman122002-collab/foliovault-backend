@@ -369,7 +369,6 @@ class OwnerViewModel(
 
         viewModelScope.launch {
             try {
-                repository.saveServerUrl(normalizedUrl)
                 when (val result = repository.checkServiceHealth(normalizedUrl)) {
                     is VaultResult.Failure -> {
                         _uiState.update {
@@ -381,6 +380,8 @@ class OwnerViewModel(
                         }
                     }
                     is VaultResult.Success -> {
+                        // Persist only after the selected origin returns a valid health response.
+                        repository.saveServerUrl(normalizedUrl)
                         _uiState.update {
                             it.copy(
                                 isHealthBusy = false,
