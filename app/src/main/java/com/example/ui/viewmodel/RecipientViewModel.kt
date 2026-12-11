@@ -175,18 +175,6 @@ class RecipientViewModel(
         )
     }
 
-    fun updateServerUrl(value: String) {
-        _uiState.update {
-            it.copy(
-                serverUrl = value,
-                activationCodeInput = "",
-                activationRevealPending = false,
-                authorizationRevealCode = null,
-                errorBanner = null,
-            )
-        }
-    }
-
     fun updateActivationCode(value: String) {
         val cleaned = value.uppercase().filter { it.isLetterOrDigit() || it == '-' }.take(19)
         _uiState.update { it.copy(activationCodeInput = cleaned, authorizationRevealCode = null, errorBanner = null) }
