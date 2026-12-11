@@ -394,3 +394,38 @@ No Gradle sync/build/compile, lint, tests, CI, APK, emulator render, screenshot,
 - Latest source blobs: Reader `abccbd03d7e85007e168eb4db6720f57e4816686`; Root `890abfc15b357c19f66dfc8f2da6540df42c27b9`.
 - Source-only: actual fold sensor reports, OEM coordinate rounding, Book/Tabletop posture transitions during an open document, system-bar behavior on real foldables, and pane threshold calibration are not device-tested. No compile/build/tests/CI/APK/screenshot/TalkBack/deployment/migration was performed.
 
+
+## 11 December 2026 — Messenger alignment, fixed-server welcome gap and final fold reconciliation
+
+### Messenger source addition
+
+- The live branch contains a shared `MessengerMessageBubble` used by both Owner and Recipient timelines. It aligns the current role's messages to the right and peer messages to the left, bounds each bubble to 88% width / 560 dp, displays “You” for the current role, retains sender/time/body/moderation status/Seen receipt, and keeps Recipient-only message reporting. Commit: `84a08efdde507fbf6b62cec8fa15fc49d75e8372`; Root blob now `6c7c011f5ea44401e9738b72f9fead6439099f02`.
+- This is a source presentation improvement, not runtime Messenger acceptance or audio-messaging implementation. The backend schema remains text-only; do not invent audio upload limits or retention.
+
+### User-source server URL entry — explicit unresolved gap
+
+- The user-source vault sequence addendum requires the distant inactive vault to be visible while the user enters an HTTPS server address.
+- Current active `WelcomeVault` has no server URL text field, URL editor or continue action. It reads `ownerState.serviceHealth`, shows connection/loading/error state and a Retry action, then approaches the vault after health succeeds.
+- Owner and Recipient ViewModels only call `repository.loadSavedServerUrl()`; neither exposes an update-server-URL action or an editable URL input.
+- `VaultRepository.loadSavedServerUrl()` always persists/returns `DEFAULT_PLACEHOLDER_URL`; `saveServerUrl(url)` ignores its argument and persists the same constant; `loadBindings()` rewrites existing binding server URLs to that constant. The source comment explicitly calls the API host application configuration rather than a user-editable Owner setting.
+- Therefore, the user-entered HTTPS URL stage is **not implemented** in the active source; a health-check/retry stage is present. Do not label this requirement complete or add a cosmetic field without an actual safe persistence/API path. The user-source requirement and current fixed-host configuration need an explicit engineering resolution before Welcome-flow completion. No custom-host behavior was added in this continuation.
+
+### Photo and glass contrast source observations
+
+- `FolioNaturalPhotoBackground` decodes only approved HTTPS URLs, disallows redirects, bounds download to 12 MiB, bounds decode edge to 1600 px, uses RAM-only bitmap state and recycles on disposal. Its alpha comes from the selected route in Root (e.g. welcome 0.40, authentication 0.46, ordinary FAV workspace 0.40–0.42, Messenger 0.22).
+- `PageThemeAtmosphere` overlays route-specific localized gradients above the photo. `StableSurface` uses the opaque Material surface for durable text/forms; `GlassNavigationSurface` uses 0.62–0.82 surface alpha for bounded navigation/control surfaces. PDF Reader is explicitly excluded from the photo background and keeps its matte page canvas.
+- These alpha/surface values are source properties, not a contrast ratio over actual downloaded crop pixels. Text contrast under all photos, gradients, display brightness and 2.0× font scale remains a rendered acceptance item.
+
+### Fold-aware Reader final source state
+
+- Reader owns fold-posture observation; vertical Book chooses the wider pane, horizontal Tabletop chooses the taller pane. Bounds/gutter clamp to the actual Reader viewport. If insufficient, the larger visible pane displays a posture message with Close Reader; System Back also closes Reader.
+- Recipient workspace suppresses its standard header and its own safe-area padding while Reader is open; Reader applies the insets once. This prevents a duplicate title/back row and avoids drawing protected content or controls through a known separating hinge.
+- Latest blobs: Root `6c7c011f5ea44401e9738b72f9fead6439099f02`; Reader `abccbd03d7e85007e168eb4db6720f57e4816686`; Repository `26a9ae52adb00b80b6d5d260c0ae12a0ea5c3d8f`; Natural photo loader `1ae79b197c6134c9b67f53f042d0b03efbf4b4c4`.
+
+### Gate 3 workflow and current run state
+
+- Workflow `.github/workflows/ui-acceptance.yml` now starts Android/backend jobs only on manual dispatch with the corresponding input enabled or a deliberately tagged `[gate3]` push. Normal branch pushes can still create a workflow-run shell but should leave validation jobs skipped.
+- Current exact-head push run #413 (`48793919648`) on `c0745ab972f078bb365d82b3117c15e121493346` is pending with **zero jobs returned**; combined status collection is empty. No Android/backend validation job was executed. A pending run shell is not a pass.
+- The prior current-head run #408 is recorded in the master checkpoint; earlier run #396 concluded cancelled. Do not treat any of these as a successful Gate 3 verification.
+- No Gradle compile/build, lint, backend/Android tests, CI validation job, APK, screenshot, TalkBack, GPU profile, install, deployment or migration was performed in this continuation.
+
