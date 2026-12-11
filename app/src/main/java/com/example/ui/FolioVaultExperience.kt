@@ -1,6 +1,7 @@
 package com.example.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -27,6 +28,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -163,11 +165,7 @@ private fun WelcomeVault(onOwner: () -> Unit, onRecipient: () -> Unit) {
                 val sh = size.height * .82f * scale
                 val left = cx - sw / 2
                 val top = cy - sh / 2
-                val body = androidx.compose.ui.geometry.RoundRect(
-                    left, top, left + sw, top + sh,
-                    androidx.compose.ui.geometry.CornerRadius(30.dp.toPx())
-                )
-                drawRoundRect(Brush.linearGradient(listOf(Color(0xFF143B55), Color(0xFF547F91), Color(0xFF102D45))), topLeft = androidx.compose.ui.geometry.Offset(left, top), size = androidx.compose.ui.geometry.Size(sw, sh), cornerRadius = androidx.compose.ui.geometry.CornerRadius(30.dp.toPx()))
+                    drawRoundRect(Brush.linearGradient(listOf(Color(0xFF143B55), Color(0xFF547F91), Color(0xFF102D45))), topLeft = androidx.compose.ui.geometry.Offset(left, top), size = androidx.compose.ui.geometry.Size(sw, sh), cornerRadius = androidx.compose.ui.geometry.CornerRadius(30.dp.toPx()))
                 drawRoundRect(Color(0xAAEAFBFF), topLeft = androidx.compose.ui.geometry.Offset(left + sw*.08f, top + sh*.07f), size = androidx.compose.ui.geometry.Size(sw*.84f, sh*.86f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(24.dp.toPx()), style = Stroke(2.dp.toPx()))
                 drawCircle(Color(0xFFBDEFFF).copy(alpha = alpha), radius = sw*.13f, center = androidx.compose.ui.geometry.Offset(cx, cy), style = Stroke(5.dp.toPx()))
                 drawCircle(Color(0x99DDF8FF).copy(alpha = alpha), radius = sw*.20f, center = androidx.compose.ui.geometry.Offset(cx, cy), style = Stroke(1.dp.toPx()))
@@ -484,6 +482,7 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
             is RecipientScreenState.Disabled -> EmptyState(screen.reason, "This document is disabled by its Owner.")
             is RecipientScreenState.BoundVault -> {
                 if (state.viewer.isOpen) ProtectedReader(state, viewModel)
+                else if (state.isAddingDocument) RecipientActivation(state, viewModel)
                 else {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Library", "Notifications", "Messages").forEach { FilterChip(selected = tab == it, onClick = { onTab(it) }, label = { Text(it, fontSize = 11.sp) }) }
