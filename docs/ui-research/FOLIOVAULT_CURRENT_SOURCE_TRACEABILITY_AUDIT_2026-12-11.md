@@ -77,7 +77,7 @@ This is a branch-level source fact only. Migration application, production deplo
 - Finish a screen-by-screen and state-by-state trace of the current `FolioVaultRoot.kt`, `OwnerProfileScreen.kt`, `OwnerSecurityScreen.kt`, and `FolioProtectedReader.kt` against the visible master requirements, the seven-gate record, current ViewModel/API contracts, and all 29 image mappings.
 - Reconcile every public Owner/Recipient ViewModel action with an intentional UI or lifecycle call site. The batch-upload path is now wired from the Owner library using `OpenMultipleDocuments` and `OwnerPdfUploadSource`; it uploads selected PDFs sequentially as separate documents to the one selected Recipient, reports per-file and byte-weighted progress, clears source URI/reader closures after a failure, keeps only the failed filename and counts, and requires the Owner to reselect that PDF while retaining recipient/note/folder form metadata. Successful PDFs remain uploaded and are not repeated. This is source-only and not yet compiled or exercised.
 - Inspect the Owner sign-in, credential rotation, activation reveal, generated-code and folder-assignment secure-window paths after the current passphrase fix.
-- Review all navigation and content breakpoints, including the 960 dp message split threshold, compact-height windows, landscape, vertical book and horizontal tabletop geometry. Do not equate a source branch with tested behavior.
+- Review all navigation and content breakpoints using current source: message list/thread split at 700 dp of available content width; compact/expanded navigation rail at 840 dp; compact-height windows, landscape, vertical book and horizontal tabletop geometry. Do not equate a source branch with tested behavior.
 - Review custom click targets, text scaling, focus order, keyboard/IME behavior, semantics, contrast over photo/gradient composites, reduced-motion paths, and all loading/empty/error/stale/revoked/confirmation states.
 - Reconcile the 29-image mapping against the actual new composables, rather than only against a written mapping table.
 - Calibrate the visual tokens, glass surfaces, vault/core geometry, nature-gradient treatment and reader lamp only after source coverage is closed. No screenshot comparison has yet been performed.
@@ -480,3 +480,47 @@ No Gradle sync/build/compile, lint, tests, CI, APK, emulator render, screenshot,
 - The earlier intermediate pearlescent navigation pass is explicitly superseded. Current active `GlassNavigationSurface` source uses a neutral/cool Liquid Glass treatment with translucent cool fill, white/cool sheen, soft cool reflection and procedural droplet-like highlight marks; it does not use Milky Opal's pink/lavender iridescence.
 - `FolioDigitalVault3D.kt` continues to identify the outer frosted vault shell and hinged door as Milky Opal. `FolioNaturalAtmosphere.kt` remains a distinct natural-image/background treatment; the FAV photo-plus-gradient composition is not the Liquid Glass material itself. The Blue System Core remains a separate vault interior object.
 - The visible highlight marks remain stylized procedural drawing. The source does not establish actual backdrop refraction, live background blur or physical droplet geometry. Those remain calibration/implementation work, not accepted features.
+
+
+---
+
+## 9. 11 December 2026 — current-head ViewModel action closure and breakpoint reconciliation
+
+### Exact source call-site audit
+
+At PR head e941eaf72c9a95e6a67aff2ba44e396e1a446d5c, the active source was re-fetched from GitHub. The caller corpus included MainActivity.kt, FolioVaultRoot.kt, FolioProtectedReader.kt, OwnerProfileScreen.kt and OwnerSecurityScreen.kt, alongside both ViewModels.
+
+Result: all 39 public OwnerViewModel actions and all 24 public RecipientViewModel actions have corresponding active call sites. The six names highlighted in an older scan were not six missing actions: several no longer exist under those names, one is a private internal helper, and one conflicts with the deliberate continuous-reader contract. The corrected names and their reasons are recorded in Section 15 of the current ViewModel/UI action matrix.
+
+Important distinctions:
+- MainActivity.kt invokes onViewerPausedOrBackgrounded and onViewerResumed from lifecycle and window-focus callbacks.
+- OwnerSecurityScreen.kt invokes device revoke, document ban, global device ban, credential rotation, revoke-all-sessions and chat-policy reset methods.
+- FolioProtectedReader.kt invokes visible-page marking and page-specific retry; the internal requestViewerPage performs page fetch/prefetch.
+- FolioVaultRoot.kt owns Welcome origin connection, Owner workspace, upload/folder/document, activity/renewal, chat and Recipient library/activation call sites.
+- onCleared() is a framework lifecycle override and is not counted as a user-facing action.
+
+### Current adaptive breakpoints confirmed in source
+
+- Owner/Recipient conversation split-pane threshold: 700.dp of available content width after the navigation region.
+- Standard navigation rail width: 132.dp below 840.dp; 220.dp at/above 840.dp, with labels at the expanded threshold.
+- Separating vertical Book posture requires at least 600.dp width and 520.dp height and keeps navigation/content on separate hinge-safe panes.
+- Separating horizontal Tabletop posture requires at least 480.dp width and 600.dp height; an alternate geometry fallback keeps panes on separate sides of the hinge.
+- These are source thresholds, not a claim of rendered or physical-fold acceptance.
+
+### Additional verified source observations
+
+- Welcome server URL uses KeyboardType.Uri with ImeAction.Go; IME Go calls the same health-confirmed connectToServer action as the visible Connect button. The URL stage uses a scrollable weighted viewport, imePadding(), and a dedicated semantics test tag. Runtime IME behavior remains unverified.
+- MainActivity preserves Keystore-backed device key and encrypted binding store, RAM-only token vault, conditional FLAG_SECURE, and lifecycle/window-focus Reader privacy callbacks.
+- Focus-specific source exists for upload note sequencing and Owner credential-rotation sequencing; no explicit app-wide custom FocusRequester order is authored. Default Compose semantics/focus order still requires hardware-keyboard and TalkBack runtime review.
+- The reviewed critical UI source files contain no TODO, FIXME, NotImplementedError, empty onClick = {} or empty onValueChange = {} markers. This narrow marker scan is not a substitute for complete semantic review.
+
+### Remaining Gate 2 work
+
+- Complete route × state × action review (including stale, revoked, expired, retry, concurrent update, low-memory and permission-denied transitions) and reconcile every current composable against the reference map.
+- Review all screens at compact heights, landscape and high font scales; standard sp usage scales, but actual clipping/overflow cannot be accepted without rendered checks.
+- Complete keyboard traversal/focus restoration, TalkBack order, contrast over the licensed nature-photo crops, reduced-motion lifecycle paths and 48 dp/touch-target review.
+- Complete current-source per-reference reconciliation and later rendered comparison. Partial source mappings such as the missing separate crystalline shield emblem or the exact nature-gradient/crop fidelity must be treated as intentional source gaps or visual-reference inspiration only after a documented decision; do not invent unrelated UI features.
+- True Liquid Glass backdrop blur/refraction and physical optical distortion remain unimplemented/unaccepted. Existing procedural highlights are not equivalent.
+- Do not run Gradle/build/tests/CI/APK while the UI source milestone is still open.
+
+This is source inspection/documentation only. No build, lint, tests, screenshot rendering, TalkBack session, physical device, API request, migration or deployment was run.
