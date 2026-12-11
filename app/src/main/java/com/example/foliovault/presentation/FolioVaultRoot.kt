@@ -570,6 +570,9 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
     var renameFolderId by remember { mutableStateOf<String?>(null) }
     var renameFolderName by remember { mutableStateOf("") }
     var deleteFolderId by remember { mutableStateOf<String?>(null) }
+    var deleteDocumentId by remember { mutableStateOf<String?>(null) }
+    var expandedDocumentId by remember { mutableStateOf<String?>(null) }
+    var documentFolderMenuId by remember { mutableStateOf<String?>(null) }
 
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -741,6 +744,47 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                     Text(if (doc.isEnabled) "Access enabled" else "Access paused", color = MutedInk, fontSize = 11.sp, modifier = Modifier.weight(1f))
                     Switch(checked = doc.isEnabled, onCheckedChange = { vm.toggleDocumentEnabled(doc.documentId, it) })
                     TextButton(onClick = { vm.generateActivationCode(doc.documentId) }) { Text("New code") }
+                    TextButton(onClick = { expandedDocumentId = if (expandedDocumentId == doc.documentId) null else doc.documentId }) { Text(if (expandedDocumentId == doc.documentId) "Less" else "Details") }
+                }
+                if (expandedDocumentId == doc.documentId) {
+                    Divider(color = Color(0x5582A9B8))
+                    Text("Recipient: " + doc.recipientLabel, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Pages: " + doc.pageCount + " · Size: " + String.format("%.2f MiB", doc.fileSizeBytes / (1024f * 1024f)), color = MutedInk, fontSize = 11.sp)
+                    Text("Created: " + doc.createdAt, color = MutedInk, fontSize = 10.sp)
+                    Text("Owner note: " + doc.ownerNote.ifBlank { "No note" }, color = MutedInk, fontSize = 11.sp)
+                    Text("Folder: " + (doc.folderName ?: "Unfiled"), color = MutedInk, fontSize = 11.sp)
+                    Box {
+                        OutlinedButton(onClick = { documentFolderMenuId = doc.documentId }, modifier = Modifier.fillMaxWidth(), enabled = !state.isFoldersBusy) {
+                            Text("Move to folder")
+                            Icon(Icons.Rounded.ExpandMore, null)
+                        }
+                        DropdownMenu(expanded = documentFolderMenuId == doc.documentId, onDismissRequest = { documentFolderMenuId = null }) {
+                            DropdownMenuItem(text = { Text("Unfiled") }, onClick = { vm.moveDocumentToFolder(doc.documentId, null); documentFolderMenuId = null })
+                            state.folders.forEach { folder ->
+                                DropdownMenuItem(text = { Text(folder.name) }, onClick = { vm.moveDocumentToFolder(doc.documentId, folder.folderId); documentFolderMenuId = null })
+                            }
+                        }
+                    }
+                    doc.latestActivation?.let { activation ->
+                        Text(
+                            when {
+                                activation.isInvalidated -> "Latest activation: invalidated"
+                                activation.isConsumed -> "Latest activation: consumed"
+                                else -> "Latest activation: unused"
+                            },
+                            color = MutedInk,
+                            fontSize = 11.sp,
+                        )
+                        Text("Activation reference: " + activation.activationRef, color = MutedInk, fontSize = 10.sp)
+                        Text("Expires: " + activation.expiresAt, color = MutedInk, fontSize = 10.sp)
+                    }
+                    if (doc.boundDevices.isNotEmpty()) {
+                        Text("Bound devices", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        doc.boundDevices.forEach { device ->
+                            Text(device.deviceLabel + " · " + device.keySecurityLevel + " · " + if (device.isRevoked) "Revoked" else "Active", color = MutedInk, fontSize = 10.sp)
+                        }
+                    }
+                    TextButton(onClick = { deleteDocumentId = doc.documentId }, enabled = !state.isBusy) { Text("Delete PDF and revoke access") }
                 }
             }
         }
@@ -754,6 +798,18 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                 }
             }
         }
+    }
+    deleteDocumentId?.let { documentId ->
+        val doc = state.documents.firstOrNull { it.documentId == documentId }
+        AlertDialog(
+            onDismissRequest = { deleteDocumentId = null },
+            title = { Text("Delete this protected PDF?") },
+            text = { Text("This deletes the PDF and prepared server copies and revokes Recipient access. This cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = { vm.deleteDocument(documentId); deleteDocumentId = null }, enabled = !state.isBusy) { Text("Delete PDF") }
+            },
+            dismissButton = { TextButton(onClick = { deleteDocumentId = null }) { Text("Cancel") } },
+        )
     }
     deleteFolderId?.let { folderId ->
         val folder = state.folders.firstOrNull { it.folderId == folderId }
