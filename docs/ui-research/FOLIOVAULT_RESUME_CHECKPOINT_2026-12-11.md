@@ -108,3 +108,11 @@
 - Recipient notifications auto-refresh on Notifications entry; Recipient chat distinguishes timeline loading from the initial request composer.
 - Latest inspected Root blob: `8fd09111f9c915f713be16cbb576d987004ef7e3`; latest PR head before this checkpoint update: `300e633d912340ce92847199f9a4b360e2bbb99b`.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run. Testing freeze remains active.
+
+
+## 11 December 2026 — fold posture collector correction
+
+- Found that `rememberFolioWindowPosture()` directly cast `LocalContext.current` to `Activity`. A Compose `ContextWrapper` could cause the collector not to obtain an Activity, leaving fold-aware layouts inactive.
+- Added `ContextWrapper` unwrapping before collecting Android WindowManager folding features. This does not replace later hinge rendering/runtime validation.
+- Latest `FolioWindowPosture.kt` blob: `5a2236235499649731ed2d58f406ba19056349d9`; latest PR head before this checkpoint update: `5a2236235499649731ed2d58f406ba19056349d9`.
+- No build, lint, tests, CI, APK, emulator fold simulation, TalkBack, deployment or migration was run.
