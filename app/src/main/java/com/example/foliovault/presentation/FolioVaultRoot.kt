@@ -194,6 +194,7 @@ fun FolioVaultRoot(
                     "welcome" -> WelcomeVault(
                         ownerState = ownerState,
                         owner = owner,
+                        recipient = recipient,
                         onOwner = { role = "owner" },
                         onRecipient = { role = "recipient" },
                     )
@@ -306,6 +307,7 @@ private fun StableSurface(
 private fun WelcomeVault(
     ownerState: OwnerUiState,
     owner: OwnerViewModel,
+    recipient: RecipientViewModel,
     onOwner: () -> Unit,
     onRecipient: () -> Unit,
 ) {
@@ -321,7 +323,7 @@ private fun WelcomeVault(
         animationSpec = tween(2600, easing = FastOutSlowInEasing),
         label = "distant-vault-camera-approach",
     )
-    LaunchedEffect(connected) { if (connected) approachStarted = true }
+    LaunchedEffect(connected) { approachStarted = connected }
 
     Box(Modifier.fillMaxSize()) {
         FolioDigitalVault3D(
@@ -343,20 +345,50 @@ private fun WelcomeVault(
                     if (ownerState.isHealthBusy || ownerState.isCheckingSession) {
                         CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.height(12.dp))
-                        Text("Waking up your secure vault", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Connecting securely. This may take a moment.", color = MutedInk, fontSize = 12.sp)
+                        Text("Connecting to your secure vault", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Checking the selected server before opening the chamber.", color = MutedInk, fontSize = 12.sp)
                     } else {
-                        Text("Your vault is temporarily unavailable", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Please try again in a moment.", color = MutedInk, fontSize = 12.sp)
+                        Text("Connect your vault server", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Enter the HTTPS address supplied for your FolioVault server. Use the server origin only, without an API path.",
+                            color = MutedInk,
+                            fontSize = 12.sp,
+                        )
+                        OutlinedTextField(
+                            value = ownerState.serverUrlDraft,
+                            onValueChange = owner::updateServerUrlDraft,
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("HTTPS server URL") },
+                            placeholder = { Text("https://your-server.example.com") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Go,
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onGo = {
+                                    owner.connectToServer(onConnected = recipient::updateServerUrl)
+                                },
+                            ),
+                        )
                         ownerState.healthError?.let {
-                            Text(it, color = Color(0xFF9B3E38), fontSize = 11.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                            Text(
+                                it,
+                                color = Color(0xFF9B3E38),
+                                fontSize = 11.sp,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
                         }
-                        Button(onClick = owner::checkServiceHealth, enabled = !ownerState.isHealthBusy, modifier = Modifier.fillMaxWidth()) {
-                            Text("Try again")
+                        Button(
+                            onClick = { owner.connectToServer(onConnected = recipient::updateServerUrl) },
+                            enabled = !ownerState.isHealthBusy && ownerState.serverUrlDraft.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Connect to vault")
                         }
                     }
                 }
-                        } else if (cameraApproach < 0.98f) {
+            } else if (cameraApproach < 0.98f) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Approaching the secure chamber", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                     Text("Vault connection verified", color = MutedInk, fontSize = 12.sp)
@@ -370,6 +402,13 @@ private fun WelcomeVault(
                         RoleButton("Owner workspace", "Manage documents, access and recipients", Icons.Rounded.AdminPanelSettings, onOwner)
                         Spacer(Modifier.height(8.dp))
                         RoleButton("Recipient vault", "Open documents shared securely with you", Icons.Rounded.FolderOpen, onRecipient)
+                        Spacer(Modifier.height(4.dp))
+                        TextButton(
+                            onClick = owner::reopenServerSettings,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Change server URL")
+                        }
                     }
                 }
             }
