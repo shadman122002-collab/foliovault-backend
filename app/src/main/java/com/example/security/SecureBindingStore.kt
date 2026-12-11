@@ -242,6 +242,18 @@ class SecureBindingStore(
         }
     }
 
+    suspend fun updateServerUrlForAllBindings(url: String) {
+        context.folioVaultDataStore.edit { prefs ->
+            val existing = readBindings(prefs)
+            if (existing.isNotEmpty()) {
+                val updated = existing.map { it.copy(serverUrl = url) }
+                prefs[encryptedBindingsKey] = encryptBindings(updated)
+                prefs.remove(legacyEncryptedBindingKey)
+            }
+            prefs[lastServerUrlKey] = url
+        }
+    }
+
     suspend fun loadServerUrl(): String? {
         return context.folioVaultDataStore.data.map { it[lastServerUrlKey] }.first()
     }
