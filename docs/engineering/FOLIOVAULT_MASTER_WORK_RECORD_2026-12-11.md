@@ -596,3 +596,13 @@ This section records the live PR/source/workflow facts immediately before its ow
 The latest known workflow evidence still pertains to the prior Master-record commit `a81d37b0a92530628d99ac8771e755ecb0d2a4c9`: run `48813176323`, conclusion `skipped`; both Android and backend jobs were skipped. The post-focus commit `71d88ff2e8b20abc2e05486cf3e5d726740a9be7` has not yet been shown to have run any validation. Combined status at the previous checked head was `pending`, not success.
 
 Gate 2 UI source work remains in progress; Gate 3 remains held. Do not build, test, dispatch, tag, assemble APK, migrate or deploy until the approved UI source milestone has been fully closed. All post-APK acceptance and enterprise security assessment stages remain open.
+
+
+## 11 December 2026 — current source and record synchronization checkpoint
+
+- The latest Welcome instrumentation source refinement is present at branch commit 71d88ff2e8b20abc2e05486cf3e5d726740a9be7: click/focus the HTTPS URL field, replace its value, assert the scroll container, scroll **Connect to vault** into view and verify it is displayed; the screenshot remains a display-level capture.
+- The previous Master Record update commit was 83186fbf215d4f6b62964bcd0ebc9ee0a3ed5fa3; this appended entry synchronizes the new focus refinement and exact live metadata.
+- Live PR #8 state before this update: open/draft/unmerged; mergeable=false; 923 commits; 97 changed files; +12,951 / -12,563; base main remains 0a725c339863fe0894871da14d546380b64aba87; observed branch HEAD 71d88ff2e8b20abc2e05486cf3e5d726740a9be7.
+- No merge, main-branch change, deployment, migration, secret/storage/key mutation or device operation occurred.
+- The previous known validation workflow was associated with the earlier record head a81d37b0a92530628d99ac8771e755ecb0d2a4c9, and both jobs were skipped. No validation success is inferred for commit 71d88ff2e8b20abc2e05486cf3e5d726740a9be7.
+- Gate 2 remains in progress; Gate 3 remains guarded/held. The new instrumentation source has not compiled or executed. No APK is available.
