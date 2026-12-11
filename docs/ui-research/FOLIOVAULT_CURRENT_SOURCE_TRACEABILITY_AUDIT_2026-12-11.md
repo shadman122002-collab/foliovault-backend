@@ -698,3 +698,47 @@ The source was re-fetched from the branch after each replacement. This does not 
 - Close out all Recipient local persistence error paths, especially cancellation during activation, renewal, unlink and reset; prove no old writer can race with the user-confirmed destructive reset.
 - Review page/preparation/notification/chat error and success transitions after an accepted server mutation but failed local reload/save.
 - Continue compact/landscape/fold, large type, focus/TalkBack, touch targets, contrast and reduced-motion source review; complete 29-image mapping and material fidelity decisions.
+
+
+---
+
+## 12. 11 December 2026 — typed local-grant corruption recovery and no-resurrection lifecycle guard
+
+### Current security states and UI routes
+
+The Recipient has two distinct local-recovery states:
+
+- `LocalRecoveryRequired` — the local AES binding key or shared device signing key is missing, permanently invalidated or otherwise unusable.
+- `LocalGrantDataUnavailable` — the saved encrypted binding payload cannot be authenticated or decoded. This is not represented as a missing-key incident.
+
+The corresponding Root route and destructive confirmation are separate from ordinary BootstrapFailed/transient storage error. The corruption-specific copy explains that unreadable grant metadata cannot be recovered by reset. Reset remains user-confirmed, local-only and Owner-revocation-dependent.
+
+### Exact source corrections
+
+- `bd91e09f166f1f376419ce1d4da2794081cce73e` — add `LocalGrantDataUnavailable` ViewModel state and send typed corrupt data there rather than the key-loss state.
+- `942e616cd94ed700a46afa228137572695c02ab1` — map the typed data-integrity error through activation, renewal and document metadata persistence.
+- `9215f0f9d456f82e37d6517dc310f730d998d844` — separate Root copy and destructive confirmation for encrypted-data corruption.
+- `984677912883d21a3fe051f930c79f39bd40c913` — route typed local binding read failures from post-activation reload, renewal reload, PDF preparation completion, local unlink and post-revoke reload into the specific recovery state.
+- `c140ae3fa8e5558b949da581b51cedb7d33dc00d` — classify only malformed Base64/IV/payload length, GCM authentication/ciphertext and serialization/decoding errors as local-data corruption. DataStore/Keystore/provider errors that are not positively identified as integrity failures remain non-destructive.
+- `224386ab24e58f9dbd0895b115e41ea83db4777b` / `50296635441e38c7604cf8cfb51b67f29a7a44cd` — generalize the local reset API while preserving the old store method as a deprecated compatibility wrapper.
+
+### No-resurrection behavior for in-flight work
+
+- `a2ad81ad2231703315bc6b4c48a79c7f6aba61c1` — add `SecureBindingStore.updateExistingBinding()`, which matches server origin, device ID, document ID, key alias and public-key fingerprint before replacing a persisted grant.
+- `345db16c9d1bb81ffe271a451d34d63bc09f1b70` — renewal and metadata refresh use the guarded update. If local unlink/reset removed the record, Repository clears the corresponding RAM token and returns `LOCAL_BINDING_RECORD_REMOVED` instead of recreating the grant.
+- `f60ed8fba7ea1e2321b7c105955ec69474c4aea5` — track notification-read mutation jobs; cancel and join active page, preparation, notification refresh/read mutation and chat work before destructive local reset; clear Recipient RAM tokens before and after the join; purge protected page memory; then reset local encrypted data and both local Keystore aliases. The same change routes the removed-record result into a reload of the remaining grants.
+- `7c7e0322fcb3e0fc8dccfd612aaffccd994660cf`, `1d3fef38e9aae4abeede38b3879ffac2b30f7349` and `7b05e8ed606074b6dba5270360bb256c3569f968` — align Repository, ViewModel and Root reset action names with the combined key-loss/corrupt-data recovery semantics.
+
+### Exact current source blobs
+
+- `SecureBindingStore.kt`: `83db64b287eb00be35e8fa2341fd5de71449ba2f`.
+- `VaultRepository.kt`: `5cd3f2723a1238ee87ef23725dcf885f5f274d9a`.
+- `RecipientViewModel.kt`: `162aaab29bf31bde346bd02902a55bffd0f7b6c7`.
+- `FolioVaultRoot.kt`: `74b42b4b698902dd543acea9281b8ade3bb56f4d`.
+- `DeviceKeyManager.kt`: `bb3543b02c3073d518a8a73683a2d67f678ad89e`.
+
+The source-level contract is: only activation may add a grant; renewal/metadata refresh can only update the exact existing binding; a delayed response after unlink cannot resurrect it. A destructive local reset is explicit and quiesces tracked work before removing encrypted records and aliases. Neither operation revokes server grants or deletes Owner PDFs.
+
+### Verification boundary and remaining checks
+
+Static GitHub read-back only. No build, compile, lint, unit/Robolectric/instrumentation tests, backend tests, CI, emulator, screenshot, TalkBack, APK, staging request, migration, deployment, physical-device acceptance or security review was run. The remaining source work includes reset and activation/renewal cancellation interleavings not covered by the tracked-job list, Owner/Recipient session expiry/renewal, full route × state × action audit, responsive/accessibility review and the 29-reference map. Gate 2 remains in progress; Gate 3 remains frozen.
