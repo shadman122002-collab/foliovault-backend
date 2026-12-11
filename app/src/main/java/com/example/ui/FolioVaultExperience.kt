@@ -289,6 +289,36 @@ private fun RoleButton(title: String, subtitle: String, icon: androidx.compose.u
     }
 }
 
+@Composable
+private fun GlassNavigationSurface(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(10.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier.shadow(20.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x223D6574), spotColor = Color(0x223D6574))
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.62f),
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+                    )
+                )
+            )
+            .border(
+                1.dp,
+                Brush.linearGradient(
+                    listOf(Color.White.copy(alpha = 0.94f), MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), Color.White.copy(alpha = 0.86f))
+                ),
+                RoundedCornerShape(24.dp),
+            )
+            .padding(contentPadding),
+        content = content,
+    )
+}
+
 private data class NavigationDestination(
     val label: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -306,7 +336,7 @@ private fun AdaptiveWorkspaceNavigation(
         if (maxWidth < 600.dp || separatingHinge) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-                GlassPanel(Modifier.fillMaxWidth(), PaddingValues(horizontal = 6.dp, vertical = 5.dp)) {
+                GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(horizontal = 6.dp, vertical = 5.dp)) {
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -330,7 +360,7 @@ private fun AdaptiveWorkspaceNavigation(
             }
         } else {
             Row(Modifier.fillMaxSize()) {
-                GlassPanel(
+                GlassNavigationSurface(
                     Modifier.width(if (maxWidth < 840.dp) 132.dp else 220.dp).fillMaxHeight(),
                     PaddingValues(10.dp),
                 ) {
