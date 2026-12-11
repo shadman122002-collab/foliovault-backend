@@ -339,3 +339,11 @@
 - Reader control labels, slider state, page announcements and page-specific error/loading semantics are source-mapped. Focus traversal and TalkBack still require runtime acceptance.
 - No compile/build/test/CI/APK was run.
 
+
+## 11 December — final interactive selector and credential keyboard follow-up
+
+- Wide Owner/Recipient chat selector rows now expose Button role, selected state and selected/open description, with 56 dp minimum height.
+- Owner credential rotation uses IME Next/Done to the same guarded rotation ViewModel action.
+- Verified source semantics for document access Switch, dialog confirmations, local-unlink scope warning and labelled Reader controls/page status.
+- No explicit FocusRequester order and no runtime TalkBack/hardware-keyboard test yet. Continue adaptive/accessibility source review; keep all build/test/CI/APK/device gates closed.
+
