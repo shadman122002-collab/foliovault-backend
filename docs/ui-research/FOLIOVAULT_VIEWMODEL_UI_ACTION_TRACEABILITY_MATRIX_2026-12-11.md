@@ -59,7 +59,7 @@ The same-named `sendChatMessage` and `manageChatConversation` methods are role-s
 | `addAnotherDocument`, `cancelAddingDocument` | Recipient add-grant flow controls | Local ViewModel state only | Add-document mode and activation form state. |
 | `activateDevice` | Recipient activation submit | `activateDevice` → `POST /api/v1/activate`; local bindings reloaded after success | Busy/error/status, binding list, screen-state transition and transient activation reveal. |
 | `completeActivationReveal` | Authorized vault reveal completion callback | Local ViewModel state only | Clears one-time reveal text/pending flag. |
-| `resetLocalVaultAfterKeyLoss` | Explicit destructive confirmation in the Recipient Local Recovery screen | Local-only repository/store/key-manager reset; no server revoke endpoint is called | Clears encrypted local binding metadata and this installation's device signing/AES aliases, then returns to activation. Owner must revoke old server-side device grants and issue a fresh one-time code. This screen also covers locally corrupted/unverifiable binding data; it is not an automatic repair. |
+| `resetUnrecoverableLocalVault` | Explicit destructive confirmation in the Recipient Local Recovery screen | Local-only repository/store/key-manager reset; no server revoke endpoint is called | Clears encrypted local binding metadata and this installation's device signing/AES aliases, then returns to activation. Owner must revoke old server-side device grants and issue a fresh one-time code. This screen also covers locally corrupted/unverifiable binding data; it is not an automatic repair. |
 | `renewTokenManually` | BoundVault grant renewal action | `renewAccessToken` → `POST /api/v1/auth/challenge` then `POST /api/v1/auth/token` | Busy/error/status, token and binding state refreshed. |
 | `openProtectedDocument` | BoundVault document open action | `refreshDocumentMeta` → `GET /api/v1/documents/{documentId}`; preparation status → `GET /api/v1/documents/{documentId}/preparation`; protected-page fetch uses signed HTTP GET `/api/v1/documents/{documentId}/pages/{page}` | Preparation percentage, prepared/total pages, stage/error; once prepared, opens the continuous reader and requests initial page. |
 | `cancelPreparationWait` | Preparation screen “Stop waiting” control | Local coroutine cancellation; server preparation is not claimed cancelled | Stops local polling only; prepared server state can be checked later. |
@@ -100,7 +100,7 @@ The following methods had no active call site, duplicated an active method, or c
 - Recipient preparation already shows both percentage and prepared/total pages using the actual `preparedPages` and `totalPages` fields, plus stage/error and stop/retry actions.
 - Security actions have explicit confirm/cancel dialogs, and Owner Security error/status banners are polite live regions. Owner Profile local image-picker/crop/save/remove error and success messages are also polite live regions.
 - MainActivity focus/lifecycle callbacks drive Reader privacy-veil and RAM purge behaviour. Reader exposes visible-page callbacks, per-page loading/errors/retry, zoom controls and close.
-- Screen state branches include Bootstrapping, BootstrapFailed, NeedsActivation, BoundVault, GlobalDeviceBanned and the explicit LocalRecoveryRequired state; legacy Revoked/Disabled sealed-state types remain as model compatibility, not as a second UI implementation.
+- Screen state branches include Bootstrapping, BootstrapFailed, NeedsActivation, BoundVault, GlobalDeviceBanned, LocalRecoveryRequired (missing/unusable key) and LocalGrantDataUnavailable (corrupt/unverifiable encrypted records); legacy Revoked/Disabled sealed-state types remain as model compatibility, not as a second UI implementation.
 
 ## 6. State intentionally internal or not displayed directly
 
@@ -204,7 +204,7 @@ New/previously unmapped Recipient actions now represented in the active presenta
 | Action | Active call site | Contract / state |
 |---|---|---|
 | `updateServerUrl` | `WelcomeVault` passes `recipient::updateServerUrl` to Owner's health-confirmed `connectToServer` callback | Local Recipient selected-origin state for future activation only. Existing persisted bindings retain their individual `serverUrl`. |
-| `resetLocalVaultAfterKeyLoss` | `RecipientLocalRecovery` destructive confirmation in `FolioVaultRoot.kt` | User-confirmed, local-only reset. Clears this installation's encrypted local grants, Recipient RAM tokens, AES binding-key alias and shared device signing-key alias. It does not revoke the Owner's server grants or delete documents; Owner revocation and a fresh one-time activation code are required. The same recovery screen is used for lost/unavailable keys and corrupted/unverifiable encrypted binding data. |
+| `resetUnrecoverableLocalVault` | `RecipientLocalRecovery` destructive confirmation in `FolioVaultRoot.kt` | User-confirmed, local-only reset. Clears this installation's encrypted local grants, Recipient RAM tokens, AES binding-key alias and shared device signing-key alias. It does not revoke the Owner's server grants or delete documents; Owner revocation and a fresh one-time activation code are required. The same recovery screen is used for lost/unavailable keys and corrupted/unverifiable encrypted binding data. |
 
 Updated state handling now also includes:
 - `LocalRecoveryRequired` on bootstrap when the AES key is absent/unusable or local binding ciphertext/records cannot be verified.
@@ -221,3 +221,27 @@ Exact active source blobs:
 - `VaultRepository.kt`: `384ac28a3eaacbb448dec7e6525c55954477f1a0`.
 
 This is an updated static declaration/call-site matrix. The new local recovery action and states have not been compiled or executed. No Gradle build, lint, unit/Robolectric/instrumentation test, backend test, CI job, emulator, screenshot, TalkBack, APK, staging request, migration, deployment or device test was performed. Gate 2 remains incomplete and Gate 3 remains frozen.
+
+
+## 17. Latest Recipient reset quiescence and unlink-race correction — exact HEAD `ced0e4da7675a881c489c44fdc7d64b1520d3e0a`
+
+The action inventory remains 41 Owner / 26 Recipient public methods. The Recipient reset action's current public name is `resetUnrecoverableLocalVault` (not the earlier temporary `resetLocalVaultAfterKeyLoss` name). The two recovery states remain distinct:
+
+- `LocalRecoveryRequired`: unavailable/missing/permanently invalidated local AES or shared signing key.
+- `LocalGrantDataUnavailable`: stored ciphertext/serialization integrity failure; the unreadable metadata cannot be recovered by reset.
+
+Source correction for reset ordering:
+- The reset action snapshots active page-fetch, preparation-wait/retry, notification-refresh, notification-read mutation and chat jobs, cancels them, clears in-memory Recipient tokens, awaits `joinAll()`, clears RAM tokens again, purges the protected bitmap cache, and only then invokes repository local-record/Keystore deletion. This avoids erasing the key or store while a tracked local-refresh operation is still being unwound.
+- Notification-read mutation is now a tracked job. Binding-set changes, either local recovery state and global device ban cancel it. Notification keys identify each grant by server origin, device ID, document ID and key fingerprint, not only device ID.
+- `LOCAL_BINDING_RECORD_REMOVED` is a typed result from stale renewal/metadata refresh. The shared state handler reloads remaining grants, removes stale notification entries, updates the binding-set key, and clears a Messenger or Reader state only when it belongs to the removed document.
+- `SecureBindingStore.updateExistingBinding()` updates only an exact previously stored device/document/server/key identity. Renew/metadata-refresh operations use it rather than the activation upsert. A late response after local unlink/reset cannot recreate a removed grant. First activation remains the only flow that can add a new grant; it creates a signing key only when no persisted grant exists.
+
+Current exact source blobs:
+- OwnerViewModel: `0f6528833d71eb7daccdeed0c416a797fc7938aa` (41 public actions).
+- RecipientViewModel: `162aaab29bf31bde346bd02902a55bffd0f7b6c7` (26 public actions).
+- FolioVaultRoot: `74b42b4b698902dd543acea9281b8ade3bb56f4d`.
+- VaultRepository: `5cd3f2723a1238ee87ef23725dcf885f5f274d9a`.
+- SecureBindingStore: `83db64b287eb00be35e8fa2341fd5de71449ba2f`.
+- DeviceKeyManager: `bb3543b02c3073d518a8a73683a2d67f678ad89e`.
+
+Active PR #8: open, draft, unmerged; exact branch HEAD `ced0e4da7675a881c489c44fdc7d64b1520d3e0a`; base `main` = `0a725c339863fe0894871da14d546380b64aba87`. These are source-level read-backs only; the additional cancellation/reset and unlink races have not been compiled or executed. No build/lint/test/CI/APK command has been run under the Gate 3 freeze.
