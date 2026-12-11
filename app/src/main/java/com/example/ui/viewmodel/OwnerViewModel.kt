@@ -152,10 +152,6 @@ class OwnerViewModel(
         _uiState.update { it.copy(passphraseInput = value.take(256), errorBanner = null) }
     }
 
-    fun setSensitiveCredentialInputPresent(present: Boolean) {
-        _uiState.update { it.copy(hasSensitiveCredentialInput = present) }
-    }
-
     fun signIn() {
         val current = _uiState.value
         if (current.isBusy) return
@@ -311,35 +307,6 @@ class OwnerViewModel(
             }
         }
     }
-    fun uploadPdf(
-        pdfBytes: ByteArray,
-        fileName: String,
-        title: String,
-        recipientLabel: String,
-        ownerNote: String,
-        folderId: String? = null,
-    ): Boolean {
-        activeUploadBuffer = pdfBytes
-        val accepted = uploadPdfBatch(
-            files = listOf(
-                OwnerPdfUploadSource(
-                    fileName = fileName,
-                    title = title,
-                    sizeBytes = pdfBytes.size.toLong(),
-                    readBytes = { pdfBytes },
-                ),
-            ),
-            recipientLabel = recipientLabel,
-            ownerNote = ownerNote,
-            folderId = folderId,
-        )
-        if (!accepted) {
-            pdfBytes.fill(0)
-            if (activeUploadBuffer === pdfBytes) activeUploadBuffer = null
-        }
-        return accepted
-    }
-
     fun uploadPdfBatch(
         files: List<OwnerPdfUploadSource>,
         recipientLabel: String,
