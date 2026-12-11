@@ -3,6 +3,7 @@ package com.example.security
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.KeyFactory
@@ -12,6 +13,8 @@ import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.PrivateKey
 import java.security.Signature
+import java.security.InvalidKeyException
+import java.security.UnrecoverableKeyException
 import java.security.spec.ECGenParameterSpec
 
 data class DeviceKeyMetadata(
@@ -21,6 +24,11 @@ data class DeviceKeyMetadata(
     val algorithm: String = "EC_P256_SHA256",
     val securityLevel: KeySecurityLevel,
 )
+
+class DeviceKeyUnavailableException(
+    message: String = "The saved FolioVault device signing key is missing or permanently unavailable.",
+    cause: Throwable? = null,
+) : java.security.GeneralSecurityException(message, cause)
 
 interface DeviceSigningBackend {
     fun getOrCreateDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS): DeviceKeyMetadata
@@ -61,15 +69,31 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
 
     override fun signPayload(payload: ByteArray, alias: String): String {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val privateKey = (keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry)?.privateKey
-            ?: throw IllegalStateException("Device Keystore signing key is missing.")
+        val entry = try {
+            keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry
+        } catch (error: Exception) {
+            if (error is KeyPermanentlyInvalidatedException || error is UnrecoverableKeyException) {
+                throw DeviceKeyUnavailableException(cause = error)
+            }
+            throw error
+        } ?: throw DeviceKeyUnavailableException()
 
-        val signature = Signature.getInstance("SHA256withECDSA").apply {
-            initSign(privateKey)
-            update(payload)
-        }.sign()
-
-        return Base64.encodeToString(signature, Base64.NO_WRAP)
+        return try {
+            val signature = Signature.getInstance("SHA256withECDSA").apply {
+                initSign(entry.privateKey)
+                update(payload)
+            }.sign()
+            Base64.encodeToString(signature, Base64.NO_WRAP)
+        } catch (error: Exception) {
+            if (
+                error is KeyPermanentlyInvalidatedException ||
+                error is UnrecoverableKeyException ||
+                error is InvalidKeyException
+            ) {
+                throw DeviceKeyUnavailableException(cause = error)
+            }
+            throw error
+        }
     }
 
     override fun deleteDeviceKey(alias: String) {
