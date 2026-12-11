@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -109,6 +110,7 @@ class OwnerViewModel(
     private var pendingUploadRecipientLabel: String? = null
     private var pendingUploadOwnerNote: String = ""
     private var pendingUploadFolderId: String? = null
+    private var ownerSessionExpiryJob: Job? = null
 
     private val _uiState = MutableStateFlow(OwnerUiState(isCheckingSession = true))
     val uiState: StateFlow<OwnerUiState> = _uiState.asStateFlow()
@@ -117,16 +119,20 @@ class OwnerViewModel(
         viewModelScope.launch {
             try {
                 val savedUrl = repository.loadSavedServerUrl()
-                val hasActiveOwnerSession = repository.ownerSessionToken() != null
+                val hasOwnerToken = repository.ownerSessionToken() != null
+                val expiresAt = repository.ownerSessionExpiresAtEpoch()
+                val hasActiveOwnerSession = hasOwnerToken && expiresAt > 0L
                 _uiState.update {
                     it.copy(
                         serverUrl = savedUrl,
                         isAuthenticated = hasActiveOwnerSession,
                         credentialVersion = repository.ownerCredentialVersion(),
-                        sessionExpiresAtEpoch = repository.ownerSessionExpiresAtEpoch(),
+                        sessionExpiresAtEpoch = if (hasActiveOwnerSession) expiresAt else 0L,
                         isCheckingSession = false,
                     )
                 }
+                if (hasActiveOwnerSession) scheduleOwnerSessionExpiry(expiresAt)
+                else if (hasOwnerToken) repository.ownerLogout(savedUrl)
                 // The new UI verifies the saved host health before making Owner API requests.
                 // Document hydration begins only after the Owner workspace is explicitly opened.
             } catch (cancelled: CancellationException) {
@@ -269,6 +275,7 @@ class OwnerViewModel(
                                 statusBanner = "Authenticated (Credential v${res.data}).",
                             )
                         }
+                        scheduleOwnerSessionExpiry(repository.ownerSessionExpiresAtEpoch())
                         refreshDocuments()
                     }
                 }
@@ -1063,17 +1070,19 @@ class OwnerViewModel(
             when (val res = repository.ownerRotateCredential(serverUrl, currentPassphrase, newPassphrase)) {
                 is VaultResult.Failure -> handleOwnerFailure(res)
                 is VaultResult.Success -> {
+                    val expiresAt = repository.ownerSessionExpiresAtEpoch()
                     _uiState.update {
                         it.copy(
                             isBusy = false,
                             credentialVersion = res.data,
-                            sessionExpiresAtEpoch = repository.ownerSessionExpiresAtEpoch(),
+                            sessionExpiresAtEpoch = expiresAt,
                             rotationCurrentPassphraseInput = "",
                             rotationNewPassphraseInput = "",
                             hasSensitiveCredentialInput = false,
                             statusBanner = "Admin credential rotated to v${res.data}. Prior sessions revoked.",
                         )
                     }
+                    scheduleOwnerSessionExpiry(expiresAt)
                 }
             }
         
@@ -1107,6 +1116,8 @@ class OwnerViewModel(
             when (val res = repository.ownerRevokeAllSessions(serverUrl)) {
                 is VaultResult.Failure -> handleOwnerFailure(res)
                 is VaultResult.Success -> {
+                    ownerSessionExpiryJob?.cancel()
+                    ownerSessionExpiryJob = null
                     _uiState.update {
                         it.copy(
                             isBusy = false,
@@ -1155,6 +1166,8 @@ class OwnerViewModel(
 
     fun signOut() {
         if (_uiState.value.isBusy) return
+        ownerSessionExpiryJob?.cancel()
+        ownerSessionExpiryJob = null
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             _uiState.update {
@@ -1709,9 +1722,37 @@ class OwnerViewModel(
         }
     }
 
-    private suspend fun handleOwnerFailure(failure: VaultResult.Failure) {
+    private fun scheduleOwnerSessionExpiry(expiresAtEpoch: Long) {
+        ownerSessionExpiryJob?.cancel()
+        ownerSessionExpiryJob = null
+        if (expiresAtEpoch <= 0L) return
+        ownerSessionExpiryJob = viewModelScope.launch {
+            val remainingSeconds = (expiresAtEpoch - (System.currentTimeMillis() / 1000L)).coerceAtLeast(0L)
+            delay(remainingSeconds * 1000L)
+            val current = _uiState.value
+            if (current.isAuthenticated && current.sessionExpiresAtEpoch == expiresAtEpoch) {
+                ownerSessionExpiryJob = null
+                handleOwnerFailure(
+                    VaultResult.Failure(
+                        code = "OWNER_SESSION_EXPIRED",
+                        message = "Your Owner session expired after 24 hours. Sign in again.",
+                    ),
+                    cancelExpiryJob = false,
+                )
+            }
+        }
+    }
+
+    private suspend fun handleOwnerFailure(
+        failure: VaultResult.Failure,
+        cancelExpiryJob: Boolean = true,
+    ) {
         val sessionExpired = failure.code in OWNER_SESSION_FAILURE_CODES
         if (sessionExpired) {
+            if (cancelExpiryJob) {
+                ownerSessionExpiryJob?.cancel()
+                ownerSessionExpiryJob = null
+            }
             // Clear the stale local token as well as the visible authenticated state.
             repository.ownerLogout(_uiState.value.serverUrl)
         }
@@ -1755,6 +1796,8 @@ class OwnerViewModel(
         pendingUploadRecipientLabel = null
         pendingUploadOwnerNote = ""
         pendingUploadFolderId = null
+        ownerSessionExpiryJob?.cancel()
+        ownerSessionExpiryJob = null
         super.onCleared()
     }
 
