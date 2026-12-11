@@ -335,3 +335,49 @@ Continue the remaining Gate 2 adaptive/accessibility source pass. Inspect every 
 ### Exact next task
 
 Continue Gate 2 source completion against the live branch: reconcile the screen/state/action map and all 29 visual observations with active composables, close the remaining focus/IME and adaptive/accessibility source gaps, and resolve each unsupported or incomplete UI state without inventing backend capabilities. Update this master record after each evidence-backed milestone. Keep Gate 3 verification closed until the complete UI source milestone is actually complete.
+
+
+## 11 December 2026 — fold-aware Reader recovery and live-source reconciliation
+
+**Checkpoint before this append:** `af6287459b3009a3f4ca8b41127304bea453699a`  
+**Canonical repo:** `shadman122007/foliovault-backend`  
+**Branch:** `work/folio-ui-source-completion-20261209`  
+**PR #8:** open, draft, unmerged; base `main` remains `0a725c339863fe0894871da14d546380b64aba87`.  
+**Scope:** continue Gate 2 UI source and reconcile concurrent branch updates. No validation job was run.
+
+### Source work completed
+
+1. **Fold-aware protected Reader:** Reader now observes separating fold posture itself and computes fold bounds relative to its own window position. In vertical Book posture it uses the wider usable pane; in horizontal Tabletop posture it uses the taller pane. It clamps bounds/gutter to the measured viewport so content stays in one display segment.
+2. **Reader recovery:** If no pane can host the protected document, a posture message appears in the larger available pane with a Close Reader button. Android System Back also invokes `RecipientViewModel.closeProtectedViewer()`. The Reader does not introduce Previous/Next/page-jump controls; the protected document remains one continuous vertical page stream.
+3. **Recipient Reader viewport:** RecipientWorkspace suppresses its normal navigation header and parent status/navigation insets while Reader is open. The Reader owns safe insets once. This removes the duplicated Recipient title/back row and restores the full Reader viewport for fold calculations.
+4. **Messenger message alignment:** reconciled branch commit `84a08efdde507fbf6b62cec8fa15fc49d75e8372`. A shared `MessengerMessageBubble` now renders both Owner and Recipient messages: current-role messages align right, peer messages align left, bubbles are bounded to 88% / 560 dp, current-role label is “You”, and sender/time/body/moderation/Seen are retained. Recipient report action remains. This is text-message UI only; no audio feature was added.
+5. **Gate 3 workflow guard:** reconciled commit `444d1a6aa2184b01865103315b2d14f493a15782` in `.github/workflows/ui-acceptance.yml`. Android/backend jobs are gated to an explicitly enabled manual dispatch or deliberately tagged `[gate3]` push. Ordinary UI-source/documentation pushes should not run validation jobs.
+6. **Photo/contrast source audit:** verified the natural-photo loader's HTTPS-only, no-redirect, 12 MiB encoded download, 1600 px decode edge, RAM-only bitmap and recycling safeguards. Route photo alpha in current Root: welcome 0.40, authentication 0.46, ordinary FAV workspace 0.40–0.42, Messenger 0.22. `PageThemeAtmosphere` overlays route gradients; `StableSurface` uses opaque Material surface for durable forms/content; `GlassNavigationSurface` uses 0.62–0.82 translucent surface alpha. Protected Reader remains photo-free/matte. These are source properties, not measured crop contrast.
+7. **Server URL requirement discrepancy found:** user-source addendum requires the user to enter an HTTPS server address while the inactive vault is visible. Current Welcome has no editable URL field: it health-checks a fixed application-configured Render URL and offers Retry. Owner/Recipient ViewModels load the saved URL but expose no URL editor. Repository `loadSavedServerUrl()` and `saveServerUrl(url)` both force `DEFAULT_PLACEHOLDER_URL`; `loadBindings()` rewrites binding URLs to that constant. This is an explicit unresolved requirement mismatch. Do not claim the URL-entry stage is implemented or add a cosmetic field without a safe persisted per-server contract.
+8. **Durable records updated:** current-source traceability audit, user-source vault sequence addendum, 29-reference source map, action matrix and resume checkpoint were updated with the above findings.
+
+### Live PR/workflow evidence
+
+- Latest observed branch/PR head before this master append: `af6287459b3009a3f4ca8b41127304bea453699a`.
+- PR #8 remains open/draft/unmerged; GitHub reports `mergeable=false` at this read. Base `main` remains unchanged.
+- Gate 3 workflow push run #418 (`48794705234`) on this exact head concluded **skipped**. Combined status collection is empty. This is not a passing test run; no Android/backend job ran.
+- Earlier run #413 on `c0745ab972f078bb365d82b3117c15e121493346` remained pending with zero jobs at the time it was checked. It is not a pass.
+- No Gradle sync/build/compile, lint, Android/backend test, successful CI validation job, APK assembly, emulator render, screenshot, TalkBack, accessibility scanner, GPU profile, install, staging integration, deployment, database migration or physical-device acceptance was performed.
+- No merge, main-branch mutation, production data/storage/secret/key change or deployment was performed.
+
+### Latest active source blobs
+
+- Root `6c7c011f5ea44401e9738b72f9fead6439099f02`.
+- Reader `abccbd03d7e85007e168eb4db6720f57e4816686`.
+- Repository `26a9ae52adb00b80b6d5d260c0ae12a0ea5c3d8f`.
+- Natural-photo loader `1ae79b197c6134c9b67f53f042d0b03efbf4b4c4`.
+- UI workflow `4ea0e0be8c55fa728c0971b5d7014e6f1b962fee`.
+
+### Open work and next exact task
+
+1. Resolve the user-source HTTPS URL-entry requirement against the current fixed application-configured server contract. This must be a real safe endpoint configuration/persistence decision, not a cosmetic TextField; preserve HTTPS validation, server isolation and binding recovery.
+2. Continue the text-scaling/focus audit across screen titles, important ellipsized labels, dialogs, message composers, and keyboard/focus traversal. Compose `sp` scales by default, but 1.5×/2.0× rendering remains unverified.
+3. Continue FAV/photo contrast review with actual crops and contrast measurements; keep Milky Opal, Liquid Glass, FAV Natural-Scene Gradient and Blue System Core strictly separate.
+4. Later rendered/device acceptance must cover fold hinge coordinates, Book/Tabletop posture changes with Reader open, status/navigation insets, narrow split panes, keyboard, TalkBack and motion scales.
+5. Keep Gate 3 verification, CI tests, APK, deployment and physical-device acceptance closed until the complete UI source milestone is finished and separately authorized.
+
