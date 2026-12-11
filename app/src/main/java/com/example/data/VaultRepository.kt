@@ -3,6 +3,8 @@ package com.example.data
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
+import com.example.security.DeviceKeyUnavailableException
+import com.example.security.LocalBindingKeyUnavailableException
 import com.example.security.DeviceSigningBackend
 import com.example.security.InMemoryTokenVault
 import com.example.security.PersistedDeviceBinding
@@ -148,6 +150,16 @@ class VaultRepository(
         tokenVault.clearRecipientToken(binding.deviceId)
     }
 
+    fun clearRecipientTokens() {
+        tokenVault.clearRecipientTokens()
+    }
+
+    suspend fun resetLocalRecipientVaultAfterKeyLoss() = withContext(Dispatchers.IO) {
+        tokenVault.clearRecipientTokens()
+        bindingStore.resetAfterKeyLoss()
+        keyManager.deleteDeviceKey(DeviceSigningBackend.DEFAULT_DEVICE_KEY_ALIAS)
+    }
+
     fun ownerSessionToken(): String? = tokenVault.ownerSessionToken
     fun ownerCredentialVersion(): Int = tokenVault.ownerCredentialVersion
     fun ownerSessionExpiresAtEpoch(): Long = tokenVault.ownerSessionExpiresAtEpochSec
@@ -200,6 +212,11 @@ class VaultRepository(
 
         val keyMeta = try {
             keyManager.getOrCreateDeviceKey()
+        } catch (_: DeviceKeyUnavailableException) {
+            return@withContext VaultResult.Failure(
+                "LOCAL_DEVICE_KEY_UNAVAILABLE",
+                "The saved device signing key is unavailable. Recover the local vault before reactivation.",
+            )
         } catch (_: Exception) {
             return@withContext VaultResult.Failure(
                 "KEYSTORE_ERROR",
@@ -256,6 +273,12 @@ class VaultRepository(
                 } catch (cancelled: CancellationException) {
                     tokenVault.clearRecipientToken(body.deviceId)
                     throw cancelled
+                } catch (_: LocalBindingKeyUnavailableException) {
+                    tokenVault.clearRecipientToken(body.deviceId)
+                    VaultResult.Failure(
+                        "LOCAL_BINDING_KEY_UNAVAILABLE",
+                        "The local encryption key is unavailable. Do not reuse this one-time code; recover the local vault first.",
+                    )
                 } catch (_: Exception) {
                     // The one-time activation was accepted by the server, but without an
                     // encrypted local binding this device must not retain the new token.
@@ -294,6 +317,11 @@ class VaultRepository(
             )
             val signatureB64 = try {
                 keyManager.signPayload(payload, binding.keyAlias)
+            } catch (_: DeviceKeyUnavailableException) {
+                return@withContext VaultResult.Failure(
+                    "LOCAL_DEVICE_KEY_UNAVAILABLE",
+                    "The saved device signing key is missing or permanently unavailable. Ask the Owner to revoke the old device grants before reactivation.",
+                )
             } catch (_: Exception) {
                 return@withContext VaultResult.Failure(
                     "KEYSTORE_SIGN_ERROR",
@@ -337,6 +365,12 @@ class VaultRepository(
                     } catch (cancelled: CancellationException) {
                         tokenVault.clearRecipientToken(binding.deviceId)
                         throw cancelled
+                    } catch (_: LocalBindingKeyUnavailableException) {
+                        tokenVault.clearRecipientToken(binding.deviceId)
+                        VaultResult.Failure(
+                            "LOCAL_BINDING_KEY_UNAVAILABLE",
+                            "The local encryption key is unavailable. Recover the local vault before renewing access.",
+                        )
                     } catch (_: Exception) {
                         // Do not leave a fresh RAM token attached to an unpersisted binding state.
                         tokenVault.clearRecipientToken(binding.deviceId)
@@ -371,6 +405,11 @@ class VaultRepository(
             )
             val signature = try {
                 keyManager.signPayload(payload, binding.keyAlias)
+            } catch (_: DeviceKeyUnavailableException) {
+                return@withContext VaultResult.Failure(
+                    "LOCAL_DEVICE_KEY_UNAVAILABLE",
+                    "The saved device signing key is missing or permanently unavailable. Ask the Owner to revoke the old device grants before reactivation.",
+                )
             } catch (_: Exception) {
                 return@withContext VaultResult.Failure("KEYSTORE_SIGN_ERROR", "Device signing failed.")
             }
@@ -414,6 +453,11 @@ class VaultRepository(
                         VaultResult.Success(updated)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
+                    } catch (_: LocalBindingKeyUnavailableException) {
+                        VaultResult.Failure(
+                            "LOCAL_BINDING_KEY_UNAVAILABLE",
+                            "The local encryption key is unavailable. Recover the local vault before opening this document.",
+                        )
                     } catch (_: Exception) {
                         VaultResult.Failure(
                             "LOCAL_METADATA_SAVE_FAILED",
@@ -449,6 +493,11 @@ class VaultRepository(
         )
         val signature = try {
             keyManager.signPayload(payload, binding.keyAlias)
+        } catch (_: DeviceKeyUnavailableException) {
+            return@withContext VaultResult.Failure(
+                "LOCAL_DEVICE_KEY_UNAVAILABLE",
+                "The saved device signing key is missing or permanently unavailable. Ask the Owner to revoke the old device grants before reactivation.",
+            )
         } catch (_: Exception) {
             return@withContext VaultResult.Failure("KEYSTORE_SIGN_ERROR", "Device signing failed.")
         }
@@ -1150,6 +1199,11 @@ class VaultRepository(
         )
         val signature = try {
             keyManager.signPayload(payload, binding.keyAlias)
+        } catch (_: DeviceKeyUnavailableException) {
+            return VaultResult.Failure(
+                "LOCAL_DEVICE_KEY_UNAVAILABLE",
+                "The saved device signing key is missing or permanently unavailable. Ask the Owner to revoke the old device grants before reactivation.",
+            )
         } catch (_: Exception) {
             return VaultResult.Failure("KEYSTORE_SIGN_ERROR", "Device signing failed.")
         }
@@ -1178,7 +1232,10 @@ class VaultRepository(
     private suspend fun ensureValidRecipientToken(binding: PersistedDeviceBinding): VaultResult<Unit> {
         if (hasValidRecipientTokenInMemory(binding)) return VaultResult.Success(Unit)
         return when (val res = renewAccessToken(binding)) {
-            is VaultResult.Failure -> res
+            is VaultResult.Failure -> {
+                tokenVault.clearRecipientToken(binding.deviceId)
+                res
+            }
             is VaultResult.Success -> VaultResult.Success(Unit)
         }
     }
