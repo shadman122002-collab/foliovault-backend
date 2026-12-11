@@ -1,0 +1,108 @@
+# FolioVault — 11 December Source Continuation Audit
+
+**Repository:** `shadman122007/foliovault-backend`  
+**Branch:** `work/folio-ui-source-completion-20261209`  
+**Base:** `main` at `0a725c339863fe0894871da14d546380b64aba87`  
+**Scope:** source-only logic, quota/limit, ban-enforcement and UI continuation.  
+**Verification freeze:** ACTIVE. No build, compile, lint, tests, CI, APK, emulator render, migration or deployment was run.
+
+## 1. Recipient-first chat request and copy-code source status
+
+The current source already contains the Recipient-first request contract:
+
+- Recipient creates the first request at `POST /api/v1/documents/{document_id}/chat/requests`.
+- Owner alone accepts or rejects that request.
+- Owner-originated request creation and Recipient-side decision routes are absent.
+- Backend `_create_request` rejects non-Recipient initiation; `_decide` rejects non-Owner decisions and accepts only Recipient-originated requests.
+- Message send endpoints require the latest request to be accepted.
+- `backend/tests/test_chat_request_direction.py` contains source regression cases for these rules. The test file has not been executed.
+
+The replacement Owner UI already exposes Copy controls for both single-document activation codes and folder-assignment codes. Both use Android ClipboardManager and show success/failure feedback. This continuation marks copied activation codes as sensitive clipboard content on Android 13+ using `ClipDescription.EXTRA_IS_SENSITIVE`. No raw code is logged or persisted by this action. Clipboard behavior has not been exercised on a device.
+
+## 2. Ban-scope defect found and corrected in source
+
+A source defect was found in `backend/app/security.py`: a permanent `ChatModerationState` policy was also being consulted by the global device-ban helper. That meant a conversation-only moderation ban could block PDF access and unrelated FolioVault features.
+
+Source corrections:
+
+- Global app/device restriction now consults only the explicit `GlobalDeviceBan` record.
+- Missing device-key fingerprints fail closed with `DEVICE_KEY_UNAVAILABLE`; an absent fingerprint is no longer treated as “not banned”.
+- Global device-ban evaluation now occurs before the per-grant revoked check in the common device authorization dependency. This preserves the app-wide `DEVICE_POLICY_BANNED` response after the global-ban route revokes every grant as a containment action.
+- Chat moderation remains scoped to chat send/policy logic and cannot independently become an app-wide device ban.
+- Recipient client now handles `DEVICE_POLICY_BANNED` as an installation-wide blocked state: it attempts to clear every in-memory token sharing the same key fingerprint, cancels page/preparation/chat/notification work, purges protected page bitmaps and blocks the Recipient workspace.
+- `DOCUMENT_GRANT_BANNED`, `DOCUMENT_DISABLED` and per-grant `DEVICE_REVOKED` clear only the affected grant token. The Recipient library shows the returned access issue and disables Open/Renew for that grant while unrelated grants remain available.
+- Owner Security wording now distinguishes “Block this device from FolioVault” from “Ban this document”. It explains that global unban does not revive revoked grants; fresh activation codes are required.
+
+A new unexecuted test source file, `backend/tests/test_ban_scope_enforcement.py`, covers the separation of conversation moderation from global device bans and fail-closed handling of a missing fingerprint.
+
+### Route enforcement map
+
+| Route family | Global device ban | Document/grant ban | Enforcement path |
+|---|---|---|---|
+| First activation `POST /api/v1/activate` | Explicit fingerprint check before code redemption | Explicit document-level recipient-ban check before binding creation | `main.py` |
+| Device challenge `POST /api/v1/auth/challenge` | Explicit | Explicit | `main.py` |
+| Token exchange/renewal `POST /api/v1/auth/token` | Explicit | Explicit, plus approved 24-hour access-window gate | `main.py` + `renewal.py` |
+| Document metadata and protected page retrieval | Common dependency | Common dependency | `require_authorized_device_with_pop` |
+| Preparation status and retry | Common dependency | Common dependency | `preparation_routes.py` |
+| Recipient notifications and read action | Common dependency | Common dependency | `renewal.py` |
+| Recipient chat request, timeline, messages, reports and lifecycle | Common dependency | Common dependency | `chat_routes.py` |
+| Owner renewal approval/denial | Explicit check against the target device key | Explicit check against the target document/grant | `renewal.py` |
+| Owner ban/unban controls | Owner-session protected | Owner-session protected | `main.py` |
+
+Owner-only document, folder, storage and security-management routes are protected by the Owner session, not by Recipient device-ban checks. The route map is source inspection only; no endpoint was called against production and no route integration tests were run.
+
+Global device ban revokes all bindings sharing the cryptographic key fingerprint, expires their access windows, invalidates outstanding challenges and cancels in-progress preparation. Global unban removes the ban record only; it does not un-revoke old bindings or restore old tokens. Document ban sets the document-level ban and the associated grant flags; document unban clears those document-specific flags but does not reverse an independent device revocation.
+
+## 3. Upload, PDF, storage and API limits traced from source
+
+| Boundary | Current source value/behavior | Meaning |
+|---|---|---|
+| Android Owner PDF selection/upload | 20 MiB per file (`20 * 1024 * 1024`) | Per-file limit; batch files upload sequentially as independent documents |
+| Backend upload parser | `MAX_PDF_UPLOAD_BYTES = 20,971,520` | Same 20 MiB hard request-body bound; reads at most limit + 1 before rejecting |
+| PDF page count | `MAX_PDF_PAGES = 100` | Per-PDF maximum, checked by isolated renderer |
+| Render worker | 512 MiB address-space limit; 15 CPU seconds; 25-second subprocess timeout | Per worker operation; not an overall document preparation SLA |
+| Render concurrency | 1 worker; semaphore wait capped at 5 seconds | Concurrent rendering can return `RENDER_BUSY` |
+| Render output | 150 DPI setting; max dimension 3,508 px | Bounded page-image output; actual output depends on source page geometry |
+| Client HTTP | 25-second connect; 65-second read/write | Client transport timeouts, not proof the server finishes within those values |
+| Protected page endpoint | 90 requests/minute | Abuse/rate limit, not a page-count or storage quota |
+| Preparation status/retry | 60/minute status; 5/hour retry | Rate limits; retry can return in-progress or retry-limit errors |
+| Managed storage inventory | Counts and bytes under `documents/` and `prepared-pages/` only | Measured usage, not a configurable aggregate storage quota |
+| Storage adapters | Neon Object Storage and R2 use S3-compatible paginated listing | Provider permissions, pagination, consistency and large-bucket latency remain unverified |
+| Chat | Request 20/hour; message send 30/minute; inbox/timeline 60/minute; lifecycle 20/hour | API abuse controls; no audio-message storage contract exists yet |
+
+Other source route limits include: Owner login 10/minute; Owner credential rotation 10/hour; PDF upload 20/hour; document list 60/minute; activation-code issue 30/hour; activation 10/minute; challenge/token exchange 30/minute; document metadata 60/minute; storage-check 3/hour; storage inventory 12/hour; Owner folder create/rename/delete 30/hour; folder list and document move 60/minute; folder activation-code batch 20/hour; permanent document delete 20/hour; Owner renewal list 60/minute and approve/deny 30/minute; notification operations 60/minute. These limits are route-level rate limits, not storage entitlements.
+
+**No aggregate account storage quota or remaining-quota API is present in the inspected source.** The Owner sees measured encrypted usage only. Do not invent a storage allowance or “remaining GB” value.
+
+## 4. 24-hour lifecycle source observations
+
+- Default Recipient access-token TTL: 86,400 seconds (24 hours).
+- Owner/Admin session TTL: 86,400 seconds (24 hours); server rejects expired sessions and Android schedules local auto-logout.
+- Activation code TTL: 24 hours and single-use.
+- Recipient device binding is stored locally in encrypted storage; the access token itself is RAM-only.
+- When a token expires, the client uses the existing device-bound Keystore key to obtain a challenge and sign token exchange; it does not ask the Recipient to re-enter the activation code during a valid approved access window.
+- After the approved access window expires, the server creates a renewal request and returns `OWNER_APPROVAL_REQUIRED`; Owner approval grants a new 24-hour window. Denial/expiry does not renew access.
+- Existing Owner credential/passphrase mechanism is unchanged. No new passkey requirement was added.
+
+These are source observations, not a live authentication test.
+
+## 5. Chat and PDF AI Assistant remaining product work
+
+The current chat presentation is still a basic text-only conversation UI, not yet the requested full Messenger-like liquid-glass experience. Current API/schema supports text bodies only. It does not yet support audio payloads, audio storage, audio playback or audio retention. Image/video attachments must remain unsupported.
+
+The user has explicitly allowed text and audio messages but has not specified the maximum audio-message duration or size. Do not choose a cap, codec, retention period or storage budget without the user's instruction. Until that limit is approved, audio implementation remains blocked; do not silently ship unrestricted audio uploads.
+
+The PDF AI Assistant has a recorded privacy/cost specification but no approved provider or budget. It must remain disabled by default until Owner document-level opt-in, Recipient consent, provider terms/retention/data-region review, safety/multilingual quality and cost approval are complete. Never send original PDF bytes, page images, keys, activation codes, credentials, tokens or device attestations to an AI provider. Any later document-aware request must send only the minimum selected-page extracted text after explicit consent and server-side authorization. Web search must never include private page text.
+
+## 6. UI source and reference status
+
+- The 29-image `refimg.zip` analysis is recorded in `FOLIOVAULT_REFERENCE_IMAGE_ANALYSIS_2026-12-11.md`; use its filename-based FAV mapping and separate Milky Opalescent Vault / Blue System Core identities.
+- The current app direction remains Light Mode only, with a glass Mother Theme, page-specific natural atmosphere, stable readable content surfaces and a matte protected PDF canvas.
+- The chat UI, AI Assistant glass panel, full visual liquid-glass material fidelity, remaining screen/state/action traceability and rendered reference comparison are not complete.
+- Server 404s, slow/indefinite loading and PDF-opening errors remain open blockers. No source audit can mark them fixed.
+
+## 7. Verification and release boundary
+
+No Gradle build/compile, lint, unit/Robolectric/UI/instrumentation test, CI, APK assembly, emulator screenshot, TalkBack session, migration, deployment or physical-device acceptance was run for this continuation. The new backend test source is unexecuted. Production, `main`, secrets, encryption keys and stored objects were not changed. PR #8 remains a draft, unmerged working branch.
+
+Continue the approved source work order. Do not declare the app ready until the UI source milestone is complete, the verification freeze is explicitly lifted, section-wise and full verification pass, server blockers are repaired and the user accepts the APK/device behavior.
