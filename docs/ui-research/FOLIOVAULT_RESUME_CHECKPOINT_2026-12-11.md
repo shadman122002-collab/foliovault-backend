@@ -176,3 +176,10 @@
 - Latest source blobs observed: Root `3a5091d93218d215802b5668a0007dfce37d7bce`; OwnerProfileScreen `70a0fade98da9e7a1f6ef4d3e635a807f7690719`.
 - Latest PR head after audit update: `3855abdc1309bee241810e4e88ab7e6041c57e64`; PR #8 remains open, draft and unmerged. GitHub currently reports mergeable=false; do not merge.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run. Verification remains held pending explicit completion of the UI source milestone and the user's staged approval workflow.
+
+
+## 11 December 2026 — navigation glass calibration
+
+- Added a restrained diagonal pearlescent sheen and soft pink/lavender reflection to the bounded navigation glass surface, behind its content. Dense content panels remain opaque for readability.
+- This is a source-level gradient/reflection treatment only. It is not real backdrop blur, optical refraction or water-droplet geometry. Do not treat those reference details as completed.
+- Latest audit records this distinction; no render/screenshot comparison has been run.
