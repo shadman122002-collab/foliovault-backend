@@ -469,9 +469,9 @@ No Gradle sync/build/compile, lint, tests, CI, APK, emulator render, screenshot,
 
 ## 11 December 2026 — Welcome-stage keyboard reachability source correction
 
-- The Welcome server-origin/role stage now applies `imePadding()` on its full-screen overlay and places the central stage in a weighted vertical-scroll viewport. This closes the source-level compact-height/IME reachability gap for the URL editor and Connect action. The stage is tagged `welcome-stage-scroll`.
+- The Welcome server-origin/role stage now applies `imePadding()` on its full-screen overlay and places the central stage in a weighted vertical-scroll viewport. MainActivity's manifest declares `android:windowSoftInputMode="adjustResize"` for the edge-to-edge window. This closes the source-level compact-height/IME reachability path for the URL editor and Connect action. The stage is tagged `welcome-stage-scroll`.
 - `FolioVaultWelcomeInstrumentedTest` now asserts the stage exists and calls `performScrollTo()` on **Connect to vault**, then checks that action is displayed. The test also retains its server-entry-before-role-selection checks and display-level screenshot capture source.
-- Commits: `13bda7667f981accc32790886de483cff48e0372` and `b8f6533065595cd2bc99270282dfeb942c14abcb`.
+- Commits: `13bda7667f981accc32790886de483cff48e0372`, `b8f6533065595cd2bc99270282dfeb942c14abcb`, and `8f4d51fdeeaf4f8e1aa98321681866e92e7dcc7c`.
 - This is a source-level correction only. No compile, emulator execution, IME rendering, font-scale, TalkBack or screenshot review was performed.
 
 
