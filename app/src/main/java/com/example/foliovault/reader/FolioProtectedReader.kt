@@ -84,9 +84,9 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                 FoldedReaderUnavailable()
             }
         } else if (posture.orientation == FoldingFeature.Orientation.HORIZONTAL) {
-            val upperPaneHeight = (hingeTop - 8.dp).coerceAtLeast(0.dp)
-            val hingeGutter = (hingeBottom - hingeTop).coerceAtLeast(12.dp)
+            val upperPaneHeight = (hingeTop - 8.dp).coerceIn(0.dp, maxHeight)
             val lowerStart = (hingeBottom + 8.dp).coerceIn(0.dp, maxHeight)
+            val hingeGutter = (lowerStart - upperPaneHeight).coerceAtLeast(0.dp)
             val lowerPaneHeight = (maxHeight - lowerStart).coerceAtLeast(0.dp)
 
             when {
