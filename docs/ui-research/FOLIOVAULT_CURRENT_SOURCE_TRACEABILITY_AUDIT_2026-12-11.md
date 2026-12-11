@@ -334,3 +334,14 @@ The full Owner/Recipient action contract is now recorded in `docs/ui-research/FO
 
 No Gradle sync/build/compile, lint, tests, CI, APK, emulator render, screenshot, TalkBack, deployment or migration was performed. Gate 2 source work remains in progress; Gate 3 and all verification gates remain closed.
 
+
+## 11 December 2026 — 29-image mapping and interactive semantics follow-up
+
+- Added `docs/ui-research/FOLIOVAULT_29_REFERENCE_TO_ACTIVE_SOURCE_MAPPING_2026-12-11.md`, with all 29 observations mapped to active composables/source components and an explicit source-status label (present, partial or not accepted). This is not screenshot fidelity approval.
+- Locked the distinct visual systems: Milky Opal vault enclosure; neutral Liquid Glass navigation/control system; FAV photo-plus-gradient composition; separate Blue System Core. The source comments and procedural components retain the same distinction. Do not blend them.
+- Exact FAV archive name is `RefImg/fav.jpeg`; older analysis notes conflict on numeric index 09 vs 19. Filename is authoritative until the archive manifest is reconciled.
+- Source mapping: `FolioDigitalVault3D.kt` (opal shell, radial door/iris, compute bays, separate Blue Core); `FolioNaturalAtmosphere.kt` (RAM-only bounded photo loader); Root route photo selection + `PageThemeAtmosphere` gradient + neutral `GlassNavigationSurface`; `FolioProtectedReader.kt` (matte page canvas).
+- Accessibility source change: role-selection cards now explicitly expose `Role.Button`; adaptive navigation exposes `Role.Tab` and selected state, and visible navigation labels are not duplicated by icon descriptions; Owner Profile's Security link exposes `Role.Button`. Navigation minimum height remains 48 dp. This is source semantics only, not TalkBack acceptance.
+- The current Liquid Glass source is translucent Compose fill/highlights/press sheen; there is no source evidence here for actual live backdrop refraction/blur. FAV gradient and Milky Opal material fidelity likewise remain pending rendered calibration.
+- Runtime/verification freeze unchanged. No compile, tests, CI, APK, screenshots, TalkBack, GPU profile, deployment or migration.
+
