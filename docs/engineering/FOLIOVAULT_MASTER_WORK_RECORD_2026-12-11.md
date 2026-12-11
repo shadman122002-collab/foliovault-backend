@@ -198,3 +198,62 @@ At the end of every work session, update this record or write a dated successor 
 
 Continue Gate 2 source work in the active presentation path. Start with a method-by-method call-site matrix for OwnerViewModel.kt and RecipientViewModel.kt: for every public UI action and lifecycle refresh, identify the active FolioVaultRoot/OwnerProfileScreen/OwnerSecurityScreen/Reader call site, the corresponding repository/API/backend contract, and every observable loading/success/empty/error/stale/revoked/confirmation state. Close any orphaned or contradictory path before broad visual calibration. Do not run builds/tests/CI/APK or begin backend performance/API-404 work until the entire UI source milestone is complete.
 
+
+## 11 December 2026 — ViewModel matrix and responsive source continuation
+
+**Checkpoint before this append:** `84e9c3d183d1d07e9e2432ff94c27aef437991a8`  
+**Canonical branch:** `work/folio-ui-source-completion-20261209`  
+**PR:** #8, open, draft, unmerged; base `main` remains `0a725c339863fe0894871da14d546380b64aba87`.  
+**Scope:** active Android Owner/Recipient action wiring and compact-height/foldable source review. No test/build gate was opened.
+
+### Completed in this continuation
+
+1. **Built the full ViewModel-to-UI action matrix:** added `docs/ui-research/FOLIOVAULT_VIEWMODEL_UI_ACTION_TRACEABILITY_MATRIX_2026-12-11.md`. Static inspection enumerated 39 public OwnerViewModel actions and 24 public RecipientViewModel actions. Every public action in the inspected active source has at least one presentation or Activity-lifecycle call site; no orphaned public action remained after cleanup. Owner/Recipient same-name chat actions are role-typed and use different API contracts.
+2. **Removed stale public entry points:** removed Owner's unused `setSensitiveCredentialInputPresent` and single-file `uploadPdf` wrapper; removed Recipient's duplicate `consumeActivationReveal`, duplicate `retryCurrentPage`, and page-jump `navigateToPage`; made `requestViewerPage` private. The active batch uploader, `completeActivationReveal`, page-specific retry and continuous visible-page/prefetch reader remain.
+3. **Removed duplicate Recipient startup initialization:** deleted Root's `LaunchedEffect(Unit) { recipient.initialize() }`; `RecipientViewModel.init` is the one automatic startup initializer. Manual Recipient refresh remains available.
+4. **Fixed restored Owner session hydration:** when an Owner session is restored before document records are loaded, OwnerWorkspace now calls `refreshDocuments` on entry. This closes the prior path that could leave the user indefinitely on “Preparing your secure workspace”. First-load folder/storage requests are not duplicated; the document refresh already chains them after success.
+5. **Made Owner refresh tab-aware:** Overview refreshes documents/activity; Activity refreshes activity; Messages refreshes chat inbox/reports; other Owner destinations refresh documents. Initial folder/storage hydration is skipped while initial document hydration owns those requests.
+6. **Closed Owner session restore race:** OwnerWorkspace now displays a restoring-session state before presenting the sign-in form; `OwnerViewModel.signIn` independently refuses to start while `isCheckingSession` is true.
+7. **Exposed missing request states:** health-check errors and storage-inventory errors are rendered in their existing surfaces with polite live-region semantics. Storage refresh now disables repeated activation and displays a busy indicator/status.
+8. **Improved short-height accessibility:** added a centered scroll viewport with a minimum viewport height to Owner sign-in, Recipient activation and Recipient preparation. Owner Profile can now scroll vertically when crop controls, session details or larger text exceed available height. Recipient preparation already shows page counts and preparation stage; no duplicate progress data was added.
+9. **Reviewed adaptive navigation source:** separating fold bounds are collected with lifecycle-aware WindowInfoTracker observation and translated from window to workspace coordinates. Book, Tabletop and fallback layouts avoid rendering interactive panes through the hinge. Compact widths use bottom navigation; wider displays use rail navigation. Navigation exposes selected semantics and a 48 dp minimum target. Root applies IME insets. These are source observations, not device acceptance.
+
+### Commits added during this continuation
+
+- `7d45d0137da96b8d53bf6b26c55ab412ae832b28` — activation-code copy feedback polite live region.
+- `14f5cafc7eb0ccbf484364fdeae0e3ba5b57c20a` — remove unused Owner ViewModel methods.
+- `19a1e5f05eef953ec1002e5f462bc6893270e22f` — remove stale Recipient reader/reveal helpers and privatize page fetch.
+- `fb203e8e4becdde4c6f2f927b61f3b310e725215` — display health/storage request errors.
+- `387004c9aa244f60fd30e7852ffe11492d33cc29` — remove duplicate Root Recipient initializer.
+- `c7618f676cc5230bc4c5da3a611560ff2dd232f9` — Owner restored-session hydration and tab-aware refresh.
+- `7112377dd401b0579fe411d3afafb069b0fffee3` — Owner restore and storage inventory busy states.
+- `2cf3a351439785525aca3ede72138a579e06a1ce` — block sign-in during Owner session restoration.
+- `e4da4cc5fc692245b9e5a4c054a02423bf4c303b` — add complete ViewModel-to-UI action matrix.
+- `03e5efe8d64bcca51de261b7c2d3380b18b2c91d` — scroll short-height Owner/Recipient panels.
+- `a00df2a86d2957b4f0a30fe45066c3ff0251b576` — make Owner Profile scrollable.
+
+### Files updated
+
+- `app/src/main/java/com/example/ui/viewmodel/OwnerViewModel.kt`
+- `app/src/main/java/com/example/ui/viewmodel/RecipientViewModel.kt`
+- `app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt`
+- `app/src/main/java/com/example/foliovault/owner/OwnerProfileScreen.kt`
+- `docs/ui-research/FOLIOVAULT_VIEWMODEL_UI_ACTION_TRACEABILITY_MATRIX_2026-12-11.md` (new)
+- `docs/ui-research/FOLIOVAULT_CURRENT_SOURCE_TRACEABILITY_AUDIT_2026-12-11.md`
+- `docs/ui-research/FOLIOVAULT_RESUME_CHECKPOINT_2026-12-11.md`
+- this master work record.
+
+Supporting active source inspected: `OwnerSecurityScreen.kt`, `FolioProtectedReader.kt`, `MainActivity.kt`, `VaultRepository.kt`, `FolioVaultApi.kt`, `FolioWindowPosture.kt`, `FolioVaultTheme.kt`. No changes were made to backend routes, production, main, secrets or migrations in this pass.
+
+### Verification truth and exact boundaries
+
+- PR #8 remained open, draft, unmerged and mergeable=false at the last pre-append read. Main remains at `0a725c339863fe0894871da14d546380b64aba87`.
+- No workflow run or combined status has been established for the current head; empty status collections do not indicate passing tests. Recheck the exact post-append head.
+- No Gradle sync/build/compile, lint, backend test, unit/Robolectric/UI/instrumentation test, CI run, APK assembly, emulator render, screenshot comparison, TalkBack session, GPU profile, deployment, migration or physical-device acceptance was performed.
+- Code changes and adaptive assertions remain **source-only**. Actual device hinge/coordinate behaviour, short-height tabletop extremes, large font scale, IME focus/traversal, TalkBack, contrast over actual photo crops, reduced motion and animation performance remain unverified.
+- No APK was produced. No production mutation, main-branch change, database migration, object-storage mutation, secret change, deploy or merge was performed.
+
+### Open work and next exact task
+
+Gate 2 UI source completion is still in progress. Continue the accessibility/adaptive audit using the active sources, starting with interactive target sizing and role/state semantics across Owner/Recipient forms, list rows, Reader controls and message/report dialogs. Then inspect focus traversal and IME behaviour, large font scaling/line wrapping, real photographic background contrast, reduced-motion handling, and fold/tabletop extreme geometry. Reconcile every one of the 29 reference-image observations against active composables and record source-level gaps. Keep Gate 3, tests/CI, APK, deployment and physical-device acceptance closed until the complete UI source milestone is finished.
+
