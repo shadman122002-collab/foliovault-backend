@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.RecipientViewModel
-import kotlinx.coroutines.delay
 
 @Composable
 fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel) {
@@ -179,7 +178,7 @@ private fun ReaderLampOverlay(progress: Float, modifier: Modifier = Modifier) {
         val lightCenter = Offset(x, shadeBottom + 28.dp.toPx())
         drawRect(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x14F4D7A2).copy(alpha = p), Color.Transparent),
+                colors = listOf(Color(0xFFF4D7A2).copy(alpha = 0.08f * p), Color.Transparent),
                 center = lightCenter,
                 radius = 420.dp.toPx(),
             ),
