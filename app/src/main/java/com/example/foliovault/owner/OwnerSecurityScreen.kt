@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardOptions
@@ -27,6 +29,7 @@ import com.example.ui.viewmodel.OwnerViewModel
 fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
     var selectedAction by remember { mutableStateOf<Pair<String, DeviceSummaryDto>?>(null) }
     var sessionAction by remember { mutableStateOf<String?>(null) }
+    val newPassphraseFocusRequester = remember { FocusRequester() }
     DisposableEffect(Unit) { onDispose { vm.clearCredentialRotationInputs() } }
     val devices = state.documents.flatMap { it.boundDevices }.distinctBy { it.deviceId }
 
@@ -76,12 +79,15 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(
+                        onNext = { newPassphraseFocusRequester.requestFocus() },
+                    ),
                     enabled = !state.isBusy,
                 )
                 OutlinedTextField(
                     value = state.rotationNewPassphraseInput,
                     onValueChange = vm::updateRotationNewPassphrase,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(newPassphraseFocusRequester),
                     label = { Text("New passphrase") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
