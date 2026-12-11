@@ -576,11 +576,13 @@ private fun OwnerWorkspace(
     }
     LaunchedEffect(state.isAuthenticated, tab) {
         if (state.isAuthenticated) {
-            if (tab == "Overview" || tab == "Activity") {
-                viewModel.refreshActivity()
-                if (tab == "Overview") viewModel.refreshStorageInventory()
+            if (tab == "Overview" || tab == "Activity") viewModel.refreshActivity()
+            if (tab == "Overview" || tab == "Library") viewModel.refreshFolders()
+            if (tab == "Overview") viewModel.refreshStorageInventory()
+            if (tab == "Messages") {
+                viewModel.refreshChatInbox()
+                viewModel.refreshChatReports("open")
             }
-            if (tab == "Messages") viewModel.refreshChatInbox()
         }
     }
     if (state.isAuthenticated && state.hasLoadedDocuments && state.documentsLoadError == null && !revealComplete) {
