@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -1401,6 +1402,7 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
 
 @Composable
 private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String, onDraft: (String) -> Unit) {
+    val messageListState = rememberLazyListState()
     var reportNote by remember { mutableStateOf("") }
     var selectedReport by remember { mutableStateOf<String?>(null) }
     var reportDecision by remember { mutableStateOf("dismiss") }
@@ -1460,6 +1462,9 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
             }
         } else {
             val timeline = state.selectedChatTimeline!!
+            LaunchedEffect(timeline.messages.size, state.selectedChatConversationId) {
+                if (timeline.messages.isNotEmpty()) messageListState.animateScrollToItem(timeline.messages.lastIndex)
+            }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (maxWidth >= 700.dp) {
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
@@ -1501,7 +1506,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                         }
                     }
                 }
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+                LazyColumn(state = messageListState, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                     items(timeline.messages, key = { it.id }) { message ->
                         GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1865,6 +1870,7 @@ private fun RecipientChatConversationPane(
     onDraft: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val messageListState = rememberLazyListState()
     Column(modifier) {
         if (binding == null) {
             EmptyState("No device-bound document", "Activate a document before using secure messaging.")
@@ -1887,6 +1893,9 @@ private fun RecipientChatConversationPane(
                 ) { Text("Send chat request") }
             }
         } else {
+            LaunchedEffect(timeline.messages.size, binding.deviceId) {
+                if (timeline.messages.isNotEmpty()) messageListState.animateScrollToItem(timeline.messages.lastIndex)
+            }
             GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                 Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
                 Text(if (timeline.presence.ownerOnline) "Owner online" else "Owner offline", color = if (timeline.presence.ownerOnline) Color(0xFF287A68) else MutedInk, fontSize = 10.sp)
@@ -1903,7 +1912,7 @@ private fun RecipientChatConversationPane(
                     request.initialMessage?.let { Text(it.body, color = Ink, fontSize = 12.sp) }
                 }
             }
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
+            LazyColumn(state = messageListState, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
                 items(timeline.messages, key = { it.id }) { message ->
                     GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
