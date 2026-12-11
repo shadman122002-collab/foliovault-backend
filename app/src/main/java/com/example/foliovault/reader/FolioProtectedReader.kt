@@ -106,6 +106,9 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                 modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
             )
             Text("${(zoom * 100).toInt()}%", color = Color(0xFF18384D), fontSize = 11.sp)
+            TextButton(onClick = { zoom = 1f }, enabled = zoom != 1f && !viewer.isPrivacyVeilActive) {
+                Text("Reset")
+            }
         }
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
