@@ -6,6 +6,7 @@ import android.os.Build
 import com.example.security.DeviceKeyUnavailableException
 import com.example.security.LocalBindingKeyUnavailableException
 import com.example.security.LocalBindingDataUnavailableException
+import com.example.security.LocalBindingRecordNoLongerExistsException
 import com.example.security.DeviceSigningBackend
 import com.example.security.InMemoryTokenVault
 import com.example.security.PersistedDeviceBinding
@@ -395,11 +396,17 @@ class VaultRepository(
                             folderId = data.document.folderId,
                             folderName = data.document.folderName,
                         )
-                        bindingStore.saveBinding(updated)
+                        bindingStore.updateExistingBinding(updated)
                         VaultResult.Success(updated)
                     } catch (cancelled: CancellationException) {
                         tokenVault.clearRecipientToken(binding.deviceId)
                         throw cancelled
+                    } catch (_: LocalBindingRecordNoLongerExistsException) {
+                        tokenVault.clearRecipientToken(binding.deviceId)
+                        VaultResult.Failure(
+                            "LOCAL_BINDING_RECORD_REMOVED",
+                            "This document binding was removed while renewal was in progress. Refresh the local vault before continuing.",
+                        )
                     } catch (_: LocalBindingKeyUnavailableException) {
                         tokenVault.clearRecipientToken(binding.deviceId)
                         VaultResult.Failure(
@@ -490,10 +497,16 @@ class VaultRepository(
                         folderName = doc.folderName,
                     )
                     try {
-                        bindingStore.saveBinding(updated)
+                        bindingStore.updateExistingBinding(updated)
                         VaultResult.Success(updated)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
+                    } catch (_: LocalBindingRecordNoLongerExistsException) {
+                        tokenVault.clearRecipientToken(binding.deviceId)
+                        VaultResult.Failure(
+                            "LOCAL_BINDING_RECORD_REMOVED",
+                            "This document binding was removed while its details were refreshing. Refresh the local vault before continuing.",
+                        )
                     } catch (_: LocalBindingKeyUnavailableException) {
                         VaultResult.Failure(
                             "LOCAL_BINDING_KEY_UNAVAILABLE",
