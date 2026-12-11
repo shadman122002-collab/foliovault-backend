@@ -8,10 +8,6 @@ import androidx.compose.ui.graphics.Color
 import io.github.sceneview.FrameRatePolicy
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
-import io.github.sceneview.CubeNode
-import io.github.sceneview.CylinderNode
-import io.github.sceneview.SphereNode
-import io.github.sceneview.TorusNode
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.math.Position
