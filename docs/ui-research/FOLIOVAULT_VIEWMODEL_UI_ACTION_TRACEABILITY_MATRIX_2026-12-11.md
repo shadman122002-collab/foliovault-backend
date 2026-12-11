@@ -146,3 +146,9 @@ Remaining work after this matrix: continue the screen-by-screen adaptive/accessi
 - The Reader's outer Recipient header and duplicate safe insets are suppressed while the Reader is open; Reader applies its own system-bar insets.
 - This is a source call-site/geometry correction, not a tested hardware-back or foldable-device interaction.
 
+
+## 12. Messenger bubble presentation and the fixed-server URL contract
+
+- Owner and Recipient message timelines now use the shared `MessengerMessageBubble` presentation function. Messages from the current role align right and peers left; Recipient report action remains available; current-role name is “You”. No new ViewModel/API action was introduced.
+- The active Welcome screen has no server URL editor. Owner/Recipient ViewModels only load the saved URL; the repository always returns and persists the configured constant and rewrites binding URLs to that host. The user-source-required URL-entry stage is therefore an open requirement gap and must not be marked as a completed UI action.
+
