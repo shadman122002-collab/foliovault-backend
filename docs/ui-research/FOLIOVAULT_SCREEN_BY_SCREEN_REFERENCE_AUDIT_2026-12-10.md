@@ -248,6 +248,6 @@ The route/action source mapping is now recorded across Owner Overview/Documents,
 ## 11 December 2026 — Welcome URL and IME reachability delta
 
 - The earlier preliminary Welcome row is extended by the active server-origin stage: editable HTTPS origin, explicit Connect action, URI Go submission, validation/error feedback, health confirmation before role selection and a Change server URL action.
-- The central Welcome stage now occupies a weighted vertically scrollable viewport and the full-screen overlay applies IME insets. This is intended to keep the server field and Connect action reachable at compact height, in split-screen and in fold panes.
+- The central Welcome stage now occupies a weighted vertically scrollable viewport; the full-screen overlay applies IME insets, and the activity manifest declares `windowSoftInputMode="adjustResize"`. This is intended to keep the server field and Connect action reachable at compact height, in split-screen and in fold panes.
 - The instrumentation source asserts the `welcome-stage-scroll` container and uses `performScrollTo()` before checking that **Connect to vault** is displayed. The test remains unexecuted.
 - This extends source traceability only. Rendered URL-stage fidelity, keyboard resize, TalkBack focus, large font scale and actual fold posture remain unaccepted.
