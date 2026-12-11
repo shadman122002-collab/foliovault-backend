@@ -3,6 +3,8 @@ package com.example
 import android.graphics.Bitmap
 import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -37,6 +39,7 @@ class FolioVaultWelcomeInstrumentedTest {
             .performTextReplacement("https://test-server.example.com")
             .assertTextContains("https://test-server.example.com")
         composeRule.onNodeWithText("Connect to vault").assertExists()
+        composeRule.onNodeWithText("Connect to vault").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Owner workspace").assertDoesNotExist()
         composeRule.onNodeWithText("Recipient vault").assertDoesNotExist()
         composeRule.waitForIdle()
