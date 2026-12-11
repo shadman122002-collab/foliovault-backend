@@ -866,7 +866,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                     state.uploadOverallProgressPercent?.let { Text("Batch: $it%", color = MutedInk, fontSize = 11.sp) }
                     state.uploadCurrentFileName?.let { Text(it, color = MutedInk, fontSize = 10.sp) }
                     if (state.uploadTotalFiles > 0) {
-                        Text("Completed \${state.uploadCompletedFiles} of \${state.uploadTotalFiles} PDFs", color = MutedInk, fontSize = 10.sp)
+                        Text("Completed ${state.uploadCompletedFiles} of ${state.uploadTotalFiles} PDFs", color = MutedInk, fontSize = 10.sp)
                     }
                     state.uploadFailedFileName?.let { Text("Needs retry: $it", color = Color(0xFF9B3E38), fontSize = 11.sp) }
                     if (!state.isBusy && state.uploadFailedFileName != null) {
