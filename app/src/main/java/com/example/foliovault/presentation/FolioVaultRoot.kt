@@ -1228,6 +1228,13 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("New folder name") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = {
+                            if (newFolderName.isNotBlank() && !state.isFoldersBusy) {
+                                vm.createFolder(newFolderName.trim())
+                                newFolderName = ""
+                            }
+                        }),
                     )
                     Button(
                         onClick = { vm.createFolder(newFolderName.trim()); newFolderName = "" },
@@ -1249,9 +1256,22 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                                 TextButton(onClick = { deleteFolderId = folder.folderId }) { Text("Delete") }
                             }
                             if (renameFolderId == folder.folderId) {
-                                OutlinedTextField(value = renameFolderName, onValueChange = { renameFolderName = it }, label = { Text("Folder name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(
+                                    value = renameFolderName,
+                                    onValueChange = { renameFolderName = it },
+                                    label = { Text("Folder name") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                    keyboardActions = KeyboardActions(onDone = {
+                                        if (renameFolderName.isNotBlank() && !state.isFoldersBusy) {
+                                            vm.renameFolder(folder.folderId, renameFolderName.trim())
+                                            renameFolderId = null
+                                        }
+                                    }),
+                                )
                                 Row {
-                                    TextButton(onClick = { vm.renameFolder(folder.folderId, renameFolderName.trim()); renameFolderId = null }) { Text("Save") }
+                                    TextButton(onClick = { vm.renameFolder(folder.folderId, renameFolderName.trim()); renameFolderId = null }, enabled = renameFolderName.isNotBlank() && !state.isFoldersBusy) { Text("Save") }
                                     TextButton(onClick = { renameFolderId = null }) { Text("Cancel") }
                                 }
                             }
