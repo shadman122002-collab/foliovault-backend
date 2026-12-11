@@ -335,7 +335,7 @@ private fun WelcomeVault(
             openingProgress = 0f,
         )
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 18.dp),
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -343,6 +343,14 @@ private fun WelcomeVault(
                 Text("FOLIOVAULT", color = DeepBlue, fontSize = 12.sp, letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
                 Text("SECURE DIGITAL CHAMBER", color = MutedInk, fontSize = 9.sp, letterSpacing = 2.sp)
             }
+            // Keep the server-entry stage reachable when the IME reduces the
+            // viewport on compact phones, split-screen windows and fold panes.
+            Box(
+                Modifier.weight(1f).fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .testTag("welcome-stage-scroll"),
+                contentAlignment = Alignment.Center,
+            ) {
             if (!connected) {
                 StableSurface(Modifier.fillMaxWidth(), PaddingValues(18.dp)) {
                     if (ownerState.isHealthBusy || ownerState.isCheckingSession) {
@@ -414,6 +422,7 @@ private fun WelcomeVault(
                         }
                     }
                 }
+            }
             }
             Text(
                 "Photography: Sergey Pesterev, Martina Nette and Katherina Lipatnikova · Unsplash",
