@@ -1856,6 +1856,12 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
                     reason = screen.reason,
                     viewModel = viewModel,
                 )
+                is RecipientScreenState.LocalGrantDataUnavailable -> RecipientLocalRecovery(
+                    state = state,
+                    reason = screen.reason,
+                    viewModel = viewModel,
+                    encryptedDataUnavailable = true,
+                )
                 is RecipientScreenState.BoundVault -> {
                     if (state.isPreparingDocument) RecipientPreparation(state, viewModel)
                     else if (state.preparationError != null && state.preparingBinding != null) RecipientPreparation(state, viewModel)
@@ -1919,12 +1925,13 @@ private fun RecipientLocalRecovery(
     state: RecipientUiState,
     reason: String,
     viewModel: RecipientViewModel,
+    encryptedDataUnavailable: Boolean = false,
 ) {
     var confirmReset by remember { mutableStateOf(false) }
     ScrollableCenteredColumn {
         StableSurface(Modifier.fillMaxWidth(), PaddingValues(22.dp)) {
             Text(
-                "Local vault recovery required",
+                if (encryptedDataUnavailable) "Local grant data cannot be verified" else "Local vault recovery required",
                 color = Ink,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -1932,7 +1939,11 @@ private fun RecipientLocalRecovery(
             )
             Text(reason, color = MutedInk, fontSize = 13.sp)
             Text(
-                "FolioVault will not create a replacement key and silently attach it to the old grants. The old device identity must be revoked by the Owner before new access is issued.",
+                if (encryptedDataUnavailable) {
+                    "The saved encrypted grant records could be corrupted or no longer verifiable. This is different from a missing Keystore key. FolioVault will not silently discard or recreate those records."
+                } else {
+                    "FolioVault will not create a replacement key and silently attach it to the old grants. The old device identity must be revoked by the Owner before new access is issued."
+                },
                 color = MutedInk,
                 fontSize = 12.sp,
             )
@@ -1942,7 +1953,7 @@ private fun RecipientLocalRecovery(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (state.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                else Text("Review local vault reset")
+                else Text(if (encryptedDataUnavailable) "Review local data recovery" else "Review local vault reset")
             }
             state.errorBanner?.let { InlineNotice(it, true) }
         }
@@ -1951,11 +1962,18 @@ private fun RecipientLocalRecovery(
         AlertDialog(
             onDismissRequest = { if (!state.isBusy) confirmReset = false },
             title = {
-                Text("Erase unusable local vault data?", modifier = Modifier.semantics { heading() })
+                Text(
+                    if (encryptedDataUnavailable) "Erase unverifiable local grant data?" else "Erase unusable local vault data?",
+                    modifier = Modifier.semantics { heading() },
+                )
             },
             text = {
                 Text(
-                    "This permanently removes this app's encrypted document bindings and local device signing key so the device can be activated again. It does not revoke server-side grants or delete the Owner's PDFs. Ask the Owner to revoke the old device grants and issue a fresh activation code before reconnecting.",
+                    if (encryptedDataUnavailable) {
+                        "This permanently removes the encrypted grant records that FolioVault cannot verify and this app's local device signing key. The unreadable grant metadata cannot be recovered by this reset. It does not revoke server-side grants or delete the Owner's PDFs. Only continue after understanding that the Owner must revoke the old device grants and issue fresh activation codes."
+                    } else {
+                        "This permanently removes this app's encrypted document bindings and local device signing key so the device can be activated again. It does not revoke server-side grants or delete the Owner's PDFs. Ask the Owner to revoke the old device grants and issue a fresh activation code before reconnecting."
+                    },
                 )
             },
             confirmButton = {
@@ -1966,7 +1984,7 @@ private fun RecipientLocalRecovery(
                     },
                     enabled = !state.isBusy,
                 ) {
-                    Text("Reset local vault")
+                    Text(if (encryptedDataUnavailable) "Erase local grant data" else "Reset local vault")
                 }
             },
             dismissButton = {
