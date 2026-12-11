@@ -124,3 +124,13 @@
 - Reduced horizontal/tabletop navigation padding to keep its 48 dp targets inside short hinge-separated panes. This is source-only; no hinge rendering or hit-region verification has been performed.
 - Latest Root blob: `9a3fb17d0fc6522cec76f0d21397faed702b33e1`; posture collector blob: `cd5891484a14af58c9ae06635c58a83af64846ae`; latest PR head before this checkpoint update: `e4b6ad9d674bd4531b6350ae3062bc8747d53556`.
 - No build, lint, tests, CI, APK, foldable emulator, screenshot, TalkBack, deployment or migration was run.
+
+
+## 11 December 2026 — tablet messaging, dashboard and upload safety refinements
+
+- Owner and Recipient messaging split panes now activate at 700 dp of available content width after the navigation rail. The medium 132 dp rail remains in use through 960 dp workspace width; the 220 dp full rail is reserved for wider windows.
+- Removed the redundant Service connection/health card from Owner Overview, retaining Owner document/grant/folder/renewal metrics, storage footprint and recent documents.
+- Added selected-state semantics to adaptive navigation destinations and accessible names/state descriptions to Owner document-access switches.
+- The Owner multi-PDF source now reads exactly the validated declared size (bounded to 20 MiB per PDF), rejects changed/oversized content and zeroes its buffer on read failure. Metadata inspection and actual reads remain on IO dispatchers.
+- Latest Root blob: `6ef4674536cd1824049d7f4d8a31c68bcd291268`; latest PR head before this checkpoint update: `1f89418bc7bc4066e2a25c03a074a7142acda687`.
+- No build, lint, tests, CI, APK, emulator, screenshot, TalkBack, deployment or migration was run.
