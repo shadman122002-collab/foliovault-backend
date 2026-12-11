@@ -116,3 +116,10 @@ The current map is still only a source mapping. SceneView materials, photo/gradi
 - If no pane meets the minimum Reader size, an in-pane posture notice provides Close Reader, and System Back also exits Reader. Recipient's regular workspace header/insets are not duplicated while the Reader is open.
 - The Reader remains a continuous vertical document stream and keeps a matte PDF canvas. This is source geometry, not physical-foldable acceptance.
 
+
+## 10. Messenger message alignment and actual welcome URL gap
+
+- Reference 27's conversation-card direction is now reflected in a shared `MessengerMessageBubble`: current-role messages align right, peer messages align left, width is bounded, and sender/time/body/status/Seen and Recipient reporting remain. This uses the existing separate Liquid Glass surface; no audio feature is added.
+- The current Welcome route does not implement the reference addendum's user-entered HTTPS server URL stage. It only checks the application-configured Render host and offers Retry. This is a recorded source gap, not a fulfilled URL-entry screen.
+- Photo contrast remains source-only: opaque `StableSurface` is used for durable forms/content; bounded `GlassNavigationSurface` is translucent at 0.62–0.82; route photo alpha and gradient are present, but no measured contrast over real photo crops exists.
+
