@@ -3,7 +3,7 @@
 **Date:** 11 December 2026  
 **Canonical repository:** `shadman122007/foliovault-backend`  
 **Working branch:** `work/folio-ui-source-completion-20261209`  
-**Current branch HEAD:** `69f2c7bfd3c12a03c87a3c42a98414d23bf3a596`  
+**Current branch HEAD:** `aa32ee11a9e9bd991f659aa8ae70f6aaf4b31638`  
 **PR:** #8, open, draft, unmerged. Base `main` at `0a725c339863fe0894871da14d546380b64aba87`.
 
 ## Governing user clarification
@@ -35,3 +35,20 @@
 - Preserve security/API/ViewModel behavior. Recreate separated security/workflow tests only after the UI milestone and before verification is reopened.
 - Continue UI implementation and source review. Do not start the backend performance workstream until the UI-first gate is complete, then investigate PDF preparation latency, per-page worker startup, database/storage I/O, polling load and all API/404 paths with evidence.
 - Remaining acceptance work includes visual calibration, complete page/state coverage, large-font/short-height review, 48dp touch targets, contrast and TalkBack semantics, horizontal tabletop fold posture, runtime performance, and later device validation.
+
+
+## 11 December 2026 — resumed source audit and targeted corrections
+
+- Re-opened the visible 530-line user master specification in the Library and confirmed it ends with the literal `Context window full` truncation notice. Only visible requirements are treated as authoritative; missing Lamp/design requirements are not invented.
+- Re-read the 8 December seven-gate completion record and the 5 December foldables/materials/accessibility research addendum. The UI-first testing freeze remains in force.
+- Confirmed the current PR #8 head before edits, then continued on the existing isolated branch. PR #8 remains open, draft and unmerged; `main` remains unchanged.
+- Added the horizontal/tabletop separating-fold layout to `FolioVaultRoot.kt`: task content stays in the upper display and navigation in the lower display, with a reverse-geometry fallback when the available segment proportions require it. This is not yet compiled or rendered.
+- Removed the Reader's Previous/Next controls to preserve the continuous vertical reading model. Added a direct Reset control beside the zoom slider.
+- Added polite live-region announcements for Reader page position, loading and error states, plus a spoken zoom-level value.
+- Corrected `MainActivity.kt` secure-window coverage so a non-empty Owner sign-in passphrase also activates `FLAG_SECURE`.
+- Added `docs/ui-research/FOLIOVAULT_CURRENT_SOURCE_TRACEABILITY_AUDIT_2026-12-11.md`, which maps visible requirements to the current `com.example.foliovault` source path and records source discrepancies and remaining UI-first work.
+- The audit identified a mismatch that must not be overstated: OwnerViewModel has batch-upload methods, but the new UI currently calls the single-file `uploadPdf` path; the batch methods are not UI-wired. The old 9 December coverage matrix also points to deleted `ui/experience/` paths and is superseded by the new audit.
+- Latest source files read back after edits: `FolioVaultRoot.kt` blob `00bd60b74c11d59ace9d1478b93f8f3431068cf2`; `FolioProtectedReader.kt` blob `d71c0e4cd1c711517e4826b2a333f2d398bcfdf8`; `MainActivity.kt` blob `6f8c8c411b87a7d60a9e4d53a3d4a21baa169b67`.
+- Latest checkpoint commit: `aa32ee11a9e9bd991f659aa8ae70f6aaf4b31638`. PR #8 remains draft/unmerged.
+- No Gradle sync/build, compilation, lint, tests, CI, APK, emulator screenshot, TalkBack, GPU profiling, deployment or migration was run. The testing freeze remains active. No backend performance or API/404 audit was started.
+- Continue the screen/state/action traceability audit, close UI-source gaps, complete adaptive/accessibility source review, then perform visual calibration. Only after the full UI-first gate may verification begin; server performance and API/404 work remain later.
