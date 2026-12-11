@@ -524,3 +524,33 @@ Important distinctions:
 - Do not run Gradle/build/tests/CI/APK while the UI source milestone is still open.
 
 This is source inspection/documentation only. No build, lint, tests, screenshot rendering, TalkBack session, physical device, API request, migration or deployment was run.
+
+
+---
+
+## 10. 11 December 2026 — Recipient preparation retry and access-ban source correction
+
+### Defects identified in the current Recipient state flow
+
+1. A failed preparation status, cancelled preparation status or thrown preparation exception left `isPreparingDocument=true` while also setting `preparationError`. The active `RecipientPreparation` screen enables **Retry preparation** only when `!isPreparingDocument`, so the retry action was disabled in terminal-error states. The user could only press Stop waiting to clear the active flag before retrying.
+2. Preparation status/retry HTTP failures could contain authorization outcomes from the server's device/document policy gate, but some were rendered as ordinary preparation errors rather than being routed through the existing `handleVaultFailure` logic.
+3. The protected page-fetch failure branch treated `DEVICE_REVOKED` and `DOCUMENT_DISABLED` as access-boundary failures, but omitted `DEVICE_POLICY_BANNED` and `DOCUMENT_GRANT_BANNED`. Those omitted cases could remain as a page error inside an open Reader instead of immediately applying the distinct app-wide or per-document access response.
+
+### Source correction
+
+- Current `RecipientViewModel.kt` change commit: `f9a2522244c260fff2cdf447953bcefffabd0253`; resulting blob `00ec80e58ea86eb69f82b6c9e0ada91a21f13f9a`.
+- Terminal preparation failure states now set `isPreparingDocument=false` while retaining `preparingBinding` and `preparationError`. Root still routes to the preparation panel when an error and binding are present; the retry control therefore becomes reachable, while active polling remains non-retryable.
+- Preparation status and retry failures with `DEVICE_POLICY_BANNED`, `DEVICE_REVOKED`, `DOCUMENT_GRANT_BANNED`, `DOCUMENT_DISABLED` or `PREPARATION_GRANT_INACTIVE` now invoke `handleVaultFailure` after releasing the loading state.
+- Page retrieval now closes the Reader, purges the protected bitmap cache and calls `handleVaultFailure` for global device ban, per-document grant ban, revocation, document disable or preparation-inactive outcomes.
+- `handleVaultFailure` includes `PREPARATION_GRANT_INACTIVE` in its single-grant restriction branch. Existing separation is preserved: `DEVICE_POLICY_BANNED` still clears the affected key's grant tokens and displays `GlobalDeviceBanned`; document/grant restrictions clear only that grant's RAM token and leave unrelated bound documents accessible.
+
+### Static read-back
+
+- Commit diff was read back from GitHub. All eight targeted replacements are visible in the exact commit patch.
+- Re-fetched current branch source at blob `00ec80e58ea86eb69f82b6c9e0ada91a21f13f9a` and checked for the terminal-state flag, preparation status/retry authorization dispatch, page-fetch ban classification and per-grant inactive handling.
+- This is source read-back only. No Kotlin build, lint, unit/Robolectric/instrumentation test, emulator, screenshot, device or backend runtime test was performed.
+
+### Remaining verification
+
+- Confirm at Gate 3 that a failed preparation shows a working Retry control, a second retry failure remains retryable when permitted by server quota, document-specific ban closes only that Reader/grant and unrelated documents remain usable, and device-wide ban exits the Reader and blocks the whole FolioVault app.
+- The retry endpoint's server-enforced retry limit remains authoritative; a UI retry button cannot bypass server rate/quota policy.
