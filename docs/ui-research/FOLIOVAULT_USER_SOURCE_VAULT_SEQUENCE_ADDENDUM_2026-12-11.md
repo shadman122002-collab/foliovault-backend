@@ -64,3 +64,31 @@ The sequence above explicitly says: “The distant inactive vault is visible whi
 
 Accordingly, the current experience is a **fixed application-configured server health stage**, not a user-entered HTTPS URL stage. This mismatch remains open and must be resolved before claiming the five-stage Welcome/vault sequence is complete. Do not add a decorative URL input, silently send credentials to an arbitrary host, or bypass the HTTPS validation and binding/server isolation rules. A real editable URL feature would require a reviewed persistence and per-server binding migration/recovery contract. No such change was made in this continuation.
 
+
+
+---
+
+## 7. Superseding correction — Welcome HTTPS origin entry is now source-implemented
+
+**This section supersedes the earlier Section 6 statement that the current source still uses a fixed server URL and lacks a URL-entry stage.** That earlier wording was valid for an intermediate branch checkpoint but is stale against the current source.
+
+The live replacement presentation now implements the required server-origin stage:
+- `FolioVaultRoot.kt` renders the tagged HTTPS server-origin field `welcome-server-url`, explicit **Connect to vault** action, inline validation/health error state, URI keyboard Go action and **Change server URL** return action.
+- Owner's `updateServerUrlDraft`, `connectToServer` and `reopenServerSettings` actions own URL editing, HTTPS-origin validation and the health-confirmed camera/role gate. Root passes the verified selected origin to Recipient for future activation.
+- The Repository reads the persisted URL, saves the validated URL argument, and leaves existing persisted grants' individual `binding.serverUrl` untouched. A selected endpoint change applies to Owner operations and new Recipient activation; existing grants continue on their issuing origin.
+- The URL validation source accepts remote HTTPS and only explicitly permitted local-development HTTP hosts. It rejects embedded credentials/userinfo, query, fragment, non-root API path and invalid port.
+- Owner server switching detaches the in-memory old-origin Owner token for best-effort logout, clears host-scoped authenticated state and rejects changes while an upload or tracked Owner operation is in flight.
+
+Relevant source commits recorded in the Master Work Record:
+- `ce38059970545326d470a7087ccaf25d8cb59655` and `784b390f83480799d95f10876fa3b9eb1b79a475` — URL persistence/validation and preserve per-grant endpoint.
+- `2d3bb1e874f9e76693eab8337fd8c095db2eb7db` — Owner session host-switch handling.
+- `0ce963761b4840eee2a8b8e77529a3da764fdf1c` and `4ce5d995740f4c6c30567d30c7b8336bd91ed20d` — explicit Owner connection state/startup ordering.
+- `369198410af716e580b3822b1137e214dec9f1c6` — Recipient selected URL used only for future activation; existing grant origins retained.
+- `787adcd22be9859d74845e7d8b56db1e199ab9d9` — Welcome HTTPS URL entry, Connect/Change controls and camera health gate.
+- `a597624205217b2b5e89c5d80b3c1c36eebfa4cf` — URL validation test source (not executed).
+
+### Remaining acceptance
+
+This is source implementation/read-back, not runtime verification. Two live server origins have not been tested. URL persistence across process death, health failure/retry, Owner session switch during server change, active-upload/in-flight request blocking, and Recipient activation on a second origin remain runtime/staging acceptance items. The existing 24h Recipient grants must continue to use their recorded `binding.serverUrl`, and no host switch may rewrite/migrate those grants implicitly.
+
+No URL test, build, lint, CI, emulator screenshot, APK or staging/server request was executed during this source correction. Gate 2 remains open; Gate 3 stays frozen.
