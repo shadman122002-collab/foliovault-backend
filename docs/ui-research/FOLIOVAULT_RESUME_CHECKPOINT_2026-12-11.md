@@ -100,3 +100,11 @@
 - Shared loading indicators now have accessible descriptions; shared empty-state titles are accessibility headings; shared inline notices use polite live regions.
 - Latest inspected Root blob: `2587837506ab55faa53fe08ad6a7b3ca04fb4b6e`; latest PR head before this checkpoint update: `ae5666ef79cda34d8a40f84b6275ffd356bf2d98`.
 - No build, lint, tests, CI, APK, emulator screenshot, TalkBack, deployment or migration was run. Testing freeze remains active.
+
+
+## 11 December 2026 — Owner destination data refresh continuation
+
+- Owner workspace now fetches activity on Overview/Activity entry, folders on Overview/Library entry, storage inventory on Overview, and the chat inbox plus open moderation reports on Messages entry.
+- Recipient notifications auto-refresh on Notifications entry; Recipient chat distinguishes timeline loading from the initial request composer.
+- Latest inspected Root blob: `8fd09111f9c915f713be16cbb576d987004ef7e3`; latest PR head before this checkpoint update: `300e633d912340ce92847199f9a4b360e2bbb99b`.
+- No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run. Testing freeze remains active.
