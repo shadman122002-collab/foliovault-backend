@@ -105,15 +105,18 @@ class VaultRepository(
 
     suspend fun loadSavedServerUrl(): String {
         // The API host is application configuration, not a user-editable Owner setting.
-        bindingStore.updateServerUrlForAllBindings(DEFAULT_PLACEHOLDER_URL)
+        bindingStore.saveServerUrl(DEFAULT_PLACEHOLDER_URL)
         return DEFAULT_PLACEHOLDER_URL
     }
 
     suspend fun saveServerUrl(url: String) {
-        bindingStore.saveServerUrl(url)
+        bindingStore.saveServerUrl(DEFAULT_PLACEHOLDER_URL)
     }
 
-    suspend fun loadBindings(): List<PersistedDeviceBinding> = bindingStore.loadBindings()
+    suspend fun loadBindings(): List<PersistedDeviceBinding> {
+        bindingStore.updateServerUrlForAllBindings(DEFAULT_PLACEHOLDER_URL)
+        return bindingStore.loadBindings()
+    }
 
     fun hasValidRecipientTokenInMemory(binding: PersistedDeviceBinding): Boolean {
         val token = tokenVault.recipientToken(binding.deviceId) ?: return false
