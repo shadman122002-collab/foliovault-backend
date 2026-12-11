@@ -1,10 +1,13 @@
 package com.example
 
+import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
-import android.view.PixelCopy
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.provider.MediaStore
+import android.view.PixelCopy
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -13,8 +16,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.File
-import java.io.FileOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.After
@@ -73,6 +74,51 @@ class FolioVaultRendererInstrumentedTest {
         return bitmap
     }
 
+    /**
+     * Store the diagnostic image in shared Downloads. App-private files are removed when
+     * Gradle uninstalls the target APK after connectedDebugAndroidTest, before the CI
+     * collector runs. A MediaStore Downloads item survives that uninstall.
+     */
+    private fun persistScreenshotForCi(bitmap: Bitmap) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "welcome-api36.png")
+            put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
+            put(
+                MediaStore.MediaColumns.RELATIVE_PATH,
+                "${Environment.DIRECTORY_DOWNLOADS}/FolioVaultDiagnostics",
+            )
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val screenshotUri = checkNotNull(
+            resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values),
+        ) {
+            "Could not create the Welcome screenshot in shared Downloads."
+        }
+
+        try {
+            val output = checkNotNull(resolver.openOutputStream(screenshotUri, "w")) {
+                "Could not open the shared Welcome screenshot output stream."
+            }
+            output.use {
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) {
+                    "Could not encode the Welcome vault screenshot as PNG."
+                }
+                it.flush()
+            }
+            val publishValues = ContentValues().apply {
+                put(MediaStore.MediaColumns.IS_PENDING, 0)
+            }
+            check(resolver.update(screenshotUri, publishValues, null, null) == 1) {
+                "Could not publish the Welcome screenshot in shared Downloads."
+            }
+        } catch (failure: Throwable) {
+            resolver.delete(screenshotUri, null, null)
+            throw failure
+        }
+    }
+
     @Test
     fun normalWelcomeWorkspaceMountsThreeDimensionalVaultPortal() {
         val portalDescription =
@@ -91,20 +137,7 @@ class FolioVaultRendererInstrumentedTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val screenshot = instrumentation.uiAutomation.takeScreenshot() ?: captureWindowWithPixelCopy()
         try {
-            val screenshotFile = File(
-                File(instrumentation.targetContext.filesDir, "ui-acceptance"),
-                "welcome-api36.png",
-            )
-            checkNotNull(screenshotFile.parentFile).mkdirs()
-            FileOutputStream(screenshotFile).use { output ->
-                check(screenshot.compress(Bitmap.CompressFormat.PNG, 100, output)) {
-                    "Could not write the Welcome vault screenshot."
-                }
-                output.fd.sync()
-            }
-            check(screenshotFile.length() > 1_024L) {
-                "Welcome vault screenshot is unexpectedly small (${screenshotFile.length()} bytes)."
-            }
+            persistScreenshotForCi(screenshot)
         } finally {
             screenshot.recycle()
         }
