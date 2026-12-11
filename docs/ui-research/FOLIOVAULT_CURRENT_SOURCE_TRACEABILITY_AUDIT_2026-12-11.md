@@ -345,3 +345,14 @@ No Gradle sync/build/compile, lint, tests, CI, APK, emulator render, screenshot,
 - The current Liquid Glass source is translucent Compose fill/highlights/press sheen; there is no source evidence here for actual live backdrop refraction/blur. FAV gradient and Milky Opal material fidelity likewise remain pending rendered calibration.
 - Runtime/verification freeze unchanged. No compile, tests, CI, APK, screenshots, TalkBack, GPU profile, deployment or migration.
 
+
+## 11 December 2026 — form IME and navigation-role follow-up
+
+- Owner passphrase and Recipient activation fields now set `ImeAction.Done` and route keyboard submission to the same `OwnerViewModel.signIn()` / `RecipientViewModel.activateDevice()` methods as their visible buttons. ViewModel guards remain authoritative.
+- Custom role-selection cards expose `Role.Button`; adaptive workspace destinations expose `Role.Tab` and their selected state; visible tab text is the accessible name when shown, and the icon description supplies the name only when the visual label is hidden.
+- Owner Profile's Security navigation row exposes `Role.Button` and a 48 dp minimum height.
+- The active Reader source uses labelled IconButtons for close/zoom/bedtime/break/Lamp, a zoom Slider with content/state description, a polite live region for current page, page-specific loading descriptions, protected page image descriptions and page-specific retry.
+- No explicit custom focus traversal order has yet been implemented; Compose's layout/semantics order is source-default. Keyboard IME submission is wired for the two authentication forms, but hardware-keyboard focus traversal and actual TalkBack order remain runtime checks.
+- These are source-semantic improvements only; no build, test, accessibility scanner, TalkBack or device acceptance was run.
+- Current Root blob after form IME action: `4b8651f1b85f73b7754979b293614496ae4ddad5`; prior semantic-role Root blob `a51a9eaea867452925d261bd5b6b4d0dfdf33e6d`; Owner Profile blob `c4568b4c4f9371456287c897df31038b8f2d6b2d`.
+
