@@ -8,6 +8,7 @@ import com.example.data.VaultNotificationDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import com.example.security.KeySecurityLevel
+import com.example.security.LocalBindingKeyUnavailableException
 import com.example.security.PersistedDeviceBinding
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -32,6 +33,7 @@ sealed class RecipientScreenState {
     data object NeedsActivation : RecipientScreenState()
     data class BoundVault(val grants: BoundGrantState) : RecipientScreenState()
     data class GlobalDeviceBanned(val reason: String) : RecipientScreenState()
+    data class LocalRecoveryRequired(val reason: String) : RecipientScreenState()
 
     // Kept for compatibility with older UI tests and legacy single-grant states.
     data class Revoked(val binding: PersistedDeviceBinding, val reason: String) : RecipientScreenState()
@@ -150,6 +152,10 @@ class RecipientViewModel(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (error: LocalBindingKeyUnavailableException) {
+                enterLocalRecoveryRequired(
+                    error.message ?: "The encrypted local vault key is unavailable. Recover this device before reactivation.",
+                )
             } catch (_: Exception) {
                 val message = "Saved Recipient device access could not be loaded. Check local storage availability and retry."
                 _uiState.update {
@@ -225,6 +231,10 @@ class RecipientViewModel(
             try {
                 when (val res = repository.activateDevice(current.serverUrl, current.activationCodeInput)) {
                     is VaultResult.Failure -> {
+                        if (res.code in setOf("LOCAL_BINDING_KEY_UNAVAILABLE", "LOCAL_DEVICE_KEY_UNAVAILABLE")) {
+                            enterLocalRecoveryRequired(res.message)
+                            return@launch
+                        }
                         if (res.code == "LOCAL_BINDING_SAVE_FAILED") {
                             val savedBindings = try {
                                 repository.loadBindings()
@@ -307,6 +317,52 @@ class RecipientViewModel(
         }
     }
 
+    fun resetLocalVaultAfterKeyLoss() {
+        val current = _uiState.value
+        if (current.isBusy || current.screenState !is RecipientScreenState.LocalRecoveryRequired) return
+        _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+        viewModelScope.launch {
+            try {
+                repository.resetLocalRecipientVaultAfterKeyLoss()
+                cancelPageFetches()
+                preparationWaitJob?.cancel()
+                preparationRetryJob?.cancel()
+                notificationRefreshJob?.cancel()
+                activeChatOperation?.cancel()
+                clearChatState()
+                purgeMemoryPageCache()
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        isPreparingDocument = false,
+                        preparingBinding = null,
+                        preparationError = null,
+                        activationCodeInput = "",
+                        activationRevealPending = false,
+                        authorizationRevealCode = null,
+                        viewer = ViewerState(),
+                        notifications = emptyList(),
+                        notificationBindingKey = null,
+                        isNotificationsBusy = false,
+                        notificationsError = null,
+                        screenState = RecipientScreenState.NeedsActivation,
+                        errorBanner = null,
+                        statusBanner = "Local vault reset. Ask the Owner to revoke old device grants and issue a fresh activation code.",
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = error.message ?: "The local vault could not be reset. No new activation should be attempted yet.",
+                    )
+                }
+            }
+        }
+    }
+
     fun renewTokenManually(binding: PersistedDeviceBinding) {
         if (_uiState.value.isBusy) return
         viewModelScope.launch {
@@ -340,6 +396,50 @@ class RecipientViewModel(
                     )
                 }
             }
+        }
+    }
+
+    private fun isVaultBoundaryFailure(code: String): Boolean = code in setOf(
+        "DEVICE_POLICY_BANNED",
+        "DEVICE_REVOKED",
+        "DOCUMENT_GRANT_BANNED",
+        "DOCUMENT_DISABLED",
+        "PREPARATION_GRANT_INACTIVE",
+        "LOCAL_BINDING_KEY_UNAVAILABLE",
+        "LOCAL_DEVICE_KEY_UNAVAILABLE",
+    )
+
+    private fun enterLocalRecoveryRequired(message: String) {
+        repository.clearRecipientTokens()
+        cancelPageFetches()
+        preparationWaitJob?.cancel()
+        preparationRetryJob?.cancel()
+        notificationRefreshJob?.cancel()
+        activeChatOperation?.cancel()
+        purgeMemoryPageCache()
+        _uiState.update {
+            it.copy(
+                isBusy = false,
+                isPreparingDocument = false,
+                preparingBinding = null,
+                preparationError = null,
+                activationCodeInput = "",
+                activationRevealPending = false,
+                authorizationRevealCode = null,
+                viewer = ViewerState(),
+                chatBindingDeviceId = null,
+                chatTimeline = null,
+                isChatBusy = false,
+                chatError = null,
+                chatStatus = null,
+                notifications = emptyList(),
+                notificationBindingKey = null,
+                isNotificationsBusy = false,
+                notificationsError = null,
+                screenState = RecipientScreenState.LocalRecoveryRequired(message),
+                errorBanner = null,
+                statusBanner = null,
+            )
         }
     }
 
@@ -389,14 +489,7 @@ class RecipientViewModel(
                                             errorBanner = null,
                                         )
                                     }
-                                    if (prep.code in setOf(
-                                            "DEVICE_POLICY_BANNED",
-                                            "DEVICE_REVOKED",
-                                            "DOCUMENT_GRANT_BANNED",
-                                            "DOCUMENT_DISABLED",
-                                            "PREPARATION_GRANT_INACTIVE",
-                                        )
-                                    ) {
+                                    if (isVaultBoundaryFailure(prep.code)) {
                                         handleVaultFailure(updatedBinding, prep)
                                     }
                                     return@launch
@@ -519,14 +612,7 @@ class RecipientViewModel(
                                 preparationError = result.message,
                             )
                         }
-                        if (result.code in setOf(
-                                "DEVICE_POLICY_BANNED",
-                                "DEVICE_REVOKED",
-                                "DOCUMENT_GRANT_BANNED",
-                                "DOCUMENT_DISABLED",
-                                "PREPARATION_GRANT_INACTIVE",
-                            )
-                        ) {
+                        if (isVaultBoundaryFailure(result.code)) {
                             handleVaultFailure(binding, result)
                         }
                     }
@@ -668,14 +754,7 @@ class RecipientViewModel(
 
             when (result) {
                 is VaultResult.Failure -> {
-                    if (result.code in setOf(
-                            "DEVICE_POLICY_BANNED",
-                            "DEVICE_REVOKED",
-                            "DOCUMENT_GRANT_BANNED",
-                            "DOCUMENT_DISABLED",
-                            "PREPARATION_GRANT_INACTIVE",
-                        )
-                    ) {
+                    if (isVaultBoundaryFailure(result.code)) {
                         _uiState.update { it.copy(viewer = ViewerState(isOpen = false)) }
                         // Other in-flight requests will discard their result after checking the closed viewer.
                         purgeMemoryPageCache()
@@ -1224,28 +1303,16 @@ class RecipientViewModel(
     }
 
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
+        if (failure.code in setOf("LOCAL_BINDING_KEY_UNAVAILABLE", "LOCAL_DEVICE_KEY_UNAVAILABLE")) {
+            enterLocalRecoveryRequired(failure.message)
+            return
+        }
+
         if (failure.code == "DEVICE_POLICY_BANNED") {
             // A global device-key ban blocks the entire FolioVault installation, not one PDF.
             // Clear every RAM token sharing this key and discard any protected page state.
-            val storedBindings = try {
-                repository.loadBindings()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                emptyList()
-            }
-            val affectedBindings = (storedBindings + binding)
-                .distinctBy { it.deviceId }
-                .filter { it.keyFingerprint.equals(binding.keyFingerprint, ignoreCase = true) }
-            for (affected in affectedBindings) {
-                try {
-                    repository.clearRecipientToken(affected)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    // Keep the entire workspace blocked even if a local token cleanup fails.
-                }
-            }
+            // A single installation signing key is shared across its grants.
+            repository.clearRecipientTokens()
             cancelPageFetches()
             preparationWaitJob?.cancel()
             preparationRetryJob?.cancel()
