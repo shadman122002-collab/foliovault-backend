@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -71,31 +72,48 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
         Modifier.fillMaxSize().background(if (bedtime) Color(0xFFEAE3D4) else Color(0xFFE9EFF1))
             .statusBarsPadding().navigationBarsPadding(),
     ) {
-        Row(
+        BoxWithConstraints(
             Modifier.fillMaxWidth().background(Color(0xEAF8FBFC)).padding(horizontal = 8.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = viewModel::closeProtectedViewer) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close protected reader", tint = Color(0xFF18384D))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF607985), fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            }
-            IconButton(onClick = { zoom = (zoom - 0.25f).coerceAtLeast(1f) }, enabled = zoom > 1f && !viewer.isPrivacyVeilActive) {
-                Icon(Icons.Rounded.ZoomOut, "Zoom out")
-            }
-            IconButton(onClick = { zoom = (zoom + 0.25f).coerceAtMost(3.5f) }, enabled = zoom < 3.5f && !viewer.isPrivacyVeilActive) {
-                Icon(Icons.Rounded.ZoomIn, "Zoom in")
-            }
-            IconButton(onClick = { bedtime = !bedtime }) {
-                Icon(if (bedtime) Icons.Rounded.LightMode else Icons.Rounded.Bedtime, if (bedtime) "Turn off bedtime tone" else "Bedtime reading tone")
-            }
-            IconButton(onClick = { breakMode = !breakMode }) {
-                Icon(if (breakMode) Icons.Rounded.PlayCircle else Icons.Rounded.Coffee, if (breakMode) "Resume reading" else "Take a reading break")
-            }
-            IconButton(onClick = { lampLowered = !lampLowered }, enabled = !viewer.isPrivacyVeilActive) {
-                Icon(if (lampLowered) Icons.Rounded.LightMode else Icons.Rounded.LightMode, if (lampLowered) "Retract lamp" else "Lower lamp", tint = if (lampLowered) Color(0xFFB07B35) else Color(0xFF607985))
+            val compactReaderToolbar = maxWidth < 600.dp
+            if (compactReaderToolbar) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = viewModel::closeProtectedViewer) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close protected reader", tint = Color(0xFF18384D))
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF607985), fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ReaderZoomOutButton(zoom, viewer.isPrivacyVeilActive) { zoom = (zoom - 0.25f).coerceAtLeast(1f) }
+                        ReaderZoomInButton(zoom, viewer.isPrivacyVeilActive) { zoom = (zoom + 0.25f).coerceAtMost(3.5f) }
+                        ReaderBedtimeButton(bedtime) { bedtime = !bedtime }
+                        ReaderBreakButton(breakMode) { breakMode = !breakMode }
+                        ReaderLampButton(lampLowered, viewer.isPrivacyVeilActive) { lampLowered = !lampLowered }
+                    }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = viewModel::closeProtectedViewer) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close protected reader", tint = Color(0xFF18384D))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF607985), fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    }
+                    ReaderZoomOutButton(zoom, viewer.isPrivacyVeilActive) { zoom = (zoom - 0.25f).coerceAtLeast(1f) }
+                    ReaderZoomInButton(zoom, viewer.isPrivacyVeilActive) { zoom = (zoom + 0.25f).coerceAtMost(3.5f) }
+                    ReaderBedtimeButton(bedtime) { bedtime = !bedtime }
+                    ReaderBreakButton(breakMode) { breakMode = !breakMode }
+                    ReaderLampButton(lampLowered, viewer.isPrivacyVeilActive) { lampLowered = !lampLowered }
+                }
             }
         }
         Row(
@@ -182,6 +200,51 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
         }
         state.errorBanner?.let { Text(it, color = Color(0xFF9B3E38), fontSize = 12.sp, modifier = Modifier.padding(8.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
         viewer.pageError?.let { Text(it, color = Color(0xFF9B3E38), fontSize = 12.sp, modifier = Modifier.padding(8.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
+    }
+}
+
+@Composable
+private fun ReaderZoomOutButton(zoom: Float, privacyVeil: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = zoom > 1f && !privacyVeil) {
+        Icon(Icons.Rounded.ZoomOut, "Zoom out")
+    }
+}
+
+@Composable
+private fun ReaderZoomInButton(zoom: Float, privacyVeil: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = zoom < 3.5f && !privacyVeil) {
+        Icon(Icons.Rounded.ZoomIn, "Zoom in")
+    }
+}
+
+@Composable
+private fun ReaderBedtimeButton(bedtime: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            if (bedtime) Icons.Rounded.LightMode else Icons.Rounded.Bedtime,
+            if (bedtime) "Turn off bedtime tone" else "Bedtime reading tone",
+        )
+    }
+}
+
+@Composable
+private fun ReaderBreakButton(breakMode: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            if (breakMode) Icons.Rounded.PlayCircle else Icons.Rounded.Coffee,
+            if (breakMode) "Resume reading" else "Take a reading break",
+        )
+    }
+}
+
+@Composable
+private fun ReaderLampButton(lampLowered: Boolean, privacyVeil: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = !privacyVeil) {
+        Icon(
+            Icons.Rounded.LightMode,
+            if (lampLowered) "Retract lamp" else "Lower lamp",
+            tint = if (lampLowered) Color(0xFFB07B35) else Color(0xFF607985),
+        )
     }
 }
 
