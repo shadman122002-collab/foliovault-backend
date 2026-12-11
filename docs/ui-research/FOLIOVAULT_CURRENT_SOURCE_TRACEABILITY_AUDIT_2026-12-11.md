@@ -40,7 +40,7 @@ The PR diff removes the rejected `app/src/main/java/com/example/ui/experience/` 
 |---|---|---|
 | Light Mode only | `FolioVaultTheme.kt` uses a light color scheme; no dark theme branch in the root | Implemented in source |
 | One role workspace at a time | `FolioVaultRoot.kt` routes the selected `welcome`, `owner`, or `recipient` role through one AnimatedContent branch | Implemented in source |
-| Premium light glass and stable content separation | New theme, root atmosphere, `GlassPanel`, stable content surfaces and matte reader canvas | Present; visual calibration pending |
+| Premium light glass and stable content separation | New theme, root atmosphere, `StableSurface` G3 content surfaces, bounded G1 navigation glass and matte reader canvas | Present; visual calibration pending |
 | Distinct outer pearl vault and blue technical core | `FolioDigitalVault3D.kt` and authorization reveal | Present in source; visual fidelity pending |
 | Natural photo + page-specific gradient, separate from vault identity | `FolioNaturalAtmosphere.kt` and route-specific `PageThemeAtmosphere` | Present in source; composite contrast/visual calibration pending |
 | Shared server connection, Owner and Recipient entry/reveal | `FolioVaultRoot.kt`, `MainActivity.kt`, existing ViewModels | Present in source |
@@ -112,7 +112,7 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 
 - `OwnerProfileScreen.kt` now exposes meaningful semantics for portrait crop zoom and horizontal/vertical positioning, announces profile save/error feedback politely, and gives the Security navigation row a 48 dp minimum height. The profile continues to display the server-returned credential version/session expiry separately from the local-only portrait.
 - `OwnerSecurityScreen.kt` now marks error and status feedback as polite live regions.
-- Material review found that the 3D vault uses reflective/roughness/metallic Filament material parameters, while the root's general `GlassPanel` and navigation surfaces are layered translucent fills, borders and shadows. They are not verified true backdrop-blur/refraction surfaces. No source-level water-droplet overlay was found in the inspected root/nature components. These visual details remain explicit calibration work; do not claim them as complete.
+- Material source review found that the 3D vault uses reflective/roughness/metallic Filament material parameters. The former generic `GlassPanel` has been renamed `StableSurface` and is now an opaque G3 content surface with a restrained 4 dp shadow and 18 dp radius; `GlassNavigationSurface` remains the bounded translucent G1 navigation material. Neither is verified true backdrop-blur/refraction. No source-level water-droplet overlay was found in the inspected root/nature components. Realistic glass refraction, droplet highlights and final visual fidelity remain explicit calibration work; do not claim them complete.
 - Latest inspected blobs: Owner profile `79fe98b60f390c54e5000eeff75d8bf2ce3ad79d`; Owner security `0050804ad605bc8562aeea83464720f2df31d3ea`.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
 
@@ -212,3 +212,14 @@ Corrected behavior:
 - The picker requires exactly one file after a failure and checks that its display name matches the failed filename. Previously successful PDFs remain in the library and are not uploaded again.
 - The failed source must be reselected; no source URI or PDF byte array is kept for retry. The byte array for each attempted upload is still zeroed in the ViewModel's existing `finally` block.
 - This is a source-only correction and remains uncompiled/unverified.
+
+
+## 11 December continuation — material hierarchy and Recipient folder surface
+
+- Renamed the generic Root `GlassPanel` helper to `StableSurface` and converted it to an opaque G3 information surface: solid theme surface, restrained outline, 18 dp corner radius and 4 dp shadow. Signature translucency remains limited to `GlassNavigationSurface`; the PDF canvas remains matte.
+- This reduces blanket translucent-card treatment but does not itself prove that every screen avoids a generic card stack. Full screen-by-screen visual calibration is still open.
+- Recipient Library now groups its actual locally persisted grants by the returned `folderName`, with a Personal vault group for unfiled grants, folder headings and per-folder document counts. This is local grouping, not a new Recipient API.
+- Owner Overview's redundant Service connection card has been removed; the dashboard retains document/grant/folder/renewal metrics, storage footprint and recent documents.
+- Owner and Recipient message split panes now use a 700 dp content-width threshold; adaptive navigation keeps a 132 dp medium rail through 960 dp workspace width and a 220 dp expanded rail beyond it.
+- Latest Root blob: `3c5d8893677ab3ea7f481683b4030aba3887911d`; OwnerViewModel blob: `a01e67851d8d3bd9150231225763bf5078d8c53e`; latest PR head before this audit-document update: `f5345b37437dfba5c7b96137eed770ddf7b652dd`.
+- No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
