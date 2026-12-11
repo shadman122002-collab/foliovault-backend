@@ -652,3 +652,49 @@ No build, lint, tests, CI validation, screenshot, emulator, TalkBack, APK, stagi
 - Complete Recipient and Owner route × state × action review for stale responses, concurrent grants, cancellation during reset, local unlink and corrupted ciphertext versus unavailable key.
 - Review all compact/landscape/fold states, 2× text scaling, focus traversal, TalkBack, 48dp targets, reduced motion and nature image contrast.
 - Complete 29-reference mapping and document any intentional source gap. Liquid Glass true backdrop refraction and physical water-droplet rendering remain unimplemented/unaccepted.
+
+
+---
+
+## 11 December 2026 — existing Recipient device-key identity preservation and typed local-data recovery
+
+### Defect found
+
+The installation shares one Android Keystore signing-key alias across its saved document grants. The initial local-key recovery work correctly stopped normal request signing when that key was missing, but the add-document activation path still called `getOrCreateDeviceKey()` unconditionally. With old grants still present, that could have created a replacement key under the same alias and made the old server-side grant/device-key pair unusable. Local encrypted-binding corruption also needed its own typed failure instead of being conflated with an absent AES key.
+
+### Current source changes
+
+- `028ae5c5babc8401459659dc51287c193fbb8735` — add `DeviceSigningBackend.getExistingDeviceKey()`; it requires a live existing signing alias and does not generate a replacement.
+- `4526659ecd15595bf364c3cfd1505cb79ac04306` — add `LocalBindingDataUnavailableException` to distinguish ciphertext/serialization corruption from missing/unusable AES key.
+- `f936138102df8578616c5ba745a80787d42cdc65` — `VaultRepository.activateDevice` now reads the local grants before sending the activation API request. When grants exist, it requires the existing signing key; only a device with no persisted grants can create one. If the old binding list or signing key cannot be verified, activation stops before the server request.
+- `bbdad0f2c02f39705675cc0d86fd3b3736c62ffe` — propagate typed local ciphertext/record corruption through current/legacy/migrated binding loads.
+- `f1763b0c0d27dbc225b4fdcfdb6307e0f814ba1a` — Recipient startup and activation route the typed data-integrity failure to Local Recovery. A transient local-store read failure remains a non-destructive retryable error.
+- `39689de23a5ef3a72a9a53b09a0b5976c7a190f3` — handle `LOCAL_BINDING_SAVE_FAILED` / `LOCAL_METADATA_SAVE_FAILED` explicitly, clear only a RAM token whose encrypted binding could not be saved, add a pre-application notification binding-key guard, and stop a notification result loop once app-wide/local recovery state is entered.
+- `ddae7ef67db352283509b59607fff9549e666afe` — reconcile the static Owner/Recipient ViewModel action matrix to 41 Owner and 26 Recipient public methods and map both Welcome endpoint selection and the explicit local reset action.
+
+### State and security invariants
+
+- If any local grant exists, activation must use its existing shared signing key or stop. No transparent replacement key or new activation request is allowed in the missing-key case.
+- With no stored grants, the first activation may create the installation key.
+- Missing/unusable AES key and corrupted/unverifiable encrypted binding data have separate exception/result types, but both require explicit user-confirmed local recovery before the app returns to activation.
+- Generic local DataStore I/O failure does not trigger destructive erasure or send an activation request.
+- `LOCAL_BINDING_SAVE_FAILED` clears the affected new/renewed RAM token; `LOCAL_METADATA_SAVE_FAILED` does not claim that the server revoked the still-existing token. Both are visible local-state failures.
+- Stale notification work checks the current device-binding-set identity before handling any server result; after app-wide ban or local recovery, the old notification loop returns.
+- Global device ban clears all Recipient RAM tokens and blocks the app on that registered device. Document ban/revoke/disable/preparation-inactive remains grant-scoped.
+
+### Current blob read-back
+
+- `DeviceKeyManager.kt`: `bb3543b02c3073d518a8a73683a2d67f678ad89e`.
+- `SecureBindingStore.kt`: `ff68b4b5b0b633b07273b2d6452bb9d586ad3fe6`.
+- `VaultRepository.kt`: `384ac28a3eaacbb448dec7e6525c55954477f1a0`.
+- `RecipientViewModel.kt`: `e401092e6ea8e4ce44cb429d16e21985cb5a50ea`.
+- `FolioVaultRoot.kt`: `aef81f01184ec03eff582c5c2f9311421e57e17a`.
+- Action matrix: `ed3dcb9ee8b58ab661e977b58a5276496582a18c`.
+
+The source was re-fetched from the branch after each replacement. This does not establish compilation, runtime correctness or device recovery acceptance. No build, lint, test, CI, emulator, screenshot, TalkBack, APK, backend request, migration, deployment, physical acceptance or security assessment was performed. Gate 2 is still open and Gate 3 remains frozen.
+
+### Remaining checks
+
+- Close out all Recipient local persistence error paths, especially cancellation during activation, renewal, unlink and reset; prove no old writer can race with the user-confirmed destructive reset.
+- Review page/preparation/notification/chat error and success transitions after an accepted server mutation but failed local reload/save.
+- Continue compact/landscape/fold, large type, focus/TalkBack, touch targets, contrast and reduced-motion source review; complete 29-image mapping and material fidelity decisions.
