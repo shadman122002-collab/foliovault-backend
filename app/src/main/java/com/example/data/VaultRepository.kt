@@ -82,6 +82,12 @@ class VaultRepository(
             val host = uri.host?.lowercase() ?: return Result.failure(
                 IllegalArgumentException("Server URL must include a valid host."),
             )
+            val path = uri.rawPath.orEmpty()
+            if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null || (path.isNotEmpty() && path != "/")) {
+                return Result.failure(
+                    IllegalArgumentException("Enter the server origin only. Do not include a username, password, API path, query or fragment."),
+                )
+            }
             val isLocalHost = host == "10.0.2.2" || host == "127.0.0.1" || host == "localhost"
             if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) {
                 return Result.failure(
