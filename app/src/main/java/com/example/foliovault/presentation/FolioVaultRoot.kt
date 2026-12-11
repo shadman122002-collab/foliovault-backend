@@ -1212,6 +1212,8 @@ private fun RecipientActivation(state: RecipientUiState, vm: RecipientViewModel)
 
 @Composable
 private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: RecipientUiState, vm: RecipientViewModel) {
+    var expandedDeviceId by remember { mutableStateOf<String?>(null) }
+    var unlinkTarget by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp, horizontal = 1.dp)) {
         item {
             GlassPanel(Modifier.fillMaxWidth()) {
@@ -1235,9 +1237,40 @@ private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: Reci
                     Button(onClick = { vm.openProtectedDocument(binding) }, enabled = !state.isBusy, modifier = Modifier.weight(1f)) { Text("Open protected PDF") }
                     OutlinedButton(onClick = { vm.renewTokenManually(binding) }, enabled = !state.isBusy) { Text("Renew") }
                 }
+                TextButton(onClick = {
+                    expandedDeviceId = if (expandedDeviceId == binding.deviceId) null else binding.deviceId
+                }) { Text(if (expandedDeviceId == binding.deviceId) "Hide document details" else "Document details") }
+                if (expandedDeviceId == binding.deviceId) {
+                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text("Activation reference", color = MutedInk, fontSize = 10.sp)
+                    Text(binding.activationRef, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text("Device key fingerprint", color = MutedInk, fontSize = 10.sp)
+                    Text(binding.keyFingerprint, color = Ink, fontSize = 11.sp)
+                    Text("Keystore security · " + binding.keySecurityLevel, color = MutedInk, fontSize = 11.sp)
+                    Text("Owner note", color = MutedInk, fontSize = 10.sp)
+                    Text(binding.ownerNote.ifBlank { "No note supplied by the Owner." }, color = Ink, fontSize = 12.sp)
+                    Text("This removes only the encrypted local binding from this device. It does not revoke the server-side grant.", color = MutedInk, fontSize = 11.sp)
+                    TextButton(onClick = { unlinkTarget = binding }, enabled = !state.isBusy) {
+                        Text("Remove this device binding", color = MaterialTheme.colorScheme.error)
+                    }
+                }
             }
         }
         if (bindings.isEmpty()) item { EmptyState("No document grants on this device.", "Activate a document using its one-time code.") }
+    }
+    unlinkTarget?.let { binding ->
+        AlertDialog(
+            onDismissRequest = { if (!state.isBusy) unlinkTarget = null },
+            title = { Text("Remove this local document binding?") },
+            text = { Text("This deletes the selected encrypted grant from this app on this device. It does not revoke access on the Owner's server. To end server-side access, ask the Owner to revoke the grant.") },
+            confirmButton = {
+                TextButton(
+                    onClick = { vm.unlinkDevice(binding); unlinkTarget = null },
+                    enabled = !state.isBusy,
+                ) { Text("Remove locally") }
+            },
+            dismissButton = { TextButton(onClick = { unlinkTarget = null }, enabled = !state.isBusy) { Text("Keep binding") } },
+        )
     }
 }
 
