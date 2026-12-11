@@ -331,3 +331,11 @@
 - Added explicit Button role to role-selection cards and Profile Security link; navigation now exposes Tab role + selected state and no longer duplicates icon descriptions when visible labels are present.
 - Source review only; TalkBack, contrast, runtime fold/IME/large-font and screenshot comparison remain pending. No build/test/CI/APK was run.
 
+
+## 11 December — IME submit and semantic roles
+
+- Owner passphrase and Recipient activation inputs now use IME Done and invoke their existing guarded ViewModel submit actions.
+- Added explicit Button role to role cards and Owner Profile Security navigation; workspace items now expose Tab role/selected state and avoid duplicated icon/text labels.
+- Reader control labels, slider state, page announcements and page-specific error/loading semantics are source-mapped. Focus traversal and TalkBack still require runtime acceptance.
+- No compile/build/test/CI/APK was run.
+
