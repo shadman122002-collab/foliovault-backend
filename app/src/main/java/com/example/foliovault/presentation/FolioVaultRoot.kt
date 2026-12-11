@@ -1699,7 +1699,22 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
                 val canSend = timeline.requestStatus.equals("accepted", true) && !timeline.isClosed && !timeline.blockedByOwner && !timeline.blockedByRecipient
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(value = draft, onValueChange = onDraft, modifier = Modifier.weight(1f), placeholder = { Text("Write a message") }, maxLines = 3, enabled = canSend && !state.isChatBusy)
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = onDraft,
+                        modifier = Modifier.weight(1f),
+                        label = { Text("Message") },
+                        placeholder = { Text("Write a message") },
+                        maxLines = 3,
+                        enabled = canSend && !state.isChatBusy,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = {
+                            if (canSend && !state.isChatBusy && draft.isNotBlank()) {
+                                vm.sendChatMessage(draft)
+                                onDraft("")
+                            }
+                        }),
+                    )
                     IconButton(onClick = { vm.sendChatMessage(draft); onDraft("") }, enabled = canSend && !state.isChatBusy && draft.isNotBlank()) {
                         Icon(Icons.AutoMirrored.Rounded.Send, "Send", tint = DeepBlue)
                     }
@@ -2086,6 +2101,13 @@ private fun RecipientChatConversationPane(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Opening message") },
                     minLines = 3,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = {
+                        if (!state.isChatBusy && draft.isNotBlank()) {
+                            vm.startChatRequest(binding, draft)
+                            onDraft("")
+                        }
+                    }),
                 )
                 Button(
                     onClick = { vm.startChatRequest(binding, draft); onDraft("") },
@@ -2135,9 +2157,17 @@ private fun RecipientChatConversationPane(
                     value = draft,
                     onValueChange = onDraft,
                     modifier = Modifier.weight(1f),
+                    label = { Text("Message") },
                     placeholder = { Text("Write a message") },
                     maxLines = 3,
                     enabled = canSend && !state.isChatBusy,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = {
+                        if (canSend && !state.isChatBusy && draft.isNotBlank()) {
+                            vm.sendChatMessage(binding, draft)
+                            onDraft("")
+                        }
+                    }),
                 )
                 IconButton(
                     onClick = { vm.sendChatMessage(binding, draft); onDraft("") },
