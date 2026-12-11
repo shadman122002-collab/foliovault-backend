@@ -58,7 +58,7 @@
 
 - Wired the Owner document library to `ActivityResultContracts.OpenMultipleDocuments()` and the existing `OwnerPdfUploadSource` / `OwnerViewModel.uploadPdfBatch` path.
 - Each selected PDF is independently uploaded in sequence to the single Recipient selected in the form. The picker checks MIME/name and the 20 MiB per-file limit; unknown provider sizes are measured with a bounded stream pass before upload. The ViewModel reads one file at a time and clears its temporary byte array in its existing cleanup path.
-- Added completed-file progress, failed-file identification, retry-failed-PDF and clear-upload-summary controls. No cancel button was added because the current upload operation has no cancellation contract.
+- Added completed-file progress, failed-file identification, source-reselection after failure and clear-upload-summary controls. On failure the ViewModel discards URI-backed source closures; the Owner must select the failed PDF again, while previously completed PDFs remain uploaded. No cancel button was added because the current upload operation has no cancellation contract.
 - Updated the current source traceability audit and appended the superseding status clarification to PR #8's description. The PR remains open/draft/unmerged.
 - Latest source root blob: `efaccb87cc213bbcb8bf872cae94e5ee3f79de5b`. Latest inspected branch/PR head before this refresh: `95c279421f78afa6acc748c4876896081abe236f`.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run. Testing freeze remains active.
@@ -134,3 +134,12 @@
 - The Owner multi-PDF source now reads exactly the validated declared size (bounded to 20 MiB per PDF), rejects changed/oversized content and zeroes its buffer on read failure. Metadata inspection and actual reads remain on IO dispatchers.
 - Latest Root blob: `6ef4674536cd1824049d7f4d8a31c68bcd291268`; latest PR head before this checkpoint update: `1f89418bc7bc4066e2a25c03a074a7142acda687`.
 - No build, lint, tests, CI, APK, emulator, screenshot, TalkBack, deployment or migration was run.
+
+
+## 11 December 2026 — enforce source reselection after upload failure
+
+- The first batch-upload UI pass retained a failed file's URI-backed reader closure for retry, contradicting the source security invariant that the Owner must reselect the source PDF after an error.
+- Corrected `OwnerViewModel`: on API or read failure it now clears the pending batch list and all URI-backed source closures immediately, retaining only failed filename/count/status. It no longer exposes the failed-index retry action.
+- Owner UI now asks for exactly one PDF again after a failure and checks the selected display name against the failed filename. Recipient/note/folder form metadata remains available; earlier successful PDFs stay uploaded and are not repeated.
+- No source URI or PDF byte array is retained for retry. Each upload byte array remains cleared in the ViewModel's `finally` block.
+- No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
