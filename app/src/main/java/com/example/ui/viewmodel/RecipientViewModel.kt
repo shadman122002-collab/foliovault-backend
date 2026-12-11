@@ -972,8 +972,9 @@ class RecipientViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
+                _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(
                         isChatBusy = false,
                         chatError = error.message ?: "The Recipient conversation could not be loaded.",
                     )
