@@ -218,13 +218,6 @@ interface FolioVaultApi {
         @Header("Authorization") authorization: String,
     ): Response<ChatInboxResponseDto>
 
-    @POST("api/v1/owner/chat/grants/{grantId}/requests")
-    suspend fun ownerCreateChatRequest(
-        @Header("Authorization") authorization: String,
-        @Path("grantId") grantId: String,
-        @Body body: ChatRequestCreateDto,
-    ): Response<ChatRequestItemDto>
-
     @GET("api/v1/owner/chat/conversations/{conversationId}")
     suspend fun ownerChatTimeline(
         @Header("Authorization") authorization: String,
@@ -321,28 +314,6 @@ interface FolioVaultApi {
         @Header("X-Request-Nonce") nonce: String,
         @Header("X-Request-Signature") signature: String,
     ): Response<ChatTimelineResponseDto>
-
-    @POST("api/v1/documents/{documentId}/chat/requests/{requestId}/accept")
-    suspend fun recipientAcceptChatRequest(
-        @Path("documentId") documentId: String,
-        @Path("requestId") requestId: String,
-        @Header("Authorization") authorization: String,
-        @Header("X-Device-Id") deviceId: String,
-        @Header("X-Request-Timestamp") timestamp: String,
-        @Header("X-Request-Nonce") nonce: String,
-        @Header("X-Request-Signature") signature: String,
-    ): Response<ChatRequestItemDto>
-
-    @POST("api/v1/documents/{documentId}/chat/requests/{requestId}/reject")
-    suspend fun recipientRejectChatRequest(
-        @Path("documentId") documentId: String,
-        @Path("requestId") requestId: String,
-        @Header("Authorization") authorization: String,
-        @Header("X-Device-Id") deviceId: String,
-        @Header("X-Request-Timestamp") timestamp: String,
-        @Header("X-Request-Nonce") nonce: String,
-        @Header("X-Request-Signature") signature: String,
-    ): Response<ChatRequestItemDto>
 
     @POST("api/v1/documents/{documentId}/chat/reports")
     suspend fun recipientReportChat(
