@@ -376,6 +376,7 @@ private fun OwnerWorkspace(
                         NavigationDestination("Activity", Icons.Rounded.Timeline),
                         NavigationDestination("Messages", Icons.Rounded.Chat),
                         NavigationDestination("Security", Icons.Rounded.Shield),
+                        NavigationDestination("Profile", Icons.Rounded.Person),
                     ),
                     onSelect = onTab,
                 ) {
@@ -384,7 +385,8 @@ private fun OwnerWorkspace(
                         "Library" -> OwnerLibrary(state, viewModel)
                         "Activity" -> OwnerActivity(state, viewModel)
                         "Messages" -> OwnerMessages(state, viewModel, chatDraft, onChatDraft)
-                        else -> OwnerSecurity(state, viewModel)
+                        "Security" -> OwnerSecurityScreen(state, viewModel)
+                        else -> OwnerProfileScreen(onSecurity = { onTab("Security") }, onSignOut = viewModel::signOut)
                     }
                 }
             }
@@ -693,22 +695,6 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
             }
         }
         state.chatError?.let { InlineNotice(it, true) }
-    }
-}
-
-@Composable
-private fun OwnerSecurity(state: OwnerUiState, vm: OwnerViewModel) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item {
-            GlassPanel(Modifier.fillMaxWidth()) {
-                Text("Security centre", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                Text("Session controls and credential hygiene.", color = MutedInk, fontSize = 12.sp)
-                Text("Credential version ${state.credentialVersion}", color = MutedInk, fontSize = 12.sp)
-                Button(onClick = vm::revokeAllSessions, enabled = !state.isBusy) { Text("Revoke all sessions") }
-                OutlinedButton(onClick = vm::signOut, enabled = !state.isBusy) { Text("Sign out") }
-            }
-        }
-        state.errorBanner?.let { item { InlineNotice(it, true) } }
     }
 }
 
