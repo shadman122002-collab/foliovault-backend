@@ -119,7 +119,7 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
         }
         AlertDialog(
             onDismissRequest = { if (!state.isBusy) selectedAction = null },
-            title = { Text(title) },
+            title = { Text(title) , modifier = Modifier.semantics { heading() }) },
             text = {
                 Text(
                     when (action) {
@@ -147,7 +147,7 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
     sessionAction?.let { action ->
         AlertDialog(
             onDismissRequest = { if (!state.isBusy) sessionAction = null },
-            title = { Text(if (action == "revoke-all") "Revoke all sessions?" else "Sign out?") },
+            title = { Text(if (action == "revoke-all") "Revoke all sessions?" else "Sign out?") , modifier = Modifier.semantics { heading() }) },
             text = { Text(if (action == "revoke-all") "All active Owner sessions will be revoked. You will need to sign in again." else "The local Owner session will be cleared. Remote logout confirmation may be unavailable while offline.") },
             confirmButton = {
                 TextButton(onClick = {
