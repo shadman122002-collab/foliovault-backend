@@ -32,6 +32,7 @@ class DeviceKeyUnavailableException(
 
 interface DeviceSigningBackend {
     fun getOrCreateDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS): DeviceKeyMetadata
+    fun getExistingDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS): DeviceKeyMetadata
     fun signPayload(payload: ByteArray, alias: String = DEFAULT_DEVICE_KEY_ALIAS): String
     fun deleteDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS)
 
@@ -75,6 +76,35 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
             publicKeySpkiB64 = spkiB64,
             fingerprint = fingerprint,
             securityLevel = level,
+        )
+    }
+
+    override fun getExistingDeviceKey(alias: String): DeviceKeyMetadata {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        val entry = try {
+            keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry
+        } catch (error: Exception) {
+            if (
+                error is KeyPermanentlyInvalidatedException ||
+                error is UnrecoverableKeyException ||
+                error is InvalidKeyException
+            ) {
+                throw DeviceKeyUnavailableException(cause = error)
+            }
+            throw error
+        } ?: throw DeviceKeyUnavailableException()
+
+        val keyPair = KeyPair(entry.certificate.publicKey, entry.privateKey)
+        val spkiBytes = keyPair.public.encoded
+        val fingerprint = MessageDigest.getInstance("SHA-256")
+            .digest(spkiBytes)
+            .joinToString("") { "%02X".format(it) }
+            .take(16)
+        return DeviceKeyMetadata(
+            alias = alias,
+            publicKeySpkiB64 = Base64.encodeToString(spkiBytes, Base64.NO_WRAP),
+            fingerprint = fingerprint,
+            securityLevel = inspectKeySecurityLevel(keyPair.private),
         )
     }
 
