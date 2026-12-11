@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -394,6 +395,7 @@ private fun RoleButton(title: String, subtitle: String, icon: androidx.compose.u
                 }
             }
             .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
+            .semantics { role = Role.Button }
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -518,7 +520,7 @@ private fun GlassNavigationItem(
             }
         }
         .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
-        .semantics { selected = selected }
+        .semantics { selected = selected; role = Role.Tab }
         .heightIn(min = 48.dp)
         .padding(contentPadding)
 
@@ -528,7 +530,7 @@ private fun GlassNavigationItem(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(icon, label, tint = tint, modifier = Modifier.size(iconSize))
+            Icon(icon, if (showLabel) null else label, tint = tint, modifier = Modifier.size(iconSize))
             if (showLabel) {
                 Text(label, color = tint, fontSize = fontSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -539,7 +541,7 @@ private fun GlassNavigationItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (showLabel) Arrangement.Start else Arrangement.Center,
         ) {
-            Icon(icon, label, tint = tint, modifier = Modifier.size(iconSize))
+            Icon(icon, if (showLabel) null else label, tint = tint, modifier = Modifier.size(iconSize))
             if (showLabel) {
                 Spacer(Modifier.width(12.dp))
                 Text(label, color = tint, fontSize = fontSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
