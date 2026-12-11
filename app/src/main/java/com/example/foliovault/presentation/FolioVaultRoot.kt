@@ -573,6 +573,15 @@ private fun OwnerWorkspace(
     LaunchedEffect(state.isAuthenticated) {
         if (!state.isAuthenticated) revealComplete = false
     }
+    LaunchedEffect(state.isAuthenticated, tab) {
+        if (state.isAuthenticated) {
+            if (tab == "Overview" || tab == "Activity") {
+                viewModel.refreshActivity()
+                if (tab == "Overview") viewModel.refreshStorageInventory()
+            }
+            if (tab == "Messages") viewModel.refreshChatInbox()
+        }
+    }
     if (state.isAuthenticated && state.hasLoadedDocuments && state.documentsLoadError == null && !revealComplete) {
         FolioVaultAuthorizedReveal(
             title = "Owner vault",
@@ -1329,6 +1338,11 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
 @Composable
 private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientViewModel, tab: String, onTab: (String) -> Unit, onBack: () -> Unit) {
     val boundVault = state.screenState as? RecipientScreenState.BoundVault
+    LaunchedEffect(tab, boundVault?.grants?.bindings) {
+        if (tab == "Notifications" && boundVault != null) {
+            viewModel.refreshNotifications(boundVault.grants.bindings)
+        }
+    }
     if (boundVault != null && state.activationRevealPending) {
         val revealedBinding = boundVault.grants.bindings.lastOrNull()
         FolioVaultAuthorizedReveal(
