@@ -154,7 +154,7 @@ class OwnerViewModel(
 
     fun signIn() {
         val current = _uiState.value
-        if (current.isBusy) return
+        if (current.isBusy || current.isCheckingSession) return
         if (current.passphraseInput.length < 8) {
             _uiState.update { it.copy(errorBanner = "Enter your Owner Admin Passphrase (at least 8 characters).") }
             return
