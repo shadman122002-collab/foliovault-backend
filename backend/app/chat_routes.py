@@ -41,11 +41,10 @@ def _presence(conversation: ChatConversation, now: datetime) -> ChatPresenceResp
 
 
 def _visible(message: ChatMessage, viewer_role: str) -> bool:
-    # Pending first-contact request messages are shown to the opposite participant
-    # so they can make an accept/reject decision. Other pending or declined material
-    # remains visible only to its sender.
+    # First-contact requests can only originate from the Recipient. The opening
+    # message is visible to the Recipient and to the Owner who must decide it.
     if message.moderation_status == "pending_review":
-        return message.sender_role == viewer_role or message.message_request_id is not None
+        return message.sender_role == "recipient" and message.message_request_id is not None
     if message.moderation_status == "rejected":
         return message.sender_role == viewer_role
     return message.moderation_status == "approved"
@@ -257,8 +256,11 @@ def _timeline(db: Session, conversation: ChatConversation, role: str, now: datet
     for message in visible:
         if message.sender_role == incoming and message.read_at is None and message.moderation_status == "approved":
             message.read_at = now
+    # Legacy Owner-originated requests are intentionally excluded. New chat
+    # requests are Recipient-originated and Owner-reviewed only.
     requests = db.scalars(select(ChatMessageRequest).where(
-        ChatMessageRequest.conversation_id == conversation.id
+        ChatMessageRequest.conversation_id == conversation.id,
+        ChatMessageRequest.sender_role == "recipient",
     ).order_by(ChatMessageRequest.created_at.desc()).limit(25)).all()
     db.commit()
     return ChatTimelineResponse(
@@ -275,9 +277,12 @@ def _timeline(db: Session, conversation: ChatConversation, role: str, now: datet
 
 
 def _create_request(db: Session, conversation: ChatConversation, role: str, label: str, body: str, fingerprint: str | None):
+    if role != "recipient":
+        raise HTTPException(403, detail={"code": "CHAT_REQUEST_RECIPIENT_ONLY", "message": "Only the Recipient can initiate a chat request."})
     _assert_chat_writable(conversation, role)
     pending = db.scalar(select(ChatMessageRequest).where(
         ChatMessageRequest.conversation_id == conversation.id,
+        ChatMessageRequest.sender_role == "recipient",
         ChatMessageRequest.status == "pending",
     ))
     if pending:
@@ -305,9 +310,10 @@ def _create_request(db: Session, conversation: ChatConversation, role: str, labe
 
 
 def _decide(db: Session, conversation: ChatConversation, request_id: str, reviewer: str, accept: bool):
+    if reviewer != "owner":
+        raise HTTPException(403, detail={"code": "CHAT_REQUEST_OWNER_DECISION_ONLY", "message": "Only the Owner can accept or reject a chat request."})
     item = db.scalar(select(ChatMessageRequest).where(ChatMessageRequest.id == request_id).with_for_update())
-    expected = "recipient" if reviewer == "owner" else "owner"
-    if not item or item.conversation_id != conversation.id or item.sender_role != expected:
+    if not item or item.conversation_id != conversation.id or item.sender_role != "recipient":
         raise HTTPException(404, detail={"code": "CHAT_REQUEST_NOT_FOUND", "message": "Chat request not found."})
     if item.status != "pending":
         raise HTTPException(409, detail={"code": "CHAT_REQUEST_ALREADY_DECIDED", "message": "Chat request was already decided."})
@@ -325,15 +331,6 @@ def _decide(db: Session, conversation: ChatConversation, request_id: str, review
     db.commit()
     db.refresh(item)
     return _request(db, item)
-
-
-def _recipient_conversation(db: Session, auth: AuthorizedDeviceContext, document_id: str):
-    if auth.document.id != document_id:
-        raise HTTPException(403, detail={"code": "FORBIDDEN_DOCUMENT", "message": "Wrong document grant."})
-    conversation = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == auth.device.id).with_for_update())
-    if not conversation:
-        raise HTTPException(404, detail={"code": "CHAT_NOT_FOUND", "message": "Conversation not found."})
-    return conversation
 
 
 @limiter.limit("60/minute")
@@ -376,21 +373,6 @@ def owner_chat_inbox(request: Request, _owner: AuthorizedOwnerContext = Depends(
 
 
 @limiter.limit("20/hour")
-@router.post("/api/v1/owner/chat/grants/{grant_id}/requests", response_model=ChatRequestItem, status_code=201)
-def owner_create_chat_request(
-    request: Request,
-    grant_id: str, body: ChatRequestCreate,
-    _owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db),
-):
-    device = db.get(DeviceBinding, grant_id)
-    document = db.get(Document, device.document_id) if device else None
-    if not device or not document or device.is_revoked or not document.is_enabled:
-        raise HTTPException(404, detail={"code": "CHAT_GRANT_NOT_FOUND", "message": "Active recipient grant not found."})
-    conversation = _get_conversation(db, device, _now())
-    return _create_request(db, conversation, "owner", "Owner", body.initial_message, None)
-
-
-@limiter.limit("20/hour")
 @router.post("/api/v1/documents/{document_id}/chat/requests", response_model=ChatRequestItem, status_code=201)
 def recipient_create_chat_request(
     request: Request,
@@ -423,26 +405,6 @@ def owner_reject_request(
 ):
     conversation, _, _ = _owner_context(db, conversation_id)
     return _decide(db, conversation, request_id, "owner", False)
-
-
-@limiter.limit("60/minute")
-@router.post("/api/v1/documents/{document_id}/chat/requests/{request_id}/accept", response_model=ChatRequestItem)
-def recipient_accept_request(
-    request: Request,
-    document_id: str, request_id: str,
-    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db),
-):
-    return _decide(db, _recipient_conversation(db, auth, document_id), request_id, "recipient", True)
-
-
-@limiter.limit("60/minute")
-@router.post("/api/v1/documents/{document_id}/chat/requests/{request_id}/reject", response_model=ChatRequestItem)
-def recipient_reject_request(
-    request: Request,
-    document_id: str, request_id: str,
-    auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop), db: Session = Depends(get_db),
-):
-    return _decide(db, _recipient_conversation(db, auth, document_id), request_id, "recipient", False)
 
 
 @limiter.limit("60/minute")
