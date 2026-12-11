@@ -106,7 +106,7 @@ fun FolioVaultRoot(
             role == "owner" && !ownerState.isAuthenticated -> 0.46f
             role == "recipient" && recipientState.screenState == RecipientScreenState.NeedsActivation -> 0.46f
             isOwnerNatureRoute -> 0.40f
-            isRecipientNatureRoute -> 0.30f
+            isRecipientNatureRoute -> 0.42f
             else -> 0f
         }
         val pageThemeKey = when {
