@@ -1684,7 +1684,13 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
             onComplete = viewModel::completeActivationReveal,
         )
     } else {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
+        val recipientWorkspaceModifier = if (state.viewer.isOpen) {
+            // The Reader applies its own safe insets; do not double-apply them here.
+            Modifier.fillMaxSize()
+        } else {
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)
+        }
+        Column(recipientWorkspaceModifier) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Ink) }
                 Column(Modifier.weight(1f)) {
