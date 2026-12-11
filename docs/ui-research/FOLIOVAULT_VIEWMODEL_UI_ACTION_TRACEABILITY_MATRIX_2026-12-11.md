@@ -102,7 +102,7 @@ The following methods had no active call site, duplicated an active method, or c
 
 ## 6. State intentionally internal or not displayed directly
 
-The following values are not independent UI actions and are retained for implementation/control flow rather than being treated as orphaned features: fixed server URL (application configuration, not a user-editable Owner setting); Owner credential version (session metadata); Recipient active-token device IDs and token expiry maps (grant/token policy data); notification binding key (refresh deduplication); private page-fetch worker and cache/job maps. The static UI-use scan is not a substitute for semantic or runtime accessibility testing.
+The following values are not independent UI actions and are retained for implementation/control flow rather than being treated as orphaned features: selected server origin (a Welcome-level application connection setting shared by Owner operations and new Recipient activations, not a per-grant URL editor); Owner credential version (session metadata); Recipient active-token device IDs and token expiry maps (grant/token policy data); notification binding key (refresh deduplication); private page-fetch worker and cache/job maps. The static UI-use scan is not a substitute for semantic or runtime accessibility testing.
 
 ## 7. Verification boundary and remaining Gate 2 work
 
@@ -147,10 +147,13 @@ Remaining work after this matrix: continue the screen-by-screen adaptive/accessi
 - This is a source call-site/geometry correction, not a tested hardware-back or foldable-device interaction.
 
 
-## 12. Messenger bubble presentation and the fixed-server URL contract
+## 12. Messenger bubble presentation and Welcome server-origin selection
 
-- Owner and Recipient message timelines now use the shared `MessengerMessageBubble` presentation function. Messages from the current role align right and peers left; Recipient report action remains available; current-role name is “You”. No new ViewModel/API action was introduced.
-- The active Welcome screen has no server URL editor. Owner/Recipient ViewModels only load the saved URL; the repository always returns and persists the configured constant and rewrites binding URLs to that host. The user-source-required URL-entry stage is therefore an open requirement gap and must not be marked as a completed UI action.
+- Owner and Recipient message timelines use the shared `MessengerMessageBubble` presentation function. Messages from the current role align right and peers left; Recipient report action remains available; current-role name is “You”. No new ViewModel/API action was introduced.
+- The earlier fixed-server finding is superseded. The active `WelcomeVault` now exposes an editable HTTPS server-origin field, an explicit **Connect to vault** action, URI keyboard submission, validation/error feedback, and a **Change server URL** action after connection. Role selection is withheld until the selected origin passes the server-health request.
+- `OwnerViewModel.connectToServer` validates/normalizes the draft, prevents endpoint changes during in-flight Owner work, detaches the previous Owner token on a server change, clears server-scoped state, checks health, and only persists the selected origin after success. The prior token is logged out against the captured old origin on a best-effort basis.
+- `RecipientViewModel.updateServerUrl` sets the origin used for future activation only. Existing persisted Recipient grants keep their own `binding.serverUrl`, so switching the selected origin does not silently reroute old grants.
+- Source evidence: URL persistence/validation in `VaultRepository.kt`; Welcome field in `FolioVaultRoot.kt`; ViewModel connection flow in `OwnerViewModel.kt`; Recipient new-activation origin in `RecipientViewModel.kt`. This source has not been compiled or network-tested against two live servers.
 
 
 ## 13. Messenger keyboard-send and confirmation-dialog headings
@@ -161,3 +164,12 @@ Remaining work after this matrix: continue the screen-by-screen adaptive/accessi
 - Owner destructive/reversible confirmation dialogs and Recipient local unlink dialog now expose their titles as semantic headings. Their action callbacks and Confirm/Cancel behaviour are unchanged.
 - Source-only; actual IME action presentation, hardware-keyboard handling and TalkBack announcement order remain runtime checks.
 
+
+
+## 14. Welcome-stage compact-height and IME reachability correction
+
+- The Welcome screen's overlay previously had no IME inset and its server-entry panel was not independently scrollable. A focused URL field could therefore compete for vertical space with the Connect action on compact-height, split-screen or folded viewports.
+- The Welcome overlay now applies `imePadding()`; the central connection/role stage is a vertically scrollable weighted viewport tagged `welcome-stage-scroll`. The URL field retains `welcome-server-url`.
+- `FolioVaultWelcomeInstrumentedTest` now checks that the scroll container exists and that the Connect action can be brought into view with `performScrollTo()` while the URL entry test is active.
+- Source commits: `13bda7667f981accc32790886de483cff48e0372` (IME/scroll viewport) and `b8f6533065595cd2bc99270282dfeb942c14abcb` (instrumented reachability assertion).
+- This is source/test-harness work only. It has not been compiled or run on an emulator; actual keyboard resizing, scrolling, display capture, font scaling and focus restoration remain unverified.
