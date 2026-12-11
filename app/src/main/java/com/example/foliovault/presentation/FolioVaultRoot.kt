@@ -506,10 +506,20 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
                 Text("Your vault, at a glance", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                 Text("A live view of your protected document activity.", color = MutedInk, fontSize = 13.sp)
                 Spacer(Modifier.height(18.dp))
+                val activeGrantCount = state.documents
+                    .filter { it.isEnabled }
+                    .sumOf { document ->
+                        document.boundDevices.count { device ->
+                            !device.isRevoked && !device.isDocumentBanned && !device.isGlobalDeviceBanned
+                        }
+                    }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MetricTile("Documents", state.documents.size.toString(), Modifier.weight(1f))
+                    MetricTile("Active grants", activeGrantCount.toString(), Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MetricTile("Folders", state.folders.size.toString(), Modifier.weight(1f))
-                    MetricTile("Pending", state.renewalRequests.count { it.status.equals("pending", true) }.toString(), Modifier.weight(1f))
+                    MetricTile("Pending renewals", state.renewalRequests.count { it.status.equals("pending", true) }.toString(), Modifier.weight(1f))
                 }
             }
         }
