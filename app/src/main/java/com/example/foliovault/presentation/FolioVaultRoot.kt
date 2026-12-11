@@ -873,9 +873,9 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
                     Icon(Icons.Rounded.Storage, null, tint = DeepBlue, modifier = Modifier.size(30.dp))
                 }
                 state.storageInventory?.let {
-                    Text("${it.totalObjectCount} stored objects · ${it.preparedPageObjectCount} prepared pages", color = MutedInk, fontSize = 11.sp)
+                    Text("Storage currently used: ${formatBytes(it.totalBytes)}", color = MutedInk, fontSize = 11.sp)
                 }
-                TextButton(onClick = vm::refreshStorageInventory) { Text("Refresh storage metrics") }
+                TextButton(onClick = vm::refreshStorageInventory) { Text("Refresh storage use") }
             }
         }
         item {
@@ -1613,7 +1613,7 @@ private fun RecipientPreparation(state: RecipientUiState, vm: RecipientViewModel
             Text("Preparing your protected document", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             Text(state.preparingBinding?.documentTitle ?: "Your PDF", color = MutedInk, fontSize = 13.sp)
             Text(
-                "The server prepares protected pages before the reader opens. You can leave this waiting screen; the server-side job is not canceled.",
+                "Your document is being prepared securely. You can leave this screen; your saved progress will be available when you return.",
                 color = MutedInk,
                 fontSize = 12.sp,
             )
