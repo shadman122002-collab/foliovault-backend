@@ -298,3 +298,13 @@
 - Backend 404, slow/indefinite loading and PDF-open errors reported by the user remain unresolved.
 - Verification freeze remains active: no current-head build, tests, CI, APK, emulator render, screenshot, device acceptance, deployment or migration was run during this audit.
 - Next source tasks: correct Recipient-first chat logic across all layers; verify clipboard copy-code UI; complete quota/limit trace; verify separate ban enforcement across all routes; complete UI source milestone; only then open the staged verification gate.
+
+
+## 11 December 2026 — chat, activation-code, limits and ban trace continuation
+
+- Reconciled the earlier logic audit against current branch source. Recipient-first chat is implemented in source: only Recipient can create; only Owner can accept/reject a Recipient-originated request; matching Android API/ViewModel/UI paths are directionally aligned. backend/tests/test_chat_request_direction.py contains regression source but remains unexecuted under the UI-first freeze.
+- Verified both single-PDF and folder activation-code copy controls, displayed server expiry, success/failure feedback, sensitive clipboard flag on Android 13+, and FLAG_SECURE while a code reveal is active. Changed copy feedback to a polite live region in commit 7d45d0137da96b8d53bf6b26c55ab412ae832b28. No clipboard or TalkBack runtime check was run.
+- Source-traced separate Owner document-ban and global device-ban controls. The protected-device dependency enforces both checks; global ban revokes all bindings for the key and global unban does not revive them. Full cross-document/document-ban regression coverage remains for the later verification/security stages.
+- Traced configured defaults: 20 MiB per PDF, 100 pages, renderer memory/CPU/time/concurrency bounds, and representative route-rate/message-size limits. No aggregate storage quota contract was found; encrypted storage inventory is measured use only.
+- No Gradle build/compile, lint, test, CI, APK, emulator render, screenshot, TalkBack, GPU profile, deployment or migration was performed. The testing freeze remains active.
+- Next: continue full current-source screen/state/action coverage and accessibility/adaptive review. Prioritize Owner/Recipient navigation + state recovery, compact-height/large-font/IME, focus and semantics, and matching the 29-image map to active UI components before final source visual calibration. Do not begin backend performance/API-404 work or verification until the entire UI-first source gate is complete.
