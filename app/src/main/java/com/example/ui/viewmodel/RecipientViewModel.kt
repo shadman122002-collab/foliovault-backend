@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 
 data class BoundGrantState(
@@ -101,6 +102,7 @@ class RecipientViewModel(
     private var preparationWaitJob: Job? = null
     private var preparationRetryJob: Job? = null
     private var notificationRefreshJob: Job? = null
+    private var notificationMutationJob: Job? = null
     private var activeChatOperation: Job? = null
 
     private fun launchChatOperation(block: suspend () -> Unit) {
@@ -343,14 +345,33 @@ class RecipientViewModel(
         _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
         viewModelScope.launch {
             try {
-                repository.resetUnrecoverableLocalRecipientVault()
+                // Stop and join every operation that can still read/write local grant
+                // state before deleting the encrypted records or either Keystore alias.
+                val pendingJobs = (
+                    activeFetchJobs.values.toList() +
+                        listOfNotNull(
+                            preparationWaitJob,
+                            preparationRetryJob,
+                            notificationRefreshJob,
+                            notificationMutationJob,
+                            activeChatOperation,
+                        )
+                    ).distinct()
+                pendingJobs.forEach { it.cancel() }
                 cancelPageFetches()
-                preparationWaitJob?.cancel()
-                preparationRetryJob?.cancel()
-                notificationRefreshJob?.cancel()
-                activeChatOperation?.cancel()
+                preparationWaitJob = null
+                preparationRetryJob = null
+                notificationRefreshJob = null
+                notificationMutationJob = null
+                activeChatOperation = null
                 clearChatState()
+                repository.clearRecipientTokens()
+                pendingJobs.joinAll()
                 purgeMemoryPageCache()
+                // A cancelled renewal may have been unwinding after it populated a
+                // RAM token. Clear a second time after all children have completed.
+                repository.clearRecipientTokens()
+                repository.resetUnrecoverableLocalRecipientVault()
                 _uiState.update {
                     it.copy(
                         isBusy = false,
@@ -429,6 +450,7 @@ class RecipientViewModel(
         "LOCAL_BINDING_SAVE_FAILED",
         "LOCAL_METADATA_SAVE_FAILED",
         "LOCAL_BINDING_DATA_UNAVAILABLE",
+        "LOCAL_BINDING_RECORD_REMOVED",
         "LOCAL_BINDING_KEY_UNAVAILABLE",
         "LOCAL_DEVICE_KEY_UNAVAILABLE",
     )
@@ -439,6 +461,7 @@ class RecipientViewModel(
         preparationWaitJob?.cancel()
         preparationRetryJob?.cancel()
         notificationRefreshJob?.cancel()
+        notificationMutationJob?.cancel()
         activeChatOperation?.cancel()
         purgeMemoryPageCache()
         _uiState.update {
@@ -473,6 +496,7 @@ class RecipientViewModel(
         preparationWaitJob?.cancel()
         preparationRetryJob?.cancel()
         notificationRefreshJob?.cancel()
+        notificationMutationJob?.cancel()
         activeChatOperation?.cancel()
         purgeMemoryPageCache()
         _uiState.update {
@@ -992,6 +1016,8 @@ class RecipientViewModel(
             }
             notificationRefreshJob?.cancel()
             notificationRefreshJob = null
+            notificationMutationJob?.cancel()
+            notificationMutationJob = null
             return
         }
         val bindingKey = uniqueBindings.map { it.deviceId }.sorted().joinToString("|")
@@ -1007,6 +1033,10 @@ class RecipientViewModel(
                 notificationBindingKey = bindingKey,
                 notifications = if (it.notificationBindingKey == bindingKey) it.notifications else emptyList(),
             )
+        }
+        if (current.notificationBindingKey != bindingKey) {
+            notificationMutationJob?.cancel()
+            notificationMutationJob = null
         }
         notificationRefreshJob?.cancel()
         val refreshJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
@@ -1073,7 +1103,7 @@ class RecipientViewModel(
         val current = _uiState.value
         if (current.notificationBindingKey != bindingKey || current.isNotificationsBusy) return
         _uiState.update { it.copy(isNotificationsBusy = true, notificationsError = null) }
-        viewModelScope.launch {
+        val mutationJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 when (val result = repository.recipientMarkNotificationRead(binding, notification.id)) {
                     is VaultResult.Failure -> {
@@ -1114,6 +1144,11 @@ class RecipientViewModel(
                 }
             }
         }
+        notificationMutationJob = mutationJob
+        mutationJob.invokeOnCompletion {
+            if (notificationMutationJob === mutationJob) notificationMutationJob = null
+        }
+        mutationJob.start()
     }
     fun loadChatTimeline(binding: PersistedDeviceBinding) {
         val current = _uiState.value
@@ -1416,6 +1451,39 @@ class RecipientViewModel(
     }
 
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
+        if (failure.code == "LOCAL_BINDING_RECORD_REMOVED") {
+            repository.clearRecipientToken(binding)
+            try {
+                val bindings = repository.loadBindings()
+                _uiState.update { state ->
+                    if (
+                        state.screenState is RecipientScreenState.LocalRecoveryRequired ||
+                        state.screenState is RecipientScreenState.LocalGrantDataUnavailable ||
+                        state.screenState is RecipientScreenState.GlobalDeviceBanned
+                    ) {
+                        state
+                    } else {
+                        state.copy(
+                            isBusy = false,
+                            screenState = screenStateFor(bindings, currentAccessIssues() - binding.deviceId),
+                            errorBanner = failure.message,
+                        )
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: LocalBindingKeyUnavailableException) {
+                enterLocalRecoveryRequired(error.message ?: "The local vault key is unavailable.")
+            } catch (error: LocalBindingDataUnavailableException) {
+                enterLocalDataRecoveryRequired(error.message ?: "The local grant data cannot be verified.")
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(isBusy = false, errorBanner = error.message ?: failure.message)
+                }
+            }
+            return
+        }
+
         if (failure.code in setOf("LOCAL_BINDING_SAVE_FAILED", "LOCAL_METADATA_SAVE_FAILED")) {
             val clearToken = failure.code == "LOCAL_BINDING_SAVE_FAILED"
             if (clearToken) repository.clearRecipientToken(binding)
@@ -1465,6 +1533,7 @@ class RecipientViewModel(
             preparationWaitJob?.cancel()
             preparationRetryJob?.cancel()
             notificationRefreshJob?.cancel()
+            notificationMutationJob?.cancel()
             activeChatOperation?.cancel()
             purgeMemoryPageCache()
             _uiState.update {
