@@ -32,7 +32,6 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
             SecuritySurface {
                 Text("Security centre", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = SecurityInk)
                 Text("Device-bound access and Owner sessions.", color = SecurityMuted, fontSize = 12.sp)
-                Text("Credential version: " + state.credentialVersion, color = SecurityMuted, fontSize = 11.sp)
             }
         }
         item {
@@ -44,23 +43,21 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
         items(devices, key = { it.deviceId }) { device ->
             SecuritySurface {
                 Text(device.deviceLabel, color = SecurityInk, fontWeight = FontWeight.SemiBold)
-                Text("Key fingerprint: " + device.keyFingerprint, color = SecurityMuted, fontSize = 10.sp)
-                Text(device.keyAlgorithm + " · " + device.keySecurityLevel, color = SecurityMuted, fontSize = 11.sp)
                 Text("Last seen: " + (device.lastSeenAt ?: "Not reported"), color = SecurityMuted, fontSize = 10.sp)
                 Text(
                     when {
-                        device.isRevoked -> "Revoked"
-                        device.isGlobalDeviceBanned -> "Globally banned"
-                        device.isDocumentBanned -> "Banned for this document"
-                        else -> "Device binding active"
+                        device.isGlobalDeviceBanned -> "Blocked across assigned documents"
+                        device.isDocumentBanned -> "Blocked for this document"
+                        device.isRevoked -> "Access revoked"
+                        else -> "Active"
                     },
-                    color = if (device.isRevoked || device.isGlobalDeviceBanned || device.isDocumentBanned) SecurityDanger else SecuritySuccess,
+                    color = if (device.isGlobalDeviceBanned || device.isDocumentBanned || device.isRevoked) SecurityDanger else SecuritySuccess,
                     fontSize = 11.sp,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { selectedAction = "revoke" to device }, enabled = !device.isRevoked && !state.isBusy) { Text("Revoke") }
-                    TextButton(onClick = { selectedAction = "document-ban" to device }, enabled = !device.isRevoked && !state.isBusy) { Text(if (device.isDocumentBanned) "Unban" else "Ban document") }
-                    TextButton(onClick = { selectedAction = "global-ban" to device }, enabled = !state.isBusy) { Text(if (device.isGlobalDeviceBanned) "Unban key" else "Ban key") }
+                    TextButton(onClick = { selectedAction = "revoke" to device }, enabled = !device.isRevoked && !state.isBusy) { Text("Revoke access") }
+                    TextButton(onClick = { selectedAction = "document-ban" to device }, enabled = !device.isRevoked && !state.isBusy) { Text(if (device.isDocumentBanned) "Unblock document" else "Block document") }
+                    TextButton(onClick = { selectedAction = "global-ban" to device }, enabled = !state.isBusy) { Text(if (device.isGlobalDeviceBanned) "Unblock device" else "Block device") }
                 }
                 TextButton(onClick = { selectedAction = "chat-reset" to device }, enabled = !state.isBusy) { Text("Reset messaging policy") }
             }
