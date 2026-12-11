@@ -144,3 +144,11 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 - Recipient notifications already refresh on entering Notifications. The Recipient chat pane shows a dedicated loading state while its selected grant timeline is fetched.
 - Latest Root blob: `8fd09111f9c915f713be16cbb576d987004ef7e3`; latest PR head before this audit-document update: `300e633d912340ce92847199f9a4b360e2bbb99b`.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
+
+
+## 11 December continuation — fold posture context resolution
+
+- Source inspection found `rememberFolioWindowPosture()` directly cast `LocalContext.current` to `Activity`. Compose may provide a `ContextWrapper`, which could make the fold-feature collector silently receive no Activity and leave the adaptive fold paths inactive.
+- Added recursive `ContextWrapper.baseContext` unwrapping before acquiring `WindowInfoTracker`. This is a source-level robustness correction; actual fold event delivery and hinge coordinate alignment remain unverified.
+- Latest `FolioWindowPosture.kt` blob: `5a2236235499649731ed2d58f406ba19056349d9`. Latest PR head before this audit-document update: `5a2236235499649731ed2d58f406ba19056349d9`.
+- No build, lint, tests, CI, APK, emulator fold simulation, deployment or migration was run.
