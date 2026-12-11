@@ -78,7 +78,6 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
             val rightPaneStart = (hingeEnd + 12.dp).coerceIn(0.dp, maxWidth)
             val rightPaneWidth = (maxWidth - rightPaneStart - 8.dp).coerceAtLeast(0.dp)
             val useRightPane = rightPaneWidth >= leftPaneWidth
-            val chosenPaneWidth = if (useRightPane) rightPaneWidth else leftPaneWidth
             Row(Modifier.fillMaxSize()) {
                 if (useRightPane) {
                     Spacer(Modifier.width(rightPaneStart))
