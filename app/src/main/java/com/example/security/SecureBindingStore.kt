@@ -63,14 +63,25 @@ class AndroidKeystoreAesGcmCipher(
     override fun encrypt(plaintext: ByteArray): String {
         val secretKey = getOrCreateKey()
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey)
-        val iv = cipher.iv
-        val ciphertext = cipher.doFinal(plaintext)
-        val combined = ByteArray(1 + iv.size + ciphertext.size)
-        combined[0] = iv.size.toByte()
-        System.arraycopy(iv, 0, combined, 1, iv.size)
-        System.arraycopy(ciphertext, 0, combined, 1 + iv.size, ciphertext.size)
-        return Base64.encodeToString(combined, Base64.NO_WRAP)
+        return try {
+            cipher.init(Cipher.ENCRYPT_MODE, secretKey)
+            val iv = cipher.iv
+            val ciphertext = cipher.doFinal(plaintext)
+            val combined = ByteArray(1 + iv.size + ciphertext.size)
+            combined[0] = iv.size.toByte()
+            System.arraycopy(iv, 0, combined, 1, iv.size)
+            System.arraycopy(ciphertext, 0, combined, 1 + iv.size, ciphertext.size)
+            Base64.encodeToString(combined, Base64.NO_WRAP)
+        } catch (error: Exception) {
+            if (
+                error is KeyPermanentlyInvalidatedException ||
+                error is UnrecoverableKeyException ||
+                error is InvalidKeyException
+            ) {
+                throw LocalBindingKeyUnavailableException(cause = error)
+            }
+            throw error
+        }
     }
 
     override fun decrypt(encodedPayload: String): ByteArray {
@@ -104,13 +115,37 @@ class AndroidKeystoreAesGcmCipher(
 
     private fun getExistingKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        return keyStore.getKey(alias, null) as? SecretKey
-            ?: throw LocalBindingKeyUnavailableException()
+        return try {
+            keyStore.getKey(alias, null) as? SecretKey
+                ?: throw LocalBindingKeyUnavailableException()
+        } catch (error: Exception) {
+            if (
+                error is LocalBindingKeyUnavailableException ||
+                error is KeyPermanentlyInvalidatedException ||
+                error is UnrecoverableKeyException ||
+                error is InvalidKeyException
+            ) {
+                if (error is LocalBindingKeyUnavailableException) throw error
+                throw LocalBindingKeyUnavailableException(cause = error)
+            }
+            throw error
+        }
     }
 
     private fun getOrCreateKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val existing = keyStore.getKey(alias, null) as? SecretKey
+        val existing = try {
+            keyStore.getKey(alias, null) as? SecretKey
+        } catch (error: Exception) {
+            if (
+                error is KeyPermanentlyInvalidatedException ||
+                error is UnrecoverableKeyException ||
+                error is InvalidKeyException
+            ) {
+                throw LocalBindingKeyUnavailableException(cause = error)
+            }
+            throw error
+        }
         if (existing != null) return existing
 
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
