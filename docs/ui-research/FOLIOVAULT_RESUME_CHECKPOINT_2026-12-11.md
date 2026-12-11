@@ -322,3 +322,12 @@
 - Not compiled or runtime-tested. No Gradle, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run. Verification freeze remains active.
 - Next: continue full adaptive/accessibility audit for 48 dp target coverage, text-scale overflow, focus/IME traversal, TalkBack labels/state descriptions, contrast on real photographic backdrops and reduced-motion paths; then reconcile all 29 user reference images against active composables and close remaining source visual gaps.
 
+
+## 11 December — reference source map and semantic role correction
+
+- Created `FOLIOVAULT_29_REFERENCE_TO_ACTIVE_SOURCE_MAPPING_2026-12-11.md` to map all 29 visual observations to current component paths and mark partial/source-present states.
+- Confirmed strict separation: Milky Opal vault shell; Liquid Glass navigation/controls; FAV natural-photo + route-gradient composition; Blue System Core. Do not combine these materials. Exact FAV entry is `RefImg/fav.jpeg`; conflicting old numeric image indexes are not reliable.
+- Current Liquid Glass implementation is a translucent Compose/highlight/press treatment, not verified live refraction/backdrop blur. FAV/photo crop and Opal shader/material fidelity need visual calibration.
+- Added explicit Button role to role-selection cards and Profile Security link; navigation now exposes Tab role + selected state and no longer duplicates icon descriptions when visible labels are present.
+- Source review only; TalkBack, contrast, runtime fold/IME/large-font and screenshot comparison remain pending. No build/test/CI/APK was run.
+
