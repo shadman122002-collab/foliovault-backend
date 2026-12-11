@@ -29,7 +29,7 @@ import zlib
 
 path = Path(sys.argv[1])
 data = path.read_bytes()
-signature = b"\\x89PNG\\r\\n\\x1a\\n"
+signature = b"\x89PNG\r\n\x1a\n"
 if not data.startswith(signature):
     raise SystemExit("PNG signature is missing or invalid.")
 
