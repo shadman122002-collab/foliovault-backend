@@ -846,20 +846,6 @@ class VaultRepository(
         safeApiCall { buildApi(normalized).ownerChatInbox("Bearer $token") }
     }
 
-    suspend fun ownerCreateChatRequest(serverUrl: String, grantId: String, initialMessage: String): VaultResult<ChatRequestItemDto> =
-        withContext(Dispatchers.IO) {
-            val token = tokenVault.ownerSessionToken
-                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
-            val normalized = currentServerUrlOrDefault(serverUrl).getOrElse {
-                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
-            }
-            safeApiCall {
-                buildApi(normalized).ownerCreateChatRequest(
-                    "Bearer $token", grantId, ChatRequestCreateDto(initialMessage.trim()),
-                )
-            }
-        }
-
     suspend fun ownerChatTimeline(serverUrl: String, conversationId: String): VaultResult<ChatTimelineResponseDto> =
         withContext(Dispatchers.IO) {
             val token = tokenVault.ownerSessionToken
@@ -993,76 +979,6 @@ class VaultRepository(
                 )
             }
         }
-
-    suspend fun recipientAcceptChatRequest(
-        binding: PersistedDeviceBinding,
-        requestId: String,
-    ): VaultResult<ChatRequestItemDto> = recipientChatRequestDecision(binding, requestId, accept = true)
-
-    suspend fun recipientRejectChatRequest(
-        binding: PersistedDeviceBinding,
-        requestId: String,
-    ): VaultResult<ChatRequestItemDto> = recipientChatRequestDecision(binding, requestId, accept = false)
-
-    private suspend fun recipientChatRequestDecision(
-        binding: PersistedDeviceBinding,
-        requestId: String,
-        accept: Boolean,
-    ): VaultResult<ChatRequestItemDto> = withContext(Dispatchers.IO) {
-        val action = if (accept) "accept" else "reject"
-        val path = "/api/v1/documents/" + binding.documentId + "/chat/requests/" + requestId + "/" + action
-        val proof = recipientChatProof(binding, "POST", path)
-        if (proof is VaultResult.Failure) return@withContext proof
-        proof as VaultResult.Success
-        safeApiCall {
-            val api = buildApi(binding.serverUrl)
-            if (accept) api.recipientAcceptChatRequest(
-                binding.documentId, requestId, proof.data.authorization, proof.data.deviceId,
-                proof.data.timestamp, proof.data.nonce, proof.data.signature,
-            ) else api.recipientRejectChatRequest(
-                binding.documentId, requestId, proof.data.authorization, proof.data.deviceId,
-                proof.data.timestamp, proof.data.nonce, proof.data.signature,
-            )
-        }
-    }
-
-    suspend fun recipientReportChat(
-        binding: PersistedDeviceBinding,
-        messageId: String?,
-        category: String,
-        details: String = "",
-    ): VaultResult<ChatReportDto> = withContext(Dispatchers.IO) {
-        val path = "/api/v1/documents/" + binding.documentId + "/chat/reports"
-        val proof = recipientChatProof(binding, "POST", path)
-        if (proof is VaultResult.Failure) return@withContext proof
-        proof as VaultResult.Success
-        safeApiCall {
-            buildApi(binding.serverUrl).recipientReportChat(
-                binding.documentId,
-                ChatReportCreateDto(messageId, category, details.trim()),
-                proof.data.authorization, proof.data.deviceId, proof.data.timestamp, proof.data.nonce, proof.data.signature,
-            )
-        }
-    }
-
-    suspend fun recipientChatLifecycle(
-        binding: PersistedDeviceBinding,
-        action: String,
-    ): VaultResult<ChatConversationStateDto> = withContext(Dispatchers.IO) {
-        if (action !in setOf("close", "reopen", "block", "unblock")) {
-            return@withContext VaultResult.Failure("INVALID_CHAT_ACTION", "Unsupported conversation action.")
-        }
-        val path = "/api/v1/documents/" + binding.documentId + "/chat/" + action
-        val proof = recipientChatProof(binding, "POST", path)
-        if (proof is VaultResult.Failure) return@withContext proof
-        proof as VaultResult.Success
-        safeApiCall {
-            buildApi(binding.serverUrl).recipientChatLifecycle(
-                binding.documentId, action,
-                proof.data.authorization, proof.data.deviceId, proof.data.timestamp, proof.data.nonce, proof.data.signature,
-            )
-        }
-    }
 
     suspend fun recipientSendChatMessage(
         binding: PersistedDeviceBinding,
