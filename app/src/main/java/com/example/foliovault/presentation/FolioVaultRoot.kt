@@ -91,7 +91,9 @@ fun FolioVaultRoot(
     FolioVaultTheme {
         val isOwnerNatureRoute = role == "owner" && ownerState.isAuthenticated && ownerTab in setOf("Overview", "Library")
         val isRecipientNatureRoute = role == "recipient" && recipientTab == "Library" &&
-            recipientState.screenState is RecipientScreenState.BoundVault && !recipientState.viewer.isOpen
+            recipientState.screenState is RecipientScreenState.BoundVault &&
+            !recipientState.viewer.isOpen && !recipientState.isPreparingDocument &&
+            !(recipientState.preparationError != null && recipientState.preparingBinding != null)
         val photoUrl = when {
             role == "welcome" -> WELCOME_NATURE_PHOTO
             role == "owner" && !ownerState.isAuthenticated -> AUTH_NATURE_PHOTO
