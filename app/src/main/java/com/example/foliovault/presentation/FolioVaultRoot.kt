@@ -460,7 +460,7 @@ private fun AdaptiveWorkspaceNavigation(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(20.dp))
-                                    Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 9.sp, maxLines = 1)
+                                    Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 10.sp, maxLines = 1)
                                 }
                             }
                         }
@@ -485,7 +485,7 @@ private fun AdaptiveWorkspaceNavigation(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(19.dp))
-                                    Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 9.sp, maxLines = 1)
+                                    Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 10.sp, maxLines = 1)
                                 }
                             }
                         }
@@ -513,7 +513,7 @@ private fun AdaptiveWorkspaceNavigation(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(21.dp))
-                                Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 9.sp, maxLines = 1)
+                                Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 10.sp, maxLines = 1)
                             }
                         }
                     }
