@@ -169,7 +169,6 @@ fun FolioVaultRoot(
                     "welcome" -> WelcomeVault(
                         ownerState = ownerState,
                         owner = owner,
-                        recipient = recipient,
                         onOwner = { role = "owner" },
                         onRecipient = { role = "recipient" },
                     )
@@ -282,7 +281,6 @@ private fun StableSurface(
 private fun WelcomeVault(
     ownerState: OwnerUiState,
     owner: OwnerViewModel,
-    recipient: RecipientViewModel,
     onOwner: () -> Unit,
     onRecipient: () -> Unit,
 ) {
@@ -317,36 +315,20 @@ private fun WelcomeVault(
             }
             if (!connected) {
                 StableSurface(Modifier.fillMaxWidth(), PaddingValues(18.dp)) {
-                    Text("Connect your vault", color = Ink, fontSize = FolioVaultTokens.Type.pageTitle, fontWeight = FontWeight.SemiBold)
-                    Text("Enter the HTTPS server address before entering an Owner or Recipient workspace.", color = MutedInk, fontSize = 12.sp)
-                    OutlinedTextField(
-                        value = ownerState.serverUrl,
-                        onValueChange = owner::updateServerUrl,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Vault server URL") },
-                        singleLine = true,
-                        enabled = !ownerState.isBusy && !ownerState.isHealthBusy,
-                    )
-                    Button(
-                        onClick = {
-                            owner.persistConnectionServerUrl { error ->
-                                if (error == null) {
-                                    recipient.updateServerUrl(ownerState.serverUrl)
-                                    owner.checkServiceHealth()
-                                }
-                            }
-                        },
-                        enabled = !ownerState.isBusy && !ownerState.isHealthBusy && ownerState.serverUrl.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        if (ownerState.isBusy || ownerState.isHealthBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else Text("Save address & check connection")
+                    if (ownerState.isHealthBusy || ownerState.isCheckingSession) {
+                        CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.height(12.dp))
+                        Text("Waking up your secure vault", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Connecting securely. This may take a moment.", color = MutedInk, fontSize = 12.sp)
+                    } else {
+                        Text("Your vault is temporarily unavailable", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Please try again in a moment.", color = MutedInk, fontSize = 12.sp)
+                        Button(onClick = owner::checkServiceHealth, enabled = !ownerState.isHealthBusy, modifier = Modifier.fillMaxWidth()) {
+                            Text("Try again")
+                        }
                     }
-                    ownerState.healthError?.let { InlineNotice(it, true) }
-                    ownerState.errorBanner?.let { InlineNotice(it, true) }
-                    ownerState.statusBanner?.let { InlineNotice(it, false) }
                 }
-            } else if (cameraApproach < 0.98f) {
+                        } else if (cameraApproach < 0.98f) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Approaching the secure chamber", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                     Text("Vault connection verified", color = MutedInk, fontSize = 12.sp)
@@ -845,8 +827,6 @@ private fun OwnerSignIn(state: OwnerUiState, vm: OwnerViewModel) {
             Text("Owner access", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Text("Authenticate to manage your protected library.", color = MutedInk, fontSize = 13.sp)
             Spacer(Modifier.height(20.dp))
-            OutlinedTextField(value = state.serverUrl, onValueChange = vm::updateServerUrl, modifier = Modifier.fillMaxWidth(), label = { Text("Server URL") }, singleLine = true)
-            Spacer(Modifier.height(10.dp))
             OutlinedTextField(value = state.passphraseInput, onValueChange = vm::updatePassphrase, modifier = Modifier.fillMaxWidth(), label = { Text("Owner passphrase") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
             Spacer(Modifier.height(18.dp))
             Button(onClick = vm::signIn, enabled = !state.isBusy && state.passphraseInput.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
@@ -1657,9 +1637,8 @@ private fun RecipientActivation(state: RecipientUiState, vm: RecipientViewModel)
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
         StableSurface(Modifier.fillMaxWidth()) {
             Text("Enter your vault", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-            Text("Connect to the Owner's server and use the one-time code provided to you.", color = MutedInk, fontSize = 13.sp)
+            Text("Use the one-time code provided by the Owner to open your assigned documents.", color = MutedInk, fontSize = 13.sp)
             Spacer(Modifier.height(16.dp))
-            OutlinedTextField(value = state.serverUrl, onValueChange = vm::updateServerUrl, modifier = Modifier.fillMaxWidth(), label = { Text("Server URL") }, singleLine = true)
             OutlinedTextField(value = state.activationCodeInput, onValueChange = vm::updateActivationCode, modifier = Modifier.fillMaxWidth(), label = { Text("One-time activation code") }, singleLine = true)
             Spacer(Modifier.height(12.dp))
             Button(onClick = vm::activateDevice, enabled = !state.isBusy && state.activationCodeInput.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
