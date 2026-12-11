@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
@@ -58,6 +60,9 @@ private val MutedInk = Color(0xFF587080)
 private val GlassBlue = Color(0xFF8DBFD0)
 private val DeepBlue = Color(0xFF143D58)
 private val Pearl = Color(0xFFF2F7F8)
+private const val WELCOME_NATURE_PHOTO = "https://images.unsplash.com/photo-1510951487447-860eefb019c6?auto=format&fit=crop&w=1800&q=82"
+private const val AUTH_NATURE_PHOTO = "https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82"
+private const val RAINFOREST_NATURE_PHOTO = "https://images.unsplash.com/photo-1750209297509-fac28ff65d02?auto=format&fit=crop&w=1800&q=82"
 private val Mint = Color(0xFF76B8A5)
 
 @Composable
@@ -85,8 +90,45 @@ fun FolioVaultExperience(
             onBackground = Ink,
         )
     ) {
+        val isOwnerNatureRoute = role == "owner" && ownerState.isAuthenticated && ownerTab in setOf("Overview", "Library")
+        val isRecipientNatureRoute = role == "recipient" && recipientTab == "Library" &&
+            recipientState.screenState is RecipientScreenState.BoundVault && !recipientState.viewer.isOpen
+        val photoUrl = when {
+            role == "welcome" -> WELCOME_NATURE_PHOTO
+            role == "owner" && !ownerState.isAuthenticated -> AUTH_NATURE_PHOTO
+            role == "recipient" && recipientState.screenState == RecipientScreenState.NeedsActivation -> AUTH_NATURE_PHOTO
+            isOwnerNatureRoute || isRecipientNatureRoute -> RAINFOREST_NATURE_PHOTO
+            else -> null
+        }
+        val photoAlpha = when {
+            role == "welcome" -> 0.40f
+            role == "owner" && !ownerState.isAuthenticated -> 0.46f
+            role == "recipient" && recipientState.screenState == RecipientScreenState.NeedsActivation -> 0.46f
+            isOwnerNatureRoute -> 0.40f
+            isRecipientNatureRoute -> 0.30f
+            else -> 0f
+        }
+        val useFavGradient = isOwnerNatureRoute || isRecipientNatureRoute
         Box(Modifier.fillMaxSize().background(Pearl)) {
             AtmosphericBackdrop()
+            if (photoUrl != null) FolioNaturalPhotoBackground(photoUrl, photoAlpha)
+            if (useFavGradient) {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color(0x4DB9D875),
+                                Color(0x668FB957),
+                                Color(0x625E934D),
+                                Color(0x393F7546),
+                                Color.Transparent,
+                            ),
+                            start = Offset(0f, 0f),
+                            end = Offset(1050f, 1850f),
+                        )
+                    )
+                )
+            }
             AnimatedContent(
                 targetState = role,
                 label = "folio-role-transition",
@@ -146,8 +188,8 @@ private fun GlassPanel(
         modifier
             .shadow(18.dp, RoundedCornerShape(28.dp), ambientColor = Color(0x223D6574), spotColor = Color(0x223D6574))
             .clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(Color(0xDDFBFEFF), Color(0xA9E5F0F2), Color(0xC8FFFFFF))))
-            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(Color.White, Color(0x6682A9B8), Color.White))), RoundedCornerShape(28.dp))
+            .background(Brush.linearGradient(listOf(Color(0xF7FBFDFE), Color(0xEAF0F6F5), Color(0xF4FFFFFF))))
+            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(Color.White, Color(0x9982A9B8), Color(0xCCFFFFFF)))), RoundedCornerShape(28.dp))
             .padding(contentPadding),
         content = content,
     )
