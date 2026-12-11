@@ -243,3 +243,11 @@ The route/action source mapping is now recorded across Owner Overview/Documents,
 - Added Android DTO, Retrofit endpoint, authenticated repository method, OwnerViewModel loading/error/refresh state and Owner Overview surface. The existing **Source PDF size** metric remains separate; the new **Encrypted storage** panel displays managed encrypted bytes/object count plus source/prepared-page breakdown. It refreshes after document-list hydration and on demand.
 - Stale-response protection: the ViewModel applies inventory results only while still authenticated to the same configured server URL; server changes, sign-out and session revocation clear the cached inventory.
 - Added backend regression-test source for Owner authorization and local managed-prefix totals. It has not been executed. S3 pagination, provider ListBucket permission, object-store consistency and large-bucket latency remain unverified. Neon/R2 deployments must have list permission for the managed prefixes or the panel will show the explicit unavailable state.
+
+
+## 11 December 2026 — Welcome URL and IME reachability delta
+
+- The earlier preliminary Welcome row is extended by the active server-origin stage: editable HTTPS origin, explicit Connect action, URI Go submission, validation/error feedback, health confirmation before role selection and a Change server URL action.
+- The central Welcome stage now occupies a weighted vertically scrollable viewport and the full-screen overlay applies IME insets. This is intended to keep the server field and Connect action reachable at compact height, in split-screen and in fold panes.
+- The instrumentation source asserts the `welcome-stage-scroll` container and uses `performScrollTo()` before checking that **Connect to vault** is displayed. The test remains unexecuted.
+- This extends source traceability only. Rendered URL-stage fidelity, keyboard resize, TalkBack focus, large font scale and actual fold posture remain unaccepted.
