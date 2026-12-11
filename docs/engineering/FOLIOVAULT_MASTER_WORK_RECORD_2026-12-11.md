@@ -509,3 +509,68 @@ Continue Gate 2 source completion against the live branch: reconcile the screen/
 - Latest PR state at this checkpoint: #8 open, draft, unmerged; base `main` = `0a725c339863fe0894871da14d546380b64aba87`; head `05d43c9358e8b898620256cb8700def0627a0eaa`; 96 changed files; 905 commits; mergeable=false.
 - No Gradle sync/build/compile, lint, JUnit/Robolectric/unit test, instrumented test, backend test, APK assembly, screenshot review, TalkBack, GPU profile, installation, staging request, migration, deployment, physical-device acceptance or enterprise security assessment was performed.
 - Gate 2 remains in progress and Gate 3 validation remains intentionally guarded until all UI source work is complete. Do not add a `[gate3]` push tag or manually dispatch the workflow early.
+
+
+---
+
+## 11 December 2026 — continuation checkpoint: Welcome IME, traceability and material separation
+
+### Canonical live repository state (rechecked before this record update)
+
+- Repository: `shadman122007/foliovault-backend`.
+- Working branch: `work/folio-ui-source-completion-20261209`.
+- PR #8: open, draft, unmerged. GitHub reported `mergeable=true` at this checkpoint; this is mergeability metadata only, not approval to merge.
+- Base branch: `main` at `0a725c339863fe0894871da14d546380b64aba87`.
+- Branch HEAD immediately before this Master Record update: `183c9e6c591c458d07f241d42a5163fc7bbc5e94`.
+- PR metadata at this checkpoint: 921 commits, 97 changed files, 12,884 additions and 12,563 deletions. These are PR-wide GitHub totals, not a measure of completed requirements.
+- `main`, production, migrations, secrets, object storage, keys and user data remain untouched.
+
+### Source implementation completed in this continuation
+
+1. **Welcome stage compact-height / keyboard reachability**
+   - `FolioVaultRoot.kt`: the Welcome overlay now applies `imePadding()`; its central connection/role stage is a weighted vertical-scroll viewport tagged `welcome-stage-scroll`. The URL field retains `welcome-server-url`.
+   - `AndroidManifest.xml`: MainActivity now declares `android:windowSoftInputMode="adjustResize"` while the activity continues to use `enableEdgeToEdge()`.
+   - `FolioVaultWelcomeInstrumentedTest.kt`: asserts the scroll stage exists and uses `performScrollTo()` plus `assertIsDisplayed()` on **Connect to vault**; it retains the URL-before-role checks and display-level screenshot capture.
+   - Source commits: `13bda7667f981accc32790886de483cff48e0372`, `b8f6533065595cd2bc99270282dfeb942c14abcb`, and `8f4d51fdeeaf4f8e1aa98321681866e92e7dcc7c`.
+   - This is not runtime acceptance. No compile or emulator execution has taken place.
+
+2. **Welcome server-origin source-of-truth correction**
+   - The active Welcome screen has an editable HTTPS server-origin field, Connect action, URI Go submission, validation/error feedback and Change server URL action. Role selection stays unavailable until health confirmation.
+   - Owner connection flow validates/normalizes the selected origin, protects in-flight Owner work during a server change, detaches and best-effort logs out the previous Owner token at the previous origin, clears server-scoped state, checks health and persists the new origin after success.
+   - Recipient selected origin is for future activation only. Each existing persisted grant retains its own `binding.serverUrl`.
+   - The earlier action-matrix statement that the app used only a fixed URL and had no Welcome URL editor was stale and has been corrected. Two live servers have not been tested.
+
+3. **Material-system separation**
+   - The intermediate pink/lavender pearlescent navigation pass is explicitly superseded.
+   - Current Liquid Glass navigation source uses a neutral/cool translucent surface with white/cool sheen, soft cool reflections and procedural droplet-like highlight marks. These are drawn highlights, not physical droplets, live backdrop blur or optical refraction.
+   - Milky Opal remains the separate frosted/reflective vault enclosure and door material in `FolioDigitalVault3D.kt`. FAV Natural Glass Gradient remains a separate natural-photo-plus-gradient composition; nature scenery is a background layer; Blue System Core remains a separate interior object.
+   - Do not blend these systems or claim actual optical refraction/background blur has shipped.
+
+4. **Traceability / governance documentation**
+   - Updated `FOLIOVAULT_VIEWMODEL_UI_ACTION_TRACEABILITY_MATRIX_2026-12-11.md` to replace the obsolete fixed-server finding with the current Welcome connection and per-grant endpoint behavior.
+   - Updated `FOLIOVAULT_CURRENT_SOURCE_TRACEABILITY_AUDIT_2026-12-11.md` to record the Welcome IME path, Android resize config and the superseded material treatment.
+   - Updated `FOLIOVAULT_SCREEN_BY_SCREEN_REFERENCE_AUDIT_2026-12-10.md` with the Welcome URL/IME delta.
+   - Updated `FOLIOVAULT_EXECUTION_PROTOCOL.md`: the resume procedure now points to the actual `FOLIOVAULT_MASTER_WORK_RECORD_2026-12-11.md` and `FOLIOVAULT_CONTINUATION_CHECKPOINT_2026-12-10.md` files, and no longer instructs readers to open the nonexistent `FOLIOVAULT_RESUME_CHECKPOINT_2026-12-11.md`.
+
+### Verification evidence at the exact pre-record HEAD
+
+- Latest Gate 3 run for HEAD `183c9e6c591c458d07f241d42a5163fc7bbc5e94`: run `48812971392`, completed with conclusion `skipped`.
+- Both jobs were skipped: Android lint/Robolectric/emulator/debug APK and backend security/API/migration validation. No job executed; this is not a passing CI result.
+- Combined commit status was `pending`; there was no successful current-head status evidence.
+- Source read-back confirmed the Welcome `imePadding()`, vertical scroll container and test tag; the test includes `performScrollTo().assertIsDisplayed()`; the manifest contains `adjustResize`. This was static source confirmation, not compilation.
+
+### Remaining work — do not call FolioVault complete
+
+**Gate 2 / UI source remains in progress.** The complete active-screen × state × action review and 29-image-to-composable reconciliation still need to be closed. The source still needs a deliberate adaptive/compact-height/landscape/fold/2× text/focus/TalkBack/contrast/reduced-motion pass. The global keyboard-focus order is not explicitly authored across every dialog, navigation surface and fold posture. Real rendered photos/crops, actual font scaling, keyboard behavior, focus restoration, visual comparison, animation performance and accessibility are not accepted without runtime evidence.
+
+**Liquid Glass** still lacks demonstrated live backdrop blur/optical refraction; the visible highlights are not equivalent. Do not replace this missing material behavior with a misleading gradient-only claim.
+
+**Gate 3 remains held.** Do not trigger the workflow or assemble an APK until the complete UI source milestone and section-wise source review are finished. The current workflow guard is intentional. No Gradle build/compile, lint, unit/Robolectric/instrumentation test, emulator render, screenshot review, TalkBack session, GPU profile, APK assembly, installation or physical-device acceptance has been performed for this head.
+
+**Backend/infrastructure and security remain open:** Neon/R2 managed-prefix listing permissions, pagination/consistency/latency, actual Render API/404 reconciliation, deployment root-context/config drift, FCM project setup, migration-history reconciliation (including the historical SQLite 0014 discrepancy), PDF preparation throughput/recovery, trusted Android Key Attestation, server-verified bot challenge, privileged MFA/step-up and audit/concurrency/replay/expiry coverage. Do not migrate, deploy or modify production without separate explicit authorization.
+
+**After a verified APK:** artifact integrity/signing/version checks, Owner-run physical-device acceptance, staging end-to-end integration, performance/reliability/recovery, production-readiness review, and final authorized enterprise security assessment remain required. APK handoff is not project completion.
+
+### Exact synchronization boundary
+
+This section records the live PR/source/workflow facts immediately before its own GitHub commit. After this update, re-query PR #8 and workflow runs to obtain the new exact HEAD and confirm whether a documentation-only push was skipped. No branch merge, release, production deployment, migration or user-device action is authorized by this record.
