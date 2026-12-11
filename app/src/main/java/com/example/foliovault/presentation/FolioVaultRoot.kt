@@ -1,6 +1,9 @@
 package com.example.foliovault.presentation
 
 import android.animation.ValueAnimator
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -93,6 +96,13 @@ private const val WELCOME_NATURE_PHOTO = "https://images.unsplash.com/photo-1510
 private const val AUTH_NATURE_PHOTO = "https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82"
 private const val RAINFOREST_NATURE_PHOTO = "https://images.unsplash.com/photo-1750209297509-fac28ff65d02?auto=format&fit=crop&w=1800&q=82"
 private val Mint = Color(0xFF76B8A5)
+
+private fun copyActivationCodeToClipboard(context: Context, code: String): Boolean {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
+    return runCatching {
+        clipboard.setPrimaryClip(ClipData.newPlainText("FolioVault activation code", code))
+    }.isSuccess
+}
 
 @Composable
 fun FolioVaultRoot(
@@ -931,8 +941,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
     var deleteDocumentId by remember { mutableStateOf<String?>(null) }
     var expandedDocumentId by remember { mutableStateOf<String?>(null) }
     var documentFolderMenuId by remember { mutableStateOf<String?>(null) }
-    var chatRequestDeviceId by remember { mutableStateOf<String?>(null) }
-    var chatRequestDraft by remember { mutableStateOf("") }
+    var copyCodeStatus by remember { mutableStateOf<String?>(null) }
 
     val resolver = context.applicationContext.contentResolver
     val uploadScope = rememberCoroutineScope()
@@ -1190,11 +1199,16 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                         assignment.codes.forEach { code ->
                             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                                 Text(code.documentTitle, color = Ink, fontSize = 12.sp)
-                                Text(code.activationCode, color = DeepBlue, fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(code.activationCode, color = DeepBlue, fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, modifier = Modifier.weight(1f))
+                                    IconButton(onClick = {
+                                        copyCodeStatus = if (copyActivationCodeToClipboard(context, code.activationCode)) "Activation code copied to clipboard." else "Could not copy the activation code. Try again."
+                                    }) { Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy activation code", tint = DeepBlue) }
+                                }
                                 Text("Expires: ${code.expiresAt}", color = MutedInk, fontSize = 10.sp)
                             }
                         }
-                        TextButton(onClick = vm::dismissFolderAssignment) { Text("Hide activation codes") }
+                        TextButton(onClick = { copyCodeStatus = null; vm.dismissFolderAssignment() }) { Text("Hide activation codes") }
                     }
                 }
             }
@@ -1257,31 +1271,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                         doc.boundDevices.forEach { device ->
                             Column(Modifier.fillMaxWidth()) {
                                 Text(device.deviceLabel + " · " + device.keySecurityLevel + " · " + if (device.isRevoked) "Revoked" else "Active", color = MutedInk, fontSize = 10.sp)
-                                TextButton(
-                                    onClick = { chatRequestDeviceId = device.deviceId; chatRequestDraft = "" },
-                                    enabled = !device.isRevoked && !device.isDocumentBanned && !device.isGlobalDeviceBanned && !state.isChatBusy,
-                                ) { Text("Start chat request") }
                             }
-                        }
-                    }
-                    if (chatRequestDeviceId != null && doc.boundDevices.any { it.deviceId == chatRequestDeviceId }) {
-                        OutlinedTextField(
-                            value = chatRequestDraft,
-                            onValueChange = { chatRequestDraft = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("First message to Recipient") },
-                            minLines = 2,
-                        )
-                        Row {
-                            Button(
-                                onClick = {
-                                    vm.createChatRequest(chatRequestDeviceId!!, chatRequestDraft)
-                                    chatRequestDeviceId = null
-                                    chatRequestDraft = ""
-                                },
-                                enabled = chatRequestDraft.isNotBlank() && !state.isChatBusy,
-                            ) { Text("Send request") }
-                            TextButton(onClick = { chatRequestDeviceId = null; chatRequestDraft = "" }) { Text("Cancel") }
                         }
                     }
                     TextButton(onClick = { deleteDocumentId = doc.documentId }, enabled = !state.isBusy) { Text("Delete PDF and revoke access") }
@@ -1292,11 +1282,19 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
             item {
                 StableSurface(Modifier.fillMaxWidth()) {
                     Text("One-time activation code", color = Ink, fontWeight = FontWeight.SemiBold)
-                    Text(code.activationCode, color = DeepBlue, fontSize = FolioVaultTokens.Type.pageTitle, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(code.activationCode, color = DeepBlue, fontSize = FolioVaultTokens.Type.pageTitle, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, modifier = Modifier.weight(1f))
+                        IconButton(onClick = {
+                            copyCodeStatus = if (copyActivationCodeToClipboard(context, code.activationCode)) "Activation code copied to clipboard." else "Could not copy the activation code. Try again."
+                        }) { Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy activation code", tint = DeepBlue) }
+                    }
                     Text("Expires: ${code.expiresAt}", color = MutedInk, fontSize = 11.sp)
-                    TextButton(onClick = vm::dismissGeneratedCode) { Text("Close code") }
+                    TextButton(onClick = { copyCodeStatus = null; vm.dismissGeneratedCode() }) { Text("Close code") }
                 }
             }
+        }
+        copyCodeStatus?.let { status ->
+            item { Text(status, color = if (status.startsWith("Could not")) Color(0xFF9B3E38) else Color(0xFF286A5A), fontSize = 11.sp) }
         }
     }
     deleteDocumentId?.let { documentId ->
@@ -1502,7 +1500,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                         if (timeline.blockedByOwner) TextButton(onClick = { vm.manageChatConversation("unblock") }, enabled = !state.isChatBusy) { Text("Unblock") }
                         else TextButton(onClick = { vm.manageChatConversation("block") }, enabled = !state.isChatBusy) { Text("Block") }
                     }
-                    timeline.requests.filter { it.status.equals("pending", true) }.forEach { request ->
+                    timeline.requests.filter { it.status.equals("pending", true) && it.senderRole.equals("recipient", true) }.forEach { request ->
                         Text("Request from " + request.senderRole + " · " + request.createdAt, color = MutedInk, fontSize = 10.sp)
                         request.initialMessage?.let { Text(it.body, color = Ink, fontSize = 12.sp) }
                         if (request.senderRole.equals("recipient", true)) {
@@ -1906,12 +1904,6 @@ private fun RecipientChatConversationPane(
                 timeline.requests.filter { it.status.equals("pending", true) }.forEach { request ->
                     Text("Request from " + request.senderRole + " · " + request.createdAt, color = MutedInk, fontSize = 10.sp)
                     request.initialMessage?.let { Text(it.body, color = Ink, fontSize = 12.sp) }
-                    if (request.senderRole.equals("owner", true)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { vm.decideChatRequest(binding, request.id, true) }, enabled = !state.isChatBusy) { Text("Accept") }
-                            OutlinedButton(onClick = { vm.decideChatRequest(binding, request.id, false) }, enabled = !state.isChatBusy) { Text("Decline") }
-                        }
-                    }
                 }
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
