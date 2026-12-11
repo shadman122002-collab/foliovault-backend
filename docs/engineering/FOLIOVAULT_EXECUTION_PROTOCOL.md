@@ -10,7 +10,7 @@
 Whenever FolioVault work is resumed in any chat:
 
 1. Read this protocol before proposing or changing anything.
-2. Read the latest `FOLIOVAULT_RESUME_CHECKPOINT_2026-12-11.md`, `FOLIOVAULT_CURRENT_SOURCE_TRACEABILITY_AUDIT_2026-12-11.md`, the latest screen-by-screen reference audit, and any newer checkpoint/addendum linked from them.
+2. Read `FOLIOVAULT_MASTER_WORK_RECORD_2026-12-11.md` and `FOLIOVAULT_CONTINUATION_CHECKPOINT_2026-12-10.md`, then `FOLIOVAULT_CURRENT_SOURCE_TRACEABILITY_AUDIT_2026-12-11.md`, `FOLIOVAULT_SCREEN_BY_SCREEN_REFERENCE_AUDIT_2026-12-10.md`, `FOLIOVAULT_VIEWMODEL_UI_ACTION_TRACEABILITY_MATRIX_2026-12-11.md`, and any newer addendum linked from them. Do not reference a `FOLIOVAULT_RESUME_CHECKPOINT_2026-12-11.md`; no such path exists in the current repository tree.
 3. Query GitHub for the live PR #8 state, working-branch HEAD, base `main`, and current source files. Do not rely on an old SHA from memory.
 4. Search the user's Library for FolioVault materials and list the relevant folders recursively. Read source documents, text, DOCX/PDF and research files; extract ZIPs and inspect their contents. Open each governing image individually, not only filenames or contact sheets.
 5. Record the exact source path/name, what it controls, the screen/component it maps to, and whether it is implemented, source-reviewed, rendered, tested or accepted.
