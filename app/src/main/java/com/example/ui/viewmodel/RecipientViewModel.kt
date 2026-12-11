@@ -1169,11 +1169,25 @@ class RecipientViewModel(
         if (failure.code == "DEVICE_POLICY_BANNED") {
             // A global device-key ban blocks the entire FolioVault installation, not one PDF.
             // Clear every RAM token sharing this key and discard any protected page state.
-            val affectedBindings = runCatching { repository.loadBindings() }
-                .getOrDefault(listOf(binding))
+            val storedBindings = try {
+                repository.loadBindings()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptyList()
+            }
+            val affectedBindings = (storedBindings + binding)
+                .distinctBy { it.deviceId }
                 .filter { it.keyFingerprint.equals(binding.keyFingerprint, ignoreCase = true) }
-                .ifEmpty { listOf(binding) }
-            for (affected in affectedBindings) repository.clearRecipientToken(affected)
+            for (affected in affectedBindings) {
+                try {
+                    repository.clearRecipientToken(affected)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Keep the entire workspace blocked even if a local token cleanup fails.
+                }
+            }
             cancelPageFetches()
             preparationWaitJob?.cancel()
             preparationRetryJob?.cancel()
