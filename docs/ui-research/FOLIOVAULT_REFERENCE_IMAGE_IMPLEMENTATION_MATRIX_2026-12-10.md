@@ -42,3 +42,18 @@ Source: `/FolioVault/Source Materials/refimg.zip`. ZIP integrity verified; 29 JP
 - Navigation uses translucent glass; library/document surfaces use soft milky glass; the PDF canvas remains legible and restrained.
 - Apply macOS Liquid Glass, Windows Fluent/Mica/Acrylic, KDE Plasma, GNOME, COSMIC/Pop!_OS and Android adaptive principles as real interaction/material/layout behavior, not as name-drops.
 - Preserve readable contrast, reduced-motion behavior, foldable/tablet layouts and touch-target accessibility.
+
+
+## 11 December 2026 — system separation and source mapping reconciliation
+
+The active component mapping is detailed in `FOLIOVAULT_29_REFERENCE_TO_ACTIVE_SOURCE_MAPPING_2026-12-11.md`. Use that source map and the per-image observations in `FOLIOVAULT_REFERENCE_IMAGE_ANALYSIS_2026-12-11.md` for current work. This older 10 December matrix and the newer 11 December analysis use different numeric image ordering in some places. Do not identify a reference by number alone across the two records. The FAV file identity is the exact archive entry `RefImg/fav.jpeg`; earlier notes disagree whether it is image 09 or 19.
+
+**Four systems must remain independent:**
+
+- **Milky Opal Vault:** standalone pearlescent/frosted enclosure, only in the vault shell/door material system.
+- **Liquid Glass:** separate neutral translucent navigation/control surface and interaction system. Do not apply Milky Opal's pink/lavender/cyan colour shift to it.
+- **FAV Natural-Scene Gradient:** photo + localized route gradient composition, distinct from both material systems.
+- **Blue System Core:** separate crystalline/circuit mesh and material group inside the vault.
+
+Current source paths: `FolioDigitalVault3D.kt` implements the opal enclosure and separate Blue System Core; `FolioVaultRoot.kt` implements neutral Liquid Glass-inspired navigation and the photo-plus-gradient route composition; `FolioNaturalAtmosphere.kt` provides bounded RAM-only nature-photo loading. Actual optical refraction/backdrop blur, exact FAV crop/gradient calibration and rendered Opal fidelity are not accepted as complete.
+
