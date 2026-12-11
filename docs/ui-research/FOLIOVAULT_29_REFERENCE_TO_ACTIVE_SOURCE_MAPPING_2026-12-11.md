@@ -82,3 +82,12 @@ Latest active source blobs inspected after the first map:
 
 The current map is still only a source mapping. SceneView materials, photo/gradient composition, contrast, frame pacing, fold geometry and accessibility must be compared on actual displays later.
 
+
+## 6. Interaction semantics tied to the mapped controls
+
+- Navigation and adaptive workspace references (especially images 16, 17, 18, 24 and 25): `GlassNavigationItem` exposes Tab role and selected state. The icon description is suppressed when the visual text label is present and retained when the label is hidden.
+- Welcome/Owner sign-in/Recipient activation (images 19, 20 and 22): Owner passphrase and Recipient activation fields use the keyboard Done action to call their normal ViewModel submit methods; the same ViewModel validation/busy guards apply as for the visible buttons.
+- Owner profile (image 15): Profile-to-Security is a named button role with a 48 dp minimum interaction height; crop sliders already expose content descriptions and state descriptions.
+- Reader control references (images 14, 24, 27, 28 and 29): close, zoom, bedtime, break and Lamp controls use named IconButtons; the zoom slider exposes its state; page counts announce as a polite live region; each protected page and page-loading placeholder has a page-specific accessible description.
+- Explicit custom focus traversal/hardware keyboard navigation is not yet mapped to a separately authored FocusRequester order. Default Compose layout/semantics order remains to be verified using TalkBack and a hardware keyboard.
+
