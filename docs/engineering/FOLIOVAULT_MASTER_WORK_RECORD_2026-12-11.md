@@ -1132,3 +1132,44 @@ The ViewModel/UI action traceability matrix was also reconciled by a separate do
 These are GitHub source read-backs and source-level reasoning only. No Gradle/Kotlin compilation, lint, unit/Robolectric/UI/instrumentation test, backend runtime/API test, CI workflow, emulator render, screenshot review, TalkBack session, APK assembly, installation, staging API request, migration, deployment, physical-device test or security assessment was run. Gate 2 remains incomplete; Gate 3 remains frozen.
 
 Next: continue Owner/Recipient route × state × action reconciliation, review all reset/activation/renewal/unlink cancellation interleavings and server mutations followed by local reload failures, finish compact/landscape/fold and accessibility source review, and complete the full 29-reference-to-active-composable mapping before Gate 3 can be reopened.
+
+
+---
+
+## 11 December 2026 — durable recovery-pending marker for interrupted local reset
+
+### Failure mode addressed
+
+The local Recipient reset spans more than one persistent operation: encrypted grant metadata and the AES binding key are removed from the DataStore/Android Keystore boundary, and the shared device-signing alias is removed separately. If the process is terminated or one cleanup step fails between those operations, a subsequent cold start must not infer that an empty binding list means the device is ready for a new activation. A partial reset must remain visibly incomplete.
+
+### Source changes
+
+- `aba04761888f2878df6bd862810b84f94427b912` — `SecureBindingStore.kt`: introduce `LocalRecoveryPendingReason` (`KEY_UNAVAILABLE`, `DATA_UNAVAILABLE`, `UNKNOWN`) and durable DataStore methods to mark, read and clear `recipient_local_recovery_pending_v1`.
+- `db8dfff3cec1bfdf02abb2d267a79300f3d1fef5` — `VaultRepository.kt`: add `pendingLocalRecoveryReason()`; require a recovery reason when reset is invoked; persist the marker before cleanup; clear Recipient RAM tokens; reset encrypted grants/AES key; delete the shared signing alias; and clear the marker only after both key-cleanup operations succeed.
+- `d374dc7d94557840495cf118a931970bf59277e0` — `RecipientViewModel.kt`: check the durable marker before loading saved URL or encrypted grants. A pending key-loss reset returns to `LocalRecoveryRequired`; a pending data-corruption or unknown marker returns to `LocalGrantDataUnavailable`. The user must re-review and explicitly confirm the reset before returning to activation. The reset action persists the reason derived from the current recovery state.
+
+### Resulting interruption contract
+
+- No marker exists during ordinary startup; the normal binding restore path continues.
+- Once the user confirms recovery, the marker is written before local grant/key cleanup begins.
+- If cleanup is interrupted or any DataStore/Keystore cleanup step fails, the marker remains. Startup checks it before interpreting an empty grant list and does not expose `NeedsActivation`.
+- The marker is removed only after encrypted binding metadata, the AES binding-key alias and the shared signing-key alias have all been removed successfully.
+- An unrecognized marker value fails closed as `UNKNOWN`, which is routed to data-recovery confirmation, not activation.
+- A failure while reading the marker is caught by the existing non-destructive bootstrap-failure path; it does not treat the store as empty.
+- This is local recovery state only. It does not revoke server grants, delete Owner PDFs or alter the Owner session. Owner-side revocation and newly issued activation codes remain required.
+
+### Static GitHub read-back
+
+Re-fetched after the source updates:
+
+- `SecureBindingStore.kt`: blob `304656395f80bdcbf25e604181411716e95846cd`.
+- `VaultRepository.kt`: blob `8745909b3e5ad08fe6a5fc984c4ecd0c5fb40351`.
+- `RecipientViewModel.kt`: blob `8d0cc3b2dd88e31700f7b1ff67369986424c92a0`.
+
+The marker is read before `loadSavedServerUrl()` / `loadBindings()`; the repository's first reset mutation is the marker write; marker clearing is after both AES/store reset and signing-key deletion.
+
+### Verification and next task
+
+Static source read-back only. No compilation, lint, tests, CI, emulator, APK or device execution was performed. Gate 2 is still incomplete and Gate 3 remains frozen.
+
+Next source task: continue the full async lifecycle review, especially remaining activation/renewal/unlink/reset cancellation interleavings and all server-success/local-reload-failure routes; reconcile Owner/Recipient session expiry and renewal; then complete compact/landscape/fold, large text, accessibility and the 29-reference mapping before considering Gate 2 closure.
