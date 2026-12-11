@@ -1069,6 +1069,16 @@ def owner_ban_document_grant(
         device.is_document_banned = True
         device.document_banned_at = now
         device.document_ban_reason = document.recipient_ban_reason
+        preparation = db.scalar(
+            select(DocumentPreparation)
+            .where(DocumentPreparation.device_id == device.id)
+            .with_for_update()
+        )
+        if preparation is not None and preparation.status in {"pending", "processing"}:
+            preparation.status = "cancelled"
+            preparation.worker_token = None
+            preparation.last_error = "The Owner banned this document."
+            preparation.updated_at = now
         db.add(SecurityAuditEvent(
             event_type="DOCUMENT_GRANT_BANNED",
             subject_type="document",
