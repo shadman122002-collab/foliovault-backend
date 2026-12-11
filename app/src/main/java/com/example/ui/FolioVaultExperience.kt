@@ -816,46 +816,7 @@ private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: Reci
 
 @Composable
 private fun ProtectedReader(state: RecipientUiState, vm: RecipientViewModel) {
-    val viewer = state.viewer
-    Column(Modifier.fillMaxSize().padding(bottom = 8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = vm::closeProtectedViewer) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close reader", tint = Ink) }
-            Column(Modifier.weight(1f)) {
-                Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text("PAGE ${viewer.currentPage} / ${viewer.totalPages}", color = MutedInk, fontSize = 10.sp)
-            }
-            IconButton(onClick = { vm.navigateToPage((viewer.currentPage - 1).coerceAtLeast(1)) }) { Icon(Icons.Rounded.ChevronLeft, "Previous page") }
-            IconButton(onClick = { vm.navigateToPage((viewer.currentPage + 1).coerceAtMost(viewer.totalPages)) }) { Icon(Icons.Rounded.ChevronRight, "Next page") }
-        }
-        if (viewer.isPrivacyVeilActive) {
-            Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF142A3A)), contentAlignment = Alignment.Center) { Text("Protected content hidden", color = Color.White) }
-        } else {
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items((1..viewer.totalPages).toList(), key = { it }) { page ->
-                    val bitmap = viewer.pageBitmaps[page]
-                    if (bitmap != null) {
-                        androidx.compose.foundation.Image(
-                            bitmap = bitmap.asImageBitmap(),
-                            contentDescription = "Protected PDF page $page",
-                            modifier = Modifier.fillMaxWidth().background(Color.White),
-                        )
-                    } else {
-                        Box(Modifier.fillMaxWidth().height(460.dp).background(Color(0xFFFDFDFB)), contentAlignment = Alignment.Center) {
-                            when {
-                                page in viewer.loadingPages -> CircularProgressIndicator()
-                                viewer.pageErrors[page] != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(viewer.pageErrors[page] ?: "Page unavailable", color = MutedInk)
-                                    TextButton(onClick = { vm.retryViewerPage(page) }) { Text("Retry page") }
-                                }
-                                else -> Text("Preparing page $page", color = MutedInk)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if (viewer.pageError != null) InlineNotice(viewer.pageError ?: "", true)
-    }
+    FolioProtectedReader(state, vm)
 }
 
 @Composable
