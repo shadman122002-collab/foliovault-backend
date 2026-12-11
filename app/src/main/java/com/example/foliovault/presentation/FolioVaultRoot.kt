@@ -765,9 +765,12 @@ private fun OwnerWorkspace(
     }
     LaunchedEffect(state.isAuthenticated, tab) {
         if (state.isAuthenticated) {
+            // A restored Owner session must hydrate documents when the Owner workspace is first entered.
+            // refreshDocuments also refreshes folders and storage after success, so skip duplicate requests during first hydration.
+            if (!state.hasLoadedDocuments && !state.isLoadingDocuments) viewModel.refreshDocuments()
             if (tab == "Overview" || tab == "Activity") viewModel.refreshActivity()
-            if (tab == "Overview" || tab == "Library") viewModel.refreshFolders()
-            if (tab == "Overview") viewModel.refreshStorageInventory()
+            if (state.hasLoadedDocuments && (tab == "Overview" || tab == "Library")) viewModel.refreshFolders()
+            if (state.hasLoadedDocuments && tab == "Overview") viewModel.refreshStorageInventory()
             if (tab == "Messages") {
                 viewModel.refreshChatInbox()
                 viewModel.refreshChatReports("open")
@@ -788,7 +791,14 @@ private fun OwnerWorkspace(
                     Text("FolioVault", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
                     Text("OWNER CONSOLE", fontSize = 10.sp, letterSpacing = 2.sp, color = MutedInk)
                 }
-                IconButton(onClick = { viewModel.refreshDocuments(); viewModel.refreshFolders(); viewModel.refreshActivity(); viewModel.refreshStorageInventory() }) {
+                IconButton(onClick = {
+                    when (tab) {
+                        "Messages" -> { viewModel.refreshChatInbox(); viewModel.refreshChatReports("open") }
+                        "Activity" -> viewModel.refreshActivity()
+                        "Overview" -> { viewModel.refreshDocuments(); viewModel.refreshActivity() }
+                        else -> viewModel.refreshDocuments()
+                    }
+                }) {
                     Icon(Icons.Rounded.Refresh, "Refresh", tint = DeepBlue)
                 }
             }
