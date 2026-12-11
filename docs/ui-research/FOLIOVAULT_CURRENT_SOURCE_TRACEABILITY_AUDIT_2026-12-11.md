@@ -231,3 +231,11 @@ Corrected behavior:
 - Aligned the standard expanded navigation rail with the 840 dp expanded-width breakpoint. The 132 dp compact rail is used below 840 dp; the 220 dp rail includes destination labels at/above 840 dp.
 - Re-fetched the current branch source after writes and verified the adaptive navigation block contains five destination click targets and five selected-state semantic declarations, with no remaining 960 dp rail breakpoint. Source SHA observed: 25141c056d8b86b9774048e5522786a57c57519d.
 - This is static source verification only. Rendered width behavior, touch/focus traversal, TalkBack announcements, large-font clipping and actual fold posture behavior remain unaccepted until the held UI verification gate.
+
+
+## 11 December continuation — current nature-photo source and license record
+
+- Reconciled the active photo route table against `FolioVaultRoot.kt`: Welcome Banff 0.40 alpha; Owner sign-in and Recipient activation misty forest 0.46; Owner Overview/Library rainforest 0.40; Recipient Library rainforest 0.42; activity/messages/security/profile/notifications/preparation/add-grant and protected Reader use native gradients/no photo.
+- Current delivery path is `FolioNaturalAtmosphere.kt`, not the historical `FolioExperienceNaturalPhoto.kt` path. It uses bounded HTTPS, redirects disabled, 12 MiB encoded cap, 1600 px maximum decoded edge, RGB_565, RAM-only bitmap lifecycle and native fallback.
+- Checked the official Unsplash License and updated `docs/ui-references/NATURAL_PHOTO_ASSET_MANIFEST.md`. The standard license permits free personal/commercial use without mandatory attribution, but depicted third-party trademarks, recognizable people and other protected works may require separate rights. The app retains an in-app credit line. This is a license-policy check, not complete image-by-image legal clearance.
+- Latest asset manifest commit: `f9c790b883d8f234a03dd9718aa4635611b978e6`. Actual crop, composite contrast, CDN reliability, lower-end memory/performance and offline behavior remain Gate 3 acceptance work.
