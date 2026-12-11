@@ -11,6 +11,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
+import java.security.GeneralSecurityException
+import java.security.InvalidKeyException
+import java.security.UnrecoverableKeyException
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -41,9 +45,15 @@ data class PersistedDeviceBinding(
     val folderName: String? = null,
 )
 
+class LocalBindingKeyUnavailableException(
+    message: String = "The local encrypted vault key is missing or permanently unavailable.",
+    cause: Throwable? = null,
+) : GeneralSecurityException(message, cause)
+
 interface BindingCipher {
     fun encrypt(plaintext: ByteArray): String
     fun decrypt(encodedPayload: String): ByteArray
+    fun resetKey()
 }
 
 class AndroidKeystoreAesGcmCipher(
@@ -70,10 +80,32 @@ class AndroidKeystoreAesGcmCipher(
         require(ivLen in 12..16 && combined.size > 1 + ivLen) { "Invalid GCM IV length." }
         val iv = combined.copyOfRange(1, 1 + ivLen)
         val ciphertext = combined.copyOfRange(1 + ivLen, combined.size)
-        val secretKey = getOrCreateKey()
+        val secretKey = getExistingKey()
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(128, iv))
-        return cipher.doFinal(ciphertext)
+        return try {
+            cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(128, iv))
+            cipher.doFinal(ciphertext)
+        } catch (error: Exception) {
+            if (
+                error is KeyPermanentlyInvalidatedException ||
+                error is UnrecoverableKeyException ||
+                error is InvalidKeyException
+            ) {
+                throw LocalBindingKeyUnavailableException(cause = error)
+            }
+            throw error
+        }
+    }
+
+    override fun resetKey() {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
+    }
+
+    private fun getExistingKey(): SecretKey {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        return keyStore.getKey(alias, null) as? SecretKey
+            ?: throw LocalBindingKeyUnavailableException()
     }
 
     private fun getOrCreateKey(): SecretKey {
@@ -136,6 +168,7 @@ class SecureBindingStore(
             return try {
                 decryptBindings(currentPayload)
             } catch (error: Exception) {
+                if (error is LocalBindingKeyUnavailableException) throw error
                 throw IllegalStateException(
                     "Saved encrypted Recipient grants could not be verified. Local access is unavailable.",
                     error,
@@ -153,6 +186,7 @@ class SecureBindingStore(
                 plaintext.fill(0)
             }
         } catch (error: Exception) {
+            if (error is LocalBindingKeyUnavailableException) throw error
             throw IllegalStateException(
                 "The legacy encrypted Recipient grant could not be verified. Local access is unavailable.",
                 error,
@@ -172,6 +206,7 @@ class SecureBindingStore(
             try {
                 decryptBindings(migratedPayload)
             } catch (error: Exception) {
+                if (error is LocalBindingKeyUnavailableException) throw error
                 throw IllegalStateException(
                     "Migrated encrypted Recipient grants could not be verified. Local access is unavailable.",
                     error,
@@ -203,6 +238,18 @@ class SecureBindingStore(
             prefs.remove(encryptedBindingsKey)
             prefs.remove(legacyEncryptedBindingKey)
         }
+    }
+
+    /**
+     * Explicit, destructive local-only recovery after the user confirms that the
+     * Android Keystore encryption key is unavailable. Server grants are not revoked.
+     */
+    suspend fun resetAfterKeyLoss() {
+        context.folioVaultDataStore.edit { prefs ->
+            prefs.remove(encryptedBindingsKey)
+            prefs.remove(legacyEncryptedBindingKey)
+        }
+        cipher.resetKey()
     }
 
     private fun readBindings(preferences: Preferences): List<PersistedDeviceBinding> {
