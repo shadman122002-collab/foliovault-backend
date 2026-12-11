@@ -15,6 +15,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -177,7 +178,13 @@ fun FolioVaultRoot(
             AnimatedContent(
                 targetState = role,
                 label = "folio-role-transition",
-                transitionSpec = { tween(FolioVaultTokens.Motion.routeEnterMillis, easing = FastOutSlowInEasing) togetherWith tween(420) },
+                transitionSpec = {
+                    if (ValueAnimator.areAnimatorsEnabled()) {
+                        tween(FolioVaultTokens.Motion.routeEnterMillis, easing = FastOutSlowInEasing) togetherWith tween(420)
+                    } else {
+                        snap() togetherWith snap()
+                    }
+                },
             ) { current ->
                 when (current) {
                     "welcome" -> WelcomeVault(
