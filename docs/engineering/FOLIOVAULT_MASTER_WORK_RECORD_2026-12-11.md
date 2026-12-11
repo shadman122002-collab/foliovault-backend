@@ -753,3 +753,62 @@ Never claim work is complete merely because it was discussed or planned. Do not 
 - Exact-head push workflow run #48818735461 (run 482) was completed with both jobs skipped: Android lint/Robolectric/emulator/debug APK and backend security/API/migration validation. No steps ran; this is not a passing CI result. Combined commit status collection was empty.
 - This run was automatically associated with the documentation update; no manual dispatch, test override or Gate 3 authorization was performed. Keep the Gate 3 guard in place until the full Gate 2 UI source milestone is complete.
 - No APK, runtime test, build, lint, emulator render, staging test, migration or deployment resulted from this research/documentation work.
+
+
+---
+
+## 11 December 2026 — resumed source-audit task completion checkpoint
+
+### Task performed
+
+Re-opened the current Master Work Record, Execution Protocol, current-source traceability audit, screen-by-screen audit, ViewModel/UI action matrix, 29-image reference mapping and saved FolioVault source materials in the Library. Re-queried live PR #8 and the canonical work branch before inspecting source.
+
+Current repository state before this documentation checkpoint:
+- Canonical repo: shadman122007/foliovault-backend
+- Branch: work/folio-ui-source-completion-20261209
+- PR #8: open, draft, unmerged; base main at 0a725c339863fe0894871da14d546380b64aba87
+- Observed head before this task: e941eaf72c9a95e6a67aff2ba44e396e1a446d5
+
+### Source inspection completed in this block
+
+Re-fetched these exact source blobs from the working branch:
+- MainActivity.kt — 6f8c8c411b87a7d60a9e4d53a3d4a21baa169b67
+- FolioVaultRoot.kt — 84baab0a7f77605022df0cdb6764fb67f60d6d91
+- OwnerViewModel.kt — e9fe75597473965639ca83be6de32303ea070022
+- RecipientViewModel.kt — 3ee368839ed220bbe064418b4b9fbe4a754e5897
+- FolioProtectedReader.kt — 53845ca072b48484aa8d9035bce0d8938706c52f
+- OwnerSecurityScreen.kt — 27f8b290642f82e52a8dda26c5b11e6a9b47911a
+- OwnerProfileScreen.kt — 8124bf8c3d88c8555e0d00301ab23d454f9ca8a2
+- FolioWindowPosture.kt — cd5891484a14af58c9ae06635c58a83af64846ae
+- FolioNaturalAtmosphere.kt — 1ae79b197c6134c9b67f53f042d0b03efbf4b4c4
+- FolioVaultTheme.kt — ace922e5c28454e2fc8f7fdf9994ee71a7f305bc
+- FolioDigitalVault3D.kt — 77fe907413b0b36ff436d3bcd5e60ed424eb0341
+
+The Library inventory confirmed the original /FolioVault/Source Materials folder remains available, including the 29-image refimg.zip, user-authored Pasted text(2).txt, project charter, completion gate DOCX/PDF, 3D/toolchain research, foldable/Reader research and zero-based UI design spec. The controlling text spec visibly ends with a truncation marker; requirements after that point are not inferred.
+
+### Action/state trace reconciliation
+
+- Independently rechecked current public ViewModel declarations and their active call-site owners.
+- Current public action inventory remains 39 Owner actions and 24 Recipient actions; the matrix is corrected to name the actual Welcome URL field/Connect/change-server methods.
+- The old scan's unreferenced-name list was stale: setSensitiveCredentialInputPresent and uploadPdf are no longer current Owner actions; the current implementation uses the Activity's state-driven secure-window predicate and uploadPdfBatch. consumeActivationReveal is replaced by completeActivationReveal; page-jump navigateToPage is intentionally absent; requestViewerPage is private; retryCurrentPage is now retryViewerPage.
+- Current adaptive source thresholds are 700 dp content width for split conversation panes and 840 dp for the expanded navigation rail (132 dp compact rail below, 220 dp expanded rail at/above). Vertical Book and horizontal Tabletop fold postures have explicit separate geometry paths.
+- MainActivity's lifecycle/focus callbacks own Reader pause/resume. Owner Security owns revoke, document/global ban, credential rotation, revoke-all-sessions and chat-policy reset call sites.
+- A narrow marker scan across seven critical ViewModel/Root/Reader/Profile/Security/Activity files found no TODO, FIXME, NotImplementedError, empty click handlers or empty value-change handlers. This is not a whole-repository build or correctness proof.
+- Welcome URI Go and Connect button call the same health-confirmed ViewModel flow; the URL panel has the scrollable weighted stage and IME inset source changes.
+
+### Documentation changes made for this block
+
+- Updated FOLIOVAULT_VIEWMODEL_UI_ACTION_TRACEABILITY_MATRIX_2026-12-11.md: corrected Welcome action mapping and added the exact-head 39/24 public action re-check and stale-name correction.
+- Updated FOLIOVAULT_CURRENT_SOURCE_TRACEABILITY_AUDIT_2026-12-11.md: superseded old action-scan warning and outdated 960 dp messaging threshold; added exact-head action closure, current adaptive breakpoints and remaining acceptance list.
+
+### Work status and hard boundary
+
+Completed in this block: the static ViewModel public-action call-site reconciliation and corresponding documentation corrections.
+
+Still incomplete: Gate 2 remains open because full route × state × action acceptance, compact/landscape/2× font scaling, TalkBack/focus/contrast/reduced-motion, actual visual comparison against the 29 reference images, true Liquid Glass optical backdrop blur/refraction and remaining adaptive edge cases are not yet closed. No rendered screenshot comparison has been performed.
+
+Not run: no Gradle/Kotlin build, lint, unit/Robolectric/instrumentation tests, CI, APK assembly, emulator rendering, TalkBack, GPU profiling, network/backend/API tests, staging, migrations, deployment, physical-device acceptance or enterprise security testing.
+
+### Next task
+
+Continue Gate 2 using the current audit: complete route × state × action edge-case review and per-screen source accessibility/adaptive review; then close each remaining reference-mapping gap with a documented decision. Keep the testing freeze in effect until the full UI source milestone is complete. Update this Master Work Record again before moving to the next independent workstream.
