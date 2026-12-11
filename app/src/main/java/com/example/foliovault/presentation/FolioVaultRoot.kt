@@ -1286,7 +1286,14 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
             }
         }
         copyCodeStatus?.let { status ->
-            item { Text(status, color = if (status.startsWith("Could not")) Color(0xFF9B3E38) else Color(0xFF286A5A), fontSize = 11.sp) }
+            item {
+                Text(
+                    status,
+                    color = if (status.startsWith("Could not")) Color(0xFF9B3E38) else Color(0xFF286A5A),
+                    fontSize = 11.sp,
+                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
         }
     }
     deleteDocumentId?.let { documentId ->
