@@ -1,9 +1,25 @@
 package com.example.ui
 
+import android.animation.ValueAnimator
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import io.github.sceneview.FrameRatePolicy
 import io.github.sceneview.SceneView
@@ -160,5 +176,42 @@ fun FolioDigitalVault3D(
         // A slim illuminated threshold gives the chamber a grounded architectural base.
         CubeNode(size = Size(2.15f, 0.055f, 0.52f), position = Position(0f, -1.86f, -0.02f), materialInstance = pearl)
         CubeNode(size = Size(1.55f, 0.025f, 0.08f), position = Position(0f, -1.82f, 0.28f), materialInstance = warmLight)
+    }
+}
+
+
+@Composable
+fun FolioVaultAuthorizedReveal(
+    title: String,
+    subtitle: String,
+    onComplete: () -> Unit,
+) {
+    val opening = androidx.compose.runtime.remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            opening.animateTo(1f, animationSpec = tween(durationMillis = 1850))
+        } else {
+            opening.snapTo(1f)
+        }
+        kotlinx.coroutines.delay(420)
+        onComplete()
+    }
+    Box(
+        Modifier.fillMaxSize().background(Color(0xFFEAF2F4)),
+        contentAlignment = Alignment.Center,
+    ) {
+        FolioDigitalVault3D(
+            modifier = Modifier.fillMaxSize(),
+            cameraApproach = 1f,
+            openingProgress = opening.value,
+        )
+        Column(
+            Modifier.align(Alignment.BottomCenter).padding(horizontal = 28.dp, vertical = 54.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(title, color = Color(0xFF17364B), fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(7.dp))
+            Text(subtitle, color = Color(0xFF526D7B), fontSize = 13.sp)
+        }
     }
 }
