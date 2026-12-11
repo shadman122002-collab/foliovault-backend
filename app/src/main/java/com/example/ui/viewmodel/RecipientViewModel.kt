@@ -1080,7 +1080,10 @@ class RecipientViewModel(
         if (_uiState.value.chatBindingDeviceId != binding.deviceId) return
         launchChatOperation {
             try {
-            _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+            _uiState.update { state ->
+                if (state.chatBindingDeviceId != binding.deviceId) state
+                else state.copy(isChatBusy = true, chatError = null, chatStatus = null)
+            }
             when (val result = repository.recipientSendChatMessage(binding, body)) {
                 is VaultResult.Failure -> _uiState.update { state ->
                     if (state.chatBindingDeviceId != binding.deviceId) state
