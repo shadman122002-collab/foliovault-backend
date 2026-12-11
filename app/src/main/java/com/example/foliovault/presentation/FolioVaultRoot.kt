@@ -478,6 +478,7 @@ private fun AdaptiveWorkspaceNavigation(
                                 Column(
                                     Modifier.weight(1f).clip(RoundedCornerShape(15.dp))
                                         .clickable { onSelect(destination.label) }
+                                    .semantics { selected = active }
                                         .background(if (active) Color(0x6689B8C8) else Color.Transparent)
                                         .heightIn(min = 48.dp).padding(vertical = 1.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -503,6 +504,7 @@ private fun AdaptiveWorkspaceNavigation(
                                 Column(
                                     Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(15.dp))
                                         .clickable { onSelect(destination.label) }
+                                    .semantics { selected = active }
                                         .background(if (active) Color(0x6689B8C8) else Color.Transparent)
                                         .padding(vertical = 1.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
