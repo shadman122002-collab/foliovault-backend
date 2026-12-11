@@ -1,9 +1,16 @@
 package com.example.foliovault.design
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 private val FolioLightColors = lightColorScheme(
     primary = Color(0xFF1C5874),
@@ -30,8 +37,69 @@ private val FolioLightColors = lightColorScheme(
     onError = Color.White,
 )
 
+private val FolioTypography = Typography(
+    displayLarge = TextStyle(fontSize = 32.sp, lineHeight = 39.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
+    headlineLarge = TextStyle(fontSize = 24.sp, lineHeight = 31.sp, fontWeight = FontWeight.SemiBold),
+    titleLarge = TextStyle(fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold),
+    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
+    bodyLarge = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
+    bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
+    labelLarge = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
+    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium),
+)
+
+private val FolioShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(18.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
+
+/** Shared semantic tokens; numeric values are initial engineering choices pending visual calibration. */
+object FolioVaultTokens {
+    object Space {
+        val xxs = 4.dp
+        val xs = 8.dp
+        val sm = 12.dp
+        val md = 16.dp
+        val lg = 24.dp
+        val xl = 32.dp
+    }
+    object Radius {
+        val control = 12.dp
+        val surface = 18.dp
+        val navigation = 24.dp
+        val vault = 28.dp
+    }
+    object Elevation {
+        val surface = 4.dp
+        val navigation = 8.dp
+    }
+    object Type {
+        val display = 32.sp
+        val pageTitle = 24.sp
+        val sectionTitle = 16.sp
+        val body = 14.sp
+        val metadata = 11.sp
+        val technical = 12.sp
+        val button = 13.sp
+    }
+    object Motion {
+        const val quickMillis = 160
+        const val standardMillis = 240
+        const val routeEnterMillis = 520
+        const val routeExitMillis = 420
+    }
+}
+
 /** FolioVault's approved release theme is Light Glass only. */
 @Composable
 fun FolioVaultTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = FolioLightColors, content = content)
+    MaterialTheme(
+        colorScheme = FolioLightColors,
+        typography = FolioTypography,
+        shapes = FolioShapes,
+        content = content,
+    )
 }
