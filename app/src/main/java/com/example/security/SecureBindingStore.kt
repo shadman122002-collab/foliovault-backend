@@ -208,8 +208,11 @@ class SecureBindingStore(
             return try {
                 decryptBindings(currentPayload)
             } catch (error: Exception) {
-                if (error is LocalBindingKeyUnavailableException) throw error
-                throw IllegalStateException(
+                if (
+                    error is LocalBindingKeyUnavailableException ||
+                    error is LocalBindingDataUnavailableException
+                ) throw error
+                throw LocalBindingDataUnavailableException(
                     "Saved encrypted Recipient grants could not be verified. Local access is unavailable.",
                     error,
                 )
@@ -226,8 +229,11 @@ class SecureBindingStore(
                 plaintext.fill(0)
             }
         } catch (error: Exception) {
-            if (error is LocalBindingKeyUnavailableException) throw error
-            throw IllegalStateException(
+            if (
+                error is LocalBindingKeyUnavailableException ||
+                error is LocalBindingDataUnavailableException
+            ) throw error
+            throw LocalBindingDataUnavailableException(
                 "The legacy encrypted Recipient grant could not be verified. Local access is unavailable.",
                 error,
             )
@@ -246,8 +252,11 @@ class SecureBindingStore(
             try {
                 decryptBindings(migratedPayload)
             } catch (error: Exception) {
-                if (error is LocalBindingKeyUnavailableException) throw error
-                throw IllegalStateException(
+                if (
+                    error is LocalBindingKeyUnavailableException ||
+                    error is LocalBindingDataUnavailableException
+                ) throw error
+                throw LocalBindingDataUnavailableException(
                     "Migrated encrypted Recipient grants could not be verified. Local access is unavailable.",
                     error,
                 )
