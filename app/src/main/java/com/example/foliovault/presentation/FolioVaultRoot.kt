@@ -129,8 +129,8 @@ fun FolioVaultRoot(
     LaunchedEffect(Unit) { recipient.initialize() }
 
     FolioVaultTheme {
-        val isOwnerNatureRoute = role == "owner" && ownerState.isAuthenticated && ownerTab in setOf("Overview", "Library")
-        val isRecipientNatureRoute = role == "recipient" && recipientTab == "Library" &&
+        val isOwnerNatureRoute = role == "owner" && ownerState.isAuthenticated && ownerTab in setOf("Overview", "Library", "Messages")
+        val isRecipientNatureRoute = role == "recipient" && recipientTab in setOf("Library", "Messages") &&
             recipientState.screenState is RecipientScreenState.BoundVault &&
             !recipientState.viewer.isOpen && !recipientState.isPreparingDocument &&
             !(recipientState.preparationError != null && recipientState.preparingBinding != null)
@@ -145,8 +145,8 @@ fun FolioVaultRoot(
             role == "welcome" -> 0.40f
             role == "owner" && !ownerState.isAuthenticated -> 0.46f
             role == "recipient" && recipientState.screenState == RecipientScreenState.NeedsActivation -> 0.46f
-            isOwnerNatureRoute -> 0.40f
-            isRecipientNatureRoute -> 0.42f
+            isOwnerNatureRoute -> if (ownerTab == "Messages") 0.22f else 0.40f
+            isRecipientNatureRoute -> if (recipientTab == "Messages") 0.22f else 0.42f
             else -> 0f
         }
         val pageThemeKey = when {
@@ -422,18 +422,20 @@ private fun GlassNavigationSurface(
                 )
             )
             .drawWithCache {
-                val pearlescentSheen = Brush.linearGradient(
+                // Liquid Glass uses neutral optical highlights; pearlescent/
+                // opalescent colour-shift belongs only to the separate vault material.
+                val neutralGlassSheen = Brush.linearGradient(
                     colors = listOf(
                         Color.White.copy(alpha = 0.20f),
-                        Color(0xFFDCEBFA).copy(alpha = 0.06f),
-                        Color(0xFFECCFEA).copy(alpha = 0.08f),
+                        Color(0xFFDCEBFA).copy(alpha = 0.07f),
+                        Color(0xFFB9DDEC).copy(alpha = 0.035f),
                         Color.Transparent,
                     ),
                     start = Offset.Zero,
                     end = Offset(size.width, size.height),
                 )
-                val softIridescence = Brush.radialGradient(
-                    colors = listOf(Color(0xFFE8D8F0).copy(alpha = 0.13f), Color.Transparent),
+                val coolGlassReflection = Brush.radialGradient(
+                    colors = listOf(Color(0xFFCBEAF4).copy(alpha = 0.075f), Color.Transparent),
                     center = Offset(size.width * 0.88f, size.height * 0.10f),
                     radius = size.minDimension * 0.72f,
                 )
@@ -446,13 +448,13 @@ private fun GlassNavigationSurface(
                     radius = dropletRadius,
                 )
                 val dropletBrushB = Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.18f), Color(0xFFE8D8F0).copy(alpha = 0.07f), Color.Transparent),
+                    colors = listOf(Color.White.copy(alpha = 0.18f), Color(0xFFB9DDEC).copy(alpha = 0.07f), Color.Transparent),
                     center = dropletB,
                     radius = dropletRadius * 0.72f,
                 )
                 onDrawWithContent {
-                    drawRect(pearlescentSheen)
-                    drawRect(softIridescence)
+                    drawRect(neutralGlassSheen)
+                    drawRect(coolGlassReflection)
                     drawCircle(brush = dropletBrushA, radius = dropletRadius, center = dropletA)
                     drawCircle(Color.White.copy(alpha = 0.42f), radius = dropletRadius * 0.13f, center = Offset(dropletA.x - dropletRadius * 0.24f, dropletA.y - dropletRadius * 0.24f))
                     drawCircle(brush = dropletBrushB, radius = dropletRadius * 0.72f, center = dropletB)
