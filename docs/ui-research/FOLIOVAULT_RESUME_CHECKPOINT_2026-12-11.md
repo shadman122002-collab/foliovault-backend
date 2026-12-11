@@ -3,7 +3,7 @@
 **Date:** 11 December 2026  
 **Canonical repository:** `shadman122007/foliovault-backend`  
 **Working branch:** `work/folio-ui-source-completion-20261209`  
-**Last inspected PR head before this checkpoint refresh:** `95c279421f78afa6acc748c4876896081abe236f`  
+**Last inspected PR head before this checkpoint refresh:** `022876ae7567d87d32b62f2ed040bc8289b55eac`  
 **PR:** #8, open, draft, unmerged. Base `main` at `0a725c339863fe0894871da14d546380b64aba87`.
 
 ## Governing user clarification
@@ -73,3 +73,12 @@
 - Material source review: the 3D vault uses reflective/metallic Filament material parameters, while general `GlassPanel`/navigation surfaces use layered translucent fills, borders and shadows. No true backdrop blur/refraction or procedural water-droplet overlay was verified in the inspected root/nature components. Those details remain visual calibration work and must not be claimed complete.
 - Latest inspected Owner profile blob: `79fe98b60f390c54e5000eeff75d8bf2ce3ad79d`; Owner security blob: `0050804ad605bc8562aeea83464720f2df31d3ea`.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
+
+
+## 11 December 2026 — non-blocking multi-PDF selection and read path
+
+- Moved Owner library PDF provider metadata queries and unknown-size bounded file-size measurement to `Dispatchers.IO`; the picker coroutine rethrows cancellation instead of swallowing it.
+- Moved `OwnerPdfUploadSource.readBytes()` to `Dispatchers.IO` inside `OwnerViewModel`, preventing per-file PDF reads from blocking the main thread. Files remain sequential and each temporary byte array is cleared in the ViewModel cleanup path.
+- This is Android client-side I/O handling. The deferred backend PDF preparation throughput, worker startup, storage/database latency and API/404 audit have not started.
+- Latest inspected source blobs: Root `c2ee9302c6a2960da7bd28344f0a537dbec02bb1`; OwnerViewModel `bbf5fab8ba82f3eebdf40469b00025e93418c7d2`.
+- No build, lint, tests, CI, APK, emulator screenshot, TalkBack, deployment or migration was run.
