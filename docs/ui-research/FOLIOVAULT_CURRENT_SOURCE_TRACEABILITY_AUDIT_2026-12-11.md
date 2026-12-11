@@ -250,9 +250,9 @@ Corrected behavior:
 - These are source-level checks only. No compile, build, lint, test, CI, screenshot, TalkBack, device, performance, deployment or migration validation was run. The rendered/runtime acceptance gate remains separate.
 
 
-## 11 December — pearlescent navigation surface calibration
+## 11 December — navigation material separation correction (supersedes pearlescent pass)
 
-- Added a restrained pearlescent diagonal sheen and soft pink-lavender radial reflection beneath navigation content, while retaining the translucent three-stop surface gradient and fine light border. The overlay is limited to the navigation glass surface; dense content cards remain stable/opaque.
+- A prior intermediate pass introduced pink/lavender pearlescent reflections into `GlassNavigationSurface`. That was superseded after the material identities were explicitly separated. Current navigation uses neutral white and cool blue optical highlights over a translucent cool-tinted surface; no opalescent pink/lavender colour shift is applied to Liquid Glass.
 - This is a Compose-rendered sheen treatment, not physical backdrop refraction, true background blur, or water-droplet geometry. Those visual effects remain outstanding and must not be represented as implemented.
 - Source change commit: b28235c33748488dbbba6f2adfd27123dd944875. No screenshot/rendered comparison was performed.
 
@@ -271,7 +271,7 @@ Corrected behavior:
 ## 11 December 2026 — Mother Theme glass feedback refinement
 
 - Updated `FolioVaultRoot.kt` in commits `1f12433678ebf68ed8dcdbfa2c888ff169774e52` and `fcd8a970322da56ec20ff0751aff0771fa4f99ea`.
-- Added two restrained droplet-lens highlights to the bounded G1 `GlassNavigationSurface`, alongside the existing diagonal pearlescent sheen and soft pink/lavender reflection.
+- Added two restrained procedural droplet-like highlights to the bounded G1 `GlassNavigationSurface`, alongside neutral/cool reflections. These highlights are not physical water droplets or live optical refraction.
 - Added a very light top-edge sheen to opaque G3 `StableSurface` content panels. Their background remains the solid theme surface; this does not make dense content translucent.
 - Replaced the five duplicated adaptive navigation item compositions (book, tabletop, horizontal-fold fallback, compact bottom navigation and standard rail) with one `GlassNavigationItem` helper. All five retain selected-state semantics and 48 dp minimum height, and now share animated press sheen while preserving the native indication. Owner/Recipient role selection also has the press-sheen feedback.
 - Static read-back confirms five navigation loops, five helper call sites plus one helper declaration, two droplet highlight brushes, G3 solid background, native indication, balanced delimiters and no unfinished markers in the inspected source. This is not a Compose compile.
@@ -465,3 +465,18 @@ No Gradle sync/build/compile, lint, tests, CI, APK, emulator render, screenshot,
 - `FolioVaultRoot.kt` Owner Library now gives Recipient name / label IME Next and requests focus on the Private note field. The note remains multiline; Enter continues to insert a newline rather than submit an upload. Source commit: `696fec684f278e642c72c85c1edbd91a1fab741c`.
 - This adds explicit focus handoff for the two active multi-field sequential forms. It does not establish a fully authored global focus order for every dialog/navigation/fold posture. Hardware-keyboard traversal, soft-keyboard Next behavior, TalkBack announcements, 1.5×/2× font scale and focus restoration remain runtime acceptance items.
 - No compile, build, lint, unit/Robolectric/instrumentation test, keyboard session, screenshot or device acceptance was run.
+
+
+## 11 December 2026 — Welcome-stage keyboard reachability source correction
+
+- The Welcome server-origin/role stage now applies `imePadding()` on its full-screen overlay and places the central stage in a weighted vertical-scroll viewport. This closes the source-level compact-height/IME reachability gap for the URL editor and Connect action. The stage is tagged `welcome-stage-scroll`.
+- `FolioVaultWelcomeInstrumentedTest` now asserts the stage exists and calls `performScrollTo()` on **Connect to vault**, then checks that action is displayed. The test also retains its server-entry-before-role-selection checks and display-level screenshot capture source.
+- Commits: `13bda7667f981accc32790886de483cff48e0372` and `b8f6533065595cd2bc99270282dfeb942c14abcb`.
+- This is a source-level correction only. No compile, emulator execution, IME rendering, font-scale, TalkBack or screenshot review was performed.
+
+
+## 11 December 2026 — material-system separation audit correction
+
+- The earlier intermediate pearlescent navigation pass is explicitly superseded. Current active `GlassNavigationSurface` source uses a neutral/cool Liquid Glass treatment with translucent cool fill, white/cool sheen, soft cool reflection and procedural droplet-like highlight marks; it does not use Milky Opal's pink/lavender iridescence.
+- `FolioDigitalVault3D.kt` continues to identify the outer frosted vault shell and hinged door as Milky Opal. `FolioNaturalAtmosphere.kt` remains a distinct natural-image/background treatment; the FAV photo-plus-gradient composition is not the Liquid Glass material itself. The Blue System Core remains a separate vault interior object.
+- The visible highlight marks remain stylized procedural drawing. The source does not establish actual backdrop refraction, live background blur or physical droplet geometry. Those remain calibration/implementation work, not accepted features.
