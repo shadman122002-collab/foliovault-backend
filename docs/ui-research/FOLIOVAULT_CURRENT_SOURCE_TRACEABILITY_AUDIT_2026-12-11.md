@@ -295,3 +295,42 @@ This addendum reconciles the earlier open-item list with the live working-branch
 - Owner ViewModel blob 93f8400adbb69fa15a9774c311d36535ae9e1ce2; Recipient ViewModel blob a45c2d6752de12693685c04e0a3c87cecd23c1ba; API interface blob 27034e49ee9c1258f2fdf3ef6f9914ca05ba0a96.
 - Backend chat routes blob d0525c941e3933a3c8e01ecb81be7a1522eb8b6a, chat direction tests blob c6e65023709688349fd6c32d3c304820161e52c2, security helper blob b843a6a9f68617db386c677a956cbe39afeaa9d0, main routes blob 562e9286fd6049dbc97ae8b9a441955cbbfddf98, renewal blob ff160367aa3acba1cd326179a595a4268d26a20c, preparation routes blob 5556e4b8dc7f2643793c6537619e9bfe8b7c6ed2, renderer blob eb47787b2642df057359e57cfa55b88c761daea4, PDF worker blob d2264435fec9bc44d28eaf2261608a8bdf98e788, config blob 2d0ec250816b54ae09064d014e2033f287cdedcb.
 - No Gradle compile/build, lint, backend test, UI/instrumentation test, CI, APK, screenshot, TalkBack session, deployment or migration was performed. The staged verification freeze remains active.
+
+
+## 11 December 2026 — complete ViewModel-to-UI matrix and compact-height review
+
+The full Owner/Recipient action contract is now recorded in `docs/ui-research/FOLIOVAULT_VIEWMODEL_UI_ACTION_TRACEABILITY_MATRIX_2026-12-11.md`. Static source inspection enumerated 39 public OwnerViewModel actions and 24 public RecipientViewModel actions. Every public action in the inspected active source has at least one active presentation or Activity-lifecycle call site after the cleanup below; this does not assert that every runtime branch has been exercised.
+
+### Method surface and duplicate-path clean-up
+
+- Removed unused Owner `setSensitiveCredentialInputPresent` and single-PDF `uploadPdf` wrappers; active one-file uploads remain supported through `uploadPdfBatch` as a one-item batch.
+- Removed duplicate Recipient `consumeActivationReveal` (the active handler is `completeActivationReveal`), obsolete `navigateToPage` (no page-jump contract in the continuous reader), and duplicate `retryCurrentPage` (page-specific `retryViewerPage` remains).
+- Narrowed `requestViewerPage` to private because it is the Reader's internal page-fetch/prefetch worker, not a public UI action.
+- Removed Root's duplicate Recipient `LaunchedEffect(Unit) { recipient.initialize() }`. `RecipientViewModel.init` is the one automatic startup initializer; explicit toolbar retry remains.
+
+### Owner startup and status-state corrections
+
+- Fixed restored Owner session hydration. Owner ViewModel may restore an authenticated session without document records; OwnerWorkspace now requests document hydration when first entered if records are not loaded. Without this, the previous path could remain in the document-loading screen indefinitely.
+- Avoided redundant folder/storage requests during first document hydration; `refreshDocuments` already chains those after a successful document-list response. Toolbar refresh now follows the active Owner tab's data needs.
+- OwnerWorkspace now shows a saved-session restoration loading state before displaying the sign-in form. `signIn` also refuses to begin while `isCheckingSession` is true.
+- Exposed Owner health-check and storage-inventory errors in existing surfaces with polite live-region semantics. Storage refresh now shows a spinner/status label and disables its button while busy.
+- Recipient preparation already uses the actual `preparedPages`/`totalPages` and `preparationStage` values with percentage, error, stop-waiting and retry states; no duplicate progress control was added.
+
+### Compact-height and fold/tabletop source review
+
+- Added a centered scroll container with viewport-height minimum for Owner sign-in, Recipient activation and Recipient preparation; the contents remain centered when they fit and scroll when content exceeds the available height.
+- Owner Profile now scrolls vertically so portrait crop controls, session details and actions remain reachable on short displays and at larger font scale.
+- Existing fold posture source uses `WindowInfoTracker` and lifecycle-aware collection of separating `FoldingFeature` bounds. The adaptive workspace translates window-relative hinge bounds into local coordinates; vertical Book, horizontal Tabletop and geometry fallback layouts avoid placing active panes through the hinge. Unsuitable separating postures show an explicit resize/posture notice rather than crossing the hinge.
+- Non-fold compact widths use bottom navigation; wider windows use rail navigation (132 dp compact / 220 dp labeled at the 840 dp breakpoint). Navigation items expose selected semantics and a 48 dp minimum interaction height. Root applies IME insets.
+- Source review only: actual device hinge reports/coordinate rounding, tabletop height extremes, keyboard/IME interaction, large-font label wrapping, focus traversal, TalkBack, contrast, reduced-motion behaviour and GPU/performance are not yet runtime-accepted.
+
+### Source references updated in this pass
+
+- OwnerViewModel blob `c0902be15a1b91467887b7154cae924757812c45`.
+- RecipientViewModel blob `b99b496948b7082ece5a22a95492a14478d0ce37`.
+- FolioVaultRoot blob `7886369c69e8a86c2c9ac441c71f846adffa96c9`.
+- OwnerProfileScreen blob `96398751c4c708af82b017a682709a9e77e1d603`.
+- Reader blob `d71c0e4cd1c711517e4826b2a333f2d398bcfdf8`; OwnerSecurityScreen blob `139542c0672673c3baf6b46fe920d7fec4afd333`; MainActivity blob `6f8c8c411b87a7d60a9e4d53a3d4a21baa169b67`; Window posture blob `cd5891484a14af58c9ae06635c58a83af64846ae`; Repository/API blobs `26a9ae52adb00b80b6d5d260c0ae12a0ea5c3d8f` / `27034e49ee9c1258f2fdf3ef6f9914ca05ba0a96`.
+
+No Gradle sync/build/compile, lint, tests, CI, APK, emulator render, screenshot, TalkBack, deployment or migration was performed. Gate 2 source work remains in progress; Gate 3 and all verification gates remain closed.
+
