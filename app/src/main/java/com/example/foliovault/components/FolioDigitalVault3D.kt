@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
+import com.google.android.filament.LightManager
 import io.github.sceneview.FrameRatePolicy
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
@@ -30,14 +31,17 @@ import io.github.sceneview.rememberEngine
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Rotation
 import io.github.sceneview.math.Size
+import io.github.sceneview.math.colorOf
+import io.github.sceneview.math.toLinearSpace
 
 /**
- * Procedural, source-led 3D digital vault portal.
+ * Procedural 3D cyber-forensic vault, rebuilt from the supplied vault-entry references.
  *
- * The composition deliberately avoids the traditional bank-safe wheel/hinge silhouette:
- * it uses a pearl-titanium architectural frame, an iris of translucent segmented panels,
- * and a luminous crystalline security core. The scene is decorative; authorization is
- * exclusively decided by the existing Owner/Recipient ViewModels and server.
+ * The outer chamber remains pearl/opal glass; a satin-titanium radial lock door swings
+ * from a left hinge, while the inner segmented iris retracts around the Blue System Core.
+ * Cool point lighting defines the architecture; a warm point-light bloom rises only as the
+ * server-authorized opening progresses. The scene is presentation only: authorization is
+ * exclusively decided by the existing Owner/Recipient ViewModels and backend.
  */
 @Composable
 fun FolioDigitalVault3D(
@@ -105,6 +109,14 @@ fun FolioDigitalVault3D(
                 reflectance = 0.84f,
             )
         }
+        val lockTitanium = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                Color(0.24f, 0.34f, 0.42f, 1f),
+                metallic = 0.88f,
+                roughness = 0.23f,
+                reflectance = 0.86f,
+            )
+        }
         val cyan = remember(materialLoader) {
             materialLoader.createUnlitColorInstance(Color(0.30f, 0.83f, 0.98f, 0.95f))
         }
@@ -123,6 +135,22 @@ fun FolioDigitalVault3D(
         val p = openingProgress.coerceIn(0f, 1f)
         val spread = 0.78f * p
         val twist = 18f * p
+        val doorSwing = 96f * p
+
+        // Real Filament point lights: the cool fill defines the pearl chamber while
+        // the warm core light intensifies with the verified opening animation.
+        LightNode(
+            type = LightManager.Type.POINT,
+            intensity = 3_200f,
+            position = Position(-2.0f, 1.7f, 1.8f),
+            color = colorOf(Color(0.62f, 0.83f, 1f, 1f)).toLinearSpace(),
+        )
+        LightNode(
+            type = LightManager.Type.POINT,
+            intensity = 2_800f + (15_000f * p),
+            position = Position(0f, 0.05f, -0.12f),
+            color = colorOf(Color(1f, 0.72f, 0.42f, 1f)).toLinearSpace(),
+        )
 
         // Floating architectural frame and precision structural rails.
         CubeNode(size = Size(0.18f, 3.20f, 0.32f), position = Position(-1.48f, 0f, 0f), materialInstance = pearl)
@@ -139,11 +167,98 @@ fun FolioDigitalVault3D(
         CubeNode(size = Size(2.62f, 0.055f, 0.12f), position = Position(0f, 1.60f, -0.38f), materialInstance = pearlLight)
         CubeNode(size = Size(2.62f, 0.055f, 0.12f), position = Position(0f, -1.60f, -0.38f), materialInstance = pearlLight)
 
-        // Layered optical aperture: thin concentric rings, not a mechanical wheel.
+        // Precision concentric rings frame the vault door; these are lock/data rings,
+        // not an oversized combination wheel. The supplied cinematic entry reference is
+        // translated into a modern radial lock assembly with pearl, titanium and cyan.
         TorusNode(majorRadius = 1.22f, minorRadius = 0.065f, position = Position(0f, 0f, 0.18f), materialInstance = pearlLight)
         TorusNode(majorRadius = 1.08f, minorRadius = 0.024f, position = Position(0f, 0f, 0.28f), materialInstance = cyan)
         TorusNode(majorRadius = 0.90f, minorRadius = 0.018f, position = Position(0f, 0f, 0.30f), materialInstance = glass)
         TorusNode(majorRadius = 0.68f, minorRadius = 0.014f, position = Position(0f, 0f, 0.32f), materialInstance = cyan)
+
+        // Hinged satin-titanium door. The parent node is the left pivot; the door,
+        // radial pins and lock rings rotate together instead of sliding as a flat card.
+        CylinderNode(
+            radius = 0.055f,
+            height = 2.42f,
+            position = Position(-1.10f, 0f, 0.60f),
+            materialInstance = pearlLight,
+        )
+        for (hingeY in listOf(-0.76f, 0f, 0.76f)) {
+            CylinderNode(
+                radius = 0.095f,
+                height = 0.22f,
+                position = Position(-1.10f, hingeY, 0.60f),
+                materialInstance = roseMetal,
+            )
+        }
+        Node(
+            position = Position(-1.10f, 0f, 0.60f),
+            rotation = Rotation(y = doorSwing),
+        ) {
+            CylinderNode(
+                radius = 1.11f,
+                height = 0.14f,
+                position = Position(1.10f, 0f, 0f),
+                rotation = Rotation(x = 90f),
+                materialInstance = lockTitanium,
+            )
+            TorusNode(
+                majorRadius = 1.04f,
+                minorRadius = 0.055f,
+                position = Position(1.10f, 0f, 0.095f),
+                materialInstance = pearlLight,
+            )
+            TorusNode(
+                majorRadius = 0.88f,
+                minorRadius = 0.025f,
+                position = Position(1.10f, 0f, 0.105f),
+                rotation = Rotation(z = twist * 0.75f),
+                materialInstance = cyan,
+            )
+            TorusNode(
+                majorRadius = 0.66f,
+                minorRadius = 0.035f,
+                position = Position(1.10f, 0f, 0.11f),
+                rotation = Rotation(z = -twist),
+                materialInstance = roseMetal,
+            )
+            CylinderNode(
+                radius = 0.27f,
+                height = 0.12f,
+                position = Position(1.10f, 0f, 0.12f),
+                rotation = Rotation(x = 90f),
+                materialInstance = coreMaterial,
+            )
+            TorusNode(
+                majorRadius = 0.22f,
+                minorRadius = 0.022f,
+                position = Position(1.10f, 0f, 0.19f),
+                materialInstance = warmLight,
+            )
+            SphereNode(
+                radius = 0.065f + (0.045f * p),
+                position = Position(1.10f, 0f, 0.22f),
+                materialInstance = warmLight,
+            )
+            for (index in 0 until 12) {
+                val angle = index * 30f
+                val radians = Math.toRadians(angle.toDouble())
+                val x = 1.10f + (0.96 * kotlin.math.cos(radians)).toFloat()
+                val y = (0.96 * kotlin.math.sin(radians)).toFloat()
+                CylinderNode(
+                    radius = 0.035f,
+                    height = 0.16f,
+                    position = Position(x, y, 0.12f),
+                    rotation = Rotation(z = angle + 90f),
+                    materialInstance = pearlLight,
+                )
+                SphereNode(
+                    radius = 0.042f,
+                    position = Position(x, y, 0.205f),
+                    materialInstance = roseMetal,
+                )
+            }
+        }
 
         // Quiet forensic-compute bays sit behind the aperture, inspired by the
         // supplied clean data-lab/server-corridor references. They frame the core
@@ -230,8 +345,9 @@ fun FolioDigitalVault3D(
         )
         TorusNode(majorRadius = 0.48f, minorRadius = 0.026f, position = Position(0f, 0f, -0.02f), rotation = Rotation(x = 56f, y = 0f, z = 0f), materialInstance = cyan)
         TorusNode(majorRadius = 0.40f, minorRadius = 0.018f, position = Position(0f, 0f, -0.01f), rotation = Rotation(x = 0f, y = 54f, z = 18f), materialInstance = pearlLight)
-        SphereNode(radius = 0.15f, position = Position(0f, 0f, 0.42f), materialInstance = warmLight)
-        SphereNode(radius = 0.24f, position = Position(0f, 0f, 0.36f), materialInstance = glass)
+        SphereNode(radius = 0.15f + (0.12f * p), position = Position(0f, 0f, 0.42f), materialInstance = warmLight)
+        SphereNode(radius = 0.24f + (0.20f * p), position = Position(0f, 0f, 0.36f), materialInstance = glass)
+        TorusNode(majorRadius = 0.38f + (0.10f * p), minorRadius = 0.014f, position = Position(0f, 0f, 0.28f), rotation = Rotation(x = 56f, y = 0f, z = twist * 1.5f), materialInstance = warmLight)
 
         // Fine data conduits around the chamber perimeter.
         for (index in 0 until 8) {
