@@ -3,7 +3,7 @@
 **Date:** 11 December 2026  
 **Canonical repository:** `shadman122007/foliovault-backend`  
 **Working branch:** `work/folio-ui-source-completion-20261209`  
-**Last inspected PR head before this checkpoint refresh:** `022876ae7567d87d32b62f2ed040bc8289b55eac`  
+**Last inspected PR head before this checkpoint refresh:** `e1186dad3a60710e82782cc7b93b952386f6f08f`  
 **PR:** #8, open, draft, unmerged. Base `main` at `0a725c339863fe0894871da14d546380b64aba87`.
 
 ## Governing user clarification
@@ -82,3 +82,11 @@
 - This is Android client-side I/O handling. The deferred backend PDF preparation throughput, worker startup, storage/database latency and API/404 audit have not started.
 - Latest inspected source blobs: Root `c2ee9302c6a2960da7bd28344f0a537dbec02bb1`; OwnerViewModel `bbf5fab8ba82f3eebdf40469b00025e93418c7d2`.
 - No build, lint, tests, CI, APK, emulator screenshot, TalkBack, deployment or migration was run.
+
+
+## 11 December 2026 — shared status and keyboard inset continuation
+
+- Added polite live-region semantics to the shared Owner/Recipient `InlineNotice` component so common error and status messages are exposed to accessibility services.
+- Added top-level `imePadding()` to the workspace container to keep forms and message composition above the on-screen keyboard. This is source-level only; keyboard resizing, focus and scroll behavior have not been tested.
+- Latest inspected Root blob: `ed439e16f1aea6f209d0e37f86135ad8152df68c`; latest inspected OwnerViewModel blob: `bbf5fab8ba82f3eebdf40469b00025e93418c7d2`.
+- No build, lint, tests, CI, APK, emulator, TalkBack, deployment or migration was run. The testing freeze remains active.
