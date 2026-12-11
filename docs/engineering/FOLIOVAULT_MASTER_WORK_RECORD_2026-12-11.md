@@ -812,3 +812,61 @@ Not run: no Gradle/Kotlin build, lint, unit/Robolectric/instrumentation tests, C
 ### Next task
 
 Continue Gate 2 using the current audit: complete route × state × action edge-case review and per-screen source accessibility/adaptive review; then close each remaining reference-mapping gap with a documented decision. Keep the testing freeze in effect until the full UI source milestone is complete. Update this Master Work Record again before moving to the next independent workstream.
+
+
+---
+
+## 11 December 2026 — resumed Gate 2 Recipient preparation/access-policy fix checkpoint
+
+### Task and exact branch state
+
+Continued the current Gate 2 UI-source state audit from PR #8, without reopening the Gate 3 test/build freeze.
+
+- Repository: `shadman122007/foliovault-backend`
+- Branch: `work/folio-ui-source-completion-20261209`
+- PR #8 remained open, draft and unmerged at the start of this task.
+- Base `main`: `0a725c339863fe0894871da14d546380b64aba87`
+- Observed pre-change head: `80983de4981795b379e18f7abe117dbf661f28a1`
+
+### Source evidence examined
+
+- OwnerViewModel.kt and RecipientViewModel.kt state models and relevant transitions.
+- RecipientWorkspace and RecipientPreparation routing in FolioVaultRoot.kt.
+- RecipientLibrary access-issue presentation, Reader page fetching and memory cleanup.
+- Backend preparation status/retry routes in `backend/app/preparation_routes.py`.
+- Backend authorization gates in `backend/app/security.py`.
+- Existing `handleVaultFailure` behavior for app-wide `DEVICE_POLICY_BANNED` and per-grant `DEVICE_REVOKED`, `DOCUMENT_DISABLED`, `DOCUMENT_GRANT_BANNED`.
+
+### Defects fixed
+
+1. Terminal preparation failures previously retained `isPreparingDocument=true`; the preparation UI enables Retry only when that flag is false. This could leave Retry disabled in a failed state. Terminal HTTP/status/cancel/exception/retry-failure paths now set `isPreparingDocument=false` while retaining the binding and error, so Root continues to render the preparation panel and its retry action becomes reachable.
+2. Preparation status and preparation-retry responses for global device ban, grant ban, document disable, revocation and `PREPARATION_GRANT_INACTIVE` now use the centralized access-failure handling rather than being presented as ordinary retryable preparation errors.
+3. Reader page-fetch access-failure classification previously omitted global device ban and document grant ban. It now closes the Reader, discards protected page state/cache and routes the exact failure into the central handler.
+4. `PREPARATION_GRANT_INACTIVE` is explicitly mapped to the single-document/grant restriction branch. Global ban remains separately mapped to the app-wide `GlobalDeviceBanned` state. No document-specific ban is promoted to a device-wide block.
+
+### Code commit
+
+- File changed: `app/src/main/java/com/example/ui/viewmodel/RecipientViewModel.kt`
+- Commit: `f9a2522244c260fff2cdf447953bcefffabd0253`
+- Resulting blob: `00ec80e58ea86eb69f82b6c9e0ada91a21f13f9a`
+- The commit diff was fetched and read back; eight targeted source replacements were confirmed.
+
+### Documentation commits
+
+- `docs/ui-research/FOLIOVAULT_CURRENT_SOURCE_TRACEABILITY_AUDIT_2026-12-11.md` — added Recipient preparation/retry/access-policy defect, fix and exact verification boundary. Commit `064553b964181f384e7705f427520c3b72bc2638`.
+- `docs/ui-research/FOLIOVAULT_SCREEN_BY_SCREEN_REFERENCE_AUDIT_2026-12-10.md` — recorded the corrected Recipient preparation and distinct ban UI contract. Commit `c53dbd68dc75943becdab96e082cd4b55f22a84b`.
+
+### Static verification and limits
+
+- Current RecipientViewModel source was re-fetched at blob `00ec80e58ea86eb69f82b6c9e0ada91a21f13f9a`.
+- Static read-back confirmed the 5 relevant condition groups: preparation status access-failure handling, retry API access-failure handling, terminal preparation state flags, page-fetch access-failure handling and per-grant inactive classification.
+- No compilation, Gradle build, lint, unit/Robolectric/instrumentation test, emulator rendering, screenshot, TalkBack, physical device, backend runtime, staging, migration or deployment was run. Gate 3 remains frozen because Gate 2 is incomplete.
+- This fix does not constitute runtime acceptance. Later Gate 3/physical-device tests must explicitly exercise: terminal preparation retry, repeated retry quota limit, document-only ban preserving unrelated grants, and device-wide ban blocking the affected installation.
+
+### Next Gate 2 task
+
+Continue the active-screen × state × action review on the current source. Prioritize:
+- Recipient/Owner expired-session, local binding-save failure, lost-key and revoke transitions;
+- stale asynchronous response handling when switching Recipient grants or server origins;
+- confirm Loading/Empty/Error/Retry/Revoked/Disabled states do not contradict server-backed state;
+- then complete per-screen compact/landscape/2× type, focus/TalkBack, contrast/reduced-motion source review and 29-reference-to-active-composable reconciliation.
