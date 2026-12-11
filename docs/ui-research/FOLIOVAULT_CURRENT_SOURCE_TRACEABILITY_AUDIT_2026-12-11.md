@@ -266,3 +266,14 @@ Corrected behavior:
 - Durable decisions and the required five-stage sequence are recorded in `docs/ui-research/FOLIOVAULT_USER_SOURCE_VAULT_SEQUENCE_ADDENDUM_2026-12-11.md`; the cross-chat workflow is in `docs/engineering/FOLIOVAULT_EXECUTION_PROTOCOL.md`.
 - Static read-back confirms the two LightNode declarations, hinge parent node, 12-pin loop, dynamic door swing and dynamic warm-light intensity; delimiters balance and no TODO/FIXME/NotImplemented markers were found in the changed vault file.
 - This is source-level only. No compile, Gradle build, lint, test, CI, APK, emulator render, screenshot comparison, GPU/frame-time profile, installation, deployment or migration was run. The UI-first verification freeze remains active. Gate 2 remains in progress; visual acceptance is not claimed.
+
+
+## 11 December 2026 — Mother Theme glass feedback refinement
+
+- Updated `FolioVaultRoot.kt` in commits `1f12433678ebf68ed8dcdbfa2c888ff169774e52` and `fcd8a970322da56ec20ff0751aff0771fa4f99ea`.
+- Added two restrained droplet-lens highlights to the bounded G1 `GlassNavigationSurface`, alongside the existing diagonal pearlescent sheen and soft pink/lavender reflection.
+- Added a very light top-edge sheen to opaque G3 `StableSurface` content panels. Their background remains the solid theme surface; this does not make dense content translucent.
+- Replaced the five duplicated adaptive navigation item compositions (book, tabletop, horizontal-fold fallback, compact bottom navigation and standard rail) with one `GlassNavigationItem` helper. All five retain selected-state semantics and 48 dp minimum height, and now share animated press sheen while preserving the native indication. Owner/Recipient role selection also has the press-sheen feedback.
+- Static read-back confirms five navigation loops, five helper call sites plus one helper declaration, two droplet highlight brushes, G3 solid background, native indication, balanced delimiters and no unfinished markers in the inspected source. This is not a Compose compile.
+- Visual honesty boundary: these are procedural specular/droplet-like highlights and a press sheen. They are not physical water droplets, true backdrop blur or optical refraction. Those remain open until a researched implementation is added and rendered against the actual FAV/photo backdrop.
+- No build, lint, tests, CI, APK, emulator screenshot, TalkBack, GPU profiling, installation, deployment or migration was run. Gate 2 remains in progress.
