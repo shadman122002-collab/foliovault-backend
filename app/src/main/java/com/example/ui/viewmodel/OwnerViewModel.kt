@@ -2,6 +2,7 @@ package com.example.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import androidx.lifecycle.viewModelScope
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class OwnerUiState(
     val serverUrl: String = VaultRepository.DEFAULT_PLACEHOLDER_URL,
@@ -520,7 +522,7 @@ class OwnerViewModel(
                             uploadStage = "Uploading ${index + 1} of ${files.size} · ${source.fileName}",
                         )
                     }
-                    bytes = source.readBytes()
+                    bytes = withContext(Dispatchers.IO) { source.readBytes() }
                     if (bytes.isEmpty() || bytes.size.toLong() != source.sizeBytes) {
                         throw IllegalStateException("The selected file size changed before upload. Select the PDF again.")
                     }
