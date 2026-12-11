@@ -299,3 +299,39 @@ Gate 2 UI source completion is still in progress. Continue the accessibility/ada
 
 Continue the remaining Gate 2 adaptive/accessibility source pass. Inspect every screen's text scaling and important-label truncation, focus traversal through dialogs/forms/navigation, and any remaining interactive rows/controls without meaningful state descriptions. Then do a line-by-line FAV photo/gradient contrast/source mapping review and a fold/tabletop geometry pass across Root, Reader and Profile. Keep the verification freeze closed until the complete UI source milestone is declared complete.
 
+## 11 December 2026 — resumed completion work and live-source update
+
+**Live repository check**
+- Canonical repository: `shadman122007/foliovault-backend`.
+- Working branch: `work/folio-ui-source-completion-20261209`.
+- PR #8 remains open, draft and unmerged; base `main` remains `0a725c339863fe0894871da14d546380b64aba87`.
+- Latest observed PR/branch HEAD at this checkpoint: `03161f81a0b20c2e2ca0662022af57e1cc3713d1` (commit: “Remove obsolete Reader pane-width variable”).
+- The current branch contains the zero-reuse UI implementation and the 29-image source mapping, but Gate 2 is not yet complete or accepted.
+
+### Changes completed in this continuation
+
+1. **Gate 3 workflow guard** — commit `444d1a6aa2184b01865103315b2d14f493a15782`; updated `.github/workflows/ui-acceptance.yml`. Ordinary pushes to the work branch no longer start Android/backend validation jobs. Jobs are gated to explicit manual dispatch with the corresponding input enabled, or a deliberately tagged `[gate3]` commit. This preserves the agreed UI-first verification freeze and avoids accidental validation before Gate 2 closure. The workflow definition itself was source-read back; no successful test run is implied by this change.
+2. **Messenger message presentation** — commit `84a08efdde507fbf6b62cec8fa15fc49d75e8372`; updated `app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt`. Added shared `MessengerMessageBubble` rendering for both Owner and Recipient timelines. Messages authored by the current role align to the right and peer messages align to the left; bubbles are bounded to 88% of available width and 560 dp, retain sender/time/body/moderation information, preserve the existing Seen receipt, and retain Recipient message reporting. It uses the existing neutral/cool Liquid Glass surface; it does not implement actual backdrop refraction, full audio messaging, or runtime-verified Messenger acceptance.
+3. **Reader source cleanup** — commit `03161f81a0b20c2e2ca0662022af57e1cc3713d1`; removed the unused `chosenPaneWidth` local from `FolioProtectedReader.kt`. No user-visible behavior change was intended.
+
+### Verification evidence and boundary
+
+- On the previous head `eb3fb217f3864daba13327443b0f0cdc74eaf8ae`, Gate 3 push run #396 (`48792845851`) concluded **cancelled**. It is not a passing run.
+- For head `03161f81a0b20c2e2ca0662022af57e1cc3713d1`, push run #408 (`48793778661`) was observed pending and the workflow-jobs endpoint returned an empty list at the time of inspection. No combined commit statuses were present. Do not interpret an empty job/status collection as a pass.
+- No current-head Gradle sync/build/compile, lint, Android unit/Robolectric/UI/instrumentation test, backend test, successful CI, APK assembly, emulator screenshot comparison, TalkBack session, GPU profile, install, staging integration, database migration, deployment, physical-device acceptance or enterprise security assessment was completed in this continuation.
+- The PR diff shows prior legacy Robolectric and instrumented test source files were removed. Replacement test coverage for the new `com.example.foliovault` presentation/Reader/Vault paths must be inventoried and established before claiming verification readiness. Backend regression-test source exists but has not been run.
+- No `main` branch, production data, production secrets, encryption keys, database, or object-storage contents were changed. No PR merge or production deployment was performed.
+
+### Current remaining work — do not mark completed prematurely
+
+- **Gate 2 UI source remains in progress.** Finish the full Owner/Recipient screen/state/action and 29-reference reconciliation, remaining adaptive/accessibility source gaps, focus/IME traversal, large-font scaling, meaningful state descriptions and error/recovery paths. Review the Messenger visual system further; current message-bubble source work is not rendered acceptance.
+- Complete visual calibration and subsequent rendered acceptance for the separate Mother Theme Liquid Glass, Milky Opalescent Vault shell, FAV Natural Glass Gradient and Blue System Core. The current Compose highlights/droplet-like sheen are not true backdrop refraction; FAV photo crop/contrast and Opal material fidelity remain unaccepted.
+- Messenger backend/schema are text-only. Audio messages remain blocked until the Owner specifies an acceptable maximum duration/size and associated retention/format requirements; do not invent those limits.
+- Continue the Reader AI Assistant only as a privacy/cost/safety specification until document-level Owner opt-in, Recipient consent, provider terms/data region, safety and cost approval exist. Do not send PDF bytes, page images, keys, activation codes, credentials or device proofs to a provider.
+- User-reported server/API 404s, slow/indefinite loading and PDF-open failures remain unresolved. Later staging work must capture exact endpoint, HTTP response, duration and logs before assigning a cause.
+- Retain backend/infrastructure blockers: Neon/R2 ListBucket permissions/pagination/provider behavior/latency; Render staging configuration and deployed-commit reconciliation; migration history including the historical SQLite 0014 discrepancy; FCM credentials/configuration; preparation-worker races and target-workload throughput; backup/restore/rollback; key-attestation verification, privileged MFA/step-up, bot challenge, abuse/concurrency/replay/expiry coverage.
+- Professional security assessment remains a later, scoped and authorized final testing stage. Source review is not a penetration test. Production release/merge/deploy/migrations remain separate Owner-authorized operations.
+
+### Exact next task
+
+Continue Gate 2 source completion against the live branch: reconcile the screen/state/action map and all 29 visual observations with active composables, close the remaining focus/IME and adaptive/accessibility source gaps, and resolve each unsupported or incomplete UI state without inventing backend capabilities. Update this master record after each evidence-backed milestone. Keep Gate 3 verification closed until the complete UI source milestone is actually complete.
