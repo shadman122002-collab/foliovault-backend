@@ -331,7 +331,7 @@ class RecipientViewModel(
         }
     }
 
-    fun resetLocalVaultAfterKeyLoss() {
+    fun resetUnrecoverableLocalVault() {
         val current = _uiState.value
         if (
             current.isBusy ||
@@ -341,7 +341,7 @@ class RecipientViewModel(
         _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
         viewModelScope.launch {
             try {
-                repository.resetLocalRecipientVaultAfterKeyLoss()
+                repository.resetUnrecoverableLocalRecipientVault()
                 cancelPageFetches()
                 preparationWaitJob?.cancel()
                 preparationRetryJob?.cancel()
@@ -365,7 +365,7 @@ class RecipientViewModel(
                         notificationsError = null,
                         screenState = RecipientScreenState.NeedsActivation,
                         errorBanner = null,
-                        statusBanner = "Local vault reset. Ask the Owner to revoke old device grants and issue a fresh activation code.",
+                        statusBanner = "Local vault data reset. Ask the Owner to revoke old device grants and issue fresh activation codes.",
                     )
                 }
             } catch (cancelled: CancellationException) {
