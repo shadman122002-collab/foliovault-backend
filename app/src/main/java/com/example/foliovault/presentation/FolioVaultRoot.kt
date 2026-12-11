@@ -1025,7 +1025,8 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
     var selectedReport by remember { mutableStateOf<String?>(null) }
     var reportDecision by remember { mutableStateOf("dismiss") }
 
-    Column(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+      Column(Modifier.fillMaxSize()) {
         GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -1078,7 +1079,25 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
             }
         } else {
             val timeline = state.selectedChatTimeline!!
-            Column(Modifier.weight(1f)) {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (maxWidth >= 960.dp) {
+                    LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+                        items(state.chatConversations, key = { it.id }) { conversation ->
+                            val selected = conversation.id == state.selectedChatConversationId
+                            GlassPanel(
+                                Modifier.fillMaxWidth().clickable { vm.openChatConversation(conversation.id) },
+                                PaddingValues(12.dp),
+                            ) {
+                                Text(conversation.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                Text(conversation.recipientLabel + " · " + conversation.status, color = MutedInk, fontSize = 10.sp)
+                                Text(conversation.lastMessage?.body ?: "No messages yet", color = MutedInk, fontSize = 11.sp, maxLines = 2)
+                                if (selected) Text("Selected conversation", color = DeepBlue, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                if (conversation.unreadCount > 0) Badge { Text(conversation.unreadCount.toString()) }
+                            }
+                        }
+                    }
+                }
+                Column(Modifier.weight(if (maxWidth >= 960.dp) 0.66f else 1f)) {
                 GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                     Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
                     if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 10.sp)
@@ -1120,10 +1139,12 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                     }
                 }
             }
+            }
         }
         state.chatError?.let { InlineNotice(it, true) }
         state.chatStatus?.let { InlineNotice(it, false) }
         state.chatReportsError?.let { InlineNotice(it, true) }
+      }
     }
 
     selectedReport?.let { reportId ->
