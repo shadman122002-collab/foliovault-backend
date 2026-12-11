@@ -128,8 +128,8 @@ fun FolioVaultRoot(
         }
         Box(Modifier.fillMaxSize().background(Pearl)) {
             AtmosphericBackdrop()
-            PageThemeAtmosphere(pageThemeKey)
             if (photoUrl != null) FolioNaturalPhotoBackground(photoUrl, photoAlpha)
+            PageThemeAtmosphere(pageThemeKey)
             AnimatedContent(
                 targetState = role,
                 label = "folio-role-transition",
