@@ -163,3 +163,90 @@ Score correctness, reasoning validity, unit handling, source quality, citation a
 ## 8. Evidence limitations
 
 This is a first-pass primary-source review of selected providers, not an exhaustive survey of every model or jurisdiction. Free tiers, model IDs, age terms, availability and quotas can change. Recheck the live terms and pricing immediately before any future provider selection. No AI runtime, key, billing account, backend route, database change, UI implementation or deployment was created by this research.
+
+
+---
+
+## 9. 11 December 2026 — expanded multi-model architecture and corrected current provider evidence
+
+This addendum is newer than the initial provider matrix above and supersedes any inconsistent older statement in that matrix. It records the user's direct requirement: do not build an ordinary one-model chatbot. Build a FolioVault-branded orchestration/product layer that can combine multiple permitted models and deterministic tools. The product may use its own UI, logo, model routing, education workflows, research, verification and answer presentation; it must not claim to own or have trained third-party foundation models.
+
+### 9.1 Best current no-cost technical candidate: Cloudflare Workers AI (not yet approved)
+
+Official pricing, last updated 9 Dec 2026, says Workers Free includes 10,000 Neurons/day at no charge. Above that the Free-plan requests stop; moving to Workers Paid incurs billing. Certain large models require a paid billing method. The free daily allocation is quota-capped, not a free lifetime guarantee or production SLA.
+
+The official 28 July 2026 model-access changelog explicitly lists GLM-4.7-Flash and Gemma 4 26B A4B among models remaining available on Workers Free at that time. Treat them as evaluation candidates, not a preselected winning model:
+- GLM-4.7-Flash: model page describes 131,072-token context, reasoning, function calling, multilingual support and zero-data-retention label.
+- Gemma 4 26B A4B: Cloudflare's launch note lists reasoning, function calling, vision, coding and broad multilingual support; model page lists 256,000-token context and zero-data-retention label.
+- The current Cloudflare catalog has a rotating/deprecation-sensitive model list. Do not use NVIDIA Nemotron 3 120B as a candidate: its model page marks it deprecated on 20 Nov 2026.
+
+Quota behaviour: implement a strict zero-spend stop. When the free daily allowance is exhausted, return an honest quota-limit message and wait for reset or use a separately eligible free model only if its no-cost status is proven. No paid fallback, prepaid credits, auto top-up or billing-enabled retries.
+
+Sources:
+- https://developers.cloudflare.com/workers-ai/platform/pricing/
+- https://developers.cloudflare.com/changelog/post/2026-07-28-models-require-workers-paid/
+- https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/
+- https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/
+- https://developers.cloudflare.com/changelog/post/2026-04-04-gemma-4-26b-a4b-workers-ai/
+- https://developers.cloudflare.com/workers-ai/models/nemotron-3-120b-a12b/
+
+Cloudflare AI Gateway core features are available on all plans and include analytics, caching, rate limiting, model aliases/routing and retry/fallback controls. It is an orchestration layer, not a free inference provider for arbitrary third-party models. Any third-party model routed through it has separate account, payment, terms and data-processing rules.
+
+Sources:
+- https://developers.cloudflare.com/workers-ai/platform/ai-gateway/
+- https://developers.cloudflare.com/ai-gateway/reference/pricing/
+- https://developers.cloudflare.com/ai-gateway/usage/rest-api/
+
+Workers AI data-usage docs state that customer prompts/inputs and outputs are processed only as needed to return the service and are not used to train/improve models; its zero-data-retention statement applies to Workers AI. If AI Gateway forwards data to a separate third-party model provider or service, that recipient's own terms/retention apply. Review model licenses individually. Keep request/response payload logging disabled unless explicitly needed and consented.
+
+Sources:
+- https://developers.cloudflare.com/workers-ai/platform/data-usage/
+- https://developers.cloudflare.com/ai-gateway/features/
+
+Account/contract authority must be checked with an adult who is legally able to accept the Cloudflare Self-Serve Subscription Agreement where required. The agreement is the governing agreement for account-based APIs; do not infer permission for a minor to accept it personally, do not use false account data or borrowed credentials, and do not bypass provider age rules.
+
+Source:
+- https://www.cloudflare.com/terms/
+
+### 9.2 Corrected provider status
+
+- GitHub Models: official docs now state the playground, model catalog and inference API were fully retired on 30 July 2026. It is not a provider candidate.
+  - https://docs.github.com/en/github-models
+- Mistral: its consumer Terms currently say users must be at least 13, with parent/legal-guardian permission where required. However official plan/usage documentation does not consistently describe whether Free mode currently includes API requests: the newer subscription page says included usage spans Studio/API/Vibe, while the current help/usage-limit material says Free mode may include only Vibe/Studio and API requests require pay-as-you-go. Do not count Mistral API as free until this discrepancy is resolved in the live plan/account and terms. Its Zero Data Retention feature is only available on pay-as-you-go for supported stateless endpoints, so it is not currently a confirmed zero-cost privacy solution.
+  - https://legal.mistral.ai/terms/row-consumer-terms/
+  - https://docs.mistral.ai/admin/billing-usage/subscriptions
+  - https://docs.mistral.ai/admin/billing-usage/usage-limits
+  - https://docs.mistral.ai/admin/monitor-comply/zero-data-retention
+- Hugging Face: general account terms allow account creation from age 13, but the newest Inference Providers pricing documentation says Free users have no included monthly inference credits; older $0.10 credit references are not reliable for current planning. It is not a guaranteed free inference backend.
+  - https://huggingface.co/terms-of-service
+  - https://huggingface.co/docs/inference-providers/pricing
+- NVIDIA NIM: free Developer Program endpoint access is for prototyping, research, development and testing. The FAQ explicitly says serving real end users is production and requires a paid NVIDIA AI Enterprise license. Exclude from the zero-cost production architecture.
+  - https://docs.api.nvidia.com/nim/docs/product
+- Alibaba Cloud Model Studio: the new-user Singapore quota is time-limited (90 days under the current updated condition) and pay-as-you-go billing can start after quota expiry/exhaustion unless Free Quota Only is safely enabled. Not a permanent free backend.
+  - https://www.alibabacloud.com/help/en/model-studio/new-free-quota
+- Gemini API: Terms effective 23 March 2026 require API users to be 18+ and prohibit an API client directed to or likely accessed by under-18 users. Exclude for this app.
+  - https://ai.google.dev/gemini-api/terms
+- OpenAI API: official API documentation separately addresses safeguards for applications serving minors, including age-appropriate disclosures/filters, escalation/reporting, legal compliance and oversight. It is not a free API solution by itself; any later use must pass Business Terms, account authority, price, retention and minor-safety review.
+  - https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance
+- DeepSeek: current Terms say users under 18 should read the Terms with a legal guardian and use with guardian consent where required; this does not establish a free production API entitlement. Verify API-specific pricing, access, retention and contractual requirements independently.
+  - https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html
+
+### 9.3 Model combination does not mean send every question to every model
+
+Recommended task-routing approach:
+1. Small/fast model or rules classify subject and required tools.
+2. Main tutor model generates the teaching response.
+3. Mathematics engine performs supported symbolic/numeric checks independently.
+4. Search layer retrieves relevant dated primary sources for current or research questions.
+5. A second model critiques only selected difficult/high-risk answers; disagreement is surfaced or triggers a revised answer rather than majority vote.
+6. Programming examples run only in a restricted sandbox; execution result plus tests are reported separately from model reasoning.
+
+The model router should choose by task/capability and the evaluation set, not marketing claims. Two models can repeat the same error; agreement is not proof. Keep a single normalized answer contract so providers can be replaced without rewriting the Android UI.
+
+### 9.4 AI brand and ownership boundary
+
+Use FolioVault's own approved app logo/brand and a FolioVault-designed tutor identity. The user-facing product can be owned by FolioVault as an application. Keep third-party model attribution/license notices where required. Do not use provider logos as FolioVault's logo, and do not claim proprietary model weights or custom training that did not occur.
+
+### 9.5 Status
+
+Research/design scope expanded. This does not change the previous no-integration decision. No API key, model call, provider account, billing setup, AI route, model adapter, sandbox, database table, UI component or deployment was created. The system remains disabled pending legal/account authority, strict-zero-spend free-quota verification, model and search terms, privacy/retention, benchmarks, minor-safety and architecture review.
