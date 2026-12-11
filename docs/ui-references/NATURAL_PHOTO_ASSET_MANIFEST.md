@@ -139,3 +139,41 @@ The above are source-level implementations and static calculations only. Real ph
 ## Current route-selection correction — 10 December 2026 (authoritative)
 
 The older historical paragraphs above that say authentication routes are gradient-only or that Martina Nette's forest is retired are superseded. The current Compose root selects `FolioNatureScene.AUTHENTICATION` for both `OwnerSignIn` and `RecipientActivation`, with `photoAlpha = 0.46f`, matching reference images 16 and 21. Candidate 1 (Martina Nette misty evergreen forest) is therefore active on authentication routes. The current Costa Rica workspace photo remains on Owner Overview/Documents and Recipient Home/Library; the Banff photo remains on Welcome. This correction is source-traceability only, not rendered contrast/crop acceptance.
+
+
+## Current active Compose photo routing — 11 December 2026 (supersedes older route/path notes)
+
+The active presentation path is now `app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt` plus `app/src/main/java/com/example/foliovault/components/FolioNaturalAtmosphere.kt`. Earlier references in this manifest to `FolioExperienceNaturalPhoto.kt`, `FolioExperienceNaturalPhoto`, or the old `ui/experience` package are historical and not the current implementation path.
+
+| Scene / route | Current source URL | Source alpha |
+|---|---|---:|
+| Welcome | Banff lake — Sergey Pesterev, photo ID `1510951487447-860eefb019c6` | 0.40 |
+| Owner sign-in | Misty evergreen forest — Martina Nette, photo ID `1768210837703-6fe5f5afbaa9` | 0.46 |
+| Recipient activation | Same misty evergreen forest | 0.46 |
+| Owner Overview | Costa Rica rainforest — Katherina Lipatnikova, photo ID `1750209297509-fac28ff65d02` | 0.40 |
+| Owner Library | Same Costa Rica rainforest | 0.40 |
+| Recipient Library | Same Costa Rica rainforest | 0.42 |
+| Owner Activity/Messages/Security/Profile | No photograph; route-specific native gradient | 0 |
+| Recipient Notifications/Messages/Preparation/Add grant | No photograph; route-specific native gradient | 0 |
+| Protected Reader | No photograph; matte G4 canvas | 0 |
+
+The Welcome screen displays the in-app credit line: “Photography: Sergey Pesterev, Martina Nette and Katherina Lipatnikova · Unsplash”.
+
+### Current delivery implementation
+
+- `FolioNaturalPhotoBackground` in `FolioNaturalAtmosphere.kt` performs bounded HTTPS delivery with redirects disabled, a 12 MiB encoded-response cap, a 1600 px maximum decoded edge and RGB_565.
+- The bitmap is held in RAM only, recycled when the composition is disposed, and never written to disk or placed in a Coil disk cache. Cancellation is checked during bounded reads and after decode.
+- The Root draws the photo as G0, then draws the route-specific `PageThemeAtmosphere` gradient above it. FAV remains a separate photo + localized deep-to-soft-to-transparent gradient treatment; it is not the Milky Opalescent Vault shell.
+- The native pearl/opal/sage atmosphere remains visible when the CDN request or decode fails. Photos are not bundled, so the scenic layer is not available offline; the gradient fallback is.
+- No document IDs, tokens, device IDs, recipient labels or Owner profile data are included in the photo URL/request. Normal CDN connection metadata such as IP address and request headers is still exposed.
+
+### License check
+
+- Official Unsplash License checked on 11 December 2026: https://unsplash.com/license
+- Unsplash states its standard license permits free personal and commercial use without required attribution; attribution is appreciated. Official terms also exclude rights to third-party trademarks/logos, recognizable people and other depicted copyrighted works where separate permission may be needed.
+- This is a platform-license check, not a complete image-by-image legal clearance. Retain the source pages above and inspect final selected crops for third-party rights before release. The current Welcome credit line is retained even though standard-license attribution is not mandatory.
+- No AI-generated image is used as a final production photograph.
+
+### Current acceptance boundary
+
+The photo routes, source URLs, opacity values, bounded RAM-only delivery and native fallback are confirmed by current source read-back. Actual crop/focal-point quality, rendered photo/gradient/glass contrast, CDN behavior, lower-end memory/performance and offline user experience remain unverified under the UI-first testing freeze.
