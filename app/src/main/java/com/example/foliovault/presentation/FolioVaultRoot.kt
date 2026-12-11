@@ -42,6 +42,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onGloballyPositioned
 import android.provider.OpenableColumns
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -387,7 +389,23 @@ private fun AdaptiveWorkspaceNavigation(
     content: @Composable () -> Unit,
 ) {
     val posture = rememberFolioWindowPosture()
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val density = LocalDensity.current
+    var containerPositionInWindow by remember { mutableStateOf(Offset.Zero) }
+    BoxWithConstraints(
+        Modifier.fillMaxSize().onGloballyPositioned { coordinates ->
+            val next = coordinates.positionInWindow()
+            if (next != containerPositionInWindow) containerPositionInWindow = next
+        },
+    ) {
+        // FoldingFeature bounds are window-relative. Convert them into this
+        // workspace's local coordinate space after the header and safe-area insets.
+        val containerOffsetX = with(density) { containerPositionInWindow.x.toDp() }
+        val containerOffsetY = with(density) { containerPositionInWindow.y.toDp() }
+        val hingeStart = posture.hingeStartDp.dp - containerOffsetX
+        val hingeEnd = posture.hingeEndDp.dp - containerOffsetX
+        val hingeTop = posture.hingeTopDp.dp - containerOffsetY
+        val hingeBottom = posture.hingeBottomDp.dp - containerOffsetY
+
         val verticalBook = posture.isSeparating &&
             posture.orientation == androidx.window.layout.FoldingFeature.Orientation.VERTICAL &&
             maxWidth >= 600.dp && maxHeight >= 520.dp
@@ -395,13 +413,13 @@ private fun AdaptiveWorkspaceNavigation(
             posture.orientation == androidx.window.layout.FoldingFeature.Orientation.HORIZONTAL &&
             maxWidth >= 480.dp && maxHeight >= 600.dp
 
-        val leftPaneWidth = (posture.hingeStartDp.dp - 16.dp).coerceAtLeast(0.dp)
-        val verticalHingeGutter = (posture.hingeEndDp - posture.hingeStartDp).dp.coerceAtLeast(12.dp)
-        val rightPaneWidth = maxWidth - posture.hingeEndDp.dp - 16.dp
+        val leftPaneWidth = (hingeStart - 16.dp).coerceAtLeast(0.dp)
+        val verticalHingeGutter = (hingeEnd - hingeStart).coerceAtLeast(12.dp)
+        val rightPaneWidth = maxWidth - hingeEnd - 16.dp
 
-        val upperPaneHeight = (posture.hingeTopDp.dp - 12.dp).coerceAtLeast(0.dp)
-        val horizontalHingeGutter = (posture.hingeBottomDp - posture.hingeTopDp).dp.coerceAtLeast(12.dp)
-        val lowerPaneHeight = maxHeight - posture.hingeBottomDp.dp - 12.dp
+        val upperPaneHeight = (hingeTop - 12.dp).coerceAtLeast(0.dp)
+        val horizontalHingeGutter = (hingeBottom - hingeTop).coerceAtLeast(12.dp)
+        val lowerPaneHeight = maxHeight - hingeBottom - 12.dp
 
         if (verticalBook && leftPaneWidth >= 160.dp && rightPaneWidth >= 240.dp) {
             // Book posture: navigation occupies the left display and the selected
