@@ -166,16 +166,6 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                 ReaderLampOverlay(progress = lampProgress.value, modifier = Modifier.fillMaxSize())
             }
         }
-        Row(
-            Modifier.fillMaxWidth().background(Color(0xEAF8FBFC)).padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = { viewModel.navigateToPage((viewer.currentPage - 1).coerceAtLeast(1)) }, enabled = viewer.currentPage > 1 && !viewer.isPrivacyVeilActive) { Text("Previous") }
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = { zoom = 1f }) { Text("Reset zoom") }
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = { viewModel.navigateToPage((viewer.currentPage + 1).coerceAtMost(viewer.totalPages)) }, enabled = viewer.currentPage < viewer.totalPages && !viewer.isPrivacyVeilActive) { Text("Next") }
-        }
         state.errorBanner?.let { Text(it, color = Color(0xFF9B3E38), fontSize = 12.sp, modifier = Modifier.padding(8.dp)) }
         viewer.pageError?.let { Text(it, color = Color(0xFF9B3E38), fontSize = 12.sp, modifier = Modifier.padding(8.dp)) }
     }
