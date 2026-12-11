@@ -1446,8 +1446,6 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
                 )
             }
         }
-        state.chatError?.let { InlineNotice(it, true) }
-        state.chatStatus?.let { InlineNotice(it, false) }
     }
 }
 
