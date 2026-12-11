@@ -1079,3 +1079,56 @@ This remains static source work only. No Gradle compilation, Kotlin lint, unit/R
 - Latest source head observed before this record append: `f1763b0c0d27dbc225b4fdcfdb6307e0f814ba1a`; subsequent action-matrix documentation commit: `ddae7ef67db352283509b59607fff9549e666afe`.
 - PR #8: open, draft, unmerged; base `main` = `0a725c339863fe0894871da14d546380b64aba87`.
 - Exact-head CI is not a pass unless a later current-head run says so. Gate 3 remains frozen.
+
+
+---
+
+## 11 December 2026 — typed local-grant corruption recovery, reset quiescence and stale-write prevention
+
+### Live checkpoint
+
+- Canonical repository: `shadman122007/foliovault-backend`.
+- Branch: `work/folio-ui-source-completion-20261209`.
+- PR #8: open, draft and unmerged; base `main` at `0a725c339863fe0894871da14d546380b64aba87`.
+- Exact branch HEAD at this record append: `f98d1638754154fae8e95b3d780edd52bb16a6f0`.
+- Scope remains Gate 2 source work only. No build, test, CI, APK, migration, deployment or merge was performed.
+
+### Additional defects and source corrections
+
+1. `bd91e09f166f1f376419ce1d4da2794081cce73e` — Recipient now exposes separate `LocalGrantDataUnavailable` state instead of treating ciphertext/serialization corruption as a missing Keystore key. Both recovery states clear Recipient RAM tokens and protected in-memory state, but retain different cause descriptions.
+2. `942e616cd94ed700a46afa228137572695c02ab1` — activation, token renewal and document-metadata persistence paths return `LOCAL_BINDING_DATA_UNAVAILABLE` when the existing encrypted grant list cannot be verified. This is not flattened into `LOCAL_BINDING_SAVE_FAILED`.
+3. `9215f0f9d456f82e37d6517dc310f730d998d844` — Root routes the new data-integrity state to a recovery surface with its own explanation and destructive confirmation. The warning says the unreadable metadata cannot be recovered by reset; local reset does not revoke backend grants or delete Owner PDFs.
+4. `7c7e0322fcb3e0fc8dccfd612aaffccd994660cf`, `1d3fef38e9aae4abeede38b3879ffac2b30f7349`, `7b05e8ed606074b6dba5270360bb256c3569f968` — generalize the repository/ViewModel/UI reset action name to `resetUnrecoverableLocalVault` / `resetUnrecoverableLocalRecipientVault`; the store now exposes `resetUnrecoverableLocalData()` while preserving a deprecated `resetAfterKeyLoss()` compatibility wrapper.
+5. `984677912883d21a3fe051f930c79f39bd40c913` — route typed local key/data read failures from activation reload, manual renewal reload, post-preparation binding reload, local unlink and grant-reload-after-revocation into their respective recovery states instead of leaving only a generic banner.
+6. `a2ad81ad2231703315bc6b4c48a79c7f6aba61c1` and `345db16c9d1bb81ffe271a451d34d63bc09f1b70` — add identity-checked `SecureBindingStore.updateExistingBinding()` and use it for renewal and metadata refresh instead of the activation upsert. A background response can update only the exact still-persisted server/device/document/key identity. If local unlink/reset removed it first, Repository clears the RAM token and returns `LOCAL_BINDING_RECORD_REMOVED`; it cannot recreate the removed grant.
+7. `f60ed8fba7ea1e2321b7c105955ec69474c4aea5` — track notification-read mutation work and cancel it on binding changes/recovery/ban. Before destructive local reset, snapshot/cancel tracked page-fetch, preparation, notification-refresh/read-mutation and chat work; clear RAM tokens, await the cancelled jobs, clear tokens again, purge page bitmaps and only then remove local grant metadata and Keystore aliases. The ViewModel also handles `LOCAL_BINDING_RECORD_REMOVED` by reloading remaining grants and clearing only matching stale private state.
+8. `c140ae3fa8e5558b949da581b51cedb7d33dc00d` — narrow data-corruption classification. Malformed Base64/IV/payload length, GCM authentication/ciphertext failures and serialization/decoding failures map to `LocalBindingDataUnavailableException`. Generic Keystore/provider/storage exceptions are no longer blanket-wrapped as data corruption, so a transient infrastructure failure does not automatically prompt destructive erasure.
+9. `224386ab24e58f9dbd0895b115e41ea83db4777b` and `50296635441e38c7604cf8cfb51b67f29a7a44cd` — use the generic local encrypted-data reset API at the Store/Repository boundary.
+
+### Resulting state and security contract
+
+- Missing/unusable AES or shared signing key remains `LocalRecoveryRequired`.
+- Corrupted, unauthenticated or undecodable encrypted Recipient grant data is `LocalGrantDataUnavailable`; the UI explicitly tells the Recipient that those local metadata records cannot be recovered by reset.
+- Ordinary DataStore/Keystore/provider errors are not automatically declared data corruption. They remain non-destructive errors unless the source can identify a specific integrity/key failure.
+- Activation is still the only upsert path. Renewal and metadata refresh update only an already-existing grant with matching origin, device ID, document ID, key alias and fingerprint.
+- Local unlink remains local-only. A late network response after unlink/reset cannot resurrect the local binding; it clears the associated RAM token and refreshes the remaining local list.
+- Destructive recovery clears local encrypted grants and local AES/signing aliases only after explicit confirmation and after tracked grant operations are cancelled and joined. It does not revoke server grants, delete Owner PDFs, mutate the Owner session or change production state. Owner-side revocation and fresh activation codes remain required.
+- Global `DEVICE_POLICY_BANNED` remains installation-wide; per-document revocation/ban/disable/preparation restriction remains scoped to its grant.
+
+### Exact source read-back
+
+The live working-branch files were fetched after the source edits:
+
+- `SecureBindingStore.kt`: blob `83db64b287eb00be35e8fa2341fd5de71449ba2f`.
+- `VaultRepository.kt`: blob `5cd3f2723a1238ee87ef23725dcf885f5f274d9a`.
+- `RecipientViewModel.kt`: blob `162aaab29bf31bde346bd02902a55bffd0f7b6c7`.
+- `FolioVaultRoot.kt`: blob `74b42b4b698902dd543acea9281b8ade3bb56f4d`.
+- `DeviceKeyManager.kt`: blob `bb3543b02c3073d518a8a73683a2d67f678ad89e`.
+
+The ViewModel/UI action traceability matrix was also reconciled by a separate documentation commit and now uses the generic `resetUnrecoverableLocalVault` action name and distinguishes `LocalRecoveryRequired` from `LocalGrantDataUnavailable`.
+
+### Verification and next work
+
+These are GitHub source read-backs and source-level reasoning only. No Gradle/Kotlin compilation, lint, unit/Robolectric/UI/instrumentation test, backend runtime/API test, CI workflow, emulator render, screenshot review, TalkBack session, APK assembly, installation, staging API request, migration, deployment, physical-device test or security assessment was run. Gate 2 remains incomplete; Gate 3 remains frozen.
+
+Next: continue Owner/Recipient route × state × action reconciliation, review all reset/activation/renewal/unlink cancellation interleavings and server mutations followed by local reload failures, finish compact/landscape/fold and accessibility source review, and complete the full 29-reference-to-active-composable mapping before Gate 3 can be reopened.
