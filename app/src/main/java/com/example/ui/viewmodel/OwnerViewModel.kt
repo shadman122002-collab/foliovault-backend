@@ -135,7 +135,7 @@ class OwnerViewModel(
     val uiState: StateFlow<OwnerUiState> = _uiState.asStateFlow()
 
     init {
-        ownerOperationsScope.launch {
+        viewModelScope.launch {
             try {
                 val savedUrl = repository.loadSavedServerUrl()
                 val hasOwnerToken = repository.ownerSessionToken() != null
