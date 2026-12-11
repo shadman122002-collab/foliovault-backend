@@ -736,13 +736,6 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
             }
         }
         item {
-            GlassPanel(Modifier.fillMaxWidth()) {
-                Text("Service connection", color = Ink, fontWeight = FontWeight.SemiBold)
-                Text(state.serviceHealth?.let { "Connected · ${it.storageBackend}" } ?: state.healthError ?: "Health status not checked", color = MutedInk, fontSize = 13.sp)
-                TextButton(onClick = vm::checkServiceHealth) { Text("Check service health") }
-            }
-        }
-        item {
             state.errorBanner?.let { InlineNotice(it, true) }
             state.statusBanner?.let { InlineNotice(it, false) }
         }
