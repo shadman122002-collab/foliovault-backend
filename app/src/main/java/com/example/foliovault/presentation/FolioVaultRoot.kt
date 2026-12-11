@@ -107,7 +107,6 @@ fun FolioVaultRoot(
             isRecipientNatureRoute -> 0.30f
             else -> 0f
         }
-        val useFavGradient = isOwnerNatureRoute || isRecipientNatureRoute
         val pageThemeKey = when {
             role == "welcome" -> "welcome"
             role == "owner" && !ownerState.isAuthenticated -> "owner-auth"
