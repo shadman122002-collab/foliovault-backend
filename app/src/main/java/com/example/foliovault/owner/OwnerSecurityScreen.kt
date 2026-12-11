@@ -46,7 +46,7 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
                 Text("Last seen: " + (device.lastSeenAt ?: "Not reported"), color = SecurityMuted, fontSize = 10.sp)
                 Text(
                     when {
-                        device.isGlobalDeviceBanned -> "Blocked across assigned documents"
+                        device.isGlobalDeviceBanned -> "Device blocked from FolioVault"
                         device.isDocumentBanned -> "Blocked for this document"
                         device.isRevoked -> "Access revoked"
                         else -> "Active"
@@ -57,7 +57,7 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = { selectedAction = "revoke" to device }, enabled = !device.isRevoked && !state.isBusy) { Text("Revoke access") }
                     TextButton(onClick = { selectedAction = "document-ban" to device }, enabled = !device.isRevoked && !state.isBusy) { Text(if (device.isDocumentBanned) "Unblock document" else "Block document") }
-                    TextButton(onClick = { selectedAction = "global-ban" to device }, enabled = !state.isBusy) { Text(if (device.isGlobalDeviceBanned) "Unblock device" else "Block device") }
+                    TextButton(onClick = { selectedAction = "global-ban" to device }, enabled = !state.isBusy) { Text(if (device.isGlobalDeviceBanned) "Unban device" else "Block device") }
                 }
                 TextButton(onClick = { selectedAction = "chat-reset" to device }, enabled = !state.isBusy) { Text("Reset messaging policy") }
             }
@@ -109,8 +109,8 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
         val device = pair.second
         val title = when (action) {
             "revoke" -> "Revoke this device?"
-            "document-ban" -> if (device.isDocumentBanned) "Remove document ban?" else "Ban this device for the document?"
-            "global-ban" -> if (device.isGlobalDeviceBanned) "Remove global device ban?" else "Ban this device key globally?"
+            "document-ban" -> if (device.isDocumentBanned) "Unban document?" else "Ban this document?"
+            "global-ban" -> if (device.isGlobalDeviceBanned) "Unban device?" else "Block this device from FolioVault?"
             else -> "Reset messaging policy?"
         }
         AlertDialog(
@@ -120,8 +120,8 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
                 Text(
                     when (action) {
                         "revoke" -> "This revokes the selected device binding on the server."
-                        "document-ban" -> "This changes this device's access policy for its associated document."
-                        "global-ban" -> "This changes the global policy for this device key across FolioVault grants."
+                        "document-ban" -> "This blocks access to this PDF. Other documents and the device's FolioVault access remain separate."
+                        "global-ban" -> "This blocks this device key from using FolioVault across all of its document grants. Unbanning does not restore revoked grants; the Owner must issue fresh activation codes."
                         else -> "This clears messaging moderation policy records for this device key; it does not change document access."
                     }
                 )
