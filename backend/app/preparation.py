@@ -85,6 +85,8 @@ def _retry_orphan_cleanup(
         or document is None
         or job is None
         or device.is_revoked
+        or device.is_document_banned
+        or document.is_recipient_banned
         or not document.is_enabled
         or job.status != "processing"
         or job.worker_token != worker_token
@@ -119,9 +121,10 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
         )
         if device is None or document is None or device.document_id != document_id or job is None:
             return
-        if device.is_revoked or not document.is_enabled:
+        if device.is_revoked or device.is_document_banned or document.is_recipient_banned or not document.is_enabled:
             job.status = "cancelled"
-            job.last_error = "The grant is no longer active."
+            job.worker_token = None
+            job.last_error = "The document grant is no longer active."
             job.updated_at = datetime.now(timezone.utc)
             db.commit()
             return
@@ -166,6 +169,8 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             or document is None
             or job is None
             or device.is_revoked
+            or device.is_document_banned
+            or document.is_recipient_banned
             or not document.is_enabled
             or job.status != "processing"
             or job.worker_token != worker_token
@@ -194,10 +199,10 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 return
             if job.status != "processing" or job.worker_token != worker_token:
                 return
-            if device.is_revoked or not document.is_enabled:
+            if device.is_revoked or device.is_document_banned or document.is_recipient_banned or not document.is_enabled:
                 job.status = "cancelled"
                 job.worker_token = None
-                job.last_error = "The grant is no longer active."
+                job.last_error = "The document grant is no longer active."
                 job.updated_at = datetime.now(timezone.utc)
                 db.commit()
                 return
@@ -267,6 +272,8 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 or document is None
                 or job is None
                 or device.is_revoked
+                or device.is_document_banned
+                or document.is_recipient_banned
                 or not document.is_enabled
                 or job.status != "processing"
                 or job.worker_token != worker_token
