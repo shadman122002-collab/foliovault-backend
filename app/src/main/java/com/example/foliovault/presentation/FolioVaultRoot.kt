@@ -1407,7 +1407,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
       Column(Modifier.fillMaxSize()) {
-        StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+        GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Secure messages", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
@@ -1428,7 +1428,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                         Text("Moderation queue", color = Ink, fontWeight = FontWeight.SemiBold)
                     }
                     items(state.chatReports, key = { it.id }) { report ->
-                        StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                        GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                             Text(report.documentTitle + " · " + report.recipientLabel, color = Ink, fontWeight = FontWeight.SemiBold)
                             Text(report.reporterRole + " reported " + report.category + " · " + report.createdAt, color = MutedInk, fontSize = 10.sp)
                             report.messageBody?.let { Text(it, color = Ink, fontSize = 12.sp) }
@@ -1443,7 +1443,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
                 item { Text("Conversations", color = Ink, fontWeight = FontWeight.SemiBold) }
                 items(state.chatConversations, key = { it.id }) { conversation ->
-                    StableSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
+                    GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(conversation.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
@@ -1465,7 +1465,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(state.chatConversations, key = { it.id }) { conversation ->
                             val selected = conversation.id == state.selectedChatConversationId
-                            StableSurface(
+                            GlassNavigationSurface(
                                 Modifier.fillMaxWidth().clickable { vm.openChatConversation(conversation.id) },
                                 PaddingValues(12.dp),
                             ) {
@@ -1479,8 +1479,9 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                     }
                 }
                 Column(Modifier.weight(if (maxWidth >= 700.dp) 0.66f else 1f)) {
-                StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                     Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
+                    Text(if (timeline.presence.recipientOnline) "Recipient online" else "Recipient offline", color = if (timeline.presence.recipientOnline) Color(0xFF287A68) else MutedInk, fontSize = 10.sp)
                     if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 10.sp)
                     if (timeline.blockedByOwner || timeline.blockedByRecipient) Text("Messaging is blocked.", color = Color(0xFF9B3E38), fontSize = 11.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1502,13 +1503,14 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                     items(timeline.messages, key = { it.id }) { message ->
-                        StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                        GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(message.senderLabel, color = DeepBlue, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, modifier = Modifier.weight(1f))
                                 Text(message.createdAt, color = MutedInk, fontSize = 9.sp)
                             }
                             Text(message.body, color = Ink, fontSize = 13.sp)
                             Text(message.moderationStatus, color = MutedInk, fontSize = 9.sp)
+                            if (message.senderRole.equals("owner", true) && message.readAt != null) Text("Seen", color = DeepBlue, fontSize = 9.sp)
                         }
                     }
                 }
@@ -1782,7 +1784,7 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
     val timeline = state.chatTimeline?.takeIf { state.chatBindingDeviceId == binding?.deviceId }
 
     Column(Modifier.fillMaxSize()) {
-        StableSurface(Modifier.fillMaxWidth()) {
+        GlassNavigationSurface(Modifier.fillMaxWidth()) {
             Text("Secure messages", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Text("A private conversation scoped to a device-bound document grant.", color = MutedInk, fontSize = 12.sp)
             Box {
@@ -1813,7 +1815,7 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(bindings, key = { it.deviceId }) { item ->
                             val selected = item.deviceId == selectedDeviceId
-                            StableSurface(
+                            GlassNavigationSurface(
                                 Modifier.fillMaxWidth().clickable {
                                     selectedDeviceId = item.deviceId
                                     draft = ""
@@ -1869,7 +1871,7 @@ private fun RecipientChatConversationPane(
         } else if (timeline == null && state.isChatBusy) {
             LoadingState("Loading secure conversation")
         } else if (timeline == null) {
-            StableSurface(Modifier.fillMaxWidth()) {
+            GlassNavigationSurface(Modifier.fillMaxWidth()) {
                 Text("Start a conversation request", color = Ink, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = draft,
@@ -1885,8 +1887,9 @@ private fun RecipientChatConversationPane(
                 ) { Text("Send chat request") }
             }
         } else {
-            StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+            GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                 Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
+                Text(if (timeline.presence.ownerOnline) "Owner online" else "Owner offline", color = if (timeline.presence.ownerOnline) Color(0xFF287A68) else MutedInk, fontSize = 10.sp)
                 if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 11.sp)
                 if (timeline.blockedByOwner || timeline.blockedByRecipient) Text("Messaging is blocked for this conversation.", color = Color(0xFF9B3E38), fontSize = 11.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1902,13 +1905,14 @@ private fun RecipientChatConversationPane(
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
                 items(timeline.messages, key = { it.id }) { message ->
-                    StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                    GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(message.senderLabel, color = DeepBlue, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             Text(message.createdAt, color = MutedInk, fontSize = 9.sp)
                         }
                         Text(message.body, color = Ink, fontSize = 13.sp)
                         Text(message.moderationStatus, color = MutedInk, fontSize = 9.sp)
+                        if (message.senderRole.equals("recipient", true) && message.readAt != null) Text("Seen", color = DeepBlue, fontSize = 9.sp)
                         TextButton(onClick = { vm.reportChatMessage(binding, message.id) }, enabled = !state.isChatBusy) { Text("Report message") }
                     }
                 }
