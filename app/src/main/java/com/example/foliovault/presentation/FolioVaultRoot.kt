@@ -583,6 +583,8 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
     var deleteDocumentId by remember { mutableStateOf<String?>(null) }
     var expandedDocumentId by remember { mutableStateOf<String?>(null) }
     var documentFolderMenuId by remember { mutableStateOf<String?>(null) }
+    var chatRequestDeviceId by remember { mutableStateOf<String?>(null) }
+    var chatRequestDraft by remember { mutableStateOf("") }
 
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -682,6 +684,8 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                 pickerError?.let { InlineNotice(it, true) }
                 state.errorBanner?.let { InlineNotice(it, true) }
                 state.statusBanner?.let { InlineNotice(it, false) }
+                state.chatError?.let { InlineNotice(it, true) }
+                state.chatStatus?.let { InlineNotice(it, false) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = vm::refreshDocuments) { Icon(Icons.Rounded.Refresh, null); Text("Refresh") }
                     OutlinedButton(onClick = vm::refreshFolders) { Icon(Icons.Rounded.Folder, null); Text("Folders") }
@@ -791,7 +795,33 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                     if (doc.boundDevices.isNotEmpty()) {
                         Text("Bound devices", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         doc.boundDevices.forEach { device ->
-                            Text(device.deviceLabel + " · " + device.keySecurityLevel + " · " + if (device.isRevoked) "Revoked" else "Active", color = MutedInk, fontSize = 10.sp)
+                            Column(Modifier.fillMaxWidth()) {
+                                Text(device.deviceLabel + " · " + device.keySecurityLevel + " · " + if (device.isRevoked) "Revoked" else "Active", color = MutedInk, fontSize = 10.sp)
+                                TextButton(
+                                    onClick = { chatRequestDeviceId = device.deviceId; chatRequestDraft = "" },
+                                    enabled = !device.isRevoked && !device.isDocumentBanned && !device.isGlobalDeviceBanned && !state.isChatBusy,
+                                ) { Text("Start chat request") }
+                            }
+                        }
+                    }
+                    if (chatRequestDeviceId != null && doc.boundDevices.any { it.deviceId == chatRequestDeviceId }) {
+                        OutlinedTextField(
+                            value = chatRequestDraft,
+                            onValueChange = { chatRequestDraft = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("First message to Recipient") },
+                            minLines = 2,
+                        )
+                        Row {
+                            Button(
+                                onClick = {
+                                    vm.createChatRequest(chatRequestDeviceId!!, chatRequestDraft)
+                                    chatRequestDeviceId = null
+                                    chatRequestDraft = ""
+                                },
+                                enabled = chatRequestDraft.isNotBlank() && !state.isChatBusy,
+                            ) { Text("Send request") }
+                            TextButton(onClick = { chatRequestDeviceId = null; chatRequestDraft = "" }) { Text("Cancel") }
                         }
                     }
                     TextButton(onClick = { deleteDocumentId = doc.documentId }, enabled = !state.isBusy) { Text("Delete PDF and revoke access") }
