@@ -104,7 +104,9 @@ class VaultRepository(
     }
 
     suspend fun loadSavedServerUrl(): String {
-        return bindingStore.loadServerUrl() ?: DEFAULT_PLACEHOLDER_URL
+        // The API host is application configuration, not a user-editable Owner setting.
+        bindingStore.updateServerUrlForAllBindings(DEFAULT_PLACEHOLDER_URL)
+        return DEFAULT_PLACEHOLDER_URL
     }
 
     suspend fun saveServerUrl(url: String) {
@@ -1206,6 +1208,6 @@ class VaultRepository(
     }
 
     companion object {
-        const val DEFAULT_PLACEHOLDER_URL = "https://your-foliovault-api.onrender.com"
+        const val DEFAULT_PLACEHOLDER_URL = "https://foliovault-api.onrender.com"
     }
 }
