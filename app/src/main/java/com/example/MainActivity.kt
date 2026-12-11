@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
                 ownerState.rotationCurrentPassphraseInput.isNotBlank() ||
                 ownerState.rotationNewPassphraseInput.isNotBlank() ||
                 ownerState.latestGeneratedCode != null ||
+                ownerState.latestFolderAssignment != null ||
                 recipientState.shouldEnforceFlagSecure
 
             SideEffect {
