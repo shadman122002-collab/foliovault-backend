@@ -45,7 +45,7 @@ The PR diff removes the rejected `app/src/main/java/com/example/ui/experience/` 
 | Natural photo + page-specific gradient, separate from vault identity | `FolioNaturalAtmosphere.kt` and route-specific `PageThemeAtmosphere` | Present in source; composite contrast/visual calibration pending |
 | Shared server connection, Owner and Recipient entry/reveal | `FolioVaultRoot.kt`, `MainActivity.kt`, existing ViewModels | Present in source |
 | Owner overview, document library/details, sequential multi-PDF upload, activity, security, profile, chat | `FolioVaultRoot.kt`, `OwnerProfileScreen.kt`, `OwnerSecurityScreen.kt` | Present in source; every state/action still needs final traceability |
-| Recipient activation, grant library/details, local unlink, notifications, chat | `FolioVaultRoot.kt`, Recipient ViewModel/repository | Present in source; every state/action still needs final traceability |
+| Recipient activation, grant library grouped by assigned folder, details, local unlink, notifications, chat | `FolioVaultRoot.kt`, Recipient ViewModel/repository | Present in source; folder groups use each local grant's actual `folderName`; every state/action still needs final traceability |
 | Messaging list/thread split pane | Owner and Recipient message composables in `FolioVaultRoot.kt`, threshold 700 dp of available content width after the navigation rail | Implemented for medium/expanded tablet content widths; rendered/short-height acceptance pending |
 | Vertical book posture | `FolioWindowPosture.kt` plus `AdaptiveWorkspaceNavigation` | Source path present |
 | Horizontal/tabletop separating posture | Added to `AdaptiveWorkspaceNavigation` in this continuation; upper display hosts task content and lower display hosts role navigation, with a reverse-geometry fallback | Newly implemented in source; not compiled/rendered |
@@ -66,7 +66,7 @@ The PR diff removes the rejected `app/src/main/java/com/example/ui/experience/` 
 5. **The 9 December Owner/Recipient coverage matrix is stale.** It maps the deleted `ui/experience/` package rather than the current `foliovault/` presentation path. Use this audit and the current source, not that old path map, as the current-branch reference.
 6. **The PR body and earlier checkpoint overstate certainty in places.** “Gate 2 source complete” is not equivalent to a completed requirement-by-requirement audit. The remaining items below must be closed before declaring the source milestone complete.
 
-## 5. Remaining UI-first source work
+## 5. Current folder API clarification\n\nThe 5 December research specification correctly recorded that remote folder CRUD was not verified in the then-current source. The current working branch has since added Owner folder endpoints to `FolioVaultApi.kt`/`VaultRepository.kt`, backend routes in `backend/app/folder_routes.py`, and migration `0010_owner_folders.py`. The Owner library uses those branch contracts for list/create/rename/delete/move and folder-level activation-code issuance. Recipient folder headings are a local grouping of persisted grant records by their returned `folderName`; no new Recipient folder endpoint is assumed.\n\nThis is a branch-level source fact only. Migration application, production deployment and endpoint availability/404 behavior are not verified. The user-directed API/404 and server-performance audit remains deferred until the UI-first milestone.\n\n## 6. Remaining UI-first source work
 
 - Finish a screen-by-screen and state-by-state trace of the current `FolioVaultRoot.kt`, `OwnerProfileScreen.kt`, `OwnerSecurityScreen.kt`, and `FolioProtectedReader.kt` against the visible master requirements, the seven-gate record, current ViewModel/API contracts, and all 29 image mappings.
 - Reconcile every public Owner/Recipient ViewModel action with an intentional UI or lifecycle call site. The batch-upload path is now wired from the Owner library using `OpenMultipleDocuments` and `OwnerPdfUploadSource`; it uploads selected PDFs sequentially as separate documents to the one selected Recipient, reports per-file and byte-weighted progress, retains the failed file for retry, and exposes a clear-summary action. This is source-only and not yet compiled or exercised.
@@ -77,13 +77,13 @@ The PR diff removes the rejected `app/src/main/java/com/example/ui/experience/` 
 - Calibrate the visual tokens, glass surfaces, vault/core geometry, nature-gradient treatment and reader lamp only after source coverage is closed. No screenshot comparison has yet been performed.
 - Do not begin server performance or API/404 audit until the UI-first gate is complete, as required by the project sequence.
 
-## 6. Explicitly deferred work and verification boundary
+## 7. Explicitly deferred work and verification boundary
 
 No Gradle sync/build, Kotlin compilation, lint, unit/Robolectric/UI/instrumentation test, CI, APK assembly, emulator screenshot, TalkBack session, GPU/frame-time profiling, installation, migration, deployment or physical-device test was run. No backend performance or API/404 audit was started. The testing freeze remains active.
 
 Source changes on this resume are not verified by compilation. PR #8 remains draft and unmerged. No production deployment or database migration occurred.
 
-## 7. Next execution order
+## 8. Next execution order
 
 1. Continue the current-source traceability audit and close the missing/contradictory screen, state and action mappings.
 2. Complete the remaining UI source implementation and source-level accessibility/adaptive review.
@@ -185,4 +185,12 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 - Added selected-state semantics to all adaptive navigation destinations and a descriptive on/off state to each Owner document-access switch.
 - Hardened the multi-PDF reader closure: it now allocates only the validated declared size (maximum 20 MiB), reads exactly that many bytes, rejects shorter/longer content, and zeroes the buffer if reading fails. This complements the IO-dispatched preflight and ViewModel read path.
 - Latest Root blob: `6ef4674536cd1824049d7f4d8a31c68bcd291268`; latest PR head before this audit-document update: `1f89418bc7bc4066e2a25c03a074a7142acda687`.
+- No build, lint, tests, CI, APK, emulator, screenshot, TalkBack, deployment or migration was run.
+
+
+## 11 December continuation — Recipient folder grouping
+
+- The Recipient library now groups the locally stored device-bound grants by the actual `folderName` returned with each persisted grant, with a clear Personal vault group for grants without a folder. Folder headings expose heading semantics and each group shows its real document count. The redundant per-document folder label was removed.
+- The original 5 December research document's “remote folders unverified” note is historical and was correct at that date. The current branch now contains Owner folder API/repository/backend route/migration source; production migration/deployment and 404 availability remain unverified and are deliberately deferred.
+- Latest Root blob: `9d13e6076259c6196e8556cc51b939665c274b2e`; latest PR head before this audit-document update: `5524570a033cfbe22ee4bbe535f6cdc5b6cd41e9`.
 - No build, lint, tests, CI, APK, emulator, screenshot, TalkBack, deployment or migration was run.
