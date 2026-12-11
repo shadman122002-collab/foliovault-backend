@@ -229,17 +229,19 @@ private fun AtmosphericBackdrop() {
 }
 
 @Composable
-private fun GlassPanel(
+private fun StableSurface(
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(20.dp),
+    contentPadding: PaddingValues = PaddingValues(18.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // G3 durable content surface: opaque, calm and readable. Signature glass
+    // remains limited to the bounded navigation/control surfaces.
     Column(
         modifier
-            .shadow(18.dp, RoundedCornerShape(28.dp), ambientColor = Color(0x223D6574), spotColor = Color(0x223D6574))
-            .clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surface.copy(alpha = 0.97f), MaterialTheme.colorScheme.surface.copy(alpha = 0.90f), MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))))
-            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.85f), MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f), Color.White.copy(alpha = 0.70f)))), RoundedCornerShape(28.dp))
+            .shadow(4.dp, RoundedCornerShape(18.dp), ambientColor = Color(0x143D6574), spotColor = Color(0x143D6574))
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
             .padding(contentPadding),
         content = content,
     )
@@ -278,7 +280,7 @@ private fun WelcomeVault(
                 Text("SECURE DIGITAL CHAMBER", color = MutedInk, fontSize = 9.sp, letterSpacing = 2.sp)
             }
             if (!connected) {
-                GlassPanel(Modifier.fillMaxWidth(), PaddingValues(18.dp)) {
+                StableSurface(Modifier.fillMaxWidth(), PaddingValues(18.dp)) {
                     Text("Connect your vault", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                     Text("Enter the HTTPS server address before entering an Owner or Recipient workspace.", color = MutedInk, fontSize = 12.sp)
                     OutlinedTextField(
@@ -318,7 +320,7 @@ private fun WelcomeVault(
                     Text("Your documents. Your control.", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                     Text("Choose the workspace that matches your access.", color = MutedInk, fontSize = 13.sp)
                     Spacer(Modifier.height(18.dp))
-                    GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                    StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                         RoleButton("Owner workspace", "Manage documents, access and recipients", Icons.Rounded.AdminPanelSettings, onOwner)
                         Spacer(Modifier.height(8.dp))
                         RoleButton("Recipient vault", "Open documents shared securely with you", Icons.Rounded.FolderOpen, onRecipient)
@@ -669,7 +671,7 @@ private fun OwnerWorkspace(
 @Composable
 private fun OwnerSignIn(state: OwnerUiState, vm: OwnerViewModel) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-        GlassPanel(Modifier.fillMaxWidth()) {
+        StableSurface(Modifier.fillMaxWidth()) {
             Text("Owner access", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Text("Authenticate to manage your protected library.", color = MutedInk, fontSize = 13.sp)
             Spacer(Modifier.height(20.dp))
@@ -690,7 +692,7 @@ private fun OwnerSignIn(state: OwnerUiState, vm: OwnerViewModel) {
 private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (String) -> Unit) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
         item {
-            GlassPanel(Modifier.fillMaxWidth()) {
+            StableSurface(Modifier.fillMaxWidth()) {
                 Text("Your vault, at a glance", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                 Text("A live view of your protected document activity.", color = MutedInk, fontSize = 13.sp)
                 Spacer(Modifier.height(18.dp))
@@ -712,7 +714,7 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
             }
         }
         item {
-            GlassPanel(Modifier.fillMaxWidth()) {
+            StableSurface(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Storage footprint", color = Ink, fontWeight = FontWeight.SemiBold)
@@ -727,7 +729,7 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
             }
         }
         item {
-            GlassPanel(Modifier.fillMaxWidth()) {
+            StableSurface(Modifier.fillMaxWidth()) {
                 Text("Recent documents", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 when {
                     state.isLoadingDocuments && state.documents.isEmpty() -> LoadingState("Loading protected documents")
@@ -902,7 +904,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
         item {
-            GlassPanel(Modifier.fillMaxWidth()) {
+            StableSurface(Modifier.fillMaxWidth()) {
                 Text("Document library", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Ink)
                 Text("Assign each protected PDF to its intended Recipient.", color = MutedInk, fontSize = 12.sp)
                 OutlinedTextField(
@@ -977,7 +979,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
             }
         }
         item {
-            GlassPanel(Modifier.fillMaxWidth()) {
+            StableSurface(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Folder management", color = Ink, fontWeight = FontWeight.SemiBold)
@@ -1043,7 +1045,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
             item { EmptyState("No protected PDFs yet", "Choose one or more PDFs above to create separate Recipient grants.") }
         }
         items(state.documents, key = { it.documentId }) { doc ->
-            GlassPanel(Modifier.fillMaxWidth(), PaddingValues(15.dp)) {
+            StableSurface(Modifier.fillMaxWidth(), PaddingValues(15.dp)) {
                 DocumentRow(doc, onCode = { vm.generateActivationCode(doc.documentId) })
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (doc.isEnabled) "Access enabled" else "Access paused", color = MutedInk, fontSize = 11.sp, modifier = Modifier.weight(1f))
@@ -1128,7 +1130,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
         }
         state.latestGeneratedCode?.let { code ->
             item {
-                GlassPanel(Modifier.fillMaxWidth()) {
+                StableSurface(Modifier.fillMaxWidth()) {
                     Text("One-time activation code", color = Ink, fontWeight = FontWeight.SemiBold)
                     Text(code.activationCode, color = DeepBlue, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text("Expires: ${code.expiresAt}", color = MutedInk, fontSize = 11.sp)
@@ -1185,7 +1187,7 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
     var pendingDescription by remember { mutableStateOf("") }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
         item {
-            GlassPanel(Modifier.fillMaxWidth()) {
+            StableSurface(Modifier.fillMaxWidth()) {
                 Text("Activity & renewals", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                 Text("Review access-renewal requests and notification history.", color = MutedInk, fontSize = 12.sp)
                 TextButton(onClick = vm::refreshActivity, enabled = !state.isActivityBusy) { Text("Refresh activity") }
@@ -1194,7 +1196,7 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
         if (state.renewalRequests.isNotEmpty()) {
             item { Text("Renewal requests", color = Ink, fontWeight = FontWeight.SemiBold) }
             items(state.renewalRequests, key = { it.id }) { req ->
-                GlassPanel(Modifier.fillMaxWidth(), PaddingValues(16.dp)) {
+                StableSurface(Modifier.fillMaxWidth(), PaddingValues(16.dp)) {
                     Text(req.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
                     Text(req.recipientLabel + " · " + req.deviceLabel, color = MutedInk, fontSize = 12.sp)
                     Text("Requested: " + req.requestedAt, color = MutedInk, fontSize = 10.sp)
@@ -1225,7 +1227,7 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
         else if (state.isActivityBusy) item { LoadingState("Loading notifications") }
         else if (state.activityNotificationsError == null) item { EmptyState("No notifications yet", "Owner activity notifications will appear here when available.") }
         items(state.activityNotifications, key = { it.id }) { note ->
-            GlassPanel(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
+            StableSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
                 Text(note.title, color = Ink, fontWeight = FontWeight.SemiBold)
                 Text(note.body, color = MutedInk, fontSize = 12.sp)
                 Text(note.createdAt, color = MutedInk, fontSize = 10.sp)
@@ -1258,7 +1260,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
       Column(Modifier.fillMaxSize()) {
-        GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+        StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Secure messages", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
@@ -1279,7 +1281,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                         Text("Moderation queue", color = Ink, fontWeight = FontWeight.SemiBold)
                     }
                     items(state.chatReports, key = { it.id }) { report ->
-                        GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                        StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                             Text(report.documentTitle + " · " + report.recipientLabel, color = Ink, fontWeight = FontWeight.SemiBold)
                             Text(report.reporterRole + " reported " + report.category + " · " + report.createdAt, color = MutedInk, fontSize = 10.sp)
                             report.messageBody?.let { Text(it, color = Ink, fontSize = 12.sp) }
@@ -1294,7 +1296,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
                 item { Text("Conversations", color = Ink, fontWeight = FontWeight.SemiBold) }
                 items(state.chatConversations, key = { it.id }) { conversation ->
-                    GlassPanel(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
+                    StableSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(conversation.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
@@ -1316,7 +1318,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(state.chatConversations, key = { it.id }) { conversation ->
                             val selected = conversation.id == state.selectedChatConversationId
-                            GlassPanel(
+                            StableSurface(
                                 Modifier.fillMaxWidth().clickable { vm.openChatConversation(conversation.id) },
                                 PaddingValues(12.dp),
                             ) {
@@ -1330,7 +1332,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                     }
                 }
                 Column(Modifier.weight(if (maxWidth >= 700.dp) 0.66f else 1f)) {
-                GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                     Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
                     if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 10.sp)
                     if (timeline.blockedByOwner || timeline.blockedByRecipient) Text("Messaging is blocked.", color = Color(0xFF9B3E38), fontSize = 11.sp)
@@ -1353,7 +1355,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                     items(timeline.messages, key = { it.id }) { message ->
-                        GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                        StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(message.senderLabel, color = DeepBlue, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, modifier = Modifier.weight(1f))
                                 Text(message.createdAt, color = MutedInk, fontSize = 9.sp)
@@ -1468,7 +1470,7 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
 private fun RecipientPreparation(state: RecipientUiState, vm: RecipientViewModel) {
     val percent = (state.preparationPercent ?: 0).coerceIn(0, 100)
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-        GlassPanel(Modifier.fillMaxWidth(), PaddingValues(22.dp)) {
+        StableSurface(Modifier.fillMaxWidth(), PaddingValues(22.dp)) {
             Icon(Icons.Rounded.CloudSync, null, tint = DeepBlue, modifier = Modifier.size(34.dp))
             Text("Preparing your protected document", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             Text(state.preparingBinding?.documentTitle ?: "Your PDF", color = MutedInk, fontSize = 13.sp)
@@ -1495,7 +1497,7 @@ private fun RecipientPreparation(state: RecipientUiState, vm: RecipientViewModel
 @Composable
 private fun RecipientActivation(state: RecipientUiState, vm: RecipientViewModel) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-        GlassPanel(Modifier.fillMaxWidth()) {
+        StableSurface(Modifier.fillMaxWidth()) {
             Text("Enter your vault", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
             Text("Connect to the Owner's server and use the one-time code provided to you.", color = MutedInk, fontSize = 13.sp)
             Spacer(Modifier.height(16.dp))
@@ -1522,7 +1524,7 @@ private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: Reci
     val groupedBindings = bindings.groupBy { it.folderName?.takeIf { name -> name.isNotBlank() } ?: "" }.toSortedMap()
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp, horizontal = 1.dp)) {
         item {
-            GlassPanel(Modifier.fillMaxWidth()) {
+            StableSurface(Modifier.fillMaxWidth()) {
                 Text("Your documents", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
                 Text("Only grants bound to this device appear here.", color = MutedInk, fontSize = 12.sp)
                 TextButton(onClick = vm::addAnotherDocument) { Text("Add another document") }
@@ -1540,7 +1542,7 @@ private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: Reci
                 }
             }
             items(folderBindings, key = { it.deviceId }) { binding ->
-            GlassPanel(Modifier.fillMaxWidth(), PaddingValues(16.dp)) {
+            StableSurface(Modifier.fillMaxWidth(), PaddingValues(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.PictureAsPdf, null, tint = DeepBlue, modifier = Modifier.size(32.dp))
                     Spacer(Modifier.width(12.dp))
@@ -1600,13 +1602,13 @@ private fun ProtectedReader(state: RecipientUiState, vm: RecipientViewModel) {
 private fun RecipientNotifications(state: RecipientUiState, bindings: List<PersistedDeviceBinding>, vm: RecipientViewModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
         item {
-            GlassPanel(Modifier.fillMaxWidth()) {
+            StableSurface(Modifier.fillMaxWidth()) {
                 Text("Notifications", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
                 TextButton(onClick = { vm.refreshNotifications(bindings) }, enabled = !state.isNotificationsBusy) { Text("Refresh") }
             }
         }
         items(state.notifications, key = { it.id }) { n ->
-            GlassPanel(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
+            StableSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
                 Text(n.title, color = Ink, fontWeight = FontWeight.SemiBold)
                 Text(n.body, color = MutedInk, fontSize = 12.sp)
                 Text(n.createdAt, color = MutedInk, fontSize = 10.sp)
@@ -1628,7 +1630,7 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
     val timeline = state.chatTimeline?.takeIf { state.chatBindingDeviceId == binding?.deviceId }
 
     Column(Modifier.fillMaxSize()) {
-        GlassPanel(Modifier.fillMaxWidth()) {
+        StableSurface(Modifier.fillMaxWidth()) {
             Text("Secure messages", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Text("A private conversation scoped to a device-bound document grant.", color = MutedInk, fontSize = 12.sp)
             Box {
@@ -1659,7 +1661,7 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(bindings, key = { it.deviceId }) { item ->
                             val selected = item.deviceId == selectedDeviceId
-                            GlassPanel(
+                            StableSurface(
                                 Modifier.fillMaxWidth().clickable {
                                     selectedDeviceId = item.deviceId
                                     draft = ""
@@ -1715,7 +1717,7 @@ private fun RecipientChatConversationPane(
         } else if (timeline == null && state.isChatBusy) {
             LoadingState("Loading secure conversation")
         } else if (timeline == null) {
-            GlassPanel(Modifier.fillMaxWidth()) {
+            StableSurface(Modifier.fillMaxWidth()) {
                 Text("Start a conversation request", color = Ink, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = draft,
@@ -1731,7 +1733,7 @@ private fun RecipientChatConversationPane(
                 ) { Text("Send chat request") }
             }
         } else {
-            GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+            StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                 Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
                 if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 11.sp)
                 if (timeline.blockedByOwner || timeline.blockedByRecipient) Text("Messaging is blocked for this conversation.", color = Color(0xFF9B3E38), fontSize = 11.sp)
@@ -1754,7 +1756,7 @@ private fun RecipientChatConversationPane(
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
                 items(timeline.messages, key = { it.id }) { message ->
-                    GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                    StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(message.senderLabel, color = DeepBlue, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             Text(message.createdAt, color = MutedInk, fontSize = 9.sp)
@@ -1801,7 +1803,7 @@ private fun LoadingState(label: String) {
 
 @Composable
 private fun EmptyState(title: String, detail: String) {
-    GlassPanel(Modifier.fillMaxWidth()) {
+    StableSurface(Modifier.fillMaxWidth()) {
         Icon(Icons.Rounded.Shield, null, tint = DeepBlue, modifier = Modifier.size(30.dp))
         Text(title, color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
         Text(detail, color = MutedInk, fontSize = 12.sp)
