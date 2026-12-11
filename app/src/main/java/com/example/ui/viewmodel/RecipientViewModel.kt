@@ -1271,9 +1271,12 @@ class RecipientViewModel(
                         }
                     }
                     is VaultResult.Success -> when (val timeline = repository.recipientChatTimeline(binding)) {
-                        is VaultResult.Failure -> _uiState.update { state ->
-                            if (state.chatBindingDeviceId != binding.deviceId) state
-                            else state.copy(isChatBusy = false, chatError = timeline.message, chatStatus = "Conversation action completed. Refresh to confirm its current state.")
+                        is VaultResult.Failure -> {
+                            if (isVaultBoundaryFailure(timeline.code)) handleVaultFailure(binding, timeline)
+                            _uiState.update { state ->
+                                if (state.chatBindingDeviceId != binding.deviceId) state
+                                else state.copy(isChatBusy = false, chatError = timeline.message, chatStatus = "Conversation action completed. Refresh to confirm its current state.")
+                            }
                         }
                         is VaultResult.Success -> _uiState.update { state ->
                             if (state.chatBindingDeviceId != binding.deviceId) state
