@@ -149,6 +149,34 @@ class VaultRepository(
     fun ownerCredentialVersion(): Int = tokenVault.ownerCredentialVersion
     fun ownerSessionExpiresAtEpoch(): Long = tokenVault.ownerSessionExpiresAtEpochSec
 
+    /**
+     * Detaches the in-memory Owner token before switching API origins. The token
+     * is returned only to the caller's short-lived logout coroutine and is never
+     * written to DataStore, SavedState, UI state or logs.
+     */
+    fun detachOwnerSessionForServerChange(): String? {
+        val token = tokenVault.ownerSessionToken
+        tokenVault.clearOwnerSession()
+        return token
+    }
+
+    suspend fun logoutDetachedOwnerSession(serverUrl: String, detachedToken: String?) =
+        withContext(Dispatchers.IO) {
+            if (detachedToken.isNullOrBlank()) return@withContext VaultResult.Success(Unit)
+            val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure(
+                    "INVALID_URL",
+                    it.message ?: "The previous server URL is invalid.",
+                )
+            }
+            when (val result = safeApiCall {
+                buildApi(normalizedUrl).ownerLogout("Bearer $detachedToken")
+            }) {
+                is VaultResult.Failure -> result
+                is VaultResult.Success -> VaultResult.Success(Unit)
+            }
+        }
+
     suspend fun activateDevice(
         serverUrl: String,
         activationCode: String,
