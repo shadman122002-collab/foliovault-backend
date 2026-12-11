@@ -12,10 +12,33 @@ mkdir -p "$OUTPUT_DIR" "$SCREENSHOT_DIR" || {
 }
 
 SCREENSHOT_STATUS=0
-SCREENSHOT_SOURCE="/sdcard/Download/FolioVaultDiagnostics/welcome-api36.png"
+SCREENSHOT_SOURCE="files/ui-acceptance/welcome-api36.png"
 rm -f "$SCREENSHOT_DIR/welcome-api36.png" "$SCREENSHOT_DIR/screenshot-pull-error.txt"
-adb pull "$SCREENSHOT_SOURCE" "$SCREENSHOT_DIR/welcome-api36.png" \
-  > "$SCREENSHOT_DIR/screenshot-pull-error.txt" 2>&1 || SCREENSHOT_STATUS=$?
+
+APP_ID=""
+if ! APP_ID="$(python3 - <<'PY'
+from pathlib import Path
+import re
+
+build_file = Path("app/build.gradle.kts")
+content = build_file.read_text(encoding="utf-8")
+match = re.search(r'(?m)^\s*applicationId\s*=\s*"([^"]+)"', content)
+if match is None:
+    raise SystemExit("Could not derive applicationId from app/build.gradle.kts.")
+print(match.group(1))
+PY
+)"; then
+  echo "Could not determine the debug application ID."
+  SCREENSHOT_STATUS=1
+fi
+
+if [[ -n "$APP_ID" ]]; then
+  # The instrumentation test writes into app-private filesDir. Read it only
+  # through run-as; no public Downloads path or hard-coded package is used.
+  adb exec-out run-as "$APP_ID" cat "$SCREENSHOT_SOURCE" \
+    > "$SCREENSHOT_DIR/welcome-api36.png" \
+    2> "$SCREENSHOT_DIR/screenshot-pull-error.txt" || SCREENSHOT_STATUS=$?
+fi
 
 if [[ "$SCREENSHOT_STATUS" -ne 0 || ! -s "$SCREENSHOT_DIR/welcome-api36.png" ]]; then
   echo "The instrumented test did not produce a readable Welcome screenshot artifact."
