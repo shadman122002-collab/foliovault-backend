@@ -83,6 +83,19 @@ class VaultRepository(
                 IllegalArgumentException("Server URL must include a valid host."),
             )
             val isLocalHost = host == "10.0.2.2" || host == "127.0.0.1" || host == "localhost"
+            if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) {
+                return Result.failure(
+                    IllegalArgumentException("Server URL cannot contain credentials, query parameters or fragments."),
+                )
+            }
+            if (!uri.rawPath.isNullOrEmpty() && uri.rawPath != "/") {
+                return Result.failure(
+                    IllegalArgumentException("Enter the server origin only, without an API path."),
+                )
+            }
+            if (uri.port == 0 || uri.port > 65_535) {
+                return Result.failure(IllegalArgumentException("Server URL contains an invalid port."))
+            }
             if (scheme != "https" && !(scheme == "http" && isLocalHost)) {
                 return Result.failure(
                     IllegalArgumentException("HTTPS is required for all remote FolioVault servers."),
@@ -104,17 +117,18 @@ class VaultRepository(
     }
 
     suspend fun loadSavedServerUrl(): String {
-        // The API host is application configuration, not a user-editable Owner setting.
-        bindingStore.saveServerUrl(DEFAULT_PLACEHOLDER_URL)
-        return DEFAULT_PLACEHOLDER_URL
+        val saved = bindingStore.loadServerUrl() ?: DEFAULT_PLACEHOLDER_URL
+        return currentServerUrlOrDefault(saved).getOrElse { DEFAULT_PLACEHOLDER_URL }
     }
 
     suspend fun saveServerUrl(url: String) {
-        bindingStore.saveServerUrl(DEFAULT_PLACEHOLDER_URL)
+        val normalized = currentServerUrlOrDefault(url).getOrElse { throw it }
+        bindingStore.saveServerUrl(normalized)
     }
 
     suspend fun loadBindings(): List<PersistedDeviceBinding> {
-        bindingStore.updateServerUrlForAllBindings(DEFAULT_PLACEHOLDER_URL)
+        // Each grant retains the exact endpoint that issued it. A user's current
+        // endpoint selection applies only to new activation and Owner operations.
         return bindingStore.loadBindings()
     }
 
