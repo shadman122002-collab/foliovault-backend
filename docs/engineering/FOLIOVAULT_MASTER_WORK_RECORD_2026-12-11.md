@@ -574,3 +574,25 @@ Continue Gate 2 source completion against the live branch: reconcile the screen/
 ### Exact synchronization boundary
 
 This section records the live PR/source/workflow facts immediately before its own GitHub commit. After this update, re-query PR #8 and workflow runs to obtain the new exact HEAD and confirm whether a documentation-only push was skipped. No branch merge, release, production deployment, migration or user-device action is authorized by this record.
+
+
+## 11 December 2026 — post-checkpoint Welcome instrumentation focus refinement
+
+- Updated `FolioVaultWelcomeInstrumentedTest.kt` so the test explicitly calls `performClick()` on the tagged HTTPS URL field before replacing its contents. It then verifies the edited server origin, checks that the Welcome stage container exists, and scrolls the Connect action into view.
+- Source commit: `71d88ff2e8b20abc2e05486cf3e5d726740a9be7`.
+- Exact source read-back confirms the test still uses Android display-level `uiAutomation.takeScreenshot()`; the manifest still declares `adjustResize`; the Welcome overlay and scroll stage source changes remain present.
+- This is test-source refinement only. No Kotlin/Gradle compile or emulator run was performed. Do not count this as a passing instrumentation result.
+
+### Live PR metadata after the focus refinement and before this record update
+
+- PR #8 remains open/draft/unmerged; base `main` is `0a725c339863fe0894871da14d546380b64aba87`.
+- Observed branch HEAD before this record update: `71d88ff2e8b20abc2e05486cf3e5d726740a9be7`.
+- PR totals: 923 commits, 97 changed files, +12,951 / -12,563.
+- GitHub currently reports `mergeable=false`; this does not establish why the PR is blocked. Do not merge.
+- The Master Record at the prior checkpoint was at blob `ddc545eddfb715e757bae078258c240b3a21c8c8`.
+
+### Remaining verification boundary
+
+The latest known workflow evidence still pertains to the prior Master-record commit `a81d37b0a92530628d99ac8771e755ecb0d2a4c9`: run `48813176323`, conclusion `skipped`; both Android and backend jobs were skipped. The post-focus commit `71d88ff2e8b20abc2e05486cf3e5d726740a9be7` has not yet been shown to have run any validation. Combined status at the previous checked head was `pending`, not success.
+
+Gate 2 UI source work remains in progress; Gate 3 remains held. Do not build, test, dispatch, tag, assemble APK, migrate or deploy until the approved UI source milestone has been fully closed. All post-APK acceptance and enterprise security assessment stages remain open.
