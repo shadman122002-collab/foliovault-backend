@@ -1664,7 +1664,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 Column(Modifier.weight(if (maxWidth >= 700.dp) 0.66f else 1f)) {
                 GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                     Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
-                    Text(if (timeline.presence.recipientOnline) "Recipient online" else "Recipient offline", color = if (timeline.presence.recipientOnline) Color(0xFF287A68) else MutedInk, fontSize = 10.sp)
+                    Text(if (timeline.presence.recipientOnline) "Recipient online" else "Recipient offline", color = if (timeline.presence.recipientOnline) Color(0xFF236453) else MutedInk, fontSize = 10.sp)
                     if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 10.sp)
                     if (timeline.blockedByOwner || timeline.blockedByRecipient) Text("Messaging is blocked.", color = Color(0xFF9B3E38), fontSize = 11.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -2121,7 +2121,7 @@ private fun RecipientChatConversationPane(
             }
             GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                 Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
-                Text(if (timeline.presence.ownerOnline) "Owner online" else "Owner offline", color = if (timeline.presence.ownerOnline) Color(0xFF287A68) else MutedInk, fontSize = 10.sp)
+                Text(if (timeline.presence.ownerOnline) "Owner online" else "Owner offline", color = if (timeline.presence.ownerOnline) Color(0xFF236453) else MutedInk, fontSize = 10.sp)
                 if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 11.sp)
                 if (timeline.blockedByOwner || timeline.blockedByRecipient) Text("Messaging is blocked for this conversation.", color = Color(0xFF9B3E38), fontSize = 11.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
