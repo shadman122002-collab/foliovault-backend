@@ -129,3 +129,12 @@ Remaining work after this matrix: continue the screen-by-screen adaptive/accessi
 - The custom wide-screen conversation row roles were added in commit `37a1895f38860b74e4a093b91f33104f7c38e7ef`; credential rotation IME actions were added in `bdca1cfac16b6f81280e1bf8fbcdcade6565ccf3`.
 - Runtime TalkBack order, focus traversal and target-size rendering remain unverified.
 
+
+## 10. Remaining accessibility and responsive behaviour source checks
+
+- Owner folder creation and rename inputs expose IME Done and call the same guarded ViewModel method as their buttons. Rename Save is disabled for blank names and while folder actions are busy.
+- Reader toolbar uses a compact two-row form below 600 dp; at <264 dp, five controls are split into a 3+2 arrangement. At >=600 dp, the full toolbar stays in one row. Its named actions and state behavior are preserved.
+- Root route transition now snaps when Android animator scale is disabled. Vault approach/opening and Lamp animations also check the platform animator setting; Compose transitions/press sheen use Compose animation scale.
+- Primary screen titles and dynamic Reader document title expose heading semantics. EmptyState titles are headings; InlineNotice is a polite live region. MainActivity's lifecycle/focus callbacks continue to hide and purge protected Reader state on background/focus loss.
+- No explicit FocusRequester order is authored. Runtime keyboard traversal, 2.0× font scale, TalkBack, focus changes while dialogs are open and narrow Reader screenshots remain unverified.
+
