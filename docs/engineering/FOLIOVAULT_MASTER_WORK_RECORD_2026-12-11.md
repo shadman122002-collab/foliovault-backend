@@ -1173,3 +1173,10 @@ The marker is read before `loadSavedServerUrl()` / `loadBindings()`; the reposit
 Static source read-back only. No compilation, lint, tests, CI, emulator, APK or device execution was performed. Gate 2 is still incomplete and Gate 3 remains frozen.
 
 Next source task: continue the full async lifecycle review, especially remaining activation/renewal/unlink/reset cancellation interleavings and all server-success/local-reload-failure routes; reconcile Owner/Recipient session expiry and renewal; then complete compact/landscape/fold, large text, accessibility and the 29-reference mapping before considering Gate 2 closure.
+
+
+### Follow-on tracked-writer inventory — 11 December
+
+The current Recipient ViewModel additionally tracks the three local grant mutation entry points with `trackLocalMutation()`: first/subsequent activation, manual access-token renewal, and local unlink. The destructive reset snapshots and cancels `activeLocalMutationJobs`, then joins the complete pending set before deleting any persisted grant data or aliases. Its joined set also includes page-fetch jobs, preparation wait/retry, notification refresh, notification-read mutation and chat work. This extends the cancellation boundary beyond the earlier notification/page/chat-only description.
+
+Latest ViewModel static read-back for this inventory: `RecipientViewModel.kt` blob `8d0cc3b2dd88e31700f7b1ff67369986424c92a0`. The action traceability matrix now also records the durable marker write/clear ordering and cold-start resumption behavior (documentation commit `9fef5a6b302ec768233c01ee383b01a35a77da0d`). This remains source-level inspection; none of the cancellation interleavings has been executed.
