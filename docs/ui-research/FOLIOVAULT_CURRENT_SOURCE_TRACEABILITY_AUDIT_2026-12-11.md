@@ -223,3 +223,11 @@ Corrected behavior:
 - Owner and Recipient message split panes now use a 700 dp content-width threshold; adaptive navigation keeps a 132 dp medium rail through 960 dp workspace width and a 220 dp expanded rail beyond it.
 - Latest Root blob: `3c5d8893677ab3ea7f481683b4030aba3887911d`; OwnerViewModel blob: `a01e67851d8d3bd9150231225763bf5078d8c53e`; latest PR head before this audit-document update: `f5345b37437dfba5c7b96137eed770ddf7b652dd`.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
+
+
+## 11 December — adaptive navigation semantics and expanded-width correction
+
+- Applied selected-state accessibility semantics to all five adaptive navigation presentations: vertical book, horizontal tabletop, horizontal-fold fallback, compact bottom navigation and standard rail/sidebar. Previously the selected state was only exposed in a subset of those postures.
+- Aligned the standard expanded navigation rail with the 840 dp expanded-width breakpoint. The 132 dp compact rail is used below 840 dp; the 220 dp rail includes destination labels at/above 840 dp.
+- Re-fetched the current branch source after writes and verified the adaptive navigation block contains five destination click targets and five selected-state semantic declarations, with no remaining 960 dp rail breakpoint. Source SHA observed: 25141c056d8b86b9774048e5522786a57c57519d.
+- This is static source verification only. Rendered width behavior, touch/focus traversal, TalkBack announcements, large-font clipping and actual fold posture behavior remain unaccepted until the held UI verification gate.
