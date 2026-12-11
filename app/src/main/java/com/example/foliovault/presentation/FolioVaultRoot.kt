@@ -1515,12 +1515,12 @@ private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: Reci
         }
         groupedBindings.forEach { (folderKey, folderBindings) ->
             val folderLabel = folderKey.ifBlank { "Personal vault" }
-            item(key = "recipient-folder:$folderLabel") {
+            item(key = "recipient-folder:$folderKey") {
                 Row(
                     Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(folderLabel, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(folderLabel, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.weight(1f).semantics { heading() })
                     Text("${folderBindings.size} PDFs", color = MutedInk, fontSize = 10.sp)
                 }
             }
@@ -1532,7 +1532,6 @@ private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: Reci
                     Column(Modifier.weight(1f)) {
                         Text(binding.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
                         Text("${binding.recipientLabel} · ${binding.pageCount} pages", color = MutedInk, fontSize = 11.sp)
-                        Text(binding.folderName ?: "Personal vault", color = MutedInk, fontSize = 10.sp)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
