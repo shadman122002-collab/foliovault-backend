@@ -384,10 +384,20 @@ class RecipientViewModel(
                                     _uiState.update {
                                         it.copy(
                                             isBusy = false,
-                                            isPreparingDocument = true,
+                                            isPreparingDocument = false,
                                             preparationError = prep.message,
                                             errorBanner = null,
                                         )
+                                    }
+                                    if (prep.code in setOf(
+                                            "DEVICE_POLICY_BANNED",
+                                            "DEVICE_REVOKED",
+                                            "DOCUMENT_GRANT_BANNED",
+                                            "DOCUMENT_DISABLED",
+                                            "PREPARATION_GRANT_INACTIVE",
+                                        )
+                                    ) {
+                                        handleVaultFailure(updatedBinding, prep)
                                     }
                                     return@launch
                                 }
@@ -407,7 +417,7 @@ class RecipientViewModel(
                                             _uiState.update {
                                                 it.copy(
                                                     isBusy = false,
-                                                    isPreparingDocument = true,
+                                                    isPreparingDocument = false,
                                                     preparationError = progress.lastError
                                                         ?: "The vault server could not prepare this document.",
                                                 )
@@ -418,7 +428,7 @@ class RecipientViewModel(
                                             _uiState.update {
                                                 it.copy(
                                                     isBusy = false,
-                                                    isPreparingDocument = true,
+                                                    isPreparingDocument = false,
                                                     preparationError = progress.lastError
                                                         ?: "Document preparation was stopped because access changed.",
                                                 )
@@ -462,7 +472,7 @@ class RecipientViewModel(
                 _uiState.update {
                     it.copy(
                         isBusy = false,
-                        isPreparingDocument = true,
+                        isPreparingDocument = false,
                         preparationError = error.message
                             ?: "Protected pages could not be prepared. Check the connection and retry.",
                     )
@@ -501,12 +511,24 @@ class RecipientViewModel(
         val retryJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 when (val result = repository.retryDocumentPreparation(binding)) {
-                    is VaultResult.Failure -> _uiState.update {
-                        it.copy(
-                            isBusy = false,
-                            isPreparingDocument = true,
-                            preparationError = result.message,
-                        )
+                    is VaultResult.Failure -> {
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                isPreparingDocument = false,
+                                preparationError = result.message,
+                            )
+                        }
+                        if (result.code in setOf(
+                                "DEVICE_POLICY_BANNED",
+                                "DEVICE_REVOKED",
+                                "DOCUMENT_GRANT_BANNED",
+                                "DOCUMENT_DISABLED",
+                                "PREPARATION_GRANT_INACTIVE",
+                            )
+                        ) {
+                            handleVaultFailure(binding, result)
+                        }
                     }
                     is VaultResult.Success -> {
                         _uiState.update {
@@ -528,7 +550,7 @@ class RecipientViewModel(
                 _uiState.update {
                     it.copy(
                         isBusy = false,
-                        isPreparingDocument = true,
+                        isPreparingDocument = false,
                         preparationError = error.message ?: "PDF preparation could not be retried.",
                     )
                 }
@@ -646,7 +668,14 @@ class RecipientViewModel(
 
             when (result) {
                 is VaultResult.Failure -> {
-                    if (result.code == "DEVICE_REVOKED" || result.code == "DOCUMENT_DISABLED") {
+                    if (result.code in setOf(
+                            "DEVICE_POLICY_BANNED",
+                            "DEVICE_REVOKED",
+                            "DOCUMENT_GRANT_BANNED",
+                            "DOCUMENT_DISABLED",
+                            "PREPARATION_GRANT_INACTIVE",
+                        )
+                    ) {
                         _uiState.update { it.copy(viewer = ViewerState(isOpen = false)) }
                         // Other in-flight requests will discard their result after checking the closed viewer.
                         purgeMemoryPageCache()
@@ -1205,7 +1234,13 @@ class RecipientViewModel(
             return
         }
 
-        if (failure.code == "DEVICE_REVOKED" || failure.code == "DOCUMENT_DISABLED" || failure.code == "DOCUMENT_GRANT_BANNED") {
+        if (failure.code in setOf(
+                "DEVICE_REVOKED",
+                "DOCUMENT_DISABLED",
+                "DOCUMENT_GRANT_BANNED",
+                "PREPARATION_GRANT_INACTIVE",
+            )
+        ) {
             repository.clearRecipientToken(binding)
             val issues = currentAccessIssues() + (binding.deviceId to failure.message)
 
