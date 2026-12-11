@@ -1203,6 +1203,11 @@ private fun RecipientActivation(state: RecipientUiState, vm: RecipientViewModel)
             Button(onClick = vm::activateDevice, enabled = !state.isBusy && state.activationCodeInput.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                 if (state.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Verify & open vault")
             }
+            if (state.isAddingDocument) {
+                TextButton(onClick = vm::cancelAddingDocument, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth()) {
+                    Text("Return to my document library")
+                }
+            }
             state.errorBanner?.let { InlineNotice(it, true) }
         }
     }
