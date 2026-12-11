@@ -164,3 +164,15 @@
 - Checked the official Unsplash License. Standard license permits free commercial/non-commercial use without mandatory attribution, but separate rights may still be needed for recognizable people, trademarks/logos and other protected works. The app keeps the creator credit line. Image-by-image third-party rights and final crops remain to be checked before release.
 - Latest Root blob: `25141c056d8b86b9774048e5522786a57c57519d`; asset manifest blob: `7386b24eae79d3eed2b85d47cdac35e6e2e6c067`; latest PR head before this checkpoint update: `0e231cb12bd2073aab95deee695aefd00fce263d`.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run. Testing freeze remains active.
+
+
+## 11 December 2026 — continued UI source completion
+
+- Standard expanded navigation rail now changes from the 132 dp compact rail to the 220 dp labeled rail at 840 dp workspace width.
+- Selected-state semantics are applied to all five adaptive navigation variants (book, tabletop, horizontal-fold fallback, compact bottom navigation and standard rail).
+- Welcome vault camera approach now honors Android's disabled-animations setting and skips the camera transition when system animation is off.
+- Owner portrait decoding clears the temporary compressed image byte buffer in a finally block after decode.
+- Latest source audit: `docs/ui-research/FOLIOVAULT_CURRENT_SOURCE_TRACEABILITY_AUDIT_2026-12-11.md`.
+- Latest source blobs observed: Root `3a5091d93218d215802b5668a0007dfce37d7bce`; OwnerProfileScreen `70a0fade98da9e7a1f6ef4d3e635a807f7690719`.
+- Latest PR head after audit update: `3855abdc1309bee241810e4e88ab7e6041c57e64`; PR #8 remains open, draft and unmerged. GitHub currently reports mergeable=false; do not merge.
+- No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run. Verification remains held pending explicit completion of the UI source milestone and the user's staged approval workflow.
