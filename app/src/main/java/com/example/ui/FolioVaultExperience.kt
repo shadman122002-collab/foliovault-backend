@@ -902,24 +902,116 @@ private fun RecipientNotifications(state: RecipientUiState, bindings: List<Persi
 
 @Composable
 private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedDeviceBinding>, vm: RecipientViewModel) {
-    val binding = bindings.firstOrNull()
+    var selectedDeviceId by remember(bindings) { mutableStateOf(bindings.firstOrNull()?.deviceId) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf("") }
+    val binding = bindings.firstOrNull { it.deviceId == selectedDeviceId }
+    val timeline = state.chatTimeline?.takeIf { state.chatBindingDeviceId == binding?.deviceId }
+
     Column(Modifier.fillMaxSize()) {
         GlassPanel(Modifier.fillMaxWidth()) {
-            Text("Owner conversation", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            Text("Grant-scoped secure messaging.", color = MutedInk, fontSize = 12.sp)
-            if (binding != null) TextButton(onClick = { vm.loadChatTimeline(binding) }) { Text("Load conversation") }
-        }
-        state.chatTimeline?.let { timeline ->
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
-                items(timeline.messages, key = { it.id }) { msg ->
-                    GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
-                        Text(msg.senderLabel, color = DeepBlue, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        Text(msg.body, color = Ink, fontSize = 13.sp)
+            Text("Secure messages", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text("A private conversation scoped to a device-bound document grant.", color = MutedInk, fontSize = 12.sp)
+            Box {
+                OutlinedButton(onClick = { menuOpen = true }, modifier = Modifier.fillMaxWidth(), enabled = bindings.isNotEmpty()) {
+                    Text(binding?.documentTitle ?: "Choose a document")
+                    Icon(Icons.Rounded.ExpandMore, null)
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    bindings.forEach { item ->
+                        DropdownMenuItem(
+                            text = { Text(item.documentTitle) },
+                            onClick = {
+                                selectedDeviceId = item.deviceId
+                                draft = ""
+                                vm.clearChatState()
+                                menuOpen = false
+                            },
+                        )
                     }
                 }
             }
-        } ?: Spacer(Modifier.weight(1f))
+            TextButton(onClick = { binding?.let(vm::loadChatTimeline) }, enabled = binding != null && !state.isChatBusy) { Text("Load conversation") }
+        }
+
+        if (binding == null) {
+            EmptyState("No device-bound document", "Activate a document before using secure messaging.")
+        } else if (timeline == null) {
+            GlassPanel(Modifier.fillMaxWidth()) {
+                Text("Start a conversation request", color = Ink, fontWeight = FontWeight.SemiBold)
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Opening message") },
+                    minLines = 3,
+                )
+                Button(
+                    onClick = { vm.startChatRequest(binding, draft); draft = "" },
+                    enabled = !state.isChatBusy && draft.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Send chat request") }
+            }
+        } else {
+            GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
+                if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 11.sp)
+                if (timeline.blockedByOwner || timeline.blockedByRecipient) Text("Messaging is blocked for this conversation.", color = Color(0xFF9B3E38), fontSize = 11.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (timeline.isClosed) {
+                        TextButton(onClick = { vm.manageChatConversation(binding, "reopen") }, enabled = !state.isChatBusy) { Text("Reopen") }
+                    } else {
+                        TextButton(onClick = { vm.manageChatConversation(binding, "close") }, enabled = !state.isChatBusy) { Text("Close") }
+                    }
+                    if (timeline.blockedByRecipient) {
+                        TextButton(onClick = { vm.manageChatConversation(binding, "unblock") }, enabled = !state.isChatBusy) { Text("Unblock") }
+                    } else {
+                        TextButton(onClick = { vm.manageChatConversation(binding, "block") }, enabled = !state.isChatBusy) { Text("Block") }
+                    }
+                }
+                timeline.requests.filter { it.status.equals("pending", true) }.forEach { request ->
+                    Text("Request from " + request.senderRole + " · " + request.createdAt, color = MutedInk, fontSize = 10.sp)
+                    request.initialMessage?.let { Text(it.body, color = Ink, fontSize = 12.sp) }
+                    if (request.senderRole.equals("owner", true)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { vm.decideChatRequest(binding, request.id, true) }, enabled = !state.isChatBusy) { Text("Accept") }
+                            OutlinedButton(onClick = { vm.decideChatRequest(binding, request.id, false) }, enabled = !state.isChatBusy) { Text("Decline") }
+                        }
+                    }
+                }
+            }
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
+                items(timeline.messages, key = { it.id }) { message ->
+                    GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(message.senderLabel, color = DeepBlue, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text(message.createdAt, color = MutedInk, fontSize = 9.sp)
+                        }
+                        Text(message.body, color = Ink, fontSize = 13.sp)
+                        Text(message.moderationStatus, color = MutedInk, fontSize = 9.sp)
+                        TextButton(onClick = { vm.reportChatMessage(binding, message.id) }, enabled = !state.isChatBusy) { Text("Report message") }
+                    }
+                }
+            }
+            val canSend = timeline.requestStatus.equals("accepted", true) && !timeline.isClosed &&
+                !timeline.blockedByOwner && !timeline.blockedByRecipient
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("Write a message") },
+                    maxLines = 3,
+                    enabled = canSend && !state.isChatBusy,
+                )
+                IconButton(
+                    onClick = { vm.sendChatMessage(binding, draft); draft = "" },
+                    enabled = canSend && !state.isChatBusy && draft.isNotBlank(),
+                ) { Icon(Icons.AutoMirrored.Rounded.Send, "Send", tint = DeepBlue) }
+            }
+        }
         state.chatError?.let { InlineNotice(it, true) }
+        state.chatStatus?.let { InlineNotice(it, false) }
     }
 }
 
