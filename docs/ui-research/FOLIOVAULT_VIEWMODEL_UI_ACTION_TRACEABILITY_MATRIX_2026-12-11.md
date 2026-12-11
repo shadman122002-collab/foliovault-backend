@@ -138,3 +138,11 @@ Remaining work after this matrix: continue the screen-by-screen adaptive/accessi
 - Primary screen titles and dynamic Reader document title expose heading semantics. EmptyState titles are headings; InlineNotice is a polite live region. MainActivity's lifecycle/focus callbacks continue to hide and purge protected Reader state on background/focus loss.
 - No explicit FocusRequester order is authored. Runtime keyboard traversal, 2.0× font scale, TalkBack, focus changes while dialogs are open and narrow Reader screenshots remain unverified.
 
+
+## 11. Reader fold fallback and safe back navigation
+
+- Reader invokes `rememberFolioWindowPosture()` and places protected content entirely in one usable display segment; vertical Book chooses the wider pane and horizontal Tabletop chooses the taller pane.
+- Fold geometry is clamped to the Reader container; when a pane is too small, the in-pane Close Reader button and System Back call the existing `RecipientViewModel.closeProtectedViewer()` action.
+- The Reader's outer Recipient header and duplicate safe insets are suppressed while the Reader is open; Reader applies its own system-bar insets.
+- This is a source call-site/geometry correction, not a tested hardware-back or foldable-device interaction.
+
