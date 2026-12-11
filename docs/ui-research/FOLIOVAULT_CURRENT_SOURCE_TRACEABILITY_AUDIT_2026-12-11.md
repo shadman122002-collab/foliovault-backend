@@ -771,3 +771,10 @@ A user-confirmed local recovery is a multi-step operation. The app now persists 
 - `RecipientViewModel.kt`: `8d0cc3b2dd88e31700f7b1ff67369986424c92a0`.
 
 Static GitHub read-back only; no build, compile, lint, tests, CI, emulator, APK or device run. Gate 2 remains in progress and Gate 3 remains frozen.
+
+
+### Tracked local-writer inventory — 11 December
+
+The current Recipient ViewModel's `activeLocalMutationJobs` tracks activation, manual renewal and local unlink; reset cancels and joins that set together with page-fetch, preparation wait/retry, notification refresh/read-mutation and chat jobs before persistent cleanup. The recovery reset marker is already durable before the Store/Repository cleanup begins. Action Traceability Matrix commit `9fef5a6b302ec768233c01ee383b01a35a77da0d` now describes that marker ordering and cold-start fail-closed path.
+
+Latest Recipient ViewModel blob: `8d0cc3b2dd88e31700f7b1ff67369986424c92a0`. This is a code inspection of tracked job registration and reset ordering, not an executed concurrency or process-death test.
