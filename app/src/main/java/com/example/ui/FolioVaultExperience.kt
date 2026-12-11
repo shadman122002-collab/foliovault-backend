@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -104,19 +105,20 @@ fun FolioVaultExperience(
             if (photoUrl != null) FolioNaturalPhotoBackground(photoUrl, photoAlpha)
             if (useFavGradient) {
                 Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color(0x4DB9D875),
-                                Color(0x668FB957),
-                                Color(0x625E934D),
-                                Color(0x393F7546),
-                                Color.Transparent,
+                    Modifier.fillMaxSize().drawWithCache {
+                        val gradient = Brush.linearGradient(
+                            colorStops = arrayOf(
+                                0.00f to Color(0x7F355D3E),
+                                0.28f to Color(0x6A4C7744),
+                                0.54f to Color(0x527C9D55),
+                                0.78f to Color(0x349FC16C),
+                                1.00f to Color.Transparent,
                             ),
-                            start = Offset(0f, 0f),
-                            end = Offset(1050f, 1850f),
+                            start = Offset(size.width * 0.92f, size.height * 0.86f),
+                            end = Offset(size.width * 0.06f, size.height * 0.10f),
                         )
-                    )
+                        onDrawBehind { drawRect(gradient) }
+                    }
                 )
             }
             AnimatedContent(
