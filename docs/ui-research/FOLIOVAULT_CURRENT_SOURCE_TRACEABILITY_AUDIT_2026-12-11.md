@@ -126,3 +126,13 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 - Added polite live-region semantics to the shared `InlineNotice` used by Owner/Recipient error and status surfaces. Reader, profile and security screens retain their dedicated announcements.
 - Latest Root blob: `ed439e16f1aea6f209d0e37f86135ad8152df68c`; latest inspected OwnerViewModel blob: `bbf5fab8ba82f3eebdf40469b00025e93418c7d2`. Latest PR head before this audit update: `e1186dad3a60710e82782cc7b93b952386f6f08f`.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
+
+
+## 11 December continuation — loading/empty/error truthfulness and destination refresh
+
+- Owner Overview now avoids presenting document/grant counts as zero before document data has loaded; its recent-documents region distinguishes loading, error and genuinely empty states.
+- Owner Library now distinguishes document loading/error/empty states and folder loading/empty states. Owner Activity and Owner Messages refresh their server-backed data when the destination is entered, and their empty inbox/renewal states no longer appear as if loading had completed.
+- Recipient Notifications refresh automatically on entering the destination and distinguish loading, empty and error states. Recipient conversation loading now has its own state rather than briefly showing a request composer while the timeline is being fetched.
+- Shared loading indicators now expose an accessible description; shared empty-state titles are marked as headings; shared Owner/Recipient inline notices use polite live regions.
+- Latest Root blob: `2587837506ab55faa53fe08ad6a7b3ca04fb4b6e`. Latest PR head before this audit-document update: `ae5666ef79cda34d8a40f84b6275ffd356bf2d98`.
+- No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
