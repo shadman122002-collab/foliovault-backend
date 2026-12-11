@@ -257,3 +257,45 @@ Supporting active source inspected: `OwnerSecurityScreen.kt`, `FolioProtectedRea
 
 Gate 2 UI source completion is still in progress. Continue the accessibility/adaptive audit using the active sources, starting with interactive target sizing and role/state semantics across Owner/Recipient forms, list rows, Reader controls and message/report dialogs. Then inspect focus traversal and IME behaviour, large font scaling/line wrapping, real photographic background contrast, reduced-motion handling, and fold/tabletop extreme geometry. Reconcile every one of the 29 reference-image observations against active composables and record source-level gaps. Keep Gate 3, tests/CI, APK, deployment and physical-device acceptance closed until the complete UI source milestone is finished.
 
+
+## 11 December 2026 — Reader adaptive toolbar and accessibility semantics continuation
+
+**Checkpoint before this append:** `eb3fb217f3864daba13327443b0f0cdc74eaf8ae`  
+**Canonical repo:** `shadman122007/foliovault-backend`  
+**Branch:** `work/folio-ui-source-completion-20261209`  
+**PR:** #8 open/draft/unmerged; base `main` at `0a725c339863fe0894871da14d546380b64aba87`.  
+**Scope:** continued adaptive/accessibility work in the active Android UI. The build, test, CI, APK and deployment gates remain closed.
+
+### Completed in this continuation
+
+1. **Reader toolbar responsive layout:** `FolioProtectedReader.kt` now uses two rows below 600 dp, with title/page state on the first row and five named actions on the second. Below 264 dp of available toolbar width, the five actions split into two control rows (3+2) so very narrow fold panes or split-screen windows do not force all actions into one line. At 600 dp and above the toolbar remains one row. The continuous vertical protected-page list, matte page canvas, privacy veil, page retry and existing 128 dp Lamp drawing band are unchanged.
+2. **Reduced-motion role transition:** Root role changes now use fade-in/fade-out only when `ValueAnimator.areAnimatorsEnabled()` is true; otherwise `EnterTransition.None` and `ExitTransition.None` are used. The 3D vault camera/opening animation and Reader Lamp already use explicit Android animator checks; Compose press/scroll effects continue to respect Compose's animation-duration scale.
+3. **Keyboard submission:** Owner folder creation and folder rename now use IME Done to invoke their existing ViewModel actions. Folder rename Save is disabled when its name is blank or folder actions are busy. Existing Owner passphrase and Recipient activation Done actions, and credential rotation Next/Done actions, remain intact. Multiline chat/note fields retain newline-capable input behavior.
+4. **Heading navigation:** Primary Welcome, Owner and Recipient titles; Owner Profile; Owner Security; and Reader document title expose Compose heading semantics. Shared empty-state titles already expose heading semantics; shared InlineNotice errors/status use a polite live region.
+5. **Interactive control semantics:** custom role-selection cards, navigation tabs, Owner Profile Security row and wide-screen Owner/Recipient chat selectors expose appropriate Button/Tab roles and selected state. Wide-screen chat selectors have a 56 dp minimum height. Profile Security row and navigation items retain 48 dp minimum interaction height. Owner document switches expose a title-specific label and Enabled/Disabled state.
+6. **Lifecycle/privacy recheck:** MainActivity still uses edge-to-edge and lifecycle-aware state collection, enforces `FLAG_SECURE` while credential/code/Reader privacy state requires it, and invokes Recipient privacy veil/cache cleanup on focus loss and lifecycle pause, restoring/refetching on resume.
+7. **Form/source scan:** single-line Owner/Recipient forms and credential rotation now have explicit keyboard submit semantics where appropriate. Multiline opening messages, review notes and ordinary message composers intentionally keep newline entry behavior.
+
+### Exact source checkpoints
+
+- FolioVaultRoot blob: `ac05ad7ac755a64c6343619a7f9d35a45e151b14`.
+- FolioProtectedReader blob: `ca8be8ea40c0091d9d7523331688516deb4caf7d`.
+- OwnerProfileScreen blob: `8124bf8c3d88c8555e0d00301ab23d454f9ca8a2`.
+- OwnerSecurityScreen blob: `c9f329477344bf060a4c7f2585e91e1f6d2d11cf`.
+- MainActivity blob: `6f8c8c411b87a7d60a9e4d53a3d4a21baa169b67`.
+- Current source audit: `9723457f2e93084a824951d2025357d9270d1f9c`.
+- ViewModel action matrix: `ca2e5a8578a31d8f6886e26434c0fd90ff0103c6`.
+- 29-reference source map: `a27eb0372c596c1e255542118276ed5862cc284c`.
+- Resume checkpoint: `23bc7078c1a4c491fae5148cfbf33983175e6d3d`.
+
+### Verification boundary
+
+- No Gradle sync/build/compile, lint, backend test, Android unit/Robolectric/UI/instrumentation test, CI, APK, emulator render, screenshot, TalkBack, accessibility scanner, hardware keyboard, GPU profile, install, deployment or migration was run.
+- 1.5×/2.0× font scaling, runtime IME resize/focus traversal, TalkBack heading order, real photo/backdrop contrast, actual fold hinge/tabletop geometry and posture changes while Reader is open, and reduced-motion setting changes while the process is running remain unverified.
+- Actual Liquid Glass refraction/backdrop blur, pixel-level FAV crop/gradient fidelity and Milky Opal render fidelity remain pending visual/device calibration. Keep the four material systems separate.
+- No production data/storage/secrets or main branch were changed; no PR merge or deploy was performed.
+
+### Next exact task
+
+Continue the remaining Gate 2 adaptive/accessibility source pass. Inspect every screen's text scaling and important-label truncation, focus traversal through dialogs/forms/navigation, and any remaining interactive rows/controls without meaningful state descriptions. Then do a line-by-line FAV photo/gradient contrast/source mapping review and a fold/tabletop geometry pass across Root, Reader and Profile. Keep the verification freeze closed until the complete UI source milestone is declared complete.
+
