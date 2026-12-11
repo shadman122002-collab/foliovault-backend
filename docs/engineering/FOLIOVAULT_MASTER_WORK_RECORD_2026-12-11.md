@@ -1022,3 +1022,60 @@ This is GitHub source read-back only. No Gradle/Kotlin compilation, unit/Robolec
 - Finish compact/landscape/fold, 2× type scaling, 48dp targets, complete focus traversal/restoration, TalkBack semantics, reduced-motion lifecycle and nature-photo contrast source review.
 - Complete the actual 29-image-to-active-composable reconciliation and document intentional gaps. True Liquid Glass backdrop refraction/physical droplet behavior is not implemented or accepted by this source pass.
 - Continue to hold Gate 3 until the complete UI source and reference milestone is closed.
+
+
+---
+
+## 11 December 2026 — preserve existing Recipient signing identity and distinguish local grant corruption
+
+### Additional lifecycle hazard found after the first recovery pass
+
+A further source inspection found that the local device signing alias is shared by every document grant on one installation. Although normal request signing now reports a missing/unusable key as a recovery condition, the new-document activation path still called `getOrCreateDeviceKey()` unconditionally. If one or more persisted grants existed but the signing-key alias was missing, attempting to add another PDF could have generated a new key under the same alias. The new grant would use the replacement public key while old grants remained bound server-side to the previous public key. That is not a safe rebind and would silently strand the old grants.
+
+The local encrypted grant store also needed to distinguish an unavailable Android Keystore key from ciphertext/serialization corruption. Both conditions prevent a reliable local grant restore, but they are not the same root cause and must not be reported as a missing key.
+
+### Source commits added
+
+1. `028ae5c5babc8401459659dc51287c193fbb8735` — `DeviceKeyManager.kt`: add `getExistingDeviceKey()`, which reads only the existing Android Keystore signing entry and returns a typed unavailable-key error when it is absent, unrecoverable or invalidated. This method cannot generate a replacement key.
+2. `4526659ecd15595bf364c3cfd1505cb79ac04306` — `SecureBindingStore.kt`: add `LocalBindingDataUnavailableException` so authenticated-decryption or binding-serialization corruption is distinct from `LocalBindingKeyUnavailableException`.
+3. `f936138102df8578616c5ba745a80787d42cdc65` — `VaultRepository.kt`: read and verify existing local bindings **before** sending an activation request. If any binding already exists, obtain the existing signing key via `getExistingDeviceKey()`; only an installation with no persisted grant may use `getOrCreateDeviceKey()`. A missing signing key with existing grants therefore stops before the activation API call and requires explicit local recovery/Owner-side revocation.
+4. `bbdad0f2c02f39705675cc0d86fd3b3736c62ffe` — `SecureBindingStore.kt`: propagate typed local grant-data corruption from current, legacy and migrated encrypted records instead of flattening it into a generic storage exception.
+5. `f1763b0c0d27dbc225b4fdcfdb6307e0f814ba1a` — `RecipientViewModel.kt`: route typed corrupted/unverifiable binding data to the same explicit Local Recovery state; keep generic local store I/O failure distinct so a temporary local-storage fault does not silently erase user data.
+6. `39689de23a5ef3a72a9a53b09a0b5976c7a190f3` — `RecipientViewModel.kt`: route `LOCAL_BINDING_SAVE_FAILED` and `LOCAL_METADATA_SAVE_FAILED` through explicit local-failure state handling; failed binding persistence clears only that grant's RAM token, whereas metadata-save failure does not pretend that the server token was revoked. Also guard notification refresh after a binding switch before applying any old result and stop iteration after a global-ban/local-recovery transition.
+7. `ddae7ef67db352283509b59607fff9549e666afe` — update the ViewModel/UI action traceability matrix to reflect the live 41 Owner / 26 Recipient public actions and add the Recipient Welcome-origin and explicit local-reset actions.
+
+### Updated security/state contract
+
+- **No silent device-key substitution:** existing persisted grants require their original signing alias. No activation request is sent if the local grant list cannot be read, if the local binding data is corrupt, or if the shared signing key is unavailable while grants still exist.
+- **First grant vs subsequent grant:** create a signing key only when there are no persisted grants on the installation. With existing grants, use the existing key and fail into explicit recovery if it is absent/invalidated.
+- **Missing encryption key vs corrupted record:** `LocalBindingKeyUnavailableException` represents an absent/unusable AES key; `LocalBindingDataUnavailableException` represents ciphertext or serialized binding data that cannot be authenticated/decoded. Both go to explicit Local Recovery, but their displayed reason remains distinct.
+- **Transient local-store I/O:** `LOCAL_BINDING_STORE_UNAVAILABLE` is a no-request failure. It does not prompt automatic erasure or consume a one-time code.
+- **Failed binding persistence:** `LOCAL_BINDING_SAVE_FAILED` clears that grant's RAM token and marks local grant access unavailable. `LOCAL_METADATA_SAVE_FAILED` reports the metadata write problem without falsely claiming the access token was invalidated.
+- **Notification cancellation/binding switch:** the current notification binding-set key is rechecked before each result is handled, so stale results cannot trigger a global/local recovery transition under a newer grant selection.
+- **Ban distinction remains:** `DEVICE_POLICY_BANNED` blocks the complete affected installation and clears all Recipient RAM tokens; `DEVICE_REVOKED`, `DOCUMENT_GRANT_BANNED`, `DOCUMENT_DISABLED` and `PREPARATION_GRANT_INACTIVE` remain scoped to the individual PDF grant.
+
+### Latest source read-back after these changes
+
+- `DeviceKeyManager.kt`: blob `bb3543b02c3073d518a8a73683a2d67f678ad89e`.
+- `SecureBindingStore.kt`: blob `ff68b4b5b0b633b07273b2d6452bb9d586ad3fe6`.
+- `VaultRepository.kt`: blob `384ac28a3eaacbb448dec7e6525c55954477f1a0`.
+- `RecipientViewModel.kt`: blob `e401092e6ea8e4ce44cb429d16e21985cb5a50ea`.
+- `FolioVaultRoot.kt`: blob `aef81f01184ec03eff582c5c2f9311421e57e17a`.
+- `FOLIOVAULT_VIEWMODEL_UI_ACTION_TRACEABILITY_MATRIX_2026-12-11.md`: blob `ed3dcb9ee8b58ab661e977b58a5276496582a18c`.
+
+This remains static source work only. No Gradle compilation, Kotlin lint, unit/Robolectric/instrumentation tests, backend tests, CI validation, emulator execution, screenshots, TalkBack, APK, physical-device test, staging call, migration, deployment or penetration test was performed. No automatic recovery, new device key, server revoke, PDF delete, production mutation, merge or deployment was performed. Gate 2 remains in progress and Gate 3 remains frozen.
+
+### Remaining work from this lifecycle block
+
+- Review every Recipient server-result path for `LOCAL_BINDING_SAVE_FAILED`, `LOCAL_METADATA_SAVE_FAILED`, `LOCAL_BINDING_KEY_UNAVAILABLE`, `LOCAL_BINDING_DATA_UNAVAILABLE`, `LOCAL_BINDING_STORE_UNAVAILABLE`, token expiry, revoke and both ban scopes; verify that successful server mutations followed by local reload failure are described truthfully.
+- Inspect cancellation/interruption ordering during activation, reset, unlink and notification refresh; ensure user-confirmed reset cannot race with an older DataStore write or recreate a key while old ciphertext remains.
+- Verify the full Owner/Recipient action matrix call-site mapping. Current static public method inventory is 41 Owner methods and 26 Recipient methods; no build/runtime evidence is implied.
+- Finish responsive/accessibility source review and full 29-reference reconciliation before any Gate 3 command is allowed.
+
+### Exact branch snapshot before this record update
+
+- Repository: `shadman122007/foliovault-backend`.
+- Branch: `work/folio-ui-source-completion-20261209`.
+- Latest source head observed before this record append: `f1763b0c0d27dbc225b4fdcfdb6307e0f814ba1a`; subsequent action-matrix documentation commit: `ddae7ef67db352283509b59607fff9549e666afe`.
+- PR #8: open, draft, unmerged; base `main` = `0a725c339863fe0894871da14d546380b64aba87`.
+- Exact-head CI is not a pass unless a later current-head run says so. Gate 3 remains frozen.
