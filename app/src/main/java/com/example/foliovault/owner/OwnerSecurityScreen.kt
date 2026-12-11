@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.example.data.DeviceSummaryDto
 import com.example.ui.viewmodel.OwnerUiState
@@ -32,7 +33,7 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             SecuritySurface {
-                Text("Security centre", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = SecurityInk)
+                Text("Security centre", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = SecurityInk, modifier = Modifier.semantics { heading() })
                 Text("Device-bound access and Owner sessions.", color = SecurityMuted, fontSize = 12.sp)
             }
         }
