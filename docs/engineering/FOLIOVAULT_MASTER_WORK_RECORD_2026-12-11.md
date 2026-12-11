@@ -461,3 +461,40 @@ Continue Gate 2 source completion against the live branch: reconcile the screen/
 - AI PDF Assistant runtime remains disabled pending eligibility/age, document-level consent, Recipient consent, privacy/retention, provider terms/data-region, safety, multilingual quality and cost approval.
 - Render API/404/slow PDF preparation/opening issues, Neon/R2 bucket permissions/provider behavior, migration history (including historical SQLite 0014), FCM configuration, worker throughput/race/recovery, backup/restore/rollback and remaining security requirements are still open. No staging or production behavior is confirmed by source changes.
 - Keep the UI-first verification freeze. Do not add `[gate3]`, manually dispatch validation, build an APK or deploy until the complete UI source milestone is actually complete. Then run section-wise verification/fixes, final full verification, and prepare the APK only from the successfully verified current head.
+
+## 11 December 2026 — follow-up source repair and endpoint persistence test
+
+**Live checkpoint**
+- Canonical repo/branch: `shadman122007/foliovault-backend` / `work/folio-ui-source-completion-20261209`.
+- PR #8: open, draft, unmerged; base `main` = `0a725c339863fe0894871da14d546380b64aba87`.
+- Current PR head: `cc1d57e32fcb619c9d61e6e934b434a6f9b6a264`; GitHub reports mergeable=false, 95 changed files, 897 commits.
+- The preceding checkpoint section records the complete Welcome HTTPS URL source change, Messenger changes and contrast source refinements. This section records subsequent repair/testing-source work.
+
+### Further changes
+
+1. **Removed orphaned Owner health method code** — commit `db7918fa06de412874bb6f8d3bafd395917eb9ae`. A stale duplicate body from the previous `checkServiceHealth` implementation remained directly below `fun checkServiceHealth() = connectToServer()`. That body was removed. Live read-back confirms only the wrapper remains before `uploadPdfBatch`, the old standalone body is absent, and there is exactly one `uploadPdfBatch` declaration. This repairs a source-level compile blocker; compilation has not been run.
+2. **Consolidated server URL validator** — commit `784b390f83480799d95f10876fa3b9eb1b79a475`. Removed duplicate userinfo/query/fragment/path checks. One origin-only check now rejects URL credentials, query, fragment and non-root path; HTTPS is required for remote hosts, HTTP remains restricted to the explicit local development hosts, and invalid ports are rejected.
+3. **Added endpoint persistence/isolation regression source** — commit `558dda7d2a7c682f2eafeb9d5a49f1d7951bc01d`; new `app/src/test/java/com/example/data/VaultServerUrlPersistenceTest.kt`. It creates an existing Recipient binding at one server origin, saves a different current selected origin, then asserts that the current selection is loaded while the existing grant retains its own original `serverUrl`. It uses a test-only BindingCipher and makes no network call. The earlier `VaultServerUrlValidationTest.kt` covers five URL-policy cases. Neither test file has been executed.
+4. **Updated the source traceability audit** — commit `cc1d57e32fcb619c9d61e6e934b434a6f9b6a264`; the obsolete “URL stage not implemented” text was superseded with source implementation, URL policy and runtime-evidence boundaries, plus the orphaned-method repair and persistence test status.
+
+### Exact-head workflow evidence
+
+- Gate 3 push run #449 (`48797082086`) for exact head `cc1d57e32fcb619c9d61e6e934b434a6f9b6a264` concluded **skipped** under the branch workflow guard; no validation job ran.
+- PR-event run collection is empty and combined commit statuses are empty. Empty status collections and a skipped run do not represent passing build, lint, tests or CI.
+- The verification freeze remains active because the whole UI source gate is not complete.
+
+### Verification and release boundary
+
+- Source read-back only. No Gradle/Kotlin build/compile, lint, URL validation test, endpoint-persistence test, Android unit/Robolectric/UI/instrumentation test, backend test, CI validation job, emulator screenshot, TalkBack, keyboard/IME runtime test, GPU profile, APK assembly, APK checksum/signing inspection, installation, staging request, migration, deployment, physical-device acceptance or enterprise security assessment was performed.
+- No `main` or production data/configuration/secret/storage/key mutation, merge or deployment was performed.
+- The source-only URL work is not yet runtime accepted: endpoint persistence across actual process restart, health failure/retry, two real server instances, Owner reauthentication and remote logout, Recipient new activation, multi-server grant preservation and server changes around active operations remain untested.
+
+### Immediate remaining work
+
+- Continue the complete Gate 2 Owner/Recipient screen-state-action and 29-reference reconciliation. Keep Liquid Glass, Milky Opal, FAV Natural Glass Gradient, natural photography and Blue System Core separate.
+- Finish source-level adaptive/accessibility gaps: explicit focus order if needed, text-scale overflow, focus/IME traversal, touch-target and semantics review; later verify TalkBack, keyboard, real photo/gradient contrast, reduced motion, fold/tabletop and animation performance on rendered/runtime targets.
+- Actual Liquid Glass backdrop blur/refraction, pixel-level FAV crop/gradient fidelity and Milky Opal render fidelity remain unimplemented/unaccepted. Do not relabel procedural highlights as optical refraction.
+- Messenger is text-only at API/schema level. Audio is blocked until user-approved duration/size/encoding/retention limits exist; comprehensive abuse/threat/coercion/suspicious-link moderation is still open.
+- AI PDF Assistant remains specified but disabled pending eligibility/age, explicit Owner per-document opt-in, Recipient consent, provider terms/data-region, privacy/retention, safety, multilingual quality and cost approval.
+- Keep server work after the UI source milestone: actual Render/API health/404/latency and deployed-commit checks; Neon/R2 permissions/pagination/consistency; migration reconciliation (including historical SQLite 0014); FCM; PDF preparation throughput and worker race/recovery; backups/restore/rollback.
+- Keep the verification freeze closed until the entire UI source milestone is complete. Do not trigger `[gate3]`, manually dispatch validation or produce an APK before that gate and the section-wise/full verification sequence pass.
