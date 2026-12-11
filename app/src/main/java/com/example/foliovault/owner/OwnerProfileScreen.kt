@@ -249,15 +249,27 @@ private fun decodeAvatarUri(context: android.content.Context, uri: Uri): Bitmap 
         }
         output.toByteArray()
     } ?: throw IllegalArgumentException("The selected image could not be opened.")
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IllegalArgumentException("The selected file is not a readable image.")
-    var sample = 1
-    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
-    return BitmapFactory.decodeByteArray(
-        bytes, 0, bytes.size,
-        BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 },
-    ) ?: throw IllegalArgumentException("The selected image could not be decoded.")
+
+    return try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            throw IllegalArgumentException("The selected file is not a readable image.")
+        }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
+        BitmapFactory.decodeByteArray(
+            bytes, 0, bytes.size,
+            BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            },
+        ) ?: throw IllegalArgumentException("The selected image could not be decoded.")
+    } finally {
+        // The decoded Bitmap is the only retained representation; clear the
+        // compressed source bytes from this temporary heap buffer immediately.
+        bytes.fill(0)
+    }
 }
 
 private fun saveCroppedAvatar(source: Bitmap, zoom: Float, horizontal: Float, vertical: Float, avatarFile: File) {
