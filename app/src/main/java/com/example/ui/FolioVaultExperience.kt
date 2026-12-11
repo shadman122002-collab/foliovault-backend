@@ -707,41 +707,130 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
 
 @Composable
 private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String, onDraft: (String) -> Unit) {
+    var reportNote by remember { mutableStateOf("") }
+    var selectedReport by remember { mutableStateOf<String?>(null) }
+    var reportDecision by remember { mutableStateOf("dismiss") }
+
     Column(Modifier.fillMaxSize()) {
-        GlassPanel(Modifier.fillMaxWidth()) {
-            Text("Secure messages", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-            Text("Conversations are tied to document grants.", color = MutedInk, fontSize = 12.sp)
-            TextButton(onClick = vm::refreshChatInbox) { Text("Refresh inbox") }
-        }
-        if (state.selectedChatTimeline == null) {
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
-                items(state.chatConversations, key = { it.id }) { c ->
-                    GlassPanel(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
-                        Text(c.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
-                        Text(c.recipientLabel + " · " + c.status, color = MutedInk, fontSize = 12.sp)
-                        Text(c.lastMessage?.body ?: "No message preview", color = MutedInk, fontSize = 11.sp, maxLines = 1)
-                        TextButton(onClick = { vm.openChatConversation(c.id) }) { Text("Open conversation") }
-                    }
+        GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Secure messages", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Grant-scoped conversations and moderation.", color = MutedInk, fontSize = 11.sp)
                 }
+                IconButton(onClick = vm::refreshChatInbox) { Icon(Icons.Rounded.Refresh, "Refresh inbox") }
             }
-        } else {
-            Row(Modifier.weight(1f)) {
-                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
-                    item { TextButton(onClick = vm::clearSelectedChat) { Text("← Inbox") } }
-                    items(state.selectedChatTimeline!!.messages, key = { it.id }) { msg ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { vm.refreshChatReports("open") }, enabled = !state.isChatReportsBusy) { Text("Open reports (${state.chatReports.size})") }
+                TextButton(onClick = vm::clearSelectedChat) { Text("Back to inbox") }
+            }
+        }
+
+        if (state.selectedChatTimeline == null) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
+                if (state.chatReports.isNotEmpty()) {
+                    item {
+                        Text("Moderation queue", color = Ink, fontWeight = FontWeight.SemiBold)
+                    }
+                    items(state.chatReports, key = { it.id }) { report ->
                         GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
-                            Text(msg.senderLabel, color = DeepBlue, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                            Text(msg.body, color = Ink, fontSize = 13.sp)
+                            Text(report.documentTitle + " · " + report.recipientLabel, color = Ink, fontWeight = FontWeight.SemiBold)
+                            Text(report.reporterRole + " reported " + report.category + " · " + report.createdAt, color = MutedInk, fontSize = 10.sp)
+                            report.messageBody?.let { Text(it, color = Ink, fontSize = 12.sp) }
+                            if (report.details.isNotBlank()) Text(report.details, color = MutedInk, fontSize = 11.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton(onClick = { selectedReport = report.id; reportDecision = "dismiss" }) { Text("Dismiss") }
+                                TextButton(onClick = { selectedReport = report.id; reportDecision = "hide_message" }, enabled = report.messageId != null) { Text("Hide message") }
+                                TextButton(onClick = { selectedReport = report.id; reportDecision = "block_conversation" }) { Text("Block conversation") }
+                            }
                         }
                     }
                 }
+                item { Text("Conversations", color = Ink, fontWeight = FontWeight.SemiBold) }
+                items(state.chatConversations, key = { it.id }) { conversation ->
+                    GlassPanel(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(conversation.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
+                                Text(conversation.recipientLabel + " · " + conversation.status, color = MutedInk, fontSize = 11.sp)
+                                Text(conversation.lastMessage?.body ?: "No messages yet", color = MutedInk, fontSize = 11.sp, maxLines = 1)
+                            }
+                            if (conversation.unreadCount > 0) Badge { Text(conversation.unreadCount.toString()) }
+                        }
+                        TextButton(onClick = { vm.openChatConversation(conversation.id) }) { Text("Open conversation") }
+                    }
+                }
+                if (state.chatConversations.isEmpty()) item { EmptyState("No conversations yet", "Recipient chat requests and messages will appear here.") }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(value = draft, onValueChange = onDraft, modifier = Modifier.weight(1f), placeholder = { Text("Write a message") }, maxLines = 3)
-                IconButton(onClick = { vm.sendChatMessage(draft); onDraft("") }, enabled = draft.isNotBlank() && !state.isChatBusy) { Icon(Icons.AutoMirrored.Rounded.Send, "Send", tint = DeepBlue) }
+        } else {
+            val timeline = state.selectedChatTimeline!!
+            Column(Modifier.weight(1f)) {
+                GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                    Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
+                    if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 10.sp)
+                    if (timeline.blockedByOwner || timeline.blockedByRecipient) Text("Messaging is blocked.", color = Color(0xFF9B3E38), fontSize = 11.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (timeline.isClosed) TextButton(onClick = { vm.manageChatConversation("reopen") }, enabled = !state.isChatBusy) { Text("Reopen") }
+                        else TextButton(onClick = { vm.manageChatConversation("close") }, enabled = !state.isChatBusy) { Text("Close") }
+                        if (timeline.blockedByOwner) TextButton(onClick = { vm.manageChatConversation("unblock") }, enabled = !state.isChatBusy) { Text("Unblock") }
+                        else TextButton(onClick = { vm.manageChatConversation("block") }, enabled = !state.isChatBusy) { Text("Block") }
+                    }
+                    timeline.requests.filter { it.status.equals("pending", true) }.forEach { request ->
+                        Text("Request from " + request.senderRole + " · " + request.createdAt, color = MutedInk, fontSize = 10.sp)
+                        request.initialMessage?.let { Text(it.body, color = Ink, fontSize = 12.sp) }
+                        if (request.senderRole.equals("recipient", true)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { vm.decideChatRequest(request.id, true) }, enabled = !state.isChatBusy) { Text("Accept") }
+                                OutlinedButton(onClick = { vm.decideChatRequest(request.id, false) }, enabled = !state.isChatBusy) { Text("Decline") }
+                            }
+                        }
+                    }
+                }
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+                    items(timeline.messages, key = { it.id }) { message ->
+                        GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(message.senderLabel, color = DeepBlue, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                                Text(message.createdAt, color = MutedInk, fontSize = 9.sp)
+                            }
+                            Text(message.body, color = Ink, fontSize = 13.sp)
+                            Text(message.moderationStatus, color = MutedInk, fontSize = 9.sp)
+                        }
+                    }
+                }
+                val canSend = timeline.requestStatus.equals("accepted", true) && !timeline.isClosed && !timeline.blockedByOwner && !timeline.blockedByRecipient
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(value = draft, onValueChange = onDraft, modifier = Modifier.weight(1f), placeholder = { Text("Write a message") }, maxLines = 3, enabled = canSend && !state.isChatBusy)
+                    IconButton(onClick = { vm.sendChatMessage(draft); onDraft("") }, enabled = canSend && !state.isChatBusy && draft.isNotBlank()) {
+                        Icon(Icons.AutoMirrored.Rounded.Send, "Send", tint = DeepBlue)
+                    }
+                }
             }
         }
         state.chatError?.let { InlineNotice(it, true) }
+        state.chatStatus?.let { InlineNotice(it, false) }
+        state.chatReportsError?.let { InlineNotice(it, true) }
+    }
+
+    selectedReport?.let { reportId ->
+        AlertDialog(
+            onDismissRequest = { selectedReport = null; reportNote = "" },
+            title = { Text("Review report") },
+            text = {
+                Column {
+                    Text("Choose a moderation decision and add an optional review note.")
+                    OutlinedTextField(value = reportNote, onValueChange = { reportNote = it }, label = { Text("Review note") }, minLines = 2)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.reviewChatReport(reportId, reportDecision, reportNote)
+                    selectedReport = null
+                    reportNote = ""
+                }, enabled = !state.isChatReportsBusy) { Text("Apply decision") }
+            },
+            dismissButton = { TextButton(onClick = { selectedReport = null; reportNote = "" }) { Text("Cancel") } },
+        )
     }
 }
 
