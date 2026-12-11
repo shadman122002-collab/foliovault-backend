@@ -251,3 +251,12 @@ The route/action source mapping is now recorded across Owner Overview/Documents,
 - The central Welcome stage now occupies a weighted vertically scrollable viewport; the full-screen overlay applies IME insets, and the activity manifest declares `windowSoftInputMode="adjustResize"`. This is intended to keep the server field and Connect action reachable at compact height, in split-screen and in fold panes.
 - The instrumentation source asserts the `welcome-stage-scroll` container and uses `performScrollTo()` before checking that **Connect to vault** is displayed. The test remains unexecuted.
 - This extends source traceability only. Rendered URL-stage fidelity, keyboard resize, TalkBack focus, large font scale and actual fold posture remain unaccepted.
+
+
+## 11 December 2026 — Recipient preparation error and access-policy source correction
+
+- The Recipient preparation surface remains visible for a terminal preparation error because the active preparation binding and error are retained. The ViewModel now marks active polling false on terminal failures, so the preparation screen's Retry action becomes enabled rather than requiring an extra Stop waiting action.
+- Preparation status/retry responses for app-wide device ban and per-document access restriction now flow through the same distinct authorization state handling used by the Reader.
+- Reader page-fetch responses now close the Reader and purge page bitmaps for global device ban and document-grant ban, not only device revocation/document disable. A document-specific restriction affects only its grant; a global device ban blocks the app on the affected registered device.
+- Exact source commit: `f9a2522244c260fff2cdf447953bcefffabd0253`, RecipientViewModel.kt blob `00ec80e58ea86eb69f82b6c9e0ada91a21f13f9a`.
+- Source-only correction; no rendering, build, tests, screenshot, TalkBack or device acceptance was performed. Gate 3 remains held until the full UI source milestone closes.
