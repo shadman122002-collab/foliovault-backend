@@ -46,7 +46,7 @@ The PR diff removes the rejected `app/src/main/java/com/example/ui/experience/` 
 | Shared server connection, Owner and Recipient entry/reveal | `FolioVaultRoot.kt`, `MainActivity.kt`, existing ViewModels | Present in source |
 | Owner overview, document library/details, sequential multi-PDF upload, activity, security, profile, chat | `FolioVaultRoot.kt`, `OwnerProfileScreen.kt`, `OwnerSecurityScreen.kt` | Present in source; every state/action still needs final traceability |
 | Recipient activation, grant library/details, local unlink, notifications, chat | `FolioVaultRoot.kt`, Recipient ViewModel/repository | Present in source; every state/action still needs final traceability |
-| Messaging list/thread split pane | Owner and Recipient message composables in `FolioVaultRoot.kt`, threshold currently 960 dp | Implemented for sufficiently wide windows; tablet breakpoint/short-height acceptance pending |
+| Messaging list/thread split pane | Owner and Recipient message composables in `FolioVaultRoot.kt`, threshold 700 dp of available content width after the navigation rail | Implemented for medium/expanded tablet content widths; rendered/short-height acceptance pending |
 | Vertical book posture | `FolioWindowPosture.kt` plus `AdaptiveWorkspaceNavigation` | Source path present |
 | Horizontal/tabletop separating posture | Added to `AdaptiveWorkspaceNavigation` in this continuation; upper display hosts task content and lower display hosts role navigation, with a reverse-geometry fallback | Newly implemented in source; not compiled/rendered |
 | Continuous vertical protected PDF page stream | `FolioProtectedReader.kt` uses a vertically scrolling `LazyColumn` of protected server-rendered pages | Present in source |
@@ -176,3 +176,13 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 
 - Supersedes the earlier 720 dp note above: the Owner and Recipient message split panes are now set to 840 dp (expanded-width threshold), not 720 dp. All three split-pane checks in the current root use 840 dp.
 - Latest root source commit: 3ea54b444999a53b5950feb9063893210fc9946e. This remains source-only and is not compiled or rendered.
+
+
+## 11 December continuation — tablet messaging, bounded upload reads and accessible controls
+
+- Corrected the tablet messaging breakpoint. Owner and Recipient list/thread split panes now activate at 700 dp of available content width (the width remaining after the adaptive navigation rail), rather than an overly high 840 dp content threshold. The medium 132 dp navigation rail is retained through 960 dp of workspace width; the 220 dp full rail is used above that.
+- Removed the redundant Service connection/health card from Owner Overview, retaining the document/grant/folder/renewal metrics, storage footprint and recent documents.
+- Added selected-state semantics to all adaptive navigation destinations and a descriptive on/off state to each Owner document-access switch.
+- Hardened the multi-PDF reader closure: it now allocates only the validated declared size (maximum 20 MiB), reads exactly that many bytes, rejects shorter/longer content, and zeroes the buffer if reading fails. This complements the IO-dispatched preflight and ViewModel read path.
+- Latest Root blob: `6ef4674536cd1824049d7f4d8a31c68bcd291268`; latest PR head before this audit-document update: `1f89418bc7bc4066e2a25c03a074a7142acda687`.
+- No build, lint, tests, CI, APK, emulator, screenshot, TalkBack, deployment or migration was run.
