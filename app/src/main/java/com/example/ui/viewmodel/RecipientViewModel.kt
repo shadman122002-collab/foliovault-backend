@@ -254,7 +254,8 @@ class RecipientViewModel(
                                 repository.loadBindings()
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
-                            } catch (_: Exception) {
+                            } catch (error: Exception) {
+                                if (handleLocalStorageException(error)) return@launch
                                 null
                             }
                             _uiState.update {
@@ -280,7 +281,8 @@ class RecipientViewModel(
                             repository.loadBindings()
                         } catch (cancelled: CancellationException) {
                             throw cancelled
-                        } catch (_: Exception) {
+                        } catch (error: Exception) {
+                            if (handleLocalStorageException(error)) return@launch
                             val message = "Activation was accepted, but the encrypted local grant list could not be reloaded. Retry local access; do not reuse the one-time code."
                             _uiState.update {
                                 it.copy(
@@ -407,6 +409,7 @@ class RecipientViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                if (handleLocalStorageException(error)) return@launch
                 _uiState.update {
                     it.copy(
                         isBusy = false,
@@ -496,6 +499,22 @@ class RecipientViewModel(
                 statusBanner = null,
             )
         }
+    }
+
+    private fun handleLocalStorageException(error: Exception): Boolean = when (error) {
+        is LocalBindingKeyUnavailableException -> {
+            enterLocalRecoveryRequired(
+                error.message ?: "The local encrypted vault key is unavailable.",
+            )
+            true
+        }
+        is LocalBindingDataUnavailableException -> {
+            enterLocalDataRecoveryRequired(
+                error.message ?: "The saved encrypted Recipient grant data cannot be verified.",
+            )
+            true
+        }
+        else -> false
     }
 
     fun openProtectedDocument(binding: PersistedDeviceBinding) {
@@ -617,6 +636,7 @@ class RecipientViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                if (handleLocalStorageException(error)) return@launch
                 _uiState.update {
                     it.copy(
                         isBusy = false,
@@ -946,7 +966,8 @@ class RecipientViewModel(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                if (handleLocalStorageException(error)) return@launch
                 _uiState.update {
                     it.copy(
                         isBusy = false,
@@ -1508,6 +1529,7 @@ class RecipientViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                if (handleLocalStorageException(error)) return@launch
                 _uiState.update {
                     it.copy(
                         isBusy = false,
