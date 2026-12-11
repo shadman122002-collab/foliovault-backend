@@ -1,11 +1,9 @@
 package com.example.ui
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.isSystemInDarkTheme
 
 private val FolioLightColors = lightColorScheme(
     primary = Color(0xFF1C5874),
@@ -32,38 +30,8 @@ private val FolioLightColors = lightColorScheme(
     onError = Color.White,
 )
 
-private val FolioDarkColors = darkColorScheme(
-    primary = Color(0xFF8ACCE3),
-    onPrimary = Color(0xFF0D3445),
-    primaryContainer = Color(0xFF244E60),
-    onPrimaryContainer = Color(0xFFD6F1FA),
-    secondary = Color(0xFF9CCFBF),
-    onSecondary = Color(0xFF143D32),
-    secondaryContainer = Color(0xFF2D5146),
-    onSecondaryContainer = Color(0xFFD8F1E7),
-    tertiary = Color(0xFFD4B7D8),
-    onTertiary = Color(0xFF3E2943),
-    tertiaryContainer = Color(0xFF5B4260),
-    onTertiaryContainer = Color(0xFFF4DDF5),
-    background = Color(0xFF101C25),
-    onBackground = Color(0xFFE4EEF1),
-    surface = Color(0xFF24343E),
-    onSurface = Color(0xFFE4EEF1),
-    surfaceVariant = Color(0xFF30444E),
-    onSurfaceVariant = Color(0xFFB3C7CF),
-    outline = Color(0xFF6C8995),
-    outlineVariant = Color(0xFF516A75),
-    error = Color(0xFFFFB4A9),
-    onError = Color(0xFF690005),
-)
-
+/** FolioVault's approved release theme is Light Glass only. */
 @Composable
-fun FolioVaultTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
-) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) FolioDarkColors else FolioLightColors,
-        content = content,
-    )
+fun FolioVaultTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = FolioLightColors, content = content)
 }
