@@ -774,7 +774,9 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
                 is RecipientScreenState.Revoked -> EmptyState(screen.reason, "This local grant is revoked.")
                 is RecipientScreenState.Disabled -> EmptyState(screen.reason, "This document is disabled by its Owner.")
                 is RecipientScreenState.BoundVault -> {
-                    if (state.viewer.isOpen) ProtectedReader(state, viewModel)
+                    if (state.isPreparingDocument) RecipientPreparation(state, viewModel)
+                    else if (state.preparationError != null && state.preparingBinding != null) RecipientPreparation(state, viewModel)
+                    else if (state.viewer.isOpen) ProtectedReader(state, viewModel)
                     else if (state.isAddingDocument) RecipientActivation(state, viewModel)
                     else {
                         AdaptiveWorkspaceNavigation(
@@ -797,6 +799,34 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
             }
             state.errorBanner?.let { InlineNotice(it, true) }
             state.statusBanner?.let { InlineNotice(it, false) }
+        }
+    }
+}
+
+@Composable
+private fun RecipientPreparation(state: RecipientUiState, vm: RecipientViewModel) {
+    val percent = (state.preparationPercent ?: 0).coerceIn(0, 100)
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        GlassPanel(Modifier.fillMaxWidth(), PaddingValues(22.dp)) {
+            Icon(Icons.Rounded.CloudSync, null, tint = DeepBlue, modifier = Modifier.size(34.dp))
+            Text("Preparing your protected document", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text(state.preparingBinding?.documentTitle ?: "Your PDF", color = MutedInk, fontSize = 13.sp)
+            Text(
+                "The server prepares protected pages before the reader opens. You can leave this waiting screen; the server-side job is not canceled.",
+                color = MutedInk,
+                fontSize = 12.sp,
+            )
+            LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
+            Text("$percent% · ${state.preparedPages} of ${state.totalPages} pages prepared", color = DeepBlue, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            state.preparationStage?.let { Text(it, color = MutedInk, fontSize = 11.sp) }
+            state.preparationError?.let { InlineNotice(it, true) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = vm::cancelPreparationWait, enabled = state.isPreparingDocument) { Text("Stop waiting") }
+                Button(
+                    onClick = { state.preparingBinding?.let(vm::retryProtectedDocumentPreparation) },
+                    enabled = !state.isPreparingDocument && state.preparingBinding != null,
+                ) { Text("Retry preparation") }
+            }
         }
     }
 }
