@@ -161,3 +161,12 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 - Static cross-file ViewModel call-site scan found two Owner actions without direct references in the new UI/host (setSensitiveCredentialInputPresent, uploadPdf) and four Recipient actions without direct references (consumeActivationReveal, navigateToPage, requestViewerPage, retryCurrentPage). Some may be legacy or intentionally internal/indirect; they are not declared dead or removed without a complete repository-wide call graph. Continue tracing them before source-gate closure.
 - Latest tablet-navigation source commit: 78d1623504bb8c2f1d133c41c74d4a375fc824ca. The source change has not been compiled or rendered.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run. PR #8 remains draft/unmerged; the verification freeze remains active.
+
+
+## 11 December continuation — fold bounds aligned to workspace coordinates
+
+- Further inspection found that `FoldingFeature.bounds` are window-relative, while `AdaptiveWorkspaceNavigation` is nested below the workspace header and safe-area padding. Using raw window coordinates directly as local pane widths/heights could misplace the vertical and horizontal hinge gaps.
+- The adaptive container now records its `positionInWindow()` and subtracts that offset from the window-relative hinge bounds before calculating local left/right/upper/lower pane dimensions.
+- Tightened horizontal/tabletop navigation surface padding so its 48 dp controls fit the short-pane geometry used by the fallback. This remains unrendered source logic; physical hinge alignment and usable hit regions are not accepted until later verification.
+- Latest Root blob: `9a3fb17d0fc6522cec76f0d21397faed702b33e1`; latest posture collector blob: `cd5891484a14af58c9ae06635c58a83af64846ae`; latest PR head before this audit-document update: `e4b6ad9d674bd4531b6350ae3062bc8747d53556`.
+- No build, lint, tests, CI, APK, foldable emulator, screenshot, TalkBack, deployment or migration was run.
