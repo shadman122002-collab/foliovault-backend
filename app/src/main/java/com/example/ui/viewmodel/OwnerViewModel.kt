@@ -293,16 +293,16 @@ class OwnerViewModel(
             return
         }
         val serverChanged = normalizedUrl != current.serverUrl
-        val detachedOwnerToken = if (serverChanged) {
-            repository.detachOwnerSessionForServerChange()
-        } else {
-            null
-        }
         if (serverChanged && activeUploadBuffer != null) {
             _uiState.update {
                 it.copy(healthError = "Finish or cancel the active upload before changing the server.")
             }
             return
+        }
+        val detachedOwnerToken = if (serverChanged) {
+            repository.detachOwnerSessionForServerChange()
+        } else {
+            null
         }
 
         if (serverChanged) {
