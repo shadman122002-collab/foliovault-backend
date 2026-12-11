@@ -109,3 +109,12 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 - Material review found that the 3D vault uses reflective/roughness/metallic Filament material parameters, while the root's general `GlassPanel` and navigation surfaces are layered translucent fills, borders and shadows. They are not verified true backdrop-blur/refraction surfaces. No source-level water-droplet overlay was found in the inspected root/nature components. These visual details remain explicit calibration work; do not claim them as complete.
 - Latest inspected blobs: Owner profile `79fe98b60f390c54e5000eeff75d8bf2ce3ad79d`; Owner security `0050804ad605bc8562aeea83464720f2df31d3ea`.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
+
+
+## 11 December continuation — non-blocking Owner PDF preparation
+
+- Moved Owner PDF provider metadata queries and unknown-size bounded stream measurement to `Dispatchers.IO` inside the Owner library's picker coroutine. Picker cancellation is rethrown rather than swallowed.
+- Moved the ViewModel's lazy per-file `OwnerPdfUploadSource.readBytes()` call to `Dispatchers.IO`, so reading a selected PDF does not run on the main thread. The ViewModel still handles one file at a time and zeroes the byte array in its existing `finally` block.
+- This is a client-side responsiveness correction, not the deferred backend PDF-preparation/performance audit.
+- Latest inspected blobs: Root `c2ee9302c6a2960da7bd28344f0a537dbec02bb1`; OwnerViewModel `bbf5fab8ba82f3eebdf40469b00025e93418c7d2`. Latest PR head before this audit-document update: `022876ae7567d87d32b62f2ed040bc8289b55eac`.
+- No build, lint, tests, CI, APK, emulator, deployment or migration was run.
