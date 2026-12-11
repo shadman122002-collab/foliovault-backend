@@ -938,6 +938,11 @@ class RecipientViewModel(
                 val results = uniqueBindings.map { binding ->
                     binding to repository.recipientNotifications(binding)
                 }
+                results.forEach { (binding, result) ->
+                    if (result is VaultResult.Failure && isVaultBoundaryFailure(result.code)) {
+                        handleVaultFailure(binding, result)
+                    }
+                }
                 val available = results.flatMap { (_, result) ->
                     (result as? VaultResult.Success)?.data.orEmpty()
                 }.distinctBy { it.id }.sortedByDescending { it.createdAt }
@@ -987,11 +992,14 @@ class RecipientViewModel(
         viewModelScope.launch {
             try {
                 when (val result = repository.recipientMarkNotificationRead(binding, notification.id)) {
-                    is VaultResult.Failure -> _uiState.update { state ->
-                        if (state.notificationBindingKey != bindingKey) {
-                            state
-                        } else {
-                            state.copy(isNotificationsBusy = false, notificationsError = result.message)
+                    is VaultResult.Failure -> {
+                        if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
+                        _uiState.update { state ->
+                            if (state.notificationBindingKey != bindingKey) {
+                                state
+                            } else {
+                                state.copy(isNotificationsBusy = false, notificationsError = result.message)
+                            }
                         }
                     }
                     is VaultResult.Success -> _uiState.update { state ->
@@ -1038,9 +1046,12 @@ class RecipientViewModel(
                 )
             }
             when (val result = repository.recipientChatTimeline(binding)) {
-                is VaultResult.Failure -> _uiState.update { state ->
-                    if (state.chatBindingDeviceId != binding.deviceId) state
-                    else state.copy(isChatBusy = false, chatError = result.message)
+                is VaultResult.Failure -> {
+                    if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
+                    _uiState.update { state ->
+                        if (state.chatBindingDeviceId != binding.deviceId) state
+                        else state.copy(isChatBusy = false, chatError = result.message)
+                    }
                 }
                 is VaultResult.Success -> _uiState.update { state ->
                     if (state.chatBindingDeviceId != binding.deviceId) state
@@ -1085,9 +1096,12 @@ class RecipientViewModel(
                     )
                 }
                 when (val result = repository.recipientCreateChatRequest(binding, initialMessage)) {
-                is VaultResult.Failure -> _uiState.update { state ->
-                    if (state.chatBindingDeviceId != binding.deviceId) state
-                    else state.copy(isChatBusy = false, chatError = result.message)
+                is VaultResult.Failure -> {
+                    if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
+                    _uiState.update { state ->
+                        if (state.chatBindingDeviceId != binding.deviceId) state
+                        else state.copy(isChatBusy = false, chatError = result.message)
+                    }
                 }
                 is VaultResult.Success -> {
                     serverMutationSucceeded = true
@@ -1107,13 +1121,16 @@ class RecipientViewModel(
                         }
                     }
                     when (val timeline = repository.recipientChatTimeline(binding)) {
-                        is VaultResult.Failure -> _uiState.update { state ->
-                            if (state.chatBindingDeviceId != binding.deviceId) state
-                            else state.copy(
-                                isChatBusy = false,
-                                chatError = timeline.message,
-                                chatStatus = "Request submitted. Refresh to view its status.",
-                            )
+                        is VaultResult.Failure -> {
+                            if (isVaultBoundaryFailure(timeline.code)) handleVaultFailure(binding, timeline)
+                            _uiState.update { state ->
+                                if (state.chatBindingDeviceId != binding.deviceId) state
+                                else state.copy(
+                                    isChatBusy = false,
+                                    chatError = timeline.message,
+                                    chatStatus = "Request submitted. Refresh to view its status.",
+                                )
+                            }
                         }
                         is VaultResult.Success -> _uiState.update { state ->
                             if (state.chatBindingDeviceId != binding.deviceId) state
@@ -1164,9 +1181,12 @@ class RecipientViewModel(
                 else state.copy(isChatBusy = true, chatError = null, chatStatus = null)
             }
             when (val result = repository.recipientSendChatMessage(binding, body)) {
-                is VaultResult.Failure -> _uiState.update { state ->
-                    if (state.chatBindingDeviceId != binding.deviceId) state
-                    else state.copy(isChatBusy = false, chatError = result.message)
+                is VaultResult.Failure -> {
+                    if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
+                    _uiState.update { state ->
+                        if (state.chatBindingDeviceId != binding.deviceId) state
+                        else state.copy(isChatBusy = false, chatError = result.message)
+                    }
                 }
                 is VaultResult.Success -> _uiState.update { state ->
                     if (state.chatBindingDeviceId != binding.deviceId) {
@@ -1210,9 +1230,12 @@ class RecipientViewModel(
                     else state.copy(isChatBusy = true, chatError = null, chatStatus = null)
                 }
                 when (val result = repository.recipientReportChat(binding, messageId, category, details)) {
-                    is VaultResult.Failure -> _uiState.update { state ->
-                        if (state.chatBindingDeviceId != binding.deviceId) state
-                        else state.copy(isChatBusy = false, chatError = result.message)
+                    is VaultResult.Failure -> {
+                        if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
+                        _uiState.update { state ->
+                            if (state.chatBindingDeviceId != binding.deviceId) state
+                            else state.copy(isChatBusy = false, chatError = result.message)
+                        }
                     }
                     is VaultResult.Success -> _uiState.update { state ->
                         if (state.chatBindingDeviceId != binding.deviceId) state
@@ -1240,9 +1263,12 @@ class RecipientViewModel(
                     else state.copy(isChatBusy = true, chatError = null, chatStatus = null)
                 }
                 when (val result = repository.recipientChatLifecycle(binding, action)) {
-                    is VaultResult.Failure -> _uiState.update { state ->
-                        if (state.chatBindingDeviceId != binding.deviceId) state
-                        else state.copy(isChatBusy = false, chatError = result.message)
+                    is VaultResult.Failure -> {
+                        if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
+                        _uiState.update { state ->
+                            if (state.chatBindingDeviceId != binding.deviceId) state
+                            else state.copy(isChatBusy = false, chatError = result.message)
+                        }
                     }
                     is VaultResult.Success -> when (val timeline = repository.recipientChatTimeline(binding)) {
                         is VaultResult.Failure -> _uiState.update { state ->
