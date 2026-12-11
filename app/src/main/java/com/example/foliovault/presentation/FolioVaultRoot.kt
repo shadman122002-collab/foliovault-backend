@@ -245,13 +245,11 @@ private fun WelcomeVault(
     LaunchedEffect(connected) { if (connected) approachStarted = true }
 
     Box(Modifier.fillMaxSize()) {
-        if (connected) {
-            FolioDigitalVault3D(
-                modifier = Modifier.fillMaxSize(),
-                cameraApproach = cameraApproach,
-                openingProgress = 0f,
-            )
-        }
+        FolioDigitalVault3D(
+            modifier = Modifier.fillMaxSize(),
+            cameraApproach = cameraApproach,
+            openingProgress = 0f,
+        )
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
