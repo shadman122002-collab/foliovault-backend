@@ -372,3 +372,11 @@
 - FAV photo route source uses a bounded RAM-only HTTPS loader, route alphas and localized gradient; stable content cards are opaque, navigation/control surfaces remain bounded/translucent. Pixel contrast remains unmeasured.
 - Gate 3 workflow guard is present. Current head `c0745ab972f078bb365d82b3117c15e121493346` has run #413 pending with no jobs and no combined statuses. No test job was run and no APK was produced.
 
+
+## 11 December — Messenger keyboard and confirmation-dialog accessibility
+
+- Owner/Recipient accepted-conversation composers now have an explicit Message label and guarded IME Send action; Recipient opening-request composer also uses IME Send to the existing Recipient-only request action.
+- Owner permanent PDF/folder deletion, renewal, report-review, Recipient local-unlink and Owner Security dialogs now expose their titles as accessibility headings. Existing Confirm/Cancel controls and scope warnings remain.
+- Source-only; no compile, test, keyboard/TalkBack session or accessibility scanner was run.
+- Gate 3 run #421 on head `267f2a082900e963cca39d2a2506075409af7cef` concluded skipped with zero jobs; no combined statuses. Not a pass.
+
