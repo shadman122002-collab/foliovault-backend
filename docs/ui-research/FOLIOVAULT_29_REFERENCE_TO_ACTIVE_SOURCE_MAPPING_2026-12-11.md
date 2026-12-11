@@ -91,3 +91,12 @@ The current map is still only a source mapping. SceneView materials, photo/gradi
 - Reader control references (images 14, 24, 27, 28 and 29): close, zoom, bedtime, break and Lamp controls use named IconButtons; the zoom slider exposes its state; page counts announce as a polite live region; each protected page and page-loading placeholder has a page-specific accessible description.
 - Explicit custom focus traversal/hardware keyboard navigation is not yet mapped to a separately authored FocusRequester order. Default Compose layout/semantics order remains to be verified using TalkBack and a hardware keyboard.
 
+
+## 7. Messaging and Owner Security interaction references — semantic follow-up
+
+- Wide-screen chat conversation/document selectors (references 26/27) now expose Button role, selected state and explicit selected/open state descriptions, with a minimum 56 dp row height.
+- Owner credential rotation controls use keyboard Next then Done. Done triggers the same existing guarded ViewModel method as the visible control.
+- Owner Security document/global ban, revocation and session controls remain separate confirmation dialogs with explicit Confirm/Cancel labels; their explanatory copy names the distinct scope.
+- Owner Library access Switch exposes an accessible name tied to the PDF title and its Enabled/Disabled state. Recipient local unlink dialog explicitly warns it is local-only and does not revoke the server grant.
+- These controls are source semantics and interaction mappings, not visual or screen-reader acceptance.
+
