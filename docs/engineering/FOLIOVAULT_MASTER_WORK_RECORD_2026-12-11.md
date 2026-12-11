@@ -149,3 +149,52 @@ At the end of every work session, update this record or write a dated successor 
 - one exact next task with file path and acceptance criteria.
 
 **Never send a progress-only message in place of a durable record. Never claim the app is complete until the final enterprise security assessment, remediation/retest and the user's final acceptance/release authorization are recorded.**
+
+
+## 11 December 2026 — resumed source work: chat, code-copy, limits and ban audit
+
+**Resume time:** 11 December 2026, Bangladesh time  
+**Canonical repository:** shadman122007/foliovault-backend  
+**Working branch:** work/folio-ui-source-completion-20261209  
+**PR:** #8, open, draft, unmerged; base main remains 0a725c339863fe0894871da14d546380b64aba87.  
+**Last observed branch HEAD before this master-record append:** cf197edaee45e8cb01a294e9bba7e3e1aebace84.  
+**Master-record source:** this repository file is the tracked source copy; the Library copy is synchronized separately in this session.
+
+### Completed in this resume
+
+1. **Revalidated chat direction:** live backend source now permits Recipient-created requests only and Owner-only accept/reject of Recipient-originated requests. The Android API, ViewModels and active conversation UI follow the same direction. Regression test source exists in backend/tests/test_chat_request_direction.py. This is source-only; the test remains unexecuted under the UI-first freeze.
+2. **Closed activation-code copy source trace:** single-PDF and folder-assignment code panels both expose copy controls, server expiry, success/failure feedback and dismissal. Clipboard data is marked sensitive on Android 13+; MainActivity keeps FLAG_SECURE active while either code reveal is open.
+3. **Added copy-feedback accessibility announcement:** FolioVaultRoot.kt now exposes copy success/failure as a polite live region. Code commit: 7d45d0137da96b8d53bf6b26c55ab412ae832b28; resulting Root blob: 21ff6262276767b1a7fd2c1ed8beb061d18a48e9.
+4. **Traced upload/page/render limits:** server defaults are 20,971,520 bytes (20 MiB) per PDF and 100 pages; the upload handler bounds its read and maps oversize to HTTP 413; the isolated worker enforces the page ceiling and maps it to HTTP 422. Default render controls are concurrency 1, 25-second worker timeout, 512 MiB memory, 15 CPU seconds, nominal 150 DPI and 3508-pixel maximum dimension. Representative route rate limits and 2,000-character chat body limits are recorded in the logic audit.
+5. **Confirmed no aggregate account quota contract:** managed encrypted-storage inventory reports measured object counts/bytes for managed prefixes; the inspected source does not establish an aggregate account storage allowance or remaining-capacity API. Do not invent a quota metric.
+6. **Traced distinct ban scopes:** Owner Security has separate document and global-device actions with separate explanatory copy. Backend authorization checks both scopes. A global device-key ban revokes all bindings for that key and global unban does not revive them; a document ban applies only to the relevant document/grant and does not remove a global key ban.
+7. **Updated durable engineering records:** logic regression/AI specification; current-source traceability audit; and the 11 December resume checkpoint were updated in the same working branch.
+
+### Exact repository documentation commits
+
+- Root source accessibility change: 7d45d0137da96b8d53bf6b26c55ab412ae832b28.
+- Logic audit reconciliation: 886ac8848da67c46a4c69f18c2782e6d9623e986.
+- Current source traceability addendum: cfbef59c3bb5dbd9994fcb090dd595b3c6bdd760.
+- Resume checkpoint addendum: cf197edaee45e8cb01a294e9bba7e3e1aebace84.
+- Changed files: app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt; docs/engineering/FOLIOVAULT_LOGIC_REGRESSION_AUDIT_AND_PDF_AI_SPEC_2026-12-11.md; docs/ui-research/FOLIOVAULT_CURRENT_SOURCE_TRACEABILITY_AUDIT_2026-12-11.md; docs/ui-research/FOLIOVAULT_RESUME_CHECKPOINT_2026-12-11.md; this master work record.
+
+### Verification truth
+
+- Exact pre-append HEAD cf197edaee45e8cb01a294e9bba7e3e1aebace84 had no associated pull_request workflow run and no combined commit statuses. Empty status collections mean no checks are attached, not that checks passed.
+- No Gradle sync/build/compile, lint, backend test, unit/Robolectric/UI/instrumentation test, CI, APK, emulator/screenshot, TalkBack session, GPU profile, install, deployment or migration was run.
+- No production change, main-branch change, secret change, database migration or object-storage mutation was made.
+- PR #8 remains open, draft and unmerged. The UI-first source milestone remains in progress; visual/runtime acceptance and all post-UI gates remain closed.
+
+### Open issues retained
+
+- Continue the complete active Owner/Recipient screen, state and action audit; reconcile every public ViewModel action and lifecycle refresh to the actual UI.
+- Finish compact-height/landscape/tabletop/fold, large-font, 48 dp touch, IME/focus/keyboard, TalkBack, semantics, real-photo contrast, reduced-motion and error/stale/revoked/loading/empty/confirmation review.
+- Reconcile every one of the 29 reference-image observations to active UI components and complete source-level material/visual calibration. Real backdrop blur/refraction and production-ready water-droplet optical effects are not accepted as complete.
+- Backend/API 404s, slow/indefinite PDF preparation and PDF-open failures reported by the user remain unresolved. Server performance/API-404 work is deferred until UI source completion.
+- AI PDF Assistant remains a documented request only: no provider commitment, no paid spend, no silent extraction, no external page-text processing, and disabled until age/privacy/retention/consent/provider/cost/safety gates are explicitly approved.
+- Neon/R2 inventory permissions/pagination, production migrations, Render deployment configuration, FCM, legacy migration reconciliation, trusted Android Key Attestation, privileged MFA/step-up and complete security/concurrency/replay/expiry tests remain open.
+
+### Exact next execution task
+
+Continue Gate 2 source work in the active presentation path. Start with a method-by-method call-site matrix for OwnerViewModel.kt and RecipientViewModel.kt: for every public UI action and lifecycle refresh, identify the active FolioVaultRoot/OwnerProfileScreen/OwnerSecurityScreen/Reader call site, the corresponding repository/API/backend contract, and every observable loading/success/empty/error/stale/revoked/confirmation state. Close any orphaned or contradictory path before broad visual calibration. Do not run builds/tests/CI/APK or begin backend performance/API-404 work until the entire UI source milestone is complete.
+
