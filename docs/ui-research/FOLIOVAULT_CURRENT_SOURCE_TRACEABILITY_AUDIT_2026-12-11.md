@@ -742,3 +742,32 @@ The source-level contract is: only activation may add a grant; renewal/metadata 
 ### Verification boundary and remaining checks
 
 Static GitHub read-back only. No build, compile, lint, unit/Robolectric/instrumentation tests, backend tests, CI, emulator, screenshot, TalkBack, APK, staging request, migration, deployment, physical-device acceptance or security review was run. The remaining source work includes reset and activation/renewal cancellation interleavings not covered by the tracked-job list, Owner/Recipient session expiry/renewal, full route × state × action audit, responsive/accessibility review and the 29-reference map. Gate 2 remains in progress; Gate 3 remains frozen.
+
+
+---
+
+## 13. 11 December 2026 — persistent recovery-pending marker and cold-start fail-closed routing
+
+### Source behavior
+
+A user-confirmed local recovery is a multi-step operation. The app now persists `recipient_local_recovery_pending_v1` before removing local encrypted grants or either Keystore key. Its value distinguishes `KEY_UNAVAILABLE`, `DATA_UNAVAILABLE` and `UNKNOWN`.
+
+- `aba04761888f2878df6bd862810b84f94427b912` — Store adds marker write/read/clear APIs and the typed pending-reason enum.
+- `db8dfff3cec1bfdf02abb2d267a79300f3d1fef5` — Repository marker-aware reset: marker write first; then RAM token clear, encrypted grant/AES reset, shared signing-key deletion; marker clear last. It also exposes the pending reason for startup.
+- `d374dc7d94557840495cf118a931970bf59277e0` — Recipient startup reads the marker before saved server URL or grant loading. A pending key reset resumes into `LocalRecoveryRequired`; pending data or unknown state resumes into `LocalGrantDataUnavailable`. The user must explicitly reconfirm the remaining cleanup before activation can be presented.
+
+### Invariants and failure handling
+
+- A reset cancelled or failed after the marker write remains pending across process death.
+- A partially completed reset cannot be mistaken for an empty/new device grant list during startup.
+- The marker is removed only after the encrypted local grant records/AES alias and shared signing alias are both removed.
+- Unknown marker values fail closed as a data-recovery state; marker-read I/O failures use the non-destructive BootstrapFailed path.
+- The durable marker has no server-side effect: no server revoke, Owner-session mutation or PDF deletion.
+
+### Current source blobs
+
+- `SecureBindingStore.kt`: `304656395f80bdcbf25e604181411716e95846cd`.
+- `VaultRepository.kt`: `8745909b3e5ad08fe6a5fc984c4ecd0c5fb40351`.
+- `RecipientViewModel.kt`: `8d0cc3b2dd88e31700f7b1ff67369986424c92a0`.
+
+Static GitHub read-back only; no build, compile, lint, tests, CI, emulator, APK or device run. Gate 2 remains in progress and Gate 3 remains frozen.
