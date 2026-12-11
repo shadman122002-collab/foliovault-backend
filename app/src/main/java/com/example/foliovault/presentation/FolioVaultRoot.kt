@@ -333,6 +333,9 @@ private fun WelcomeVault(
                     } else {
                         Text("Your vault is temporarily unavailable", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                         Text("Please try again in a moment.", color = MutedInk, fontSize = 12.sp)
+                        ownerState.healthError?.let {
+                            Text(it, color = Color(0xFF9B3E38), fontSize = 11.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        }
                         Button(onClick = owner::checkServiceHealth, enabled = !ownerState.isHealthBusy, modifier = Modifier.fillMaxWidth()) {
                             Text("Try again")
                         }
@@ -886,6 +889,9 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
                 }
                 state.storageInventory?.let {
                     Text("Storage currently used: ${formatBytes(it.totalBytes)}", color = MutedInk, fontSize = 11.sp)
+                }
+                state.storageInventoryError?.let {
+                    Text(it, color = Color(0xFF9B3E38), fontSize = 11.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
                 TextButton(onClick = vm::refreshStorageInventory) { Text("Refresh storage use") }
             }
