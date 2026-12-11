@@ -308,3 +308,17 @@
 - Traced configured defaults: 20 MiB per PDF, 100 pages, renderer memory/CPU/time/concurrency bounds, and representative route-rate/message-size limits. No aggregate storage quota contract was found; encrypted storage inventory is measured use only.
 - No Gradle build/compile, lint, test, CI, APK, emulator render, screenshot, TalkBack, GPU profile, deployment or migration was performed. The testing freeze remains active.
 - Next: continue full current-source screen/state/action coverage and accessibility/adaptive review. Prioritize Owner/Recipient navigation + state recovery, compact-height/large-font/IME, focus and semantics, and matching the 29-image map to active UI components before final source visual calibration. Do not begin backend performance/API-404 work or verification until the entire UI-first source gate is complete.
+
+
+## 11 December — action matrix, restored-session hydration and compact-height corrections
+
+- Added `docs/ui-research/FOLIOVAULT_VIEWMODEL_UI_ACTION_TRACEABILITY_MATRIX_2026-12-11.md`. Current static source inventory: 39 public OwnerViewModel actions and 24 public RecipientViewModel actions; all public methods have active UI or Activity-lifecycle call-sites in the inspected active source.
+- Removed unused Owner credential-state setter and single-PDF upload wrapper; retained sequential batch uploader for one or multiple separate PDFs.
+- Removed duplicate Recipient activation-reveal consumer, redundant retry alias and obsolete page-jump helper; made `requestViewerPage` private.
+- Removed the extra Root-level Recipient initialize trigger; ViewModel init is now the one automatic initializer; explicit manual refresh remains.
+- Fixed restored Owner session: OwnerWorkspace hydrates documents on initial entry, avoids duplicate first-load folder/storage refresh, and uses tab-aware refresh behaviour.
+- Owner sign-in is gated while session restoration is running. Owner health/storage errors now show polite accessibility announcements; storage refresh displays its busy state and disables repeat taps.
+- Owner sign-in, Recipient activation and preparation panels, and Owner Profile now scroll on compact-height/larger-font layouts. Existing fold/tabletop/Book layouts and navigation semantics were source-reviewed.
+- Not compiled or runtime-tested. No Gradle, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run. Verification freeze remains active.
+- Next: continue full adaptive/accessibility audit for 48 dp target coverage, text-scale overflow, focus/IME traversal, TalkBack labels/state descriptions, contrast on real photographic backdrops and reduced-motion paths; then reconcile all 29 user reference images against active composables and close remaining source visual gaps.
+
