@@ -1,0 +1,659 @@
+package com.example.ui
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.OwnerDocumentItemDto
+import com.example.security.PersistedDeviceBinding
+import com.example.ui.viewmodel.OwnerUiState
+import com.example.ui.viewmodel.OwnerViewModel
+import com.example.ui.viewmodel.RecipientScreenState
+import com.example.ui.viewmodel.RecipientUiState
+import com.example.ui.viewmodel.RecipientViewModel
+
+private val Ink = Color(0xFF142A3A)
+private val MutedInk = Color(0xFF587080)
+private val GlassBlue = Color(0xFF8DBFD0)
+private val DeepBlue = Color(0xFF143D58)
+private val Pearl = Color(0xFFF2F7F8)
+private val Mint = Color(0xFF76B8A5)
+
+@Composable
+fun FolioVaultExperience(
+    owner: OwnerViewModel,
+    recipient: RecipientViewModel,
+    ownerState: OwnerUiState,
+    recipientState: RecipientUiState,
+) {
+    var role by remember { mutableStateOf("welcome") }
+    var ownerTab by remember { mutableStateOf("Overview") }
+    var recipientTab by remember { mutableStateOf("Library") }
+    var chatDraft by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) { recipient.initialize() }
+
+    MaterialTheme(
+        colorScheme = lightColorScheme(
+            primary = DeepBlue,
+            secondary = Mint,
+            background = Pearl,
+            surface = Color(0xFFF7FAFB),
+            onPrimary = Color.White,
+            onSurface = Ink,
+            onBackground = Ink,
+        )
+    ) {
+        Box(Modifier.fillMaxSize().background(Pearl)) {
+            AtmosphericBackdrop()
+            AnimatedContent(
+                targetState = role,
+                label = "folio-role-transition",
+                transitionSpec = { tween(520, easing = FastOutSlowInEasing) togetherWith tween(420) },
+            ) { current ->
+                when (current) {
+                    "welcome" -> WelcomeVault(
+                        onOwner = { role = "owner" },
+                        onRecipient = { role = "recipient" },
+                    )
+                    "owner" -> OwnerWorkspace(
+                        state = ownerState,
+                        viewModel = owner,
+                        tab = ownerTab,
+                        onTab = { ownerTab = it },
+                        onBack = { role = "welcome" },
+                        chatDraft = chatDraft,
+                        onChatDraft = { chatDraft = it },
+                    )
+                    else -> RecipientWorkspace(
+                        state = recipientState,
+                        viewModel = recipient,
+                        tab = recipientTab,
+                        onTab = { recipientTab = it },
+                        onBack = { role = "welcome" },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AtmosphericBackdrop() {
+    Box(Modifier.fillMaxSize().background(
+        Brush.linearGradient(
+            colors = listOf(Color(0xFFEAF3F5), Color(0xFFF7F7F2), Color(0xFFE4EEF1), Color(0xFFF4F1EC))
+        )
+    )) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            drawCircle(Color(0x557DB7C7), radius = w * .58f, center = androidx.compose.ui.geometry.Offset(w * .92f, h * .08f))
+            drawCircle(Color(0x33B7D6CB), radius = w * .50f, center = androidx.compose.ui.geometry.Offset(w * .05f, h * .88f))
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0x44FFFFFF), Color.Transparent)))
+        }
+    }
+}
+
+@Composable
+private fun GlassPanel(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(20.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier
+            .shadow(18.dp, RoundedCornerShape(28.dp), ambientColor = Color(0x223D6574), spotColor = Color(0x223D6574))
+            .clip(RoundedCornerShape(28.dp))
+            .background(Brush.linearGradient(listOf(Color(0xDDFBFEFF), Color(0xA9E5F0F2), Color(0xC8FFFFFF))))
+            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(Color.White, Color(0x6682A9B8), Color.White))), RoundedCornerShape(28.dp))
+            .padding(contentPadding),
+        content = content,
+    )
+}
+
+@Composable
+private fun WelcomeVault(onOwner: () -> Unit, onRecipient: () -> Unit) {
+    var reveal by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (reveal) 1f else .78f, tween(1400, easing = FastOutSlowInEasing), label = "vault-approach")
+    val alpha by animateFloatAsState(if (reveal) 1f else .55f, tween(1100), label = "vault-light")
+    LaunchedEffect(Unit) { reveal = true }
+    Box(Modifier.fillMaxSize().padding(22.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Text("FOLIOVAULT", color = MutedInk, fontSize = 12.sp, letterSpacing = 4.sp, fontWeight = FontWeight.SemiBold)
+            Canvas(Modifier.fillMaxWidth().height(300.dp)) {
+                val cx = size.width / 2
+                val cy = size.height / 2
+                val sw = size.width * .66f * scale
+                val sh = size.height * .82f * scale
+                val left = cx - sw / 2
+                val top = cy - sh / 2
+                val body = androidx.compose.ui.geometry.RoundRect(
+                    left, top, left + sw, top + sh,
+                    androidx.compose.ui.geometry.CornerRadius(30.dp.toPx())
+                )
+                drawRoundRect(Brush.linearGradient(listOf(Color(0xFF143B55), Color(0xFF547F91), Color(0xFF102D45))), topLeft = androidx.compose.ui.geometry.Offset(left, top), size = androidx.compose.ui.geometry.Size(sw, sh), cornerRadius = androidx.compose.ui.geometry.CornerRadius(30.dp.toPx()))
+                drawRoundRect(Color(0xAAEAFBFF), topLeft = androidx.compose.ui.geometry.Offset(left + sw*.08f, top + sh*.07f), size = androidx.compose.ui.geometry.Size(sw*.84f, sh*.86f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(24.dp.toPx()), style = Stroke(2.dp.toPx()))
+                drawCircle(Color(0xFFBDEFFF).copy(alpha = alpha), radius = sw*.13f, center = androidx.compose.ui.geometry.Offset(cx, cy), style = Stroke(5.dp.toPx()))
+                drawCircle(Color(0x99DDF8FF).copy(alpha = alpha), radius = sw*.20f, center = androidx.compose.ui.geometry.Offset(cx, cy), style = Stroke(1.dp.toPx()))
+                for (i in 0..7) {
+                    val yy = top + sh*(.18f + i*.085f)
+                    drawLine(Color(0x558CE5F7), androidx.compose.ui.geometry.Offset(left+sw*.13f, yy), androidx.compose.ui.geometry.Offset(left+sw*.87f, yy), 1.dp.toPx())
+                }
+                drawCircle(Color(0xFFFFE9B0).copy(alpha = alpha), radius = 12.dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx, cy))
+            }
+            Text("Your private document sanctuary", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+            Text("A secure space for documents entrusted to you.", color = MutedInk, fontSize = 14.sp)
+            GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                RoleButton("Owner workspace", "Manage documents, access and recipients", Icons.Rounded.AdminPanelSettings, onOwner)
+                Spacer(Modifier.height(8.dp))
+                RoleButton("Recipient vault", "Open documents shared securely with you", Icons.Rounded.FolderOpen, onRecipient)
+            }
+            Text("PRIVATE BY DESIGN  •  PROTECTED ACCESS", color = MutedInk, fontSize = 10.sp, letterSpacing = 1.5.sp)
+        }
+    }
+}
+
+@Composable
+private fun RoleButton(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).background(Color(0x66FFFFFF)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = DeepBlue, modifier = Modifier.size(30.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text(subtitle, color = MutedInk, fontSize = 12.sp)
+        }
+        Icon(Icons.Rounded.ChevronRight, null, tint = MutedInk)
+    }
+}
+
+@Composable
+private fun OwnerWorkspace(
+    state: OwnerUiState,
+    viewModel: OwnerViewModel,
+    tab: String,
+    onTab: (String) -> Unit,
+    onBack: () -> Unit,
+    chatDraft: String,
+    onChatDraft: (String) -> Unit,
+) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Ink) }
+            Column(Modifier.weight(1f)) {
+                Text("FolioVault", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text("OWNER CONSOLE", fontSize = 10.sp, letterSpacing = 2.sp, color = MutedInk)
+            }
+            IconButton(onClick = { viewModel.refreshDocuments(); viewModel.refreshFolders(); viewModel.refreshActivity(); viewModel.refreshStorageInventory() }) {
+                Icon(Icons.Rounded.Refresh, "Refresh", tint = DeepBlue)
+            }
+        }
+        if (!state.isAuthenticated) {
+            OwnerSignIn(state, viewModel)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf("Overview", "Library", "Activity", "Messages", "Security").forEach { label ->
+                    FilterChip(selected = tab == label, onClick = { onTab(label) }, label = { Text(label, fontSize = 11.sp) })
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            when (tab) {
+                "Overview" -> OwnerOverview(state, viewModel, onTab)
+                "Library" -> OwnerLibrary(state, viewModel)
+                "Activity" -> OwnerActivity(state, viewModel)
+                "Messages" -> OwnerMessages(state, viewModel, chatDraft, onChatDraft)
+                else -> OwnerSecurity(state, viewModel)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwnerSignIn(state: OwnerUiState, vm: OwnerViewModel) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Text("Owner access", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text("Authenticate to manage your protected library.", color = MutedInk, fontSize = 13.sp)
+            Spacer(Modifier.height(20.dp))
+            OutlinedTextField(value = state.serverUrl, onValueChange = vm::updateServerUrl, modifier = Modifier.fillMaxWidth(), label = { Text("Server URL") }, singleLine = true)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(value = state.passphraseInput, onValueChange = vm::updatePassphrase, modifier = Modifier.fillMaxWidth(), label = { Text("Owner passphrase") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+            Spacer(Modifier.height(18.dp))
+            Button(onClick = vm::signIn, enabled = !state.isBusy && state.passphraseInput.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                if (state.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Unlock owner console")
+            }
+            state.errorBanner?.let { InlineNotice(it, true) }
+            state.statusBanner?.let { InlineNotice(it, false) }
+        }
+    }
+}
+
+@Composable
+private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (String) -> Unit) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
+        item {
+            GlassPanel(Modifier.fillMaxWidth()) {
+                Text("Your vault, at a glance", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text("A live view of your protected document activity.", color = MutedInk, fontSize = 13.sp)
+                Spacer(Modifier.height(18.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MetricTile("Documents", state.documents.size.toString(), Modifier.weight(1f))
+                    MetricTile("Folders", state.folders.size.toString(), Modifier.weight(1f))
+                    MetricTile("Pending", state.renewalRequests.count { it.status.equals("pending", true) }.toString(), Modifier.weight(1f))
+                }
+            }
+        }
+        item {
+            GlassPanel(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Storage footprint", color = Ink, fontWeight = FontWeight.SemiBold)
+                        Text(state.storageInventory?.let { formatBytes(it.totalBytes) } ?: "Not measured yet", color = MutedInk, fontSize = 13.sp)
+                    }
+                    Icon(Icons.Rounded.Storage, null, tint = DeepBlue, modifier = Modifier.size(30.dp))
+                }
+                state.storageInventory?.let {
+                    Text("${it.totalObjectCount} stored objects · ${it.preparedPageObjectCount} prepared pages", color = MutedInk, fontSize = 11.sp)
+                }
+                TextButton(onClick = vm::refreshStorageInventory) { Text("Refresh storage metrics") }
+            }
+        }
+        item {
+            GlassPanel(Modifier.fillMaxWidth()) {
+                Text("Recent documents", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                state.documents.take(4).forEach { DocumentRow(it, onCode = { vm.generateActivationCode(it.documentId) }) }
+                TextButton(onClick = { onTab("Library") }) { Text("Open full library") }
+            }
+        }
+        item {
+            GlassPanel(Modifier.fillMaxWidth()) {
+                Text("Service connection", color = Ink, fontWeight = FontWeight.SemiBold)
+                Text(state.serviceHealth?.let { "Connected · ${it.storageBackend}" } ?: state.healthError ?: "Health status not checked", color = MutedInk, fontSize = 13.sp)
+                TextButton(onClick = vm::checkServiceHealth) { Text("Check service health") }
+            }
+        }
+        item {
+            state.errorBanner?.let { InlineNotice(it, true) }
+            state.statusBanner?.let { InlineNotice(it, false) }
+        }
+    }
+}
+
+@Composable
+private fun MetricTile(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Color(0x77FFFFFF)).padding(12.dp)) {
+        Text(value, color = DeepBlue, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+        Text(label, color = MutedInk, fontSize = 10.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
+        item {
+            GlassPanel(Modifier.fillMaxWidth()) {
+                Text("Document library", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                Text("Each protected PDF is assigned to its intended recipient.", color = MutedInk, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = vm::refreshDocuments) { Icon(Icons.Rounded.Refresh, null); Text("Refresh") }
+                    OutlinedButton(onClick = vm::refreshFolders) { Icon(Icons.Rounded.Folder, null); Text("Folders") }
+                }
+            }
+        }
+        if (state.documents.isEmpty()) item { EmptyState("No documents are available yet.", "Upload flow is not connected to a document picker in this screen.") }
+        items(state.documents, key = { it.documentId }) { doc ->
+            GlassPanel(Modifier.fillMaxWidth(), PaddingValues(15.dp)) {
+                DocumentRow(doc, onCode = { vm.generateActivationCode(doc.documentId) })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (doc.isEnabled) "Access enabled" else "Access paused", color = MutedInk, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                    Switch(checked = doc.isEnabled, onCheckedChange = { vm.toggleDocumentEnabled(doc.documentId, it) })
+                    TextButton(onClick = { vm.generateActivationCode(doc.documentId) }) { Text("New code") }
+                }
+            }
+        }
+        state.latestGeneratedCode?.let { code ->
+            item {
+                GlassPanel(Modifier.fillMaxWidth()) {
+                    Text("One-time activation code", color = Ink, fontWeight = FontWeight.SemiBold)
+                    Text(code.activationCode, color = DeepBlue, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text("Expires: ${code.expiresAt}", color = MutedInk, fontSize = 11.sp)
+                    TextButton(onClick = vm::dismissGeneratedCode) { Text("Close code") }
+                }
+            }
+        }
+        state.errorBanner?.let { item { InlineNotice(it, true) } }
+    }
+}
+
+@Composable
+private fun DocumentRow(doc: OwnerDocumentItemDto, onCode: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(Color(0x3379AABD)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.PictureAsPdf, null, tint = DeepBlue)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(doc.title, color = Ink, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${doc.recipientLabel} · ${doc.pageCount} pages", color = MutedInk, fontSize = 11.sp)
+            Text(if (doc.isEnabled) "Protected and enabled" else "Disabled", color = if (doc.isEnabled) Color(0xFF367C69) else Color(0xFF9B5D52), fontSize = 10.sp)
+        }
+        IconButton(onClick = onCode) { Icon(Icons.Rounded.Key, "Generate activation code", tint = DeepBlue) }
+    }
+}
+
+@Composable
+private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
+        item {
+            GlassPanel(Modifier.fillMaxWidth()) {
+                Text("Activity & renewals", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text("Review access-renewal requests and notifications.", color = MutedInk, fontSize = 12.sp)
+                TextButton(onClick = vm::refreshActivity) { Text("Refresh activity") }
+            }
+        }
+        items(state.renewalRequests.filter { it.status.equals("pending", true) }, key = { it.id }) { req ->
+            GlassPanel(Modifier.fillMaxWidth(), PaddingValues(16.dp)) {
+                Text(req.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
+                Text("${req.recipientLabel} · ${req.deviceLabel}", color = MutedInk, fontSize = 12.sp)
+                Text("Decision deadline: ${req.decisionDeadline}", color = MutedInk, fontSize = 10.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { vm.decideRenewal(req.id, true) }, enabled = !state.isActivityBusy, modifier = Modifier.weight(1f)) { Text("Approve") }
+                    OutlinedButton(onClick = { vm.decideRenewal(req.id, false) }, enabled = !state.isActivityBusy, modifier = Modifier.weight(1f)) { Text("Decline") }
+                }
+            }
+        }
+        items(state.activityNotifications, key = { it.id }) { note ->
+            GlassPanel(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
+                Text(note.title, color = Ink, fontWeight = FontWeight.SemiBold)
+                Text(note.body, color = MutedInk, fontSize = 12.sp)
+                Text(note.createdAt, color = MutedInk, fontSize = 10.sp)
+            }
+        }
+        state.renewalRequestsError?.let { item { InlineNotice(it, true) } }
+        state.activityNotificationsError?.let { item { InlineNotice(it, true) } }
+    }
+}
+
+@Composable
+private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String, onDraft: (String) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Text("Secure messages", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text("Conversations are tied to document grants.", color = MutedInk, fontSize = 12.sp)
+            TextButton(onClick = vm::refreshChatInbox) { Text("Refresh inbox") }
+        }
+        if (state.selectedChatTimeline == null) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+                items(state.chatConversations, key = { it.id }) { c ->
+                    GlassPanel(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
+                        Text(c.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
+                        Text(c.recipientLabel + " · " + c.status, color = MutedInk, fontSize = 12.sp)
+                        Text(c.lastMessage?.body ?: "No message preview", color = MutedInk, fontSize = 11.sp, maxLines = 1)
+                        TextButton(onClick = { vm.openChatConversation(c.id) }) { Text("Open conversation") }
+                    }
+                }
+            }
+        } else {
+            Row(Modifier.weight(1f)) {
+                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+                    item { TextButton(onClick = vm::clearSelectedChat) { Text("← Inbox") } }
+                    items(state.selectedChatTimeline!!.messages, key = { it.id }) { msg ->
+                        GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                            Text(msg.senderLabel, color = DeepBlue, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text(msg.body, color = Ink, fontSize = 13.sp)
+                        }
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(value = draft, onValueChange = onDraft, modifier = Modifier.weight(1f), placeholder = { Text("Write a message") }, maxLines = 3)
+                IconButton(onClick = { vm.sendChatMessage(draft); onDraft("") }, enabled = draft.isNotBlank() && !state.isChatBusy) { Icon(Icons.AutoMirrored.Rounded.Send, "Send", tint = DeepBlue) }
+            }
+        }
+        state.chatError?.let { InlineNotice(it, true) }
+    }
+}
+
+@Composable
+private fun OwnerSecurity(state: OwnerUiState, vm: OwnerViewModel) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item {
+            GlassPanel(Modifier.fillMaxWidth()) {
+                Text("Security centre", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text("Session controls and credential hygiene.", color = MutedInk, fontSize = 12.sp)
+                Text("Credential version ${state.credentialVersion}", color = MutedInk, fontSize = 12.sp)
+                Button(onClick = vm::revokeAllSessions, enabled = !state.isBusy) { Text("Revoke all sessions") }
+                OutlinedButton(onClick = vm::signOut, enabled = !state.isBusy) { Text("Sign out") }
+            }
+        }
+        state.errorBanner?.let { item { InlineNotice(it, true) } }
+    }
+}
+
+@Composable
+private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientViewModel, tab: String, onTab: (String) -> Unit, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Ink) }
+            Column(Modifier.weight(1f)) {
+                Text("Recipient vault", color = Ink, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                Text("DEVICE-BOUND ACCESS", color = MutedInk, fontSize = 10.sp, letterSpacing = 2.sp)
+            }
+            IconButton(onClick = viewModel::initialize) { Icon(Icons.Rounded.Refresh, "Refresh", tint = DeepBlue) }
+        }
+        when (val screen = state.screenState) {
+            RecipientScreenState.Bootstrapping -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            is RecipientScreenState.BootstrapFailed -> EmptyState(screen.reason, "Retry local vault initialization.")
+            RecipientScreenState.NeedsActivation -> RecipientActivation(state, viewModel)
+            is RecipientScreenState.Revoked -> EmptyState(screen.reason, "This local grant is revoked.")
+            is RecipientScreenState.Disabled -> EmptyState(screen.reason, "This document is disabled by its Owner.")
+            is RecipientScreenState.BoundVault -> {
+                if (state.viewer.isOpen) ProtectedReader(state, viewModel)
+                else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Library", "Notifications", "Messages").forEach { FilterChip(selected = tab == it, onClick = { onTab(it) }, label = { Text(it, fontSize = 11.sp) }) }
+                    }
+                    when (tab) {
+                        "Library" -> RecipientLibrary(screen.grants.bindings, state, viewModel)
+                        "Notifications" -> RecipientNotifications(state, screen.grants.bindings)
+                        else -> RecipientMessages(state, screen.grants.bindings, viewModel)
+                    }
+                }
+            }
+        }
+        state.errorBanner?.let { InlineNotice(it, true) }
+        state.statusBanner?.let { InlineNotice(it, false) }
+    }
+}
+
+@Composable
+private fun RecipientActivation(state: RecipientUiState, vm: RecipientViewModel) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Text("Enter your vault", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+            Text("Connect to the Owner's server and use the one-time code provided to you.", color = MutedInk, fontSize = 13.sp)
+            Spacer(Modifier.height(16.dp))
+            OutlinedTextField(value = state.serverUrl, onValueChange = vm::updateServerUrl, modifier = Modifier.fillMaxWidth(), label = { Text("Server URL") }, singleLine = true)
+            OutlinedTextField(value = state.activationCodeInput, onValueChange = vm::updateActivationCode, modifier = Modifier.fillMaxWidth(), label = { Text("One-time activation code") }, singleLine = true)
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = vm::activateDevice, enabled = !state.isBusy && state.activationCodeInput.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                if (state.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Verify & open vault")
+            }
+            state.errorBanner?.let { InlineNotice(it, true) }
+        }
+    }
+}
+
+@Composable
+private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: RecipientUiState, vm: RecipientViewModel) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp, horizontal = 1.dp)) {
+        item {
+            GlassPanel(Modifier.fillMaxWidth()) {
+                Text("Your documents", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+                Text("Only grants bound to this device appear here.", color = MutedInk, fontSize = 12.sp)
+                TextButton(onClick = vm::addAnotherDocument) { Text("Add another document") }
+            }
+        }
+        items(bindings, key = { it.deviceId }) { binding ->
+            GlassPanel(Modifier.fillMaxWidth(), PaddingValues(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.PictureAsPdf, null, tint = DeepBlue, modifier = Modifier.size(32.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(binding.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
+                        Text("${binding.recipientLabel} · ${binding.pageCount} pages", color = MutedInk, fontSize = 11.sp)
+                        Text(binding.folderName ?: "Personal vault", color = MutedInk, fontSize = 10.sp)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { vm.openProtectedDocument(binding) }, enabled = !state.isBusy, modifier = Modifier.weight(1f)) { Text("Open protected PDF") }
+                    OutlinedButton(onClick = { vm.renewTokenManually(binding) }, enabled = !state.isBusy) { Text("Renew") }
+                }
+            }
+        }
+        if (bindings.isEmpty()) item { EmptyState("No document grants on this device.", "Activate a document using its one-time code.") }
+    }
+}
+
+@Composable
+private fun ProtectedReader(state: RecipientUiState, vm: RecipientViewModel) {
+    val viewer = state.viewer
+    Column(Modifier.fillMaxSize().padding(bottom = 8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = vm::closeProtectedViewer) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close reader", tint = Ink) }
+            Column(Modifier.weight(1f)) {
+                Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text("PAGE ${viewer.currentPage} / ${viewer.totalPages}", color = MutedInk, fontSize = 10.sp)
+            }
+            IconButton(onClick = { vm.navigateToPage((viewer.currentPage - 1).coerceAtLeast(1)) }) { Icon(Icons.Rounded.ChevronLeft, "Previous page") }
+            IconButton(onClick = { vm.navigateToPage((viewer.currentPage + 1).coerceAtMost(viewer.totalPages)) }) { Icon(Icons.Rounded.ChevronRight, "Next page") }
+        }
+        if (viewer.isPrivacyVeilActive) {
+            Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF142A3A)), contentAlignment = Alignment.Center) { Text("Protected content hidden", color = Color.White) }
+        } else {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items((1..viewer.totalPages).toList(), key = { it }) { page ->
+                    val bitmap = viewer.pageBitmaps[page]
+                    if (bitmap != null) {
+                        androidx.compose.foundation.Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = "Protected PDF page $page",
+                            modifier = Modifier.fillMaxWidth().background(Color.White),
+                        )
+                    } else {
+                        Box(Modifier.fillMaxWidth().height(460.dp).background(Color(0xFFFDFDFB)), contentAlignment = Alignment.Center) {
+                            when {
+                                page in viewer.loadingPages -> CircularProgressIndicator()
+                                viewer.pageErrors[page] != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(viewer.pageErrors[page] ?: "Page unavailable", color = MutedInk)
+                                    TextButton(onClick = { vm.retryViewerPage(page) }) { Text("Retry page") }
+                                }
+                                else -> Text("Preparing page $page", color = MutedInk)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (viewer.pageError != null) InlineNotice(viewer.pageError ?: "", true)
+    }
+}
+
+@Composable
+private fun RecipientNotifications(state: RecipientUiState, bindings: List<PersistedDeviceBinding>) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+        item { GlassPanel(Modifier.fillMaxWidth()) { Text("Notifications", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold) } }
+        items(state.notifications, key = { it.id }) { n ->
+            GlassPanel(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
+                Text(n.title, color = Ink, fontWeight = FontWeight.SemiBold)
+                Text(n.body, color = MutedInk, fontSize = 12.sp)
+                Text(n.createdAt, color = MutedInk, fontSize = 10.sp)
+            }
+        }
+        if (state.notifications.isEmpty()) item { EmptyState("No notifications", "Notifications will appear here when the server sends them.") }
+    }
+}
+
+@Composable
+private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedDeviceBinding>, vm: RecipientViewModel) {
+    val binding = bindings.firstOrNull()
+    Column(Modifier.fillMaxSize()) {
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Text("Owner conversation", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text("Grant-scoped secure messaging.", color = MutedInk, fontSize = 12.sp)
+            if (binding != null) TextButton(onClick = { vm.loadChatTimeline(binding) }) { Text("Load conversation") }
+        }
+        state.chatTimeline?.let { timeline ->
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+                items(timeline.messages, key = { it.id }) { msg ->
+                    GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                        Text(msg.senderLabel, color = DeepBlue, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(msg.body, color = Ink, fontSize = 13.sp)
+                    }
+                }
+            }
+        } ?: Spacer(Modifier.weight(1f))
+        state.chatError?.let { InlineNotice(it, true) }
+    }
+}
+
+@Composable
+private fun EmptyState(title: String, detail: String) {
+    GlassPanel(Modifier.fillMaxWidth()) {
+        Icon(Icons.Rounded.Shield, null, tint = DeepBlue, modifier = Modifier.size(30.dp))
+        Text(title, color = Ink, fontWeight = FontWeight.SemiBold)
+        Text(detail, color = MutedInk, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun InlineNotice(message: String, isError: Boolean) {
+    Text(
+        message,
+        color = if (isError) Color(0xFF9B3E38) else Color(0xFF286A5A),
+        fontSize = 12.sp,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+    )
+}
+
+private fun formatBytes(bytes: Long): String = when {
+    bytes < 1024 -> "$bytes B"
+    bytes < 1024L * 1024 -> "${bytes / 1024} KB"
+    bytes < 1024L * 1024 * 1024 -> "${bytes / (1024 * 1024)} MB"
+    else -> "${bytes / (1024L * 1024 * 1024)} GB"
+}
