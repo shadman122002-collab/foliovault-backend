@@ -31,6 +31,7 @@ class FolioVaultWelcomeInstrumentedTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
 
+        composeRule.onNodeWithTag("welcome-stage-scroll").assertExists()
         composeRule.onNodeWithText("HTTPS server URL").assertExists()
         composeRule.onNodeWithTag("welcome-server-url")
             .performTextReplacement("https://test-server.example.com")
