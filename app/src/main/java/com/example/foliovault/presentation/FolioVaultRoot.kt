@@ -117,7 +117,8 @@ fun FolioVaultRoot(
             role == "owner" && ownerTab == "Security" -> "owner-security"
             role == "owner" && ownerTab == "Profile" -> "owner-profile"
             role == "recipient" && recipientState.screenState == RecipientScreenState.NeedsActivation -> "recipient-activation"
-            role == "recipient" && recipientState.isPreparingDocument -> "recipient-preparation"
+            role == "recipient" && (recipientState.isPreparingDocument || (recipientState.preparationError != null && recipientState.preparingBinding != null)) -> "recipient-preparation"
+            role == "recipient" && recipientState.isAddingDocument -> "recipient-add-grant"
             role == "recipient" && recipientState.viewer.isOpen -> "protected-reader"
             role == "recipient" && recipientTab == "Notifications" -> "recipient-notifications"
             role == "recipient" && recipientTab == "Messages" -> "recipient-messages"
@@ -176,6 +177,7 @@ private fun PageThemeAtmosphere(route: String) {
         "owner-security" -> listOf(Color(0x3D5D8DAF), Color(0x2A8CB3C7), Color.Transparent)
         "owner-profile" -> listOf(Color(0x3FAE8DAB), Color(0x2BCDB7C9), Color.Transparent)
         "recipient-activation" -> listOf(Color(0x477A9DBE), Color(0x2C9DBBD0), Color.Transparent)
+        "recipient-add-grant" -> listOf(Color(0x3E8A9EAD), Color(0x2DB1C5C9), Color.Transparent)
         "recipient-preparation" -> listOf(Color(0x5B315F99), Color(0x3F528EC0), Color.Transparent)
         "recipient-notifications" -> listOf(Color(0x3D6C9EAA), Color(0x2B93C4C7), Color.Transparent)
         "recipient-messages" -> listOf(Color(0x3F827EB7), Color(0x2CA6A5D0), Color.Transparent)
