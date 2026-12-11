@@ -363,7 +363,7 @@ private fun WelcomeVault(
                 }
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Your documents. Your control.", color = Ink, fontSize = FolioVaultTokens.Type.pageTitle, fontWeight = FontWeight.SemiBold)
+                    Text("Your documents. Your control.", color = Ink, fontSize = FolioVaultTokens.Type.pageTitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                     Text("Choose the workspace that matches your access.", color = MutedInk, fontSize = 13.sp)
                     Spacer(Modifier.height(18.dp))
                     StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
@@ -886,7 +886,7 @@ private fun ScrollableCenteredColumn(content: @Composable ColumnScope.() -> Unit
 private fun OwnerSignIn(state: OwnerUiState, vm: OwnerViewModel) {
     ScrollableCenteredColumn {
         StableSurface(Modifier.fillMaxWidth()) {
-            Text("Owner access", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text("Owner access", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.semantics { heading() })
             Text("Authenticate to manage your protected library.", color = MutedInk, fontSize = 13.sp)
             Spacer(Modifier.height(20.dp))
             OutlinedTextField(
@@ -914,7 +914,7 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
         item {
             StableSurface(Modifier.fillMaxWidth()) {
-                Text("Your vault, at a glance", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text("Your vault, at a glance", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 Text("A live view of your protected document activity.", color = MutedInk, fontSize = 13.sp)
                 Spacer(Modifier.height(18.dp))
                 val activeGrantCount = state.documents
@@ -1139,7 +1139,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
         item {
             StableSurface(Modifier.fillMaxWidth()) {
-                Text("Document library", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                Text("Document library", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.semantics { heading() })
                 Text("Assign each protected PDF to its intended Recipient.", color = MutedInk, fontSize = 12.sp)
                 OutlinedTextField(
                     value = recipientLabel,
@@ -1438,7 +1438,7 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
         item {
             StableSurface(Modifier.fillMaxWidth()) {
-                Text("Activity & renewals", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text("Activity & renewals", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 Text("Review access-renewal requests and notification history.", color = MutedInk, fontSize = 12.sp)
                 TextButton(onClick = vm::refreshActivity, enabled = !state.isActivityBusy) { Text("Refresh activity") }
             }
@@ -1514,7 +1514,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
         GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Secure messages", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Secure messages", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                     Text("Grant-scoped conversations and moderation.", color = MutedInk, fontSize = 11.sp)
                 }
                 IconButton(onClick = vm::refreshChatInbox) { Icon(Icons.Rounded.Refresh, "Refresh inbox") }
@@ -1688,7 +1688,7 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Ink) }
                 Column(Modifier.weight(1f)) {
-                    Text("Recipient vault", color = Ink, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                    Text("Recipient vault", color = Ink, fontWeight = FontWeight.Bold, fontSize = 22.sp, modifier = Modifier.semantics { heading() })
                     Text("DEVICE-BOUND ACCESS", color = MutedInk, fontSize = 10.sp, letterSpacing = 2.sp)
                 }
                 IconButton(onClick = viewModel::initialize) { Icon(Icons.Rounded.Refresh, "Refresh", tint = DeepBlue) }
@@ -1739,7 +1739,7 @@ private fun RecipientPreparation(state: RecipientUiState, vm: RecipientViewModel
     ScrollableCenteredColumn {
         StableSurface(Modifier.fillMaxWidth(), PaddingValues(22.dp)) {
             Icon(Icons.Rounded.CloudSync, null, tint = DeepBlue, modifier = Modifier.size(34.dp))
-            Text("Preparing your protected document", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text("Preparing your protected document", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             Text(state.preparingBinding?.documentTitle ?: "Your PDF", color = MutedInk, fontSize = 13.sp)
             Text(
                 "Your document is being prepared securely. You can leave this screen; your saved progress will be available when you return.",
@@ -1765,7 +1765,7 @@ private fun RecipientPreparation(state: RecipientUiState, vm: RecipientViewModel
 private fun RecipientActivation(state: RecipientUiState, vm: RecipientViewModel) {
     ScrollableCenteredColumn {
         StableSurface(Modifier.fillMaxWidth()) {
-            Text("Enter your vault", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+            Text("Enter your vault", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             Text("Use the one-time code provided by the Owner to open your assigned documents.", color = MutedInk, fontSize = 13.sp)
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(
@@ -1800,7 +1800,7 @@ private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: Reci
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp, horizontal = 1.dp)) {
         item {
             StableSurface(Modifier.fillMaxWidth()) {
-                Text("Your documents", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+                Text("Your documents", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 Text("Only grants bound to this device appear here.", color = MutedInk, fontSize = 12.sp)
                 TextButton(onClick = vm::addAnotherDocument) { Text("Add another document") }
             }
@@ -1879,7 +1879,7 @@ private fun RecipientNotifications(state: RecipientUiState, bindings: List<Persi
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
         item {
             StableSurface(Modifier.fillMaxWidth()) {
-                Text("Notifications", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+                Text("Notifications", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 TextButton(onClick = { vm.refreshNotifications(bindings) }, enabled = !state.isNotificationsBusy) { Text("Refresh") }
             }
         }
@@ -1907,7 +1907,7 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
 
     Column(Modifier.fillMaxSize()) {
         GlassNavigationSurface(Modifier.fillMaxWidth()) {
-            Text("Secure messages", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text("Secure messages", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             Text("A private conversation scoped to a device-bound document grant.", color = MutedInk, fontSize = 12.sp)
             Box {
                 OutlinedButton(onClick = { menuOpen = true }, modifier = Modifier.fillMaxWidth(), enabled = bindings.isNotEmpty()) {
