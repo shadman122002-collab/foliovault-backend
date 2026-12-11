@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
 
             val shouldEnforceSecureWindow =
                 ownerState.hasSensitiveCredentialInput ||
+                ownerState.passphraseInput.isNotBlank() ||
                 ownerState.rotationCurrentPassphraseInput.isNotBlank() ||
                 ownerState.rotationNewPassphraseInput.isNotBlank() ||
                 ownerState.latestGeneratedCode != null ||
