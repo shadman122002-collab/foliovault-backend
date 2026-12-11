@@ -248,3 +248,10 @@ Corrected behavior:
 - Owner portrait decode now clears the temporary compressed source byte array in a finally block immediately after bitmap decode. Only the decoded, bounded bitmap remains for the crop/save flow.
 - Active source blobs observed after the changes: FolioVaultRoot.kt 3a5091d93218d215802b5668a0007dfce37d7bce; OwnerProfileScreen.kt 70a0fade98da9e7a1f6ef4d3e635a807f7690719.
 - These are source-level checks only. No compile, build, lint, test, CI, screenshot, TalkBack, device, performance, deployment or migration validation was run. The rendered/runtime acceptance gate remains separate.
+
+
+## 11 December — pearlescent navigation surface calibration
+
+- Added a restrained pearlescent diagonal sheen and soft pink-lavender radial reflection beneath navigation content, while retaining the translucent three-stop surface gradient and fine light border. The overlay is limited to the navigation glass surface; dense content cards remain stable/opaque.
+- This is a Compose-rendered sheen treatment, not physical backdrop refraction, true background blur, or water-droplet geometry. Those visual effects remain outstanding and must not be represented as implemented.
+- Source change commit: b28235c33748488dbbba6f2adfd27123dd944875. No screenshot/rendered comparison was performed.
