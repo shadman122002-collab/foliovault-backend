@@ -61,6 +61,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.onGloballyPositioned
 import android.provider.OpenableColumns
 import androidx.compose.ui.text.input.ImeAction
@@ -357,7 +358,7 @@ private fun WelcomeVault(
                         OutlinedTextField(
                             value = ownerState.serverUrlDraft,
                             onValueChange = owner::updateServerUrlDraft,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().testTag("welcome-server-url"),
                             label = { Text("HTTPS server URL") },
                             placeholder = { Text("https://your-server.example.com") },
                             singleLine = true,
