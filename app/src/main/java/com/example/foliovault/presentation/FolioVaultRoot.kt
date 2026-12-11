@@ -1691,13 +1691,15 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)
         }
         Column(recipientWorkspaceModifier) {
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Ink) }
-                Column(Modifier.weight(1f)) {
-                    Text("Recipient vault", color = Ink, fontWeight = FontWeight.Bold, fontSize = 22.sp, modifier = Modifier.semantics { heading() })
-                    Text("DEVICE-BOUND ACCESS", color = MutedInk, fontSize = 10.sp, letterSpacing = 2.sp)
+            if (!state.viewer.isOpen) {
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Ink) }
+                    Column(Modifier.weight(1f)) {
+                        Text("Recipient vault", color = Ink, fontWeight = FontWeight.Bold, fontSize = 22.sp, modifier = Modifier.semantics { heading() })
+                        Text("DEVICE-BOUND ACCESS", color = MutedInk, fontSize = 10.sp, letterSpacing = 2.sp)
+                    }
+                    IconButton(onClick = viewModel::initialize) { Icon(Icons.Rounded.Refresh, "Refresh", tint = DeepBlue) }
                 }
-                IconButton(onClick = viewModel::initialize) { Icon(Icons.Rounded.Refresh, "Refresh", tint = DeepBlue) }
             }
             when (val screen = state.screenState) {
                 RecipientScreenState.Bootstrapping -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
