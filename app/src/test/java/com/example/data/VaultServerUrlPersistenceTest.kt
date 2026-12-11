@@ -44,20 +44,24 @@ class VaultServerUrlPersistenceTest {
             keySecurityLevel = "SOFTWARE",
             keyAlias = "test-device-key",
         )
-        store.saveBinding(existingBinding)
+        try {
+            store.saveBinding(existingBinding)
 
-        val repository = VaultRepository(
-            bindingStore = store,
-            keyManager = AndroidKeystoreDeviceKeyManager(),
-            tokenVault = InMemoryTokenVault(),
-        )
-        val selectedOrigin = "https://selected-server.example.com"
-        repository.saveServerUrl(selectedOrigin)
+            val repository = VaultRepository(
+                bindingStore = store,
+                keyManager = AndroidKeystoreDeviceKeyManager(),
+                tokenVault = InMemoryTokenVault(),
+            )
+            val selectedOrigin = "https://selected-server.example.com"
+            repository.saveServerUrl(selectedOrigin)
 
-        assertEquals(selectedOrigin, repository.loadSavedServerUrl())
-        assertEquals(originalGrantOrigin, repository.loadBindings().single().serverUrl)
-        assertFalse(repository.loadBindings().single().serverUrl == repository.loadSavedServerUrl())
-
-        store.clearBinding()
+            assertEquals(selectedOrigin, repository.loadSavedServerUrl())
+            assertEquals(originalGrantOrigin, repository.loadBindings().single().serverUrl)
+            assertFalse(repository.loadBindings().single().serverUrl == repository.loadSavedServerUrl())
+        } finally {
+            // Avoid leaking this test's API origin or grant into other test cases.
+            store.saveServerUrl(VaultRepository.DEFAULT_PLACEHOLDER_URL)
+            store.clearBinding()
+        }
     }
 }
