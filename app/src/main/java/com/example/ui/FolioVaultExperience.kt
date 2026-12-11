@@ -151,38 +151,42 @@ private fun GlassPanel(
 
 @Composable
 private fun WelcomeVault(onOwner: () -> Unit, onRecipient: () -> Unit) {
-    var reveal by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (reveal) 1f else .78f, tween(1400, easing = FastOutSlowInEasing), label = "vault-approach")
-    val alpha by animateFloatAsState(if (reveal) 1f else .55f, tween(1100), label = "vault-light")
-    LaunchedEffect(Unit) { reveal = true }
-    Box(Modifier.fillMaxSize().padding(22.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Text("FOLIOVAULT", color = MutedInk, fontSize = 12.sp, letterSpacing = 4.sp, fontWeight = FontWeight.SemiBold)
-            Canvas(Modifier.fillMaxWidth().height(300.dp)) {
-                val cx = size.width / 2
-                val cy = size.height / 2
-                val sw = size.width * .66f * scale
-                val sh = size.height * .82f * scale
-                val left = cx - sw / 2
-                val top = cy - sh / 2
-                    drawRoundRect(Brush.linearGradient(listOf(Color(0xFF143B55), Color(0xFF547F91), Color(0xFF102D45))), topLeft = androidx.compose.ui.geometry.Offset(left, top), size = androidx.compose.ui.geometry.Size(sw, sh), cornerRadius = androidx.compose.ui.geometry.CornerRadius(30.dp.toPx()))
-                drawRoundRect(Color(0xAAEAFBFF), topLeft = androidx.compose.ui.geometry.Offset(left + sw*.08f, top + sh*.07f), size = androidx.compose.ui.geometry.Size(sw*.84f, sh*.86f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(24.dp.toPx()), style = Stroke(2.dp.toPx()))
-                drawCircle(Color(0xFFBDEFFF).copy(alpha = alpha), radius = sw*.13f, center = androidx.compose.ui.geometry.Offset(cx, cy), style = Stroke(5.dp.toPx()))
-                drawCircle(Color(0x99DDF8FF).copy(alpha = alpha), radius = sw*.20f, center = androidx.compose.ui.geometry.Offset(cx, cy), style = Stroke(1.dp.toPx()))
-                for (i in 0..7) {
-                    val yy = top + sh*(.18f + i*.085f)
-                    drawLine(Color(0x558CE5F7), androidx.compose.ui.geometry.Offset(left+sw*.13f, yy), androidx.compose.ui.geometry.Offset(left+sw*.87f, yy), 1.dp.toPx())
+    var approachStarted by remember { mutableStateOf(false) }
+    val cameraApproach by animateFloatAsState(
+        targetValue = if (approachStarted) 1f else 0.12f,
+        animationSpec = tween(2600, easing = FastOutSlowInEasing),
+        label = "distant-vault-camera-approach",
+    )
+    LaunchedEffect(Unit) { approachStarted = true }
+
+    Box(Modifier.fillMaxSize()) {
+        // Full-screen SceneView portal: the camera approaches the chamber from a distance.
+        FolioDigitalVault3D(
+            modifier = Modifier.fillMaxSize(),
+            cameraApproach = cameraApproach,
+            openingProgress = 0f,
+        )
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("FOLIOVAULT", color = DeepBlue, fontSize = 12.sp, letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
+                Text("SECURE DIGITAL CHAMBER", color = MutedInk, fontSize = 9.sp, letterSpacing = 2.sp)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Your documents. Your control.", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                Text("A private space for protected documents.", color = MutedInk, fontSize = 13.sp)
+                Spacer(Modifier.height(18.dp))
+                GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                    RoleButton("Owner workspace", "Manage documents, access and recipients", Icons.Rounded.AdminPanelSettings, onOwner)
+                    Spacer(Modifier.height(8.dp))
+                    RoleButton("Recipient vault", "Open documents shared securely with you", Icons.Rounded.FolderOpen, onRecipient)
                 }
-                drawCircle(Color(0xFFFFE9B0).copy(alpha = alpha), radius = 12.dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx, cy))
+                Spacer(Modifier.height(12.dp))
+                Text("PRIVATE BY DESIGN  •  PROTECTED ACCESS", color = MutedInk, fontSize = 9.sp, letterSpacing = 1.5.sp)
             }
-            Text("Your private document sanctuary", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
-            Text("A secure space for documents entrusted to you.", color = MutedInk, fontSize = 14.sp)
-            GlassPanel(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
-                RoleButton("Owner workspace", "Manage documents, access and recipients", Icons.Rounded.AdminPanelSettings, onOwner)
-                Spacer(Modifier.height(8.dp))
-                RoleButton("Recipient vault", "Open documents shared securely with you", Icons.Rounded.FolderOpen, onRecipient)
-            }
-            Text("PRIVATE BY DESIGN  •  PROTECTED ACCESS", color = MutedInk, fontSize = 10.sp, letterSpacing = 1.5.sp)
         }
     }
 }
@@ -221,8 +225,31 @@ private fun OwnerWorkspace(
                 Icon(Icons.Rounded.Refresh, "Refresh", tint = DeepBlue)
             }
         }
+        var revealComplete by remember { mutableStateOf(false) }
+        LaunchedEffect(state.isAuthenticated) {
+            if (!state.isAuthenticated) revealComplete = false
+        }
         if (!state.isAuthenticated) {
             OwnerSignIn(state, viewModel)
+        } else if (state.hasLoadedDocuments && state.documentsLoadError == null && !revealComplete) {
+            FolioVaultAuthorizedReveal(
+                title = "Owner vault",
+                subtitle = "Owner authentication and document access verified",
+                onComplete = { revealComplete = true },
+            )
+        } else if (!state.hasLoadedDocuments || state.isLoadingDocuments) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator()
+                    Spacer(Modifier.height(12.dp))
+                    Text("Preparing your secure workspace", color = MutedInk)
+                }
+            }
+        } else if (state.documentsLoadError != null) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                EmptyState("Document access could not be loaded", state.documentsLoadError ?: "Try again.")
+                TextButton(onClick = viewModel::refreshDocuments) { Text("Retry") }
+            }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 listOf("Overview", "Library", "Activity", "Messages", "Security").forEach { label ->
@@ -481,7 +508,13 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
             is RecipientScreenState.Revoked -> EmptyState(screen.reason, "This local grant is revoked.")
             is RecipientScreenState.Disabled -> EmptyState(screen.reason, "This document is disabled by its Owner.")
             is RecipientScreenState.BoundVault -> {
-                if (state.viewer.isOpen) ProtectedReader(state, viewModel)
+                if (state.activationRevealPending) {
+                    FolioVaultAuthorizedReveal(
+                        title = screen.grants.bindings.lastOrNull()?.recipientLabel ?: "Recipient vault",
+                        subtitle = "This device-bound document grant is verified",
+                        onComplete = viewModel::completeActivationReveal,
+                    )
+                } else if (state.viewer.isOpen) ProtectedReader(state, viewModel)
                 else if (state.isAddingDocument) RecipientActivation(state, viewModel)
                 else {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
