@@ -48,6 +48,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -762,7 +763,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                                             (if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else -1L)
                                     } else null
                                 }
-                                val fileName = metadata?.first?.takeIf { it.isNotBlank() } ?: "protected-document.pdf"
+                                val fileName = metadata?.first?.takeIf { it.isNotBlank() } ?: "selected-document"
                                 val mimeType = resolver.getType(uri)
                                 if (mimeType != null && !mimeType.equals("application/pdf", ignoreCase = true)) {
                                     throw IllegalArgumentException("$fileName is not a PDF.")
@@ -815,6 +816,8 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                             folderId = selectedFolderId,
                         )
                         pickerError = if (accepted) null else "The selected PDF batch was not accepted. Review the server message."
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (error: Exception) {
                         pickerError = error.message ?: "The selected PDFs could not be prepared for upload."
                     }
