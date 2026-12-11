@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -36,6 +37,7 @@ class FolioVaultWelcomeInstrumentedTest {
         composeRule.onNodeWithTag("welcome-stage-scroll").assertExists()
         composeRule.onNodeWithText("HTTPS server URL").assertExists()
         composeRule.onNodeWithTag("welcome-server-url")
+            .performClick()
             .performTextReplacement("https://test-server.example.com")
             .assertTextContains("https://test-server.example.com")
         composeRule.onNodeWithText("Connect to vault").assertExists()
