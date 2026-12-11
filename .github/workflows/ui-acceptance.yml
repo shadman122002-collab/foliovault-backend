@@ -1,7 +1,8 @@
 name: Android UI acceptance (Gate 3)
 
-# Gate 3 is authorized. Run only on the isolated FolioVault work branch or by
-# explicit manual dispatch; never run from main automatically.
+# Keep the pre-Gate-3 freeze: normal source/documentation pushes must not run
+# Android/backend validation. Start Gate 3 only by manual dispatch or by a
+# deliberately tagged commit on the isolated work branch. Never run from main.
 on:
   push:
     branches:
@@ -28,7 +29,9 @@ concurrency:
 
 jobs:
   android-ui-acceptance:
-    if: github.event_name == 'push' || inputs.run_android_validation == true
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.run_android_validation == true) ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate3]'))
     name: Android lint, Robolectric, emulator and debug APK
     uses: ./.github/workflows/android-validation.yml
     with:
@@ -36,7 +39,9 @@ jobs:
       run_instrumented_tests: true
 
   backend-security-validation:
-    if: github.event_name == 'push' || inputs.run_backend_validation == true
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.run_backend_validation == true) ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate3]'))
     name: Backend security, API and migration validation
     uses: ./.github/workflows/backend-validation.yml
     with:
