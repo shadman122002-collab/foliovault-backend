@@ -1,0 +1,268 @@
+package com.example.foliovault.components
+
+import android.animation.ValueAnimator
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import io.github.sceneview.FrameRatePolicy
+import io.github.sceneview.SceneView
+import io.github.sceneview.SurfaceType
+import io.github.sceneview.rememberCameraNode
+import io.github.sceneview.rememberEngine
+import io.github.sceneview.math.Position
+import io.github.sceneview.math.Rotation
+import io.github.sceneview.math.Size
+
+/**
+ * Procedural, source-led 3D digital vault portal.
+ *
+ * The composition deliberately avoids the traditional bank-safe wheel/hinge silhouette:
+ * it uses a pearl-titanium architectural frame, an iris of translucent segmented panels,
+ * and a luminous crystalline security core. The scene is decorative; authorization is
+ * exclusively decided by the existing Owner/Recipient ViewModels and server.
+ */
+@Composable
+fun FolioDigitalVault3D(
+    modifier: Modifier = Modifier,
+    cameraApproach: Float,
+    openingProgress: Float,
+) {
+    val engine = rememberEngine()
+    val cameraNode = rememberCameraNode(engine) {
+        position = Position(x = 0f, y = 0.05f, z = 7.2f)
+    }
+    SideEffect {
+        val distance = 7.2f - (2.25f * cameraApproach.coerceIn(0f, 1f))
+        cameraNode.position = Position(x = 0f, y = 0.05f, z = distance)
+    }
+
+    SceneView(
+        modifier = modifier,
+        surfaceType = SurfaceType.TextureSurface,
+        engine = engine,
+        isOpaque = false,
+        frameRatePolicy = FrameRatePolicy.OnDemand(),
+        cameraNode = cameraNode,
+        cameraManipulator = null,
+        autoCenterContent = false,
+        autoFitContent = false,
+    ) {
+        val pearl = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                Color(0.82f, 0.90f, 0.93f, 1f),
+                metallic = 0.42f,
+                roughness = 0.24f,
+                reflectance = 0.72f,
+            )
+        }
+        val pearlLight = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                Color(0.96f, 0.98f, 0.98f, 1f),
+                metallic = 0.18f,
+                roughness = 0.18f,
+                reflectance = 0.82f,
+            )
+        }
+        val glass = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                Color(0.46f, 0.78f, 0.88f, 0.34f),
+                metallic = 0.12f,
+                roughness = 0.10f,
+                reflectance = 0.88f,
+            )
+        }
+        val doorGlass = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                Color(0.66f, 0.83f, 0.88f, 0.78f),
+                metallic = 0.20f,
+                roughness = 0.22f,
+                reflectance = 0.78f,
+            )
+        }
+        val roseMetal = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                Color(0.82f, 0.58f, 0.68f, 1f),
+                metallic = 0.78f,
+                roughness = 0.20f,
+                reflectance = 0.84f,
+            )
+        }
+        val cyan = remember(materialLoader) {
+            materialLoader.createUnlitColorInstance(Color(0.30f, 0.83f, 0.98f, 0.95f))
+        }
+        val coreMaterial = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                Color(0.16f, 0.48f, 0.68f, 1f),
+                metallic = 0.58f,
+                roughness = 0.16f,
+                reflectance = 0.9f,
+            )
+        }
+        val warmLight = remember(materialLoader) {
+            materialLoader.createUnlitColorInstance(Color(1f, 0.78f, 0.46f, 0.96f))
+        }
+
+        val p = openingProgress.coerceIn(0f, 1f)
+        val spread = 0.78f * p
+        val twist = 18f * p
+
+        // Floating architectural frame and precision structural rails.
+        CubeNode(size = Size(0.18f, 3.20f, 0.32f), position = Position(-1.48f, 0f, 0f), materialInstance = pearl)
+        CubeNode(size = Size(0.18f, 3.20f, 0.32f), position = Position(1.48f, 0f, 0f), materialInstance = pearl)
+        CubeNode(size = Size(3.05f, 0.18f, 0.32f), position = Position(0f, 1.50f, 0f), materialInstance = pearlLight)
+        CubeNode(size = Size(3.05f, 0.18f, 0.32f), position = Position(0f, -1.50f, 0f), materialInstance = pearlLight)
+        CubeNode(size = Size(2.55f, 0.045f, 0.12f), position = Position(0f, -1.72f, 0.10f), materialInstance = cyan)
+
+        // Layered architectural depth: nested portal frames recede into the chamber.
+        CubeNode(size = Size(2.82f, 3.02f, 0.10f), position = Position(0f, 0f, -0.62f), materialInstance = pearl)
+        CubeNode(size = Size(2.56f, 2.76f, 0.08f), position = Position(0f, 0f, -0.88f), materialInstance = pearlLight)
+        CubeNode(size = Size(0.055f, 2.86f, 0.12f), position = Position(-1.67f, 0f, -0.38f), materialInstance = cyan)
+        CubeNode(size = Size(0.055f, 2.86f, 0.12f), position = Position(1.67f, 0f, -0.38f), materialInstance = cyan)
+        CubeNode(size = Size(2.62f, 0.055f, 0.12f), position = Position(0f, 1.60f, -0.38f), materialInstance = pearlLight)
+        CubeNode(size = Size(2.62f, 0.055f, 0.12f), position = Position(0f, -1.60f, -0.38f), materialInstance = pearlLight)
+
+        // Layered optical aperture: thin concentric rings, not a mechanical wheel.
+        TorusNode(majorRadius = 1.22f, minorRadius = 0.065f, position = Position(0f, 0f, 0.18f), materialInstance = pearlLight)
+        TorusNode(majorRadius = 1.08f, minorRadius = 0.024f, position = Position(0f, 0f, 0.28f), materialInstance = cyan)
+        TorusNode(majorRadius = 0.90f, minorRadius = 0.018f, position = Position(0f, 0f, 0.30f), materialInstance = glass)
+        TorusNode(majorRadius = 0.68f, minorRadius = 0.014f, position = Position(0f, 0f, 0.32f), materialInstance = cyan)
+
+        // Segmented glass iris. Each quadrant slides and rotates away from the centre.
+        CubeNode(
+            size = Size(0.72f, 0.72f, 0.075f),
+            position = Position(-0.39f - spread, 0.39f + spread, 0.42f),
+            rotation = Rotation(z = -twist),
+            materialInstance = doorGlass,
+        )
+        CubeNode(
+            size = Size(0.72f, 0.72f, 0.075f),
+            position = Position(0.39f + spread, 0.39f + spread, 0.42f),
+            rotation = Rotation(z = twist),
+            materialInstance = glass,
+        )
+        CubeNode(
+            size = Size(0.72f, 0.72f, 0.075f),
+            position = Position(-0.39f - spread, -0.39f - spread, 0.42f),
+            rotation = Rotation(z = twist),
+            materialInstance = glass,
+        )
+        CubeNode(
+            size = Size(0.72f, 0.72f, 0.075f),
+            position = Position(0.39f + spread, -0.39f - spread, 0.42f),
+            rotation = Rotation(z = -twist),
+            materialInstance = glass,
+        )
+
+        // Inner security core, revealed only as the actual application authorizes entry.
+        CubeNode(
+            size = Size(0.72f, 0.72f, 0.72f),
+            position = Position(0f, 0f, -0.16f),
+            rotation = Rotation(x = 24f + twist * 0.35f, y = 34f + twist * 0.55f, z = 42f),
+            materialInstance = coreMaterial,
+        )
+        CubeNode(
+            size = Size(1.18f, 0.075f, 0.92f),
+            position = Position(0f, 0f, 0.10f),
+            rotation = Rotation(x = 0f, y = 0f, z = 0f),
+            materialInstance = cyan,
+        )
+        TorusNode(majorRadius = 0.48f, minorRadius = 0.026f, position = Position(0f, 0f, -0.02f), rotation = Rotation(x = 56f, y = 0f, z = 0f), materialInstance = cyan)
+        TorusNode(majorRadius = 0.40f, minorRadius = 0.018f, position = Position(0f, 0f, -0.01f), rotation = Rotation(x = 0f, y = 54f, z = 18f), materialInstance = pearlLight)
+        SphereNode(radius = 0.15f, position = Position(0f, 0f, 0.42f), materialInstance = warmLight)
+        SphereNode(radius = 0.24f, position = Position(0f, 0f, 0.36f), materialInstance = glass)
+
+        // Fine data conduits around the chamber perimeter.
+        for (index in 0 until 8) {
+            val angle = index * 45f
+            val radians = Math.toRadians(angle.toDouble())
+            val x = (1.03 * kotlin.math.cos(radians)).toFloat()
+            val y = (1.03 * kotlin.math.sin(radians)).toFloat()
+            CylinderNode(
+                radius = 0.018f,
+                height = 0.22f,
+                position = Position(x, y, 0.32f),
+                rotation = Rotation(z = angle),
+                materialInstance = if (index % 2 == 0) cyan else pearlLight,
+            )
+        }
+
+        // Rose-metal micro-fasteners echo the opal enclosure without a bank-safe wheel.
+        SphereNode(radius = 0.055f, position = Position(-1.34f, 1.34f, 0.26f), materialInstance = roseMetal)
+        SphereNode(radius = 0.055f, position = Position(1.34f, 1.34f, 0.26f), materialInstance = roseMetal)
+        SphereNode(radius = 0.055f, position = Position(-1.34f, -1.34f, 0.26f), materialInstance = roseMetal)
+        SphereNode(radius = 0.055f, position = Position(1.34f, -1.34f, 0.26f), materialInstance = roseMetal)
+        CubeNode(size = Size(0.06f, 0.34f, 0.10f), position = Position(-1.52f, 0f, 0.30f), materialInstance = roseMetal)
+        CubeNode(size = Size(0.06f, 0.34f, 0.10f), position = Position(1.52f, 0f, 0.30f), materialInstance = roseMetal)
+
+        // A slim illuminated threshold gives the chamber a grounded architectural base.
+        CubeNode(size = Size(2.15f, 0.055f, 0.52f), position = Position(0f, -1.86f, -0.02f), materialInstance = pearl)
+        CubeNode(size = Size(1.55f, 0.025f, 0.08f), position = Position(0f, -1.82f, 0.28f), materialInstance = warmLight)
+    }
+}
+
+
+@Composable
+fun FolioVaultAuthorizedReveal(
+    title: String,
+    subtitle: String,
+    documentTitle: String? = null,
+    accessCode: String? = null,
+    onComplete: () -> Unit,
+) {
+    val opening = androidx.compose.runtime.remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        // Identity and one-time code are visible before the lock sequence begins.
+        kotlinx.coroutines.delay(1050)
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            opening.animateTo(1f, animationSpec = tween(durationMillis = 2100))
+        } else {
+            opening.snapTo(1f)
+        }
+        kotlinx.coroutines.delay(420)
+        onComplete()
+    }
+    Box(
+        Modifier.fillMaxSize().background(Color(0xFFEAF2F4)),
+        contentAlignment = Alignment.Center,
+    ) {
+        FolioDigitalVault3D(
+            modifier = Modifier.fillMaxSize(),
+            cameraApproach = 1f,
+            openingProgress = opening.value,
+        )
+        Column(
+            Modifier.align(Alignment.BottomCenter).padding(horizontal = 28.dp, vertical = 54.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(title, color = Color(0xFF17364B), fontSize = 23.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            documentTitle?.let {
+                Spacer(Modifier.height(5.dp))
+                Text(it, color = Color(0xFF526D7B), fontSize = 13.sp, textAlign = TextAlign.Center)
+            }
+            accessCode?.takeIf { it.isNotBlank() }?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = Color(0xFF1B5876), fontSize = 19.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+            }
+            Spacer(Modifier.height(7.dp))
+            Text(subtitle, color = Color(0xFF526D7B), fontSize = 12.sp, textAlign = TextAlign.Center)
+        }
+    }
+}
