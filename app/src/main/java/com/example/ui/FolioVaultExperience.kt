@@ -528,6 +528,11 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
     var selectedFolderId by remember { mutableStateOf<String?>(null) }
     var folderMenuOpen by remember { mutableStateOf(false) }
     var pickerError by remember { mutableStateOf<String?>(null) }
+    var showFolderManager by remember { mutableStateOf(false) }
+    var newFolderName by remember { mutableStateOf("") }
+    var renameFolderId by remember { mutableStateOf<String?>(null) }
+    var renameFolderName by remember { mutableStateOf("") }
+    var deleteFolderId by remember { mutableStateOf<String?>(null) }
 
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -633,6 +638,65 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                 }
             }
         }
+        item {
+            GlassPanel(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Folder management", color = Ink, fontWeight = FontWeight.SemiBold)
+                        Text("${state.folders.size} folders · documents remain individually assigned to recipients", color = MutedInk, fontSize = 11.sp)
+                    }
+                    TextButton(onClick = { showFolderManager = !showFolderManager }) { Text(if (showFolderManager) "Hide" else "Manage") }
+                }
+                if (showFolderManager) {
+                    OutlinedTextField(
+                        value = newFolderName,
+                        onValueChange = { newFolderName = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("New folder name") },
+                        singleLine = true,
+                    )
+                    Button(
+                        onClick = { vm.createFolder(newFolderName.trim()); newFolderName = "" },
+                        enabled = newFolderName.isNotBlank() && !state.isFoldersBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Create folder") }
+                    state.foldersLoadError?.let { InlineNotice(it, true) }
+                    state.folders.forEach { folder ->
+                        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(folder.name, color = Ink, fontWeight = FontWeight.SemiBold)
+                                    Text("${folder.documentCount} documents · updated ${folder.updatedAt}", color = MutedInk, fontSize = 10.sp)
+                                }
+                                TextButton(onClick = { vm.issueFolderActivationCodes(folder.folderId) }, enabled = !state.isFoldersBusy) { Text("Issue codes") }
+                                TextButton(onClick = { renameFolderId = folder.folderId; renameFolderName = folder.name }) { Text("Rename") }
+                                TextButton(onClick = { deleteFolderId = folder.folderId }) { Text("Delete") }
+                            }
+                            if (renameFolderId == folder.folderId) {
+                                OutlinedTextField(value = renameFolderName, onValueChange = { renameFolderName = it }, label = { Text("Folder name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                Row {
+                                    TextButton(onClick = { vm.renameFolder(folder.folderId, renameFolderName.trim()); renameFolderId = null }) { Text("Save") }
+                                    TextButton(onClick = { renameFolderId = null }) { Text("Cancel") }
+                                }
+                            }
+                        }
+                        Divider(color = Color(0x5582A9B8))
+                    }
+                    state.latestFolderAssignment?.let { assignment ->
+                        Text("Activation codes · ${assignment.folderName}", color = Ink, fontWeight = FontWeight.SemiBold)
+                        Text("Recipient: ${assignment.recipientLabel}", color = MutedInk, fontSize = 11.sp)
+                        assignment.codes.forEach { code ->
+                            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                Text(code.documentTitle, color = Ink, fontSize = 12.sp)
+                                Text(code.activationCode, color = DeepBlue, fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                                Text("Expires: ${code.expiresAt}", color = MutedInk, fontSize = 10.sp)
+                            }
+                        }
+                        TextButton(onClick = vm::dismissFolderAssignment) { Text("Hide activation codes") }
+                    }
+                }
+            }
+        }
         items(state.documents, key = { it.documentId }) { doc ->
             GlassPanel(Modifier.fillMaxWidth(), PaddingValues(15.dp)) {
                 DocumentRow(doc, onCode = { vm.generateActivationCode(doc.documentId) })
@@ -653,6 +717,18 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                 }
             }
         }
+    }
+    deleteFolderId?.let { folderId ->
+        val folder = state.folders.firstOrNull { it.folderId == folderId }
+        AlertDialog(
+            onDismissRequest = { deleteFolderId = null },
+            title = { Text("Delete folder?") },
+            text = { Text("The folder will be removed. Protected documents themselves are not deleted.") },
+            confirmButton = {
+                TextButton(onClick = { vm.deleteFolder(folderId); deleteFolderId = null }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { deleteFolderId = null }) { Text("Cancel") } },
+        )
     }
 }
 
