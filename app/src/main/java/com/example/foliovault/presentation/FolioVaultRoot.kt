@@ -460,8 +460,8 @@ private fun AdaptiveWorkspaceNavigation(
                     contentAlignment = Alignment.TopCenter,
                 ) {
                     GlassNavigationSurface(
-                        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                        PaddingValues(horizontal = 8.dp, vertical = 7.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                        PaddingValues(horizontal = 6.dp, vertical = 3.dp),
                     ) {
                         Row(
                             Modifier.fillMaxWidth(),
@@ -474,7 +474,7 @@ private fun AdaptiveWorkspaceNavigation(
                                     Modifier.weight(1f).clip(RoundedCornerShape(15.dp))
                                         .clickable { onSelect(destination.label) }
                                         .background(if (active) Color(0x6689B8C8) else Color.Transparent)
-                                        .heightIn(min = 48.dp).padding(vertical = 6.dp),
+                                        .heightIn(min = 48.dp).padding(vertical = 1.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(20.dp))
@@ -491,7 +491,7 @@ private fun AdaptiveWorkspaceNavigation(
             // stays above the hinge and the task stays on the lower display.
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().height(upperPaneHeight), contentAlignment = Alignment.Center) {
-                    GlassNavigationSurface(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
+                    GlassNavigationSurface(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 3.dp), PaddingValues(horizontal = 6.dp, vertical = 2.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             destinations.forEach { destination ->
                                 val active = selected == destination.label
@@ -499,7 +499,7 @@ private fun AdaptiveWorkspaceNavigation(
                                     Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(15.dp))
                                         .clickable { onSelect(destination.label) }
                                         .background(if (active) Color(0x6689B8C8) else Color.Transparent)
-                                        .padding(vertical = 5.dp),
+                                        .padding(vertical = 1.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(19.dp))
