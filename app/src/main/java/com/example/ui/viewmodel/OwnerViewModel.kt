@@ -293,9 +293,18 @@ class OwnerViewModel(
             return
         }
         val serverChanged = normalizedUrl != current.serverUrl
-        if (serverChanged && activeUploadBuffer != null) {
+        val hasInFlightOwnerWork = current.isLoadingDocuments ||
+            current.isFoldersBusy ||
+            current.isStorageInventoryBusy ||
+            current.isActivityBusy ||
+            current.isChatBusy ||
+            current.isChatReportsBusy ||
+            activeChatOperation?.isActive == true
+        if (serverChanged && (activeUploadBuffer != null || hasInFlightOwnerWork)) {
             _uiState.update {
-                it.copy(healthError = "Finish or cancel the active upload before changing the server.")
+                it.copy(
+                    healthError = "Wait for active Owner uploads, refreshes or messaging actions to finish before changing the server.",
+                )
             }
             return
         }
