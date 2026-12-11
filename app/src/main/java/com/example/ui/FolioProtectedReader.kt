@@ -17,6 +17,8 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material.icons.rounded.ZoomOut
+import androidx.compose.material.icons.rounded.Coffee
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -40,6 +42,7 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
     val viewer = state.viewer
     var zoom by remember(viewer.documentBinding?.documentId) { mutableFloatStateOf(1f) }
     var bedtime by remember(viewer.documentBinding?.documentId) { mutableStateOf(false) }
+    var breakMode by remember(viewer.documentBinding?.documentId) { mutableStateOf(false) }
     var lampLowered by remember(viewer.documentBinding?.documentId) { mutableStateOf(false) }
     val lampProgress = remember(viewer.documentBinding?.documentId) { Animatable(0f) }
 
@@ -80,7 +83,10 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                 Icon(Icons.Rounded.ZoomIn, "Zoom in")
             }
             IconButton(onClick = { bedtime = !bedtime }) {
-                Icon(Icons.Rounded.Bedtime, if (bedtime) "Turn off reading tone" else "Bedtime reading tone")
+                Icon(if (bedtime) Icons.Rounded.LightMode else Icons.Rounded.Bedtime, if (bedtime) "Turn off bedtime tone" else "Bedtime reading tone")
+            }
+            IconButton(onClick = { breakMode = !breakMode }) {
+                Icon(if (breakMode) Icons.Rounded.PlayCircle else Icons.Rounded.Coffee, if (breakMode) "Resume reading" else "Take a reading break")
             }
             IconButton(onClick = { lampLowered = !lampLowered }, enabled = !viewer.isPrivacyVeilActive) {
                 Icon(if (lampLowered) Icons.Rounded.LightMode else Icons.Rounded.LightMode, if (lampLowered) "Retract lamp" else "Lower lamp", tint = if (lampLowered) Color(0xFFB07B35) else Color(0xFF607985))
@@ -102,7 +108,16 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
         }
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (viewer.isPrivacyVeilActive) {
+            if (breakMode && !viewer.isPrivacyVeilActive) {
+                Box(Modifier.fillMaxSize().background(Color(0xF1E8EFF0)), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Rounded.Coffee, null, tint = Color(0xFF1C5874), modifier = Modifier.size(42.dp))
+                        Text("Reading paused", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, fontSize = 20.sp)
+                        Text("Your protected session remains active on this device.", color = Color(0xFF607985), fontSize = 12.sp)
+                        Button(onClick = { breakMode = false }) { Text("Resume reading") }
+                    }
+                }
+            } else if (viewer.isPrivacyVeilActive) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF18384D)), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Rounded.Bedtime, null, tint = Color.White, modifier = Modifier.size(38.dp))
