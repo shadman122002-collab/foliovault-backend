@@ -774,6 +774,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
 
     val resolver = context.applicationContext.contentResolver
     val uploadScope = rememberCoroutineScope()
+    var isInspectingPdfs by remember { mutableStateOf(false) }
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             val failedFileName = state.uploadFailedFileName
@@ -783,6 +784,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                 pickerError = "Enter the intended Recipient name before selecting PDFs."
             } else {
                 uploadScope.launch {
+                    isInspectingPdfs = true
                     pickerError = null
                     try {
                         val sources = withContext(Dispatchers.IO) {
@@ -890,6 +892,8 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                         throw cancelled
                     } catch (error: Exception) {
                         pickerError = error.message ?: "The selected PDFs could not be prepared for upload."
+                    } finally {
+                        isInspectingPdfs = false
                     }
                 }
             }
@@ -929,12 +933,12 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                 }
                 Button(
                     onClick = { pdfPicker.launch(arrayOf("application/pdf")) },
-                    enabled = recipientLabel.isNotBlank() && !state.isBusy,
+                    enabled = recipientLabel.isNotBlank() && !state.isBusy && !isInspectingPdfs,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(Icons.Rounded.UploadFile, null)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (state.uploadFailedFileName != null) "Select failed PDF again" else "Choose PDFs and upload")
+                    Text(if (isInspectingPdfs) "Checking selected PDFs…" else if (state.uploadFailedFileName != null) "Select failed PDF again" else "Choose PDFs and upload")
                 }
                 Text("PDF only · each file up to 20 MiB · selected files upload separately to this Recipient", color = MutedInk, fontSize = 10.sp)
                 if (state.uploadProgressPercent != null || state.uploadOverallProgressPercent != null) {
@@ -947,7 +951,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                     state.uploadProgressPercent?.let { Text("Current file: $it%", color = MutedInk, fontSize = 11.sp) }
                     state.uploadOverallProgressPercent?.let { Text("Batch: $it%", color = MutedInk, fontSize = 11.sp) }
                     state.uploadCurrentFileName?.let { Text(it, color = MutedInk, fontSize = 10.sp) }
-                    if (state.uploadTotalFiles > 0) {
+                    if (state.uploadTotalFiles > 0 && state.uploadFailedFileName == null) {
                         Text("Completed ${state.uploadCompletedFiles} of ${state.uploadTotalFiles} PDFs", color = MutedInk, fontSize = 10.sp)
                     }
                     state.uploadFailedFileName?.let {
