@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -15,22 +16,44 @@ import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import kotlinx.coroutines.flow.collect
 
+data class FolioWindowPosture(
+    val isSeparating: Boolean = false,
+    val orientation: FoldingFeature.Orientation? = null,
+    val hingeStartDp: Float = 0f,
+    val hingeEndDp: Float = 0f,
+    val hingeTopDp: Float = 0f,
+    val hingeBottomDp: Float = 0f,
+)
+
 @Composable
-fun rememberSeparatingHinge(): Boolean {
+fun rememberFolioWindowPosture(): FolioWindowPosture {
     val context = LocalContext.current
     val activity = context as? Activity
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var separating by remember(activity) { mutableStateOf(false) }
+    val density = LocalDensity.current.density
+    var posture by remember(activity) { mutableStateOf(FolioWindowPosture()) }
 
-    LaunchedEffect(activity, lifecycle) {
+    LaunchedEffect(activity, lifecycle, density) {
         if (activity == null) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity).collect { layout ->
-                separating = layout.displayFeatures
+                val fold = layout.displayFeatures
                     .filterIsInstance<FoldingFeature>()
-                    .any { it.isSeparating }
+                    .firstOrNull { it.isSeparating }
+                posture = if (fold == null) {
+                    FolioWindowPosture()
+                } else {
+                    FolioWindowPosture(
+                        isSeparating = true,
+                        orientation = fold.orientation,
+                        hingeStartDp = fold.bounds.left / density,
+                        hingeEndDp = fold.bounds.right / density,
+                        hingeTopDp = fold.bounds.top / density,
+                        hingeBottomDp = fold.bounds.bottom / density,
+                    )
+                }
             }
         }
     }
-    return separating
+    return posture
 }
