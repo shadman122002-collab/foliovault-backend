@@ -749,9 +749,12 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
 private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientViewModel, tab: String, onTab: (String) -> Unit, onBack: () -> Unit) {
     val boundVault = state.screenState as? RecipientScreenState.BoundVault
     if (boundVault != null && state.activationRevealPending) {
+        val revealedBinding = boundVault.grants.bindings.lastOrNull()
         FolioVaultAuthorizedReveal(
-            title = boundVault.grants.bindings.lastOrNull()?.recipientLabel ?: "Recipient vault",
-            subtitle = "This device-bound document grant is verified",
+            title = revealedBinding?.recipientLabel ?: "Recipient vault",
+            documentTitle = revealedBinding?.documentTitle,
+            accessCode = state.authorizationRevealCode,
+            subtitle = "Device-bound access verified",
             onComplete = viewModel::completeActivationReveal,
         )
     } else {
