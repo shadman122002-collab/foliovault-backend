@@ -108,27 +108,26 @@ fun FolioVaultRoot(
             else -> 0f
         }
         val useFavGradient = isOwnerNatureRoute || isRecipientNatureRoute
+        val pageThemeKey = when {
+            role == "welcome" -> "welcome"
+            role == "owner" && !ownerState.isAuthenticated -> "owner-auth"
+            role == "owner" && ownerTab == "Overview" -> "owner-overview"
+            role == "owner" && ownerTab == "Library" -> "owner-library"
+            role == "owner" && ownerTab == "Activity" -> "owner-activity"
+            role == "owner" && ownerTab == "Messages" -> "owner-messages"
+            role == "owner" && ownerTab == "Security" -> "owner-security"
+            role == "owner" && ownerTab == "Profile" -> "owner-profile"
+            role == "recipient" && recipientState.screenState == RecipientScreenState.NeedsActivation -> "recipient-activation"
+            role == "recipient" && recipientState.isPreparingDocument -> "recipient-preparation"
+            role == "recipient" && recipientState.viewer.isOpen -> "protected-reader"
+            role == "recipient" && recipientTab == "Notifications" -> "recipient-notifications"
+            role == "recipient" && recipientTab == "Messages" -> "recipient-messages"
+            else -> "recipient-library"
+        }
         Box(Modifier.fillMaxSize().background(Pearl)) {
             AtmosphericBackdrop()
+            PageThemeAtmosphere(pageThemeKey, useFavGradient)
             if (photoUrl != null) FolioNaturalPhotoBackground(photoUrl, photoAlpha)
-            if (useFavGradient) {
-                Box(
-                    Modifier.fillMaxSize().drawWithCache {
-                        val gradient = Brush.linearGradient(
-                            colorStops = arrayOf(
-                                0.00f to Color(0x7F355D3E),
-                                0.28f to Color(0x6A4C7744),
-                                0.54f to Color(0x527C9D55),
-                                0.78f to Color(0x349FC16C),
-                                1.00f to Color.Transparent,
-                            ),
-                            start = Offset(size.width * 0.92f, size.height * 0.86f),
-                            end = Offset(size.width * 0.06f, size.height * 0.10f),
-                        )
-                        onDrawBehind { drawRect(gradient) }
-                    }
-                )
-            }
             AnimatedContent(
                 targetState = role,
                 label = "folio-role-transition",
@@ -162,6 +161,37 @@ fun FolioVaultRoot(
             }
         }
     }
+}
+
+@Composable
+private fun PageThemeAtmosphere(route: String, useFavGradient: Boolean) {
+    if (route == "protected-reader") return
+    val colors = when (route) {
+        "welcome" -> listOf(Color(0x35A9C9D5), Color(0x22D8C8E8), Color.Transparent)
+        "owner-auth" -> listOf(Color(0x4777A9C2), Color(0x2BBDD5E0), Color.Transparent)
+        "owner-overview" -> listOf(Color(0x7F355D3E), Color(0x6A4C7744), Color(0x527C9D55), Color(0x349FC16C), Color.Transparent)
+        "owner-library" -> listOf(Color(0x7F245B50), Color(0x682F765F), Color(0x4A79A77A), Color(0x2C9EC4A0), Color.Transparent)
+        "recipient-library" -> listOf(Color(0x7F315B46), Color(0x693F754D), Color(0x4C83A45D), Color(0x2CA8C783), Color.Transparent)
+        "owner-activity" -> listOf(Color(0x3DBA9861), Color(0x28D7C49A), Color.Transparent)
+        "owner-messages" -> listOf(Color(0x3F8C83B9), Color(0x2BABA4D0), Color.Transparent)
+        "owner-security" -> listOf(Color(0x3D5D8DAF), Color(0x2A8CB3C7), Color.Transparent)
+        "owner-profile" -> listOf(Color(0x3FAE8DAB), Color(0x2BCDB7C9), Color.Transparent)
+        "recipient-activation" -> listOf(Color(0x477A9DBE), Color(0x2C9DBBD0), Color.Transparent)
+        "recipient-preparation" -> listOf(Color(0x5B315F99), Color(0x3F528EC0), Color.Transparent)
+        "recipient-notifications" -> listOf(Color(0x3D6C9EAA), Color(0x2B93C4C7), Color.Transparent)
+        "recipient-messages" -> listOf(Color(0x3F827EB7), Color(0x2CA6A5D0), Color.Transparent)
+        else -> listOf(Color(0x33A5C4CE), Color(0x22C5D8D5), Color.Transparent)
+    }
+    Box(
+        Modifier.fillMaxSize().drawWithCache {
+            val gradient = Brush.linearGradient(
+                colors = colors,
+                start = Offset(size.width * 0.94f, size.height * 0.88f),
+                end = Offset(size.width * 0.08f, size.height * 0.08f),
+            )
+            onDrawBehind { drawRect(gradient) }
+        }
+    )
 }
 
 @Composable
