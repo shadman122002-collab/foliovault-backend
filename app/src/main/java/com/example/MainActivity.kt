@@ -17,7 +17,7 @@ import com.example.data.VaultRepository
 import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.InMemoryTokenVault
 import com.example.security.SecureBindingStore
-import com.example.ui.FolioVaultExperience
+import com.example.foliovault.presentation.FolioVaultRoot
 import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientViewModel
 
@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            FolioVaultExperience(
+            FolioVaultRoot(
                 owner = ownerViewModel,
                 recipient = recipientViewModel,
                 ownerState = ownerState,
