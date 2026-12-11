@@ -90,3 +90,52 @@ This latest direct user instruction supersedes any assistant assumption that APK
 **Visual correction:** Liquid Glass is the Mother Theme and remains entirely distinct from Milky Opal. FAV Natural Glass Gradient is a third separate treatment. Nature scenery is a separate background layer. Never mix these three identities.
 
 **Current source fact:** PR #8 current head at the time this record was created was `ac69285b7c1a3daeb7614d381a0d6af23ea84a9c`, whose latest commit separates Messenger Liquid Glass from Milky Opal and adds subtle nature atmosphere. No workflow runs or combined statuses were returned for that exact HEAD. Re-query live GitHub on every resume.
+
+
+---
+
+## 9. 11 December 2026 — new mandatory per-task Master Work Record rule and branded multi-model AI workstream
+
+### Mandatory work-record discipline (latest user instruction)
+
+At each FolioVault resume:
+1. Read the Master Work Record and this protocol before work.
+2. Re-query the canonical GitHub repository, PR #8, branch HEAD, base main, and workflow evidence.
+3. Identify the next incomplete task from the live source and Master Record; do not restart completed tasks.
+4. After every substantial task block, update FOLIOVAULT_MASTER_WORK_RECORD_2026-12-11.md before moving to a different independent task. Record source reads, research, edits, code changes, failures, blockers, tests, actual outputs and next steps. Do not leave work as chat-only progress.
+5. Before ending the session, append a final exact-state checkpoint with current branch/PR/head/base, commits, changed files, tests actually performed (or not performed), blockers, and the next unfinished task.
+6. If no repository change was made, record that explicitly with the reason and the research/source conclusion.
+
+The Master Work Record is the single durable cross-chat source for what has actually happened. The protocol is a workflow pointer; it does not replace the detailed task history. Never mark plans as implementation, static source review as runtime verification, skipped CI as pass, or APK handoff as overall project completion.
+
+### New AI workstream: FolioVault-branded Multi-Model Engineering Education System
+
+The user has expressly instructed that FolioVault should not use a normal generic one-model chatbot. Design an advanced FolioVault-owned product layer with its own approved FolioVault logo/identity, multi-model orchestration, specialist routing, research tools, deterministic maths verification and isolated programming lab. FolioVault owns the UI/orchestration/tools/education workflow, not third-party foundation model weights; do not claim that it is a custom-trained foundation model unless one is actually trained and owned.
+
+Required subjects: EEE, engineering mathematics, physics, mechanical engineering, programming/software and English. Required behaviours: teach foundations through advanced topics, solve with derivations and verification, bilingual English/Bangla explanation, online research with citations and dates, programming explanations/debug/testing, progressive practice and concept-gap diagnosis.
+
+Recommended logical architecture:
+- Server-side FolioVault AI Gateway / orchestrator and provider/model adapter registry.
+- Main tutor model plus selective specialist/reviewer model routing; do not call every model for every turn or mistake model agreement for proof.
+- Research retrieval/search with primary-source preference, dates and visible citations. Search provider quotas/terms are separate from free model inference.
+- Deterministic mathematics engine (evaluate SymPy and numerical tools), with substitution, dimensions and units checks.
+- Bounded engineering solvers for explicitly validated equation classes.
+- Strictly isolated code execution sandbox with CPU/memory/time/output limits, no secrets, privileged host access or unrestricted network.
+- Evaluation harness across subject domains and English/Bangla; score correctness, reasoning, units, citations, code tests, latency, quota exhaustion and privacy.
+- FolioVault logo/brand in product UI; provider attribution and model license terms remain respected.
+
+Existing protected-PDF restrictions remain absolute: no PDFs, page images, extracted protected-document text, keys, activation/share codes, credentials, tokens or private keys sent to external model providers. Education Tutor and protected-PDF Assistant are separate features. AI cannot authorize or decide device/document access, bans, sessions or renewal.
+
+### Provider research status
+
+Read FOLIOVAULT_AI_EDUCATION_ASSISTANT_FREE_PROVIDER_RESEARCH_2026-12-11.md and its latest addendum before any AI implementation. Current initial candidate is Cloudflare Workers AI only for further legal/account/privacy/quota review, not yet approved for production. Its current free allowance is limited to 10,000 Neurons/day, with daily requests failing after exhaustion; some models require paid access. Potential technical evaluation candidates at the cited checkpoint are GLM-4.7-Flash and Gemma 4 26B A4B; verify model availability, free eligibility and terms again before use. Cloudflare AI Gateway core controls are free but do not make third-party model inference free. Mistral API Free-mode documentation is inconsistent; GitHub Models retired 30 July 2026; NVIDIA NIM free endpoints are non-production; Hugging Face Free inference credits are absent in the newest pricing doc; Alibaba Cloud new-user credits expire; Gemini API excludes under-18-directed/likely-accessed applications. See source-linked Master Work Record/research addendum for full decision details.
+
+No provider, API key, billing, backend route, AI UI, model adapter or runtime may be integrated until:
+- lawful account ownership/authority and age terms are confirmed;
+- the provider allows the intended developer and user audience;
+- no-cost limit is verified, spend is technically hard-capped at zero, and no payment/auto-billing fallback exists;
+- model and search terms, retention, training, data region and subprocessors are reviewed;
+- model/subject benchmarks pass;
+- age-appropriate safeguards, privacy and consent requirements pass.
+
+Until then status remains: specified/researched only, disabled, not live. This workstream is additional to all existing UI, Gate 3, APK, post-APK, backend, operations and final enterprise security work; it does not reorder or erase them.
