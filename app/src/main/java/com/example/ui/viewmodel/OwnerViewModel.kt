@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 
 data class OwnerUiState(
     val serverUrl: String = VaultRepository.DEFAULT_PLACEHOLDER_URL,
+    val serverUrlDraft: String = VaultRepository.DEFAULT_PLACEHOLDER_URL,
     val passphraseInput: String = "",
     val hasSensitiveCredentialInput: Boolean = false,
     // Rotation credentials remain in this ViewModel's RAM only; they are never saved to state.
@@ -125,6 +126,7 @@ class OwnerViewModel(
                 _uiState.update {
                     it.copy(
                         serverUrl = savedUrl,
+                        serverUrlDraft = savedUrl,
                         isAuthenticated = hasActiveOwnerSession,
                         credentialVersion = repository.ownerCredentialVersion(),
                         sessionExpiresAtEpoch = if (hasActiveOwnerSession) expiresAt else 0L,
@@ -133,8 +135,8 @@ class OwnerViewModel(
                 }
                 if (hasActiveOwnerSession) scheduleOwnerSessionExpiry(expiresAt)
                 else if (hasOwnerToken) repository.ownerLogout(savedUrl)
-                checkServiceHealth()
-                // Document hydration begins only after the Owner workspace is explicitly opened.
+                // Welcome requires an explicit URL confirmation before checking health
+                // and beginning the cinematic vault camera approach.
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -263,8 +265,139 @@ class OwnerViewModel(
         }
     }
 
-    fun checkServiceHealth() {
+    fun updateServerUrlDraft(value: String) {
+        _uiState.update {
+            it.copy(
+                serverUrlDraft = value.take(2048),
+                healthError = null,
+            )
+        }
+    }
+
+    fun reopenServerSettings() {
         if (_uiState.value.isHealthBusy) return
+        _uiState.update { it.copy(serviceHealth = null, healthError = null) }
+    }
+
+    fun connectToServer(onConnected: (String) -> Unit = {}) {
+        val current = _uiState.value
+        if (current.isCheckingSession || current.isHealthBusy || current.isBusy) return
+
+        val normalizedUrl = repository.currentServerUrlOrDefault(current.serverUrlDraft).getOrElse { error ->
+            _uiState.update {
+                it.copy(
+                    serviceHealth = null,
+                    healthError = error.message ?: "Enter a valid HTTPS server URL.",
+                )
+            }
+            return
+        }
+        val serverChanged = normalizedUrl != current.serverUrl
+        val detachedOwnerToken = if (serverChanged) {
+            repository.detachOwnerSessionForServerChange()
+        } else {
+            null
+        }
+        if (serverChanged && activeUploadBuffer != null) {
+            _uiState.update {
+                it.copy(healthError = "Finish or cancel the active upload before changing the server.")
+            }
+            return
+        }
+
+        if (serverChanged) {
+            ownerSessionExpiryJob?.cancel()
+            ownerSessionExpiryJob = null
+        }
+        _uiState.update {
+            it.copy(
+                serverUrl = normalizedUrl,
+                serverUrlDraft = normalizedUrl,
+                isHealthBusy = true,
+                serviceHealth = null,
+                healthError = null,
+                isAuthenticated = if (serverChanged) false else it.isAuthenticated,
+                credentialVersion = if (serverChanged) 0 else it.credentialVersion,
+                sessionExpiresAtEpoch = if (serverChanged) 0L else it.sessionExpiresAtEpoch,
+                passphraseInput = "",
+                rotationCurrentPassphraseInput = "",
+                rotationNewPassphraseInput = "",
+                hasSensitiveCredentialInput = false,
+                documents = if (serverChanged) emptyList() else it.documents,
+                hasLoadedDocuments = if (serverChanged) false else it.hasLoadedDocuments,
+                isLoadingDocuments = false,
+                documentsLoadError = null,
+                folders = if (serverChanged) emptyList() else it.folders,
+                foldersLoadError = null,
+                storageInventory = if (serverChanged) null else it.storageInventory,
+                storageInventoryError = null,
+                chatConversations = if (serverChanged) emptyList() else it.chatConversations,
+                selectedChatTimeline = null,
+                selectedChatConversationId = null,
+                chatReports = if (serverChanged) emptyList() else it.chatReports,
+                chatError = null,
+                chatStatus = null,
+                chatReportsError = null,
+                renewalRequests = if (serverChanged) emptyList() else it.renewalRequests,
+                activityNotifications = if (serverChanged) emptyList() else it.activityNotifications,
+                renewalRequestsError = null,
+                activityNotificationsError = null,
+                latestGeneratedCode = null,
+                latestFolderAssignment = null,
+                statusBanner = if (serverChanged) "Server changed. Sign in to the Owner workspace again." else null,
+                errorBanner = null,
+            )
+        }
+
+        if (!detachedOwnerToken.isNullOrBlank()) {
+            val previousUrl = current.serverUrl
+            viewModelScope.launch(Dispatchers.IO) {
+                // Best-effort remote logout uses the captured old token and old
+                // endpoint; the token has already been removed from active memory.
+                repository.logoutDetachedOwnerSession(previousUrl, detachedOwnerToken)
+            }
+        }
+
+        viewModelScope.launch {
+            try {
+                repository.saveServerUrl(normalizedUrl)
+                when (val result = repository.checkServiceHealth(normalizedUrl)) {
+                    is VaultResult.Failure -> {
+                        _uiState.update {
+                            it.copy(
+                                isHealthBusy = false,
+                                serviceHealth = null,
+                                healthError = result.message,
+                            )
+                        }
+                    }
+                    is VaultResult.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                isHealthBusy = false,
+                                serviceHealth = result.data,
+                                healthError = null,
+                            )
+                        }
+                        onConnected(normalizedUrl)
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isHealthBusy = false,
+                        serviceHealth = null,
+                        healthError = error.message ?: "The selected server could not be saved or checked.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun checkServiceHealth() = connectToServer()
+
         val serverUrl = _uiState.value.serverUrl
 
         // Claim synchronously so connection setup cannot consume a stale health result.
