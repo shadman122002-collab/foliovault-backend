@@ -116,3 +116,11 @@
 - Added `ContextWrapper` unwrapping before collecting Android WindowManager folding features. This does not replace later hinge rendering/runtime validation.
 - Latest `FolioWindowPosture.kt` blob: `5a2236235499649731ed2d58f406ba19056349d9`; latest PR head before this checkpoint update: `5a2236235499649731ed2d58f406ba19056349d9`.
 - No build, lint, tests, CI, APK, emulator fold simulation, TalkBack, deployment or migration was run.
+
+
+## 11 December 2026 — workspace-relative fold geometry correction
+
+- Corrected fold layout geometry: Android `FoldingFeature.bounds` are window-relative, but adaptive navigation is positioned below the Owner/Recipient header and safe-area padding. `AdaptiveWorkspaceNavigation` now subtracts its `positionInWindow()` offset before calculating hinge-local pane sizes.
+- Reduced horizontal/tabletop navigation padding to keep its 48 dp targets inside short hinge-separated panes. This is source-only; no hinge rendering or hit-region verification has been performed.
+- Latest Root blob: `9a3fb17d0fc6522cec76f0d21397faed702b33e1`; posture collector blob: `cd5891484a14af58c9ae06635c58a83af64846ae`; latest PR head before this checkpoint update: `e4b6ad9d674bd4531b6350ae3062bc8747d53556`.
+- No build, lint, tests, CI, APK, foldable emulator, screenshot, TalkBack, deployment or migration was run.
