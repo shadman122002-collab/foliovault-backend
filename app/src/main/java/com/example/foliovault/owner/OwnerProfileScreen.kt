@@ -217,7 +217,7 @@ fun OwnerProfileScreen(
                 Text("›", color = ProfileMuted, fontSize = 22.sp)
             }
             Divider()
-            TextButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out of Owner session") }
+            TextButton(onClick = onSignOut, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth()) { Text("Sign out of Owner session") }
         }
     }
 }
