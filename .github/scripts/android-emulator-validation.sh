@@ -12,29 +12,75 @@ mkdir -p "$OUTPUT_DIR" "$SCREENSHOT_DIR" || {
 }
 
 SCREENSHOT_STATUS=0
-# Read the screenshot from the debuggable app's private files directory.
-# Derive the package id from Gradle so the collector cannot drift from the APK.
-APP_ID="$(sed -nE 's/^[[:space:]]*applicationId = "([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)"
-SCREENSHOT_RELATIVE_PATH="files/ui-acceptance/welcome-api36.png"
-if [[ -z "$APP_ID" ]]; then
-  printf '%s\n' "Could not resolve applicationId from app/build.gradle.kts." \
-    > "$SCREENSHOT_DIR/screenshot-pull-error.txt"
-  SCREENSHOT_STATUS=1
-else
-  adb exec-out run-as "$APP_ID" cat "$SCREENSHOT_RELATIVE_PATH" \
-    > "$SCREENSHOT_DIR/welcome-api36.png" \
-    2> "$SCREENSHOT_DIR/screenshot-pull-error.txt" || SCREENSHOT_STATUS=$?
-fi
+SCREENSHOT_SOURCE="/sdcard/Download/FolioVaultDiagnostics/welcome-api36.png"
+rm -f "$SCREENSHOT_DIR/welcome-api36.png" "$SCREENSHOT_DIR/screenshot-pull-error.txt"
+adb pull "$SCREENSHOT_SOURCE" "$SCREENSHOT_DIR/welcome-api36.png" \
+  > "$SCREENSHOT_DIR/screenshot-pull-error.txt" 2>&1 || SCREENSHOT_STATUS=$?
 
 if [[ "$SCREENSHOT_STATUS" -ne 0 || ! -s "$SCREENSHOT_DIR/welcome-api36.png" ]]; then
   echo "The instrumented test did not produce a readable Welcome screenshot artifact."
   if [[ "$TEST_STATUS" -eq 0 ]]; then TEST_STATUS=1; fi
 else
-  python3 -c 'from pathlib import Path; import sys; p=Path(sys.argv[1]); b=p.read_bytes(); sys.exit(0 if len(b) >= 1024 and b.startswith(bytes.fromhex("89504e470d0a1a0a")) else 1)' \
-    "$SCREENSHOT_DIR/welcome-api36.png" || {
-      echo "The Welcome screenshot artifact is not a valid PNG."
-      if [[ "$TEST_STATUS" -eq 0 ]]; then TEST_STATUS=1; fi
-    }
+  python3 - "$SCREENSHOT_DIR/welcome-api36.png" <<'PY'
+from pathlib import Path
+import struct
+import sys
+import zlib
+
+path = Path(sys.argv[1])
+data = path.read_bytes()
+signature = b"\\x89PNG\\r\\n\\x1a\\n"
+if not data.startswith(signature):
+    raise SystemExit("PNG signature is missing or invalid.")
+
+offset = len(signature)
+seen_ihdr = False
+seen_idat = False
+seen_iend = False
+while offset < len(data):
+    if offset + 12 > len(data):
+        raise SystemExit("PNG chunk header or CRC is truncated.")
+    length = struct.unpack(">I", data[offset:offset + 4])[0]
+    kind = data[offset + 4:offset + 8]
+    end = offset + 12 + length
+    if end > len(data):
+        raise SystemExit(f"PNG {kind!r} chunk is truncated.")
+    payload = data[offset + 8:offset + 8 + length]
+    expected_crc = struct.unpack(">I", data[offset + 8 + length:end])[0]
+    actual_crc = zlib.crc32(kind + payload) & 0xffffffff
+    if actual_crc != expected_crc:
+        raise SystemExit(f"PNG {kind!r} chunk CRC does not match.")
+    if not seen_ihdr:
+        if kind != b"IHDR" or length != 13:
+            raise SystemExit("PNG does not begin with a valid IHDR chunk.")
+        width, height = struct.unpack(">II", payload[:8])
+        if width == 0 or height == 0:
+            raise SystemExit("PNG dimensions must be non-zero.")
+        seen_ihdr = True
+    elif kind == b"IHDR":
+        raise SystemExit("PNG contains more than one IHDR chunk.")
+    if kind == b"IDAT":
+        seen_idat = True
+    if kind == b"IEND":
+        if length != 0:
+            raise SystemExit("PNG IEND chunk must be empty.")
+        seen_iend = True
+        offset = end
+        break
+    offset = end
+
+if not (seen_ihdr and seen_idat and seen_iend):
+    raise SystemExit("PNG is missing a required IHDR, IDAT or IEND chunk.")
+if offset != len(data):
+    raise SystemExit("PNG contains unexpected trailing bytes.")
+if len(data) < 1024:
+    raise SystemExit(f"PNG is unexpectedly small ({len(data)} bytes).")
+print(f"Validated PNG: {width}x{height}, {len(data)} bytes.")
+PY
+  if [[ "$?" -ne 0 ]]; then
+    echo "The Welcome screenshot artifact is not a structurally valid PNG."
+    if [[ "$TEST_STATUS" -eq 0 ]]; then TEST_STATUS=1; fi
+  fi
 fi
 
 adb logcat -d -v threadtime > "$OUTPUT_DIR/logcat.txt" 2>&1 || {
