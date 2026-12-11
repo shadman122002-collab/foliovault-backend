@@ -58,6 +58,7 @@ import com.example.foliovault.owner.OwnerSecurityScreen
 import com.example.foliovault.reader.FolioProtectedReader
 import com.example.data.OwnerDocumentItemDto
 import com.example.security.PersistedDeviceBinding
+import com.example.ui.viewmodel.OwnerPdfUploadSource
 import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientScreenState
@@ -732,45 +733,83 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
     var chatRequestDeviceId by remember { mutableStateOf<String?>(null) }
     var chatRequestDraft by remember { mutableStateOf("") }
 
-    val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            try {
-                val metadata = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
-                    if (cursor.moveToFirst()) {
-                        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                        val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
-                        (if (nameIndex >= 0) cursor.getString(nameIndex) else null) to
-                            (if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else -1L)
-                    } else null
-                }
-                val fileName = metadata?.first?.takeIf { it.isNotBlank() } ?: "protected-document.pdf"
-                val declaredSize = metadata?.second ?: -1L
-                if (declaredSize > 20L * 1024L * 1024L) {
-                    pickerError = "PDF exceeds the 20 MiB per-file limit."
-                } else if (recipientLabel.isBlank()) {
-                    pickerError = "Enter the intended Recipient name before selecting a PDF."
-                } else {
-                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    if (bytes == null || bytes.isEmpty()) {
-                        pickerError = "The selected PDF could not be read."
-                    } else if (bytes.size > 20 * 1024 * 1024) {
-                        bytes.fill(0)
-                        pickerError = "PDF exceeds the 20 MiB per-file limit."
-                    } else {
-                        val title = fileName.substringBeforeLast('.', fileName).ifBlank { "Protected document" }
-                        val accepted = vm.uploadPdf(
-                            pdfBytes = bytes,
+    val resolver = context.applicationContext.contentResolver
+    val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            if (recipientLabel.isBlank()) {
+                pickerError = "Enter the intended Recipient name before selecting PDFs."
+            } else {
+                try {
+                    val sources = uris.map { uri ->
+                        val metadata = resolver.query(
+                            uri,
+                            arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                            null,
+                            null,
+                            null,
+                        )?.use { cursor ->
+                            if (cursor.moveToFirst()) {
+                                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                                (if (nameIndex >= 0) cursor.getString(nameIndex) else null) to
+                                    (if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else -1L)
+                            } else null
+                        }
+                        val fileName = metadata?.first?.takeIf { it.isNotBlank() } ?: "protected-document.pdf"
+                        val mimeType = resolver.getType(uri)
+                        if (mimeType != null && !mimeType.equals("application/pdf", ignoreCase = true)) {
+                            throw IllegalArgumentException("$fileName is not a PDF.")
+                        }
+                        if (!fileName.endsWith(".pdf", ignoreCase = true) && mimeType == null) {
+                            throw IllegalArgumentException("$fileName could not be verified as a PDF.")
+                        }
+                        val declaredSize = metadata?.second?.takeIf { it > 0L } ?: run {
+                            val stream = resolver.openInputStream(uri)
+                                ?: throw IllegalStateException("Could not inspect $fileName.")
+                            stream.use { input ->
+                                val buffer = ByteArray(8192)
+                                var total = 0L
+                                try {
+                                    while (true) {
+                                        val count = input.read(buffer)
+                                        if (count < 0) break
+                                        total += count
+                                        if (total > 20L * 1024L * 1024L) {
+                                            throw IllegalArgumentException("$fileName exceeds the 20 MiB per-file limit.")
+                                        }
+                                    }
+                                } finally {
+                                    buffer.fill(0)
+                                }
+                                total
+                            }
+                        }
+                        if (declaredSize <= 0L) {
+                            throw IllegalArgumentException("Could not determine the size of $fileName.")
+                        }
+                        if (declaredSize > 20L * 1024L * 1024L) {
+                            throw IllegalArgumentException("$fileName exceeds the 20 MiB per-file limit.")
+                        }
+                        OwnerPdfUploadSource(
                             fileName = fileName,
-                            title = title,
-                            recipientLabel = recipientLabel.trim(),
-                            ownerNote = ownerNote.trim(),
-                            folderId = selectedFolderId,
+                            title = fileName.substringBeforeLast('.', fileName).ifBlank { "Protected document" },
+                            sizeBytes = declaredSize,
+                            readBytes = {
+                                resolver.openInputStream(uri)?.use { it.readBytes() }
+                                    ?: throw IllegalStateException("Could not read $fileName.")
+                            },
                         )
-                        pickerError = if (accepted) null else "The upload was not accepted. Review the form and server message."
                     }
+                    val accepted = vm.uploadPdfBatch(
+                        files = sources,
+                        recipientLabel = recipientLabel.trim(),
+                        ownerNote = ownerNote.trim(),
+                        folderId = selectedFolderId,
+                    )
+                    pickerError = if (accepted) null else "The selected PDF batch was not accepted. Review the server message."
+                } catch (error: Exception) {
+                    pickerError = error.message ?: "The selected PDFs could not be prepared for upload."
                 }
-            } catch (error: Exception) {
-                pickerError = "Could not read the selected PDF: ${error.message ?: "unknown file error"}"
             }
         }
     }
@@ -813,9 +852,9 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                 ) {
                     Icon(Icons.Rounded.UploadFile, null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Choose PDF and upload")
+                    Text("Choose PDFs and upload")
                 }
-                Text("PDF only · maximum 20 MiB per file", color = MutedInk, fontSize = 10.sp)
+                Text("PDF only · each file up to 20 MiB · selected files upload separately to this Recipient", color = MutedInk, fontSize = 10.sp)
                 if (state.uploadProgressPercent != null || state.uploadOverallProgressPercent != null) {
                     Text(
                         state.uploadStage ?: "Uploading",
@@ -826,6 +865,16 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                     state.uploadProgressPercent?.let { Text("Current file: $it%", color = MutedInk, fontSize = 11.sp) }
                     state.uploadOverallProgressPercent?.let { Text("Batch: $it%", color = MutedInk, fontSize = 11.sp) }
                     state.uploadCurrentFileName?.let { Text(it, color = MutedInk, fontSize = 10.sp) }
+                    if (state.uploadTotalFiles > 0) {
+                        Text("Completed \${state.uploadCompletedFiles} of \${state.uploadTotalFiles} PDFs", color = MutedInk, fontSize = 10.sp)
+                    }
+                    state.uploadFailedFileName?.let { Text("Needs retry: $it", color = Color(0xFF9B3E38), fontSize = 11.sp) }
+                    if (!state.isBusy && state.uploadFailedFileName != null) {
+                        TextButton(onClick = vm::retryFailedUpload) { Text("Retry failed PDF") }
+                    }
+                    if (!state.isBusy && state.uploadTotalFiles > 0) {
+                        TextButton(onClick = vm::clearUploadBatchResult) { Text("Clear upload summary") }
+                    }
                 }
                 pickerError?.let { InlineNotice(it, true) }
                 state.errorBanner?.let { InlineNotice(it, true) }
