@@ -289,7 +289,7 @@ private fun WelcomeVault(
             }
             if (!connected) {
                 StableSurface(Modifier.fillMaxWidth(), PaddingValues(18.dp)) {
-                    Text("Connect your vault", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Connect your vault", color = Ink, fontSize = FolioVaultTokens.Type.pageTitle, fontWeight = FontWeight.SemiBold)
                     Text("Enter the HTTPS server address before entering an Owner or Recipient workspace.", color = MutedInk, fontSize = 12.sp)
                     OutlinedTextField(
                         value = ownerState.serverUrl,
@@ -325,7 +325,7 @@ private fun WelcomeVault(
                 }
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Your documents. Your control.", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Your documents. Your control.", color = Ink, fontSize = FolioVaultTokens.Type.pageTitle, fontWeight = FontWeight.SemiBold)
                     Text("Choose the workspace that matches your access.", color = MutedInk, fontSize = 13.sp)
                     Spacer(Modifier.height(18.dp))
                     StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
@@ -351,7 +351,7 @@ private fun RoleButton(title: String, subtitle: String, icon: androidx.compose.u
         Icon(icon, null, tint = DeepBlue, modifier = Modifier.size(30.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text(title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = FolioVaultTokens.Type.sectionTitle)
             Text(subtitle, color = MutedInk, fontSize = 12.sp)
         }
         Icon(Icons.Rounded.ChevronRight, null, tint = MutedInk)
@@ -1166,7 +1166,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
             item {
                 StableSurface(Modifier.fillMaxWidth()) {
                     Text("One-time activation code", color = Ink, fontWeight = FontWeight.SemiBold)
-                    Text(code.activationCode, color = DeepBlue, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text(code.activationCode, color = DeepBlue, fontSize = FolioVaultTokens.Type.pageTitle, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text("Expires: ${code.expiresAt}", color = MutedInk, fontSize = 11.sp)
                     TextButton(onClick = vm::dismissGeneratedCode) { Text("Close code") }
                 }
