@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -1004,7 +1005,14 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                 DocumentRow(doc, onCode = { vm.generateActivationCode(doc.documentId) })
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (doc.isEnabled) "Access enabled" else "Access paused", color = MutedInk, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                    Switch(checked = doc.isEnabled, onCheckedChange = { vm.toggleDocumentEnabled(doc.documentId, it) })
+                    Switch(
+                        checked = doc.isEnabled,
+                        onCheckedChange = { vm.toggleDocumentEnabled(doc.documentId, it) },
+                        modifier = Modifier.semantics {
+                            contentDescription = "Access enabled for ${doc.title}"
+                            stateDescription = if (doc.isEnabled) "Enabled" else "Disabled"
+                        },
+                    )
                     TextButton(onClick = { vm.generateActivationCode(doc.documentId) }) { Text("New code") }
                     TextButton(onClick = { expandedDocumentId = if (expandedDocumentId == doc.documentId) null else doc.documentId }) { Text(if (expandedDocumentId == doc.documentId) "Less" else "Details") }
                 }
