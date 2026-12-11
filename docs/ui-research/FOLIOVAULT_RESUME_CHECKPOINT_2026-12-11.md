@@ -183,3 +183,61 @@
 - Added a restrained diagonal pearlescent sheen and soft pink/lavender reflection to the bounded navigation glass surface, behind its content. Dense content panels remain opaque for readability.
 - This is a source-level gradient/reflection treatment only. It is not real backdrop blur, optical refraction or water-droplet geometry. Do not treat those reference details as completed.
 - Latest audit records this distinction; no render/screenshot comparison has been run.
+
+
+## 11 December 2026 — persistent workflow and user-source vault continuation
+
+### Live repository state at checkpoint update
+- Canonical repository: `shadman122007/foliovault-backend`.
+- Working branch: `work/folio-ui-source-completion-20261209`.
+- PR #8: open, draft, unmerged; base `main` at `0a725c339863fe0894871da14d546380b64aba87`. GitHub reports mergeable=false; do not merge.
+- Branch HEAD immediately before this checkpoint update: `040bbc59461cf427cf8a638dc10297b294685af7`.
+- This session's source commit: `4eb716a100f3c4d8268344499ded4e3091817b05` (hinged 3D vault and dynamic warm light).
+- Durable records added/updated in this session:
+  - `docs/engineering/FOLIOVAULT_EXECUTION_PROTOCOL.md` — commit `42ba903e81d70cdf044e4b434baa15a3c090389a`.
+  - `docs/ui-research/FOLIOVAULT_USER_SOURCE_VAULT_SEQUENCE_ADDENDUM_2026-12-11.md` — commit `10a078b0df54f35fc50fe04a834a4edd2473b675`.
+  - `docs/ui-research/FOLIOVAULT_REFERENCE_IMAGE_ANALYSIS_2026-12-11.md` — commit `260eac84ea5ec2a74effedfeb476d59cd2ef89b2`.
+  - `docs/ui-research/FOLIOVAULT_CURRENT_SOURCE_TRACEABILITY_AUDIT_2026-12-11.md` — commit `040bbc59461cf427cf8a638dc10297b294685af7`.
+- Re-fetch live PR/branch state before the next write; this checkpoint update itself will advance HEAD.
+
+### Mandatory continuation behavior
+- The new execution protocol is the persistent cross-chat workflow. On every resume, read it and the latest checkpoint/source audit before responding or modifying code.
+- The old UI deletion step is already completed on the working branch. The replacement UI root is `com.example.foliovault.presentation.FolioVaultRoot`; do not restart deletion or tell the user that UI implementation has not started.
+- The current active source includes Owner/Recipient replacement flows, adaptive navigation, vault, protected Reader and Lamp. Continue from the live code; do not restart from the 5 December baseline.
+- The user's Library materials must be read/opened, not merely listed. Primary reviewed sources include `Pasted text(2).txt`, `refimg.zip` (29 images; individual inspection is recorded in the image analysis), `RefImg/fav.jpeg`, `01-Full-App-Reference.png`, `02-Light-Mode-Reference.png`, the extracted five-stage vault sequence, project charter, research docs, completion gates, and the visual research package. The visual research package itself contains a folder structure and source register, not downloaded production image assets.
+- The FAV reference is the archive file `RefImg/fav.jpeg`; older docs disagree on numeric image index, so identify it by filename. It is a separate forest/nature-glass gradient reference, not the Milky Opalescent Vault.
+- The supplementary `02-Light-Mode-Reference.png` board is Light Mode for the app workspace but contains a five-stage cinematic vault-entry sequence. The user's latest explicit instruction confirms a futuristic/cyber-forensic vault, camera approach, code/identity before opening and warm light. The earlier assistant-authored blanket rejection of a hinged/radial door is superseded where it conflicts with that board. See the vault-sequence addendum.
+
+### 11 December source implementation
+- Updated `app/src/main/java/com/example/foliovault/components/FolioDigitalVault3D.kt`:
+  - Added a left-hinged satin-titanium circular door on a parent pivot.
+  - Added concentric lock/data rings, 12 radial pins and three hinge barrels.
+  - Retained the pearl/opal outer architecture, inner segmented iris, forensic-compute bays and Blue System Core.
+  - Added a cool Filament point light and a warm core point light whose intensity increases from 2,800 to 17,800 with authorized opening progress.
+  - Door swing is 96 degrees; the existing warm core sphere/ring expands as the door and iris open.
+- Re-read `FolioVaultRoot.kt`: server URL/health is required before the 2.6-second camera approach; system-disabled animations snap immediately. Owner/Recipient role selection appears after approach.
+- Re-read `FolioVaultAuthorizedReveal`: identity/document/access-code labels appear before a 1.05-second hold, then the 2.1-second opening animation and 420 ms settle. Owner reveal requires authenticated state and successful document hydration; Recipient reveal requires the real first-activation cue and actual authorization code.
+- Static read-back confirmed two LightNode declarations, the hinged parent node, the 12-pin loop, dynamic door swing, dynamic warm-light intensity, balanced delimiters and no TODO/FIXME/NotImplemented markers in the changed vault file. This is not compilation or rendered acceptance.
+
+### Open UI source work
+- Gate 2 remains in progress. The new door/light source has not been rendered or compared against the supplied sequence.
+- Complete source-to-screen mapping for every Owner/Recipient screen and state, including loading, empty, retry, stale, revoked, disabled, renewal-pending, temporary/permanent ban and recovery states.
+- Complete the remaining Mother Theme fidelity: real/appropriate backdrop treatment, subtle liquid-glass/water-drop details and interaction/tap sheen. The existing navigation gradient/reflection is not true backdrop refraction or water-droplet geometry; do not claim otherwise. Keep G3 dense content readable and the PDF page matte.
+- Reconcile all supplementary reference assets and screen crops against the source map. Confirm the Welcome/role-entry composition matches the final frame without inventing a duplicate flow.
+- Confirm photo asset provenance/crops and rendered contrast later; current Unsplash URLs are bounded RAM-only and license-source-recorded, but device crop/network/offline/performance acceptance is outstanding.
+- Finish adaptive, accessibility, profile, upload, notifications, chat, security, Reader and Lamp source gaps before opening the verification gate.
+
+### Backend/server issues explicitly retained as open blockers
+- The user reports persistent server/API 404s, slow/indefinite loading and PDF-open errors. These are not resolved and must not be forgotten or marked fixed.
+- After UI source completion, inspect the live Render service/repository/branch/root-directory/Dockerfile configuration and actual deployed commit; compare it with the canonical GitHub branch. Do not assume the cause without logs.
+- Measure real health/API latency, PDF preparation duration, polling behavior, Render worker startup, Neon DB latency and S3-compatible object storage behavior. Capture exact endpoint, response code, duration, trace/log evidence and affected document state.
+- Verify PDF source upload, server-side page preparation, storage roundtrip, prepared-page retrieval and continuous reader delivery. No indefinite spinner; preserve real progress and explicit recoverable errors.
+- Current PR source contains managed-prefix storage inventory, Owner folders and chat lifecycle changes, but Neon/R2 permissions/pagination/provider latency, migrations, concurrency and deployed endpoint availability remain unverified.
+- Historical blockers still require live reconciliation: Render staging Dockerfile/root-context mismatch, FCM configuration, trusted Android Key Attestation, historical SQLite migration 0014 (not located in current branch migration files during the latest audit), bot challenge, privileged MFA/step-up, security/concurrency/replay/expiry tests.
+- No production deploy, migration, secret change, storage deletion or merge without explicit approval.
+
+### Verification and release boundary
+- UI-first freeze remains active: no current-head Gradle build/compile, lint, unit/Robolectric/UI/instrumentation test, CI, APK, emulator render, screenshot comparison, TalkBack, GPU profiling, installation, deployment or migration was run in this session.
+- Historical run #126/#83 results are not evidence for the current head.
+- After the complete UI source milestone, perform section-wise verification/fixes, then final full CI. Prepare an APK only after current-head verification; user opens/checks it before later physical-device acceptance.
+- No production data, secrets, object storage, encryption keys or `main` were changed.
