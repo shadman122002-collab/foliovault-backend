@@ -81,3 +81,22 @@ The user explicitly reaffirmed the intended experience: a futuristic/cyber-foren
 ### FAV filename reconciliation
 
 The FAV nature/glass reference is the actual archive entry `RefImg/fav.jpeg` inside `refimg.zip`. It shows a rainforest scene behind a translucent interface with a localized green gradient fading into the still-visible natural background. Historical analysis files disagree on whether this is image 09 or 19; use the exact archive path/filename rather than the numeric index. It is a design reference, not a production wallpaper; its embedded UI and background-photo provenance are not established by the archive.
+
+
+## 11 December 2026 — strict material-system separation and active-source evidence
+
+Do not blend or rename the following as one generic “glass” treatment:
+
+1. **Milky Opal** is the standalone pearlescent/frosted vault enclosure material.
+2. **Liquid Glass** is a separate neutral interaction/material system for navigation and controls. It does not inherit Milky Opal's pearlescent colour shift.
+3. **FAV Natural-Scene Gradient** is its own photo/gradient composition, not a glass material variant.
+4. **Blue System Core** is a separate crystalline technology core, not a vault-shell or navigation treatment.
+
+Active source reconciliation:
+- Milky Opal enclosure and separate Blue System Core: `app/src/main/java/com/example/foliovault/components/FolioDigitalVault3D.kt`.
+- Liquid Glass-inspired neutral navigation surfaces/selected state/press sheen: `app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt` (`GlassNavigationSurface`, `GlassNavigationItem`). This uses Compose translucency/highlights; live backdrop blur, refraction and distortion are not established.
+- FAV composition: `FolioNaturalPhotoBackground` in `app/src/main/java/com/example/foliovault/components/FolioNaturalAtmosphere.kt` plus route-based `PageThemeAtmosphere` and selected photo URL in `FolioVaultRoot.kt`. Current route gradient is an approximation; image crop, localized fade, contrast and rendered material fidelity remain open.
+- Protected Reader remains a matte document canvas and must not receive the FAV photo behind PDF page content.
+
+The exact FAV archive identity is `RefImg/fav.jpeg`. Older records use conflicting numerical image indexes (09 vs 19), so the filename/visual content, not the numeric index, governs.
+
