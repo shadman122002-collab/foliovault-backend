@@ -272,6 +272,12 @@ private fun WelcomeVault(
                     }
                 }
             }
+            Text(
+                "Photography: Sergey Pesterev, Martina Nette and Katherina Lipatnikova · Unsplash",
+                color = MutedInk,
+                fontSize = 9.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
         }
     }
 }
