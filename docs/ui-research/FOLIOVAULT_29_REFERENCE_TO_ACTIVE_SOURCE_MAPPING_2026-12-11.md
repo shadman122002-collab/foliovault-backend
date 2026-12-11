@@ -69,3 +69,16 @@ Image numbers below follow the 11 December analysis document's per-image descrip
 5. **Blue System Core is a separate mesh/material group**, but animation, light balance and visual fidelity need a real rendered comparison.
 6. **29-image index discrepancy:** older implementation notes and the 11 December per-image analysis disagree on some numeric image IDs. Use the exact archive path/visual description (especially `RefImg/fav.jpeg`) and reconcile the ZIP manifest before treating numerical indices as canonical.
 7. No screenshot comparison, compile, build, tests, CI, APK, device installation, TalkBack session, GPU profile or physical-device acceptance was performed. This document is a source mapping, not completion approval.
+
+
+## 5. 11 December source-level confirmation and corrections
+
+Latest active source blobs inspected after the first map:
+- `FolioDigitalVault3D.kt` — `77fe907413b0b36ff436d3bcd5e60ed424eb0341`: procedural Milky Opal shell, hinged radial door, concentric rings, forensic compute bays, four iris panels and distinct Blue System Core.
+- `FolioNaturalAtmosphere.kt` — `1ae79b197c6134c9b67f53f042d0b03efbf4b4c4`: RAM-only HTTPS photo loader with redirect disabled, 8-second connection/read timeouts, 12 MiB encoded-byte limit, 1600 px decode edge, cancellation checks and bitmap recycling. This component loads the photo; it does not itself implement the gradient.
+- `FolioVaultRoot.kt` — latest blob recorded in the current-source audit: route-specific photo selection/alpha, page atmosphere gradient, neutral Liquid Glass navigation and fold-aware layout.
+- `FolioWindowPosture.kt` — `cd5891484a14af58c9ae06635c58a83af64846ae`: lifecycle-aware separating-fold observation.
+- `FolioProtectedReader.kt` — `d71c0e4cd1c711517e4826b2a333f2d398bcfdf8`: matte protected page canvas and labelled zoom, Lamp, break, privacy and per-page retry controls.
+
+The current map is still only a source mapping. SceneView materials, photo/gradient composition, contrast, frame pacing, fold geometry and accessibility must be compared on actual displays later.
+
