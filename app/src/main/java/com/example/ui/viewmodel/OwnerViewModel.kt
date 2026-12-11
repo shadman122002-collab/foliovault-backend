@@ -133,7 +133,7 @@ class OwnerViewModel(
                 }
                 if (hasActiveOwnerSession) scheduleOwnerSessionExpiry(expiresAt)
                 else if (hasOwnerToken) repository.ownerLogout(savedUrl)
-                // The new UI verifies the saved host health before making Owner API requests.
+                checkServiceHealth()
                 // Document hydration begins only after the Owner workspace is explicitly opened.
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -144,95 +144,6 @@ class OwnerViewModel(
                         errorBanner = error.message ?: "The saved Owner session could not be restored.",
                     )
                 }
-            }
-        }
-    }
-
-    fun updateServerUrl(value: String) {
-        _uiState.update {
-            it.copy(
-                serverUrl = value,
-                errorBanner = null,
-                serviceHealth = null,
-                healthError = null,
-            )
-        }
-    }
-
-    /**
-     * Persist the initial server choice before the user enters the vault.
-     * URL validation remains centralized in VaultRepository; this stores no credentials.
-     */
-    fun persistConnectionServerUrl(onComplete: (String?) -> Unit) {
-        val normalizedUrl = repository.currentServerUrlOrDefault(_uiState.value.serverUrl).getOrElse {
-            val message = it.message ?: "Enter a valid HTTPS vault server URL."
-            _uiState.update { state -> state.copy(errorBanner = message) }
-            onComplete(message)
-            return
-        }
-        viewModelScope.launch {
-            try {
-                val previousUrl = repository.loadSavedServerUrl()
-                val previousNormalized = repository.currentServerUrlOrDefault(previousUrl).getOrNull()
-                val serverChanged = previousNormalized != normalizedUrl
-                var previousLogoutWarning: String? = null
-
-                // Owner tokens are vault-host scoped. Never carry a token from a previous
-                // endpoint to a newly entered host; local clearing happens before the
-                // best-effort logout request is sent only to the previous HTTPS host.
-                if (
-                    serverChanged &&
-                    repository.ownerSessionToken() != null
-                ) {
-                    val logoutResult = repository.ownerLogout(previousNormalized ?: previousUrl)
-                    previousLogoutWarning = (logoutResult as? VaultResult.Failure)?.message
-                }
-
-                repository.saveServerUrl(normalizedUrl)
-                _uiState.update { state ->
-                    state.copy(
-                        serverUrl = normalizedUrl,
-                        isAuthenticated = if (serverChanged) false else state.isAuthenticated,
-                        passphraseInput = "",
-                        hasSensitiveCredentialInput = false,
-                        credentialVersion = if (serverChanged) 0 else state.credentialVersion,
-                        sessionExpiresAtEpoch = if (serverChanged) 0L else state.sessionExpiresAtEpoch,
-                        documents = if (serverChanged) emptyList() else state.documents,
-                        hasLoadedDocuments = if (serverChanged) false else state.hasLoadedDocuments,
-                        isLoadingDocuments = false,
-                        documentsLoadError = null,
-                        latestGeneratedCode = null,
-                        latestFolderAssignment = null,
-                        folders = if (serverChanged) emptyList() else state.folders,
-                        foldersLoadError = null,
-                        storageInventory = if (serverChanged) null else state.storageInventory,
-                        isStorageInventoryBusy = false,
-                        storageInventoryError = null,
-                        chatConversations = if (serverChanged) emptyList() else state.chatConversations,
-                        selectedChatTimeline = null,
-                        selectedChatConversationId = null,
-                        isChatBusy = false,
-                        chatError = null,
-                        chatReports = if (serverChanged) emptyList() else state.chatReports,
-                        isChatReportsBusy = false,
-                        chatReportsError = null,
-                        statusBanner = if (previousLogoutWarning != null) {
-                            "Previous Owner session was cleared locally. The previous server did not confirm remote logout."
-                        } else if (serverChanged) {
-                            "Previous Owner session cleared before connecting to the new vault server."
-                        } else {
-                            state.statusBanner
-                        },
-                        errorBanner = null,
-                    )
-                }
-                onComplete(null)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                val message = "The vault server address could not be saved on this device. Check local storage and retry."
-                _uiState.update { state -> state.copy(errorBanner = message) }
-                onComplete(message)
             }
         }
     }
