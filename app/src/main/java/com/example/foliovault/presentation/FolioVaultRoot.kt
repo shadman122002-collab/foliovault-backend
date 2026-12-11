@@ -52,7 +52,7 @@ import com.example.foliovault.components.FolioDigitalVault3D
 import com.example.foliovault.components.FolioNaturalPhotoBackground
 import com.example.foliovault.components.FolioVaultAuthorizedReveal
 import com.example.foliovault.design.FolioVaultTheme
-import com.example.foliovault.navigation.rememberSeparatingHinge
+import com.example.foliovault.navigation.rememberFolioWindowPosture
 import com.example.foliovault.owner.OwnerProfileScreen
 import com.example.foliovault.owner.OwnerSecurityScreen
 import com.example.foliovault.reader.FolioProtectedReader
@@ -376,9 +376,42 @@ private fun AdaptiveWorkspaceNavigation(
     onSelect: (String) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val separatingHinge = rememberSeparatingHinge()
+    val posture = rememberFolioWindowPosture()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (maxWidth < 600.dp || separatingHinge) {
+        val verticalBook = posture.isSeparating &&
+            posture.orientation == androidx.window.layout.FoldingFeature.Orientation.VERTICAL &&
+            maxWidth >= 600.dp && maxHeight >= 520.dp
+        val leftPaneWidth = (posture.hingeStartDp.dp - 16.dp).coerceAtLeast(0.dp)
+        val hingeGutter = (posture.hingeEndDp - posture.hingeStartDp).dp.coerceAtLeast(12.dp)
+        val rightPaneWidth = maxWidth - (posture.hingeEndDp.dp - 16.dp)
+
+        if (verticalBook && leftPaneWidth >= 160.dp && rightPaneWidth >= 240.dp) {
+            Row(Modifier.fillMaxSize()) {
+                GlassNavigationSurface(
+                    Modifier.width(leftPaneWidth).fillMaxHeight(),
+                    PaddingValues(horizontal = 12.dp, vertical = 16.dp),
+                ) {
+                    Text("FOLIOVAULT", color = DeepBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Spacer(Modifier.height(12.dp))
+                    destinations.forEach { destination ->
+                        val active = selected == destination.label
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
+                                .clickable { onSelect(destination.label) }
+                                .background(if (active) Color(0x6689B8C8) else Color.Transparent)
+                                .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk)
+                            Spacer(Modifier.width(12.dp))
+                            Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 13.sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.width(hingeGutter))
+                Box(Modifier.width(rightPaneWidth).fillMaxHeight()) { content() }
+            }
+        } else if (maxWidth < 600.dp) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
                 GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(horizontal = 6.dp, vertical = 5.dp)) {
@@ -403,6 +436,13 @@ private fun AdaptiveWorkspaceNavigation(
                     }
                 }
             }
+        } else if (posture.isSeparating) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmptyState(
+                    "Adjust the foldable posture",
+                    "The current separating hinge does not leave enough clear space for this workspace. Change the window posture or use a compact folded layout.",
+                )
+            }
         } else {
             Row(Modifier.fillMaxSize()) {
                 GlassNavigationSurface(
@@ -413,22 +453,22 @@ private fun AdaptiveWorkspaceNavigation(
                         destinations.forEach { destination ->
                             val active = selected == destination.label
                             Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
                                     .clickable { onSelect(destination.label) }
                                     .background(if (active) Color(0x6689B8C8) else Color.Transparent)
                                     .heightIn(min = 48.dp).padding(horizontal = 9.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(22.dp))
+                                Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk)
                                 if (maxWidth >= 840.dp) {
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 12.sp)
                                 }
                             }
                         }
                     }
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(14.dp))
                 Box(Modifier.weight(1f).fillMaxHeight()) { content() }
             }
         }
