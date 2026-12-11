@@ -381,3 +381,12 @@ Continue Gate 2 source completion against the live branch: reconcile the screen/
 4. Later rendered/device acceptance must cover fold hinge coordinates, Book/Tabletop posture changes with Reader open, status/navigation insets, narrow split panes, keyboard, TalkBack and motion scales.
 5. Keep Gate 3 verification, CI tests, APK, deployment and physical-device acceptance closed until the complete UI source milestone is finished and separately authorized.
 
+## 11 December 2026 — Messenger composer accessibility and keyboard actions
+
+- Updated `app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt` in commit `c8bd4cb337a011a94354270177d1980de8f24ab5`.
+- Owner and Recipient accepted-conversation composers now expose an explicit visible/accessibility label (“Message”), keep the existing “Write a message” prompt, and offer an IME Send action that calls the same guarded send ViewModel method as the visible Send button. Blank drafts and busy/closed/blocked conversations do not send through the IME callback.
+- Recipient's opening chat-request composer now maps IME Send to the same guarded Recipient request-creation action as its visible button; Recipient remains the only request initiator.
+- Existing button-enabled conditions, request lifecycle, text body API contract, report action and draft-clearing behavior are retained.
+- Source read-back confirms the two active message composers and opening-request composer have explicit labels and Send callbacks. No Android compile, keyboard/IME runtime session, TalkBack session, unit/Robolectric/instrumentation test or CI run was performed.
+- Messenger remains text-only. Audio message implementation remains blocked until Owner-approved duration/size/format/retention requirements are specified. This source change does not close the broader Messenger visual, audio or backend scope.
+- Gate 2 remains in progress. No APK, rendered acceptance, staging, deployment, migration or physical-device testing was performed.
