@@ -208,7 +208,7 @@ fun OwnerProfileScreen(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)).padding(16.dp),
         ) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onSecurity).padding(vertical = 8.dp).semantics { }, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onSecurity).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Security, null, tint = Color(0xFF1C506A))
                 Spacer(Modifier.width(12.dp))
                 Text("Security & device sessions", color = ProfileInk, modifier = Modifier.weight(1f))
