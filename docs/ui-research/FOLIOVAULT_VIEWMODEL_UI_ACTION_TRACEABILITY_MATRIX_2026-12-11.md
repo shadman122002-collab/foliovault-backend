@@ -118,3 +118,14 @@ Remaining work after this matrix: continue the screen-by-screen adaptive/accessi
 - Reader controls expose named IconButtons; the zoom slider exposes a state description; current page uses a polite live region; protected page/loading items have page-specific descriptions.
 - Hardware-keyboard focus traversal and TalkBack order/announcement are not proven by source alone and remain runtime checks.
 
+
+## 9. Additional interactive-list and credential keyboard semantics
+
+- Wide-window Owner conversation-list rows and Recipient document-conversation rows are actionable selectors. Each is now at least 56 dp high and exposes Button role, selected state and a state description to assistive technology.
+- Owner credential rotation uses IME Next on the current-passphrase field and IME Done on the new-passphrase field; Done invokes the same `rotateCredential()` action as the visible button.
+- Owner document access Switch exposes a title-specific content description and Enabled/Disabled state. Profile Security navigation has Button semantics and a 48 dp minimum height. Role selection and workspace tabs have explicit Button/Tab roles; tabs expose selected state.
+- Confirmation workflows use Material AlertDialogs with explicit Confirm/Cancel actions for destructive/reversible Owner operations and Recipient local unlink.
+- Reader IconButtons are labelled; zoom exposes its state, page count/errors announce politely, and page loading/content have page-specific descriptions.
+- The custom wide-screen conversation row roles were added in commit `37a1895f38860b74e4a093b91f33104f7c38e7ef`; credential rotation IME actions were added in `bdca1cfac16b6f81280e1bf8fbcdcade6565ccf3`.
+- Runtime TalkBack order, focus traversal and target-size rendering remain unverified.
+
