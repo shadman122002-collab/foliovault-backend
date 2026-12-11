@@ -31,6 +31,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import com.example.ui.viewmodel.OwnerUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -176,8 +179,8 @@ fun OwnerProfileScreen(
                     }
                 }
             }
-            error?.let { Text(it, color = Color(0xFF9B3E38), fontSize = 12.sp) }
-            status?.let { Text(it, color = Color(0xFF286A5A), fontSize = 12.sp) }
+            error?.let { Text(it, color = Color(0xFF9B3E38), fontSize = 12.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+            status?.let { Text(it, color = Color(0xFF286A5A), fontSize = 12.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         }
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
@@ -205,7 +208,7 @@ fun OwnerProfileScreen(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)).padding(16.dp),
         ) {
-            Row(Modifier.fillMaxWidth().clickable(onClick = onSecurity).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onSecurity).padding(vertical = 8.dp).semantics { }, verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Security, null, tint = Color(0xFF1C506A))
                 Spacer(Modifier.width(12.dp))
                 Text("Security & device sessions", color = ProfileInk, modifier = Modifier.weight(1f))
