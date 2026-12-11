@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import io.github.sceneview.FrameRatePolicy
@@ -184,12 +185,16 @@ fun FolioDigitalVault3D(
 fun FolioVaultAuthorizedReveal(
     title: String,
     subtitle: String,
+    documentTitle: String? = null,
+    accessCode: String? = null,
     onComplete: () -> Unit,
 ) {
     val opening = androidx.compose.runtime.remember { Animatable(0f) }
     LaunchedEffect(Unit) {
+        // Identity and one-time code are visible before the lock sequence begins.
+        kotlinx.coroutines.delay(1050)
         if (ValueAnimator.areAnimatorsEnabled()) {
-            opening.animateTo(1f, animationSpec = tween(durationMillis = 1850))
+            opening.animateTo(1f, animationSpec = tween(durationMillis = 2100))
         } else {
             opening.snapTo(1f)
         }
@@ -209,9 +214,17 @@ fun FolioVaultAuthorizedReveal(
             Modifier.align(Alignment.BottomCenter).padding(horizontal = 28.dp, vertical = 54.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(title, color = Color(0xFF17364B), fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = Color(0xFF17364B), fontSize = 23.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            documentTitle?.let {
+                Spacer(Modifier.height(5.dp))
+                Text(it, color = Color(0xFF526D7B), fontSize = 13.sp, textAlign = TextAlign.Center)
+            }
+            accessCode?.takeIf { it.isNotBlank() }?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = Color(0xFF1B5876), fontSize = 19.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+            }
             Spacer(Modifier.height(7.dp))
-            Text(subtitle, color = Color(0xFF526D7B), fontSize = 13.sp)
+            Text(subtitle, color = Color(0xFF526D7B), fontSize = 12.sp, textAlign = TextAlign.Center)
         }
     }
 }
