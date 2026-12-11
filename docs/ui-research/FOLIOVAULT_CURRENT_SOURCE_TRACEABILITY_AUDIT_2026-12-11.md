@@ -609,3 +609,46 @@ Continued the active Gate 2 route × state × action audit from the then-current
 - Reconcile Loading/Empty/Error/Retry/Revoked/Disabled states against actual server-backed state and preserve the separate global-device-ban versus document-only-ban behavior.
 - Then finish remaining compact/landscape/fold, 2× text scaling, touch-target, keyboard/focus/TalkBack, photographic-background contrast/reduced-motion source review and the full 29-reference mapping.
 - Gate 3 build/tests/CI/APK remain frozen until the complete UI source milestone and reference reconciliation are done.
+
+
+---
+
+## 11 December 2026 — Recipient local-key loss, expiry and authorization-boundary correction
+
+### Confirmed source issue
+
+The AES-GCM binding decrypt path used `getOrCreateKey()`. A missing encryption-key alias could therefore be silently regenerated during a decrypt attempt, which cannot authenticate the prior ciphertext. Device signing failures also did not clearly distinguish a missing/permanently invalidated local device key from an ordinary transient signing error. Recipient notification/Messenger authorization failures did not all use the common app-wide/document-only state handler.
+
+### Source changes and exact commits
+
+- `ee01608cfe462d55d5c43f7906af73768aa6e0af` — `DeviceKeyManager.kt`: typed missing/unrecoverable/permanently-invalidated device signing key exception; sign-only path no longer creates replacement identities.
+- `177728b8b0a07ee2f06b305ddc9971b39a94dac6` — `SecureBindingStore.kt`: typed local AES key loss, decrypt uses existing alias only, explicit local reset can delete encrypted grant payload and AES key only after user confirmation.
+- `899ee22d6310c890d5ba14a1aa71335bf5869b44` — `VaultRepository.kt`: typed result translation, Recipient RAM-token clearing, explicit local-only reset including the shared signing-key alias, and failed-renewal expired-token cleanup.
+- `2d939c24d812d810abf8556ba12df420ff92d5d2` — `RecipientViewModel.kt`: new `LocalRecoveryRequired` state, initialization/activation handling, reset action and centralized policy-boundary classification.
+- `68d64a553445fb2a23c6121101cb5d5ee6341435` — Recipient notification and core Messenger authorization failure dispatch.
+- `5ccaa8639fc2eea5d17f6b4e0ee8f4b54a9ece56` — `FolioVaultRoot.kt`: explicit local reset confirmation surface, with clear warning that local reset cannot revoke server grants.
+- `ca9f73c4b39c349efd25a1204333ec9be1509bd0` — Messenger lifecycle follow-up timeline authorization failure dispatch.
+
+### Resulting policy behavior in source
+
+- Missing/invalidated AES binding key or missing/permanently unavailable device signing key stops access and shows a dedicated local recovery state. The application does not generate a new key as a transparent replacement for an old device identity.
+- Destructive reset is initiated only from the explicit Recipient recovery confirmation. It clears this installation's local encrypted bindings, RAM Recipient tokens, AES-GCM key alias and shared local signing-key alias. It does not revoke server grants or delete Owner PDFs. The Owner must revoke old grants and issue a new activation code.
+- `DEVICE_POLICY_BANNED` blocks the affected registered device across FolioVault and clears all Recipient RAM tokens. Document-specific `DEVICE_REVOKED`, `DOCUMENT_GRANT_BANNED`, `DOCUMENT_DISABLED` and `PREPARATION_GRANT_INACTIVE` continue to affect only the selected grant.
+- Notification load/read, Messenger timeline/request/send/report/lifecycle and the post-mutation timeline refresh now dispatch these authorization failures through the common policy handler.
+- Token expiry remains server-mediated: if the in-memory 24-hour token is no longer valid, the client obtains a new token through the device-key challenge flow; a failed renewal clears the expired RAM token. Tokens are not persisted.
+
+### Current source read-back
+
+- `DeviceKeyManager.kt`: blob `cb0b8a26172a454ff2b7002a60a37dded3eba042`.
+- `SecureBindingStore.kt`: blob `bb391deaaef4f9568442b587b57db70c5807525f`; static read-back confirms decrypt requires `getExistingKey()`.
+- `VaultRepository.kt`: blob `0515644ba3ddbc40ef3af123273f9aa6a79d3025`.
+- `RecipientViewModel.kt`: blob `57b67114a7f0bb1ddc996ce8ccfca5fb11bbbf52`.
+- `FolioVaultRoot.kt`: blob `aef81f01184ec03eff582c5c2f9311421e57e17a`.
+
+No build, lint, tests, CI validation, screenshot, emulator, TalkBack, APK, staging API request, migration, deployment, physical-device acceptance or penetration test was run. Gate 3 remains frozen until Gate 2 is complete.
+
+### Open work
+
+- Complete Recipient and Owner route × state × action review for stale responses, concurrent grants, cancellation during reset, local unlink and corrupted ciphertext versus unavailable key.
+- Review all compact/landscape/fold states, 2× text scaling, focus traversal, TalkBack, 48dp targets, reduced motion and nature image contrast.
+- Complete 29-reference mapping and document any intentional source gap. Liquid Glass true backdrop refraction and physical water-droplet rendering remain unimplemented/unaccepted.
