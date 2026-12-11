@@ -134,8 +134,9 @@ class FolioVaultRendererInstrumentedTest {
             }
         }
 
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val screenshot = instrumentation.uiAutomation.takeScreenshot() ?: captureWindowWithPixelCopy()
+        // Capture the app window itself. UiAutomation.takeScreenshot() captures the full
+        // emulator display, including unrelated system ANR dialogs and other overlays.
+        val screenshot = captureWindowWithPixelCopy()
         try {
             persistScreenshotForCi(screenshot)
         } finally {
