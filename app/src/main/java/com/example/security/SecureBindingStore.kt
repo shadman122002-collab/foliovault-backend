@@ -15,13 +15,16 @@ import java.security.GeneralSecurityException
 import java.security.InvalidKeyException
 import java.security.UnrecoverableKeyException
 import android.security.keystore.KeyPermanentlyInvalidatedException
+import javax.crypto.BadPaddingException
 import javax.crypto.Cipher
+import javax.crypto.IllegalBlockSizeException
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.concurrent.ConcurrentHashMap
@@ -232,39 +235,12 @@ class SecureBindingStore(
         val preferences = context.folioVaultDataStore.data.first()
         val currentPayload = preferences[encryptedBindingsKey]
         if (currentPayload != null) {
-            return try {
-                decryptBindings(currentPayload)
-            } catch (error: Exception) {
-                if (
-                    error is LocalBindingKeyUnavailableException ||
-                    error is LocalBindingDataUnavailableException
-                ) throw error
-                throw LocalBindingDataUnavailableException(
-                    "Saved encrypted Recipient grants could not be verified. Local access is unavailable.",
-                    error,
-                )
-            }
+            return decryptBindings(currentPayload)
         }
 
         // Migrate the old single-binding record without ever storing it in plaintext.
         val legacyPayload = preferences[legacyEncryptedBindingKey] ?: return emptyList()
-        val legacy = try {
-            val plaintext = cipher.decrypt(legacyPayload)
-            try {
-                json.decodeFromString<PersistedDeviceBinding>(plaintext.toString(StandardCharsets.UTF_8))
-            } finally {
-                plaintext.fill(0)
-            }
-        } catch (error: Exception) {
-            if (
-                error is LocalBindingKeyUnavailableException ||
-                error is LocalBindingDataUnavailableException
-            ) throw error
-            throw LocalBindingDataUnavailableException(
-                "The legacy encrypted Recipient grant could not be verified. Local access is unavailable.",
-                error,
-            )
-        }
+        val legacy = decryptLegacyBinding(legacyPayload)
         context.folioVaultDataStore.edit { prefs ->
             if (prefs[encryptedBindingsKey] == null && prefs[legacyEncryptedBindingKey] == legacyPayload) {
                 prefs[encryptedBindingsKey] = encryptBindings(listOf(legacy))
@@ -276,18 +252,7 @@ class SecureBindingStore(
         val migratedPreferences = context.folioVaultDataStore.data.first()
         val migratedPayload = migratedPreferences[encryptedBindingsKey]
         return if (migratedPayload != null) {
-            try {
-                decryptBindings(migratedPayload)
-            } catch (error: Exception) {
-                if (
-                    error is LocalBindingKeyUnavailableException ||
-                    error is LocalBindingDataUnavailableException
-                ) throw error
-                throw LocalBindingDataUnavailableException(
-                    "Migrated encrypted Recipient grants could not be verified. Local access is unavailable.",
-                    error,
-                )
-            }
+            decryptBindings(migratedPayload)
         } else {
             // A concurrent unlink/clear may have removed the legacy record during migration.
             // Never resurrect the stale grant snapshot in that case.
@@ -318,7 +283,7 @@ class SecureBindingStore(
 
     /**
      * Explicit, destructive local-only recovery after the user confirms that the
-     * Android Keystore encryption key is unavailable. Server grants are not revoked.
+     * encrypted local grant records cannot be recovered. Server grants are not revoked.
      */
     suspend fun resetAfterKeyLoss() {
         context.folioVaultDataStore.edit { prefs ->
@@ -333,13 +298,46 @@ class SecureBindingStore(
         if (current != null) return decryptBindings(current)
 
         val legacy = preferences[legacyEncryptedBindingKey] ?: return emptyList()
-        val plaintext = cipher.decrypt(legacy)
+        return listOf(decryptLegacyBinding(legacy))
+    }
+
+    private fun decryptLegacyBinding(encodedPayload: String): PersistedDeviceBinding {
+        val plaintext = try {
+            cipher.decrypt(encodedPayload)
+        } catch (error: LocalBindingKeyUnavailableException) {
+            throw error
+        } catch (error: LocalBindingDataUnavailableException) {
+            throw error
+        } catch (error: Exception) {
+            if (isCorruptCipherPayload(error)) {
+                throw LocalBindingDataUnavailableException(
+                    "The legacy encrypted Recipient grant could not be verified. Local access is unavailable.",
+                    error,
+                )
+            }
+            throw error
+        }
         return try {
-            listOf(json.decodeFromString<PersistedDeviceBinding>(plaintext.toString(StandardCharsets.UTF_8)))
+            try {
+                json.decodeFromString<PersistedDeviceBinding>(plaintext.toString(StandardCharsets.UTF_8))
+            } catch (error: Exception) {
+                if (error is SerializationException || error is IllegalArgumentException) {
+                    throw LocalBindingDataUnavailableException(
+                        "The legacy encrypted Recipient grant data is malformed. Local access is unavailable.",
+                        error,
+                    )
+                }
+                throw error
+            }
         } finally {
             plaintext.fill(0)
         }
     }
+
+    private fun isCorruptCipherPayload(error: Exception): Boolean =
+        error is IllegalArgumentException ||
+            error is BadPaddingException ||
+            error is IllegalBlockSizeException
 
     private fun encryptBindings(bindings: List<PersistedDeviceBinding>): String {
         val serialized = json.encodeToString(bindings).toByteArray(StandardCharsets.UTF_8)
@@ -355,14 +353,22 @@ class SecureBindingStore(
             cipher.decrypt(encodedPayload)
         } catch (error: LocalBindingKeyUnavailableException) {
             throw error
+        } catch (error: LocalBindingDataUnavailableException) {
+            throw error
         } catch (error: Exception) {
-            throw LocalBindingDataUnavailableException(cause = error)
+            if (isCorruptCipherPayload(error)) {
+                throw LocalBindingDataUnavailableException(cause = error)
+            }
+            throw error
         }
         return try {
             try {
                 json.decodeFromString<List<PersistedDeviceBinding>>(plaintext.toString(StandardCharsets.UTF_8))
             } catch (error: Exception) {
-                throw LocalBindingDataUnavailableException(cause = error)
+                if (error is SerializationException || error is IllegalArgumentException) {
+                    throw LocalBindingDataUnavailableException(cause = error)
+                }
+                throw error
             }
         } finally {
             plaintext.fill(0)
