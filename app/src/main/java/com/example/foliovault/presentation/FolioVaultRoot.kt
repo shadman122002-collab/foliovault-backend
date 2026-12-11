@@ -1393,7 +1393,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
         val doc = state.documents.firstOrNull { it.documentId == documentId }
         AlertDialog(
             onDismissRequest = { deleteDocumentId = null },
-            title = { Text("Delete this protected PDF?") },
+            title = { Text("Delete this protected PDF?") , modifier = Modifier.semantics { heading() }) },
             text = { Text("This deletes the PDF and prepared server copies and revokes Recipient access. This cannot be undone.") },
             confirmButton = {
                 TextButton(onClick = { vm.deleteDocument(documentId); deleteDocumentId = null }, enabled = !state.isBusy) { Text("Delete PDF") }
@@ -1405,7 +1405,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
         val folder = state.folders.firstOrNull { it.folderId == folderId }
         AlertDialog(
             onDismissRequest = { deleteFolderId = null },
-            title = { Text("Delete folder?") },
+            title = { Text("Delete folder?") , modifier = Modifier.semantics { heading() }) },
             text = { Text("The folder will be removed. Protected documents themselves are not deleted.") },
             confirmButton = {
                 TextButton(onClick = { vm.deleteFolder(folderId); deleteFolderId = null }) { Text("Delete") }
@@ -1492,7 +1492,7 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
     pendingDecision?.let { decision ->
         AlertDialog(
             onDismissRequest = { if (!state.isActivityBusy) pendingDecision = null },
-            title = { Text(if (decision.second) "Approve renewal?" else "Decline renewal?") },
+            title = { Text(if (decision.second) "Approve renewal?" else "Decline renewal?") , modifier = Modifier.semantics { heading() }) },
             text = { Text((if (decision.second) "Approve continued access to " else "Decline continued access to ") + pendingDescription + "?") },
             confirmButton = {
                 TextButton(onClick = { vm.decideRenewal(decision.first, decision.second); pendingDecision = null }, enabled = !state.isActivityBusy) { Text("Confirm") }
@@ -1731,7 +1731,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
     selectedReport?.let { reportId ->
         AlertDialog(
             onDismissRequest = { selectedReport = null; reportNote = "" },
-            title = { Text("Review report") },
+            title = { Text("Review report") , modifier = Modifier.semantics { heading() }) },
             text = {
                 Column {
                     Text("Choose a moderation decision and add an optional review note.")
@@ -1948,7 +1948,7 @@ private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: Reci
     unlinkTarget?.let { binding ->
         AlertDialog(
             onDismissRequest = { if (!state.isBusy) unlinkTarget = null },
-            title = { Text("Remove this local document binding?") },
+            title = { Text("Remove this local document binding?") , modifier = Modifier.semantics { heading() }) },
             text = { Text("This deletes the selected encrypted grant from this app on this device. It does not revoke access on the Owner's server. To end server-side access, ask the Owner to revoke the grant.") },
             confirmButton = {
                 TextButton(
