@@ -118,3 +118,11 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 - This is a client-side responsiveness correction, not the deferred backend PDF-preparation/performance audit.
 - Latest inspected blobs: Root `c2ee9302c6a2960da7bd28344f0a537dbec02bb1`; OwnerViewModel `bbf5fab8ba82f3eebdf40469b00025e93418c7d2`. Latest PR head before this audit-document update: `022876ae7567d87d32b62f2ed040bc8289b55eac`.
 - No build, lint, tests, CI, APK, emulator, deployment or migration was run.
+
+
+## 11 December continuation — workspace IME and shared status semantics
+
+- Added `imePadding()` to the top-level workspace container so Owner/Recipient forms and message composition can resize above the on-screen keyboard instead of being obscured. Runtime IME behavior and focus/scroll restoration remain unverified.
+- Added polite live-region semantics to the shared `InlineNotice` used by Owner/Recipient error and status surfaces. Reader, profile and security screens retain their dedicated announcements.
+- Latest Root blob: `ed439e16f1aea6f209d0e37f86135ad8152df68c`; latest inspected OwnerViewModel blob: `bbf5fab8ba82f3eebdf40469b00025e93418c7d2`. Latest PR head before this audit update: `e1186dad3a60710e82782cc7b93b952386f6f08f`.
+- No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
