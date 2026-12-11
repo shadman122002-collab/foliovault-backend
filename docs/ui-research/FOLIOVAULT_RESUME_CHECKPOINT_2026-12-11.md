@@ -363,3 +363,12 @@
 - Removed duplicate Recipient workspace header and double status/navigation inset while Reader is open; Reader owns its safe insets.
 - Source-only. Physical foldables, coordinate rounding, posture transitions, split-screen and system-bar acceptance are not verified. No build/test/CI/APK executed.
 
+
+## 11 December — Messenger alignment, URL-entry discrepancy and current workflow guard
+
+- Reconciled additional branch commits: shared `MessengerMessageBubble` aligns Owner/Recipient current-role bubbles right and peer bubbles left, retaining Seen/read state and Recipient report action.
+- Reader is now fold-aware in its own layout, chooses wider/taller pane by posture, clamps hinge bounds, offers an in-pane close message if too small, handles System Back, and avoids duplicate Recipient header/safe insets while open.
+- **Open requirement mismatch:** source addendum requires entering an HTTPS server URL before camera approach, but live Welcome only health-checks a fixed app-configured Render host. ViewModels expose no URL edit action; repository `saveServerUrl(url)` ignores its argument and bindings are forced to the configured host. Do not fake or cosmetically add this field; resolve the safe per-server contract before closing the Welcome flow.
+- FAV photo route source uses a bounded RAM-only HTTPS loader, route alphas and localized gradient; stable content cards are opaque, navigation/control surfaces remain bounded/translucent. Pixel contrast remains unmeasured.
+- Gate 3 workflow guard is present. Current head `c0745ab972f078bb365d82b3117c15e121493346` has run #413 pending with no jobs and no combined statuses. No test job was run and no APK was produced.
+
