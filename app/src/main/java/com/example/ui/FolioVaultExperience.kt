@@ -1,5 +1,7 @@
 package com.example.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -36,6 +38,8 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
+import android.provider.OpenableColumns
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -351,18 +355,117 @@ private fun MetricTile(label: String, value: String, modifier: Modifier = Modifi
 
 @Composable
 private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
+    val context = LocalContext.current
+    var recipientLabel by remember { mutableStateOf("") }
+    var ownerNote by remember { mutableStateOf("") }
+    var selectedFolderId by remember { mutableStateOf<String?>(null) }
+    var folderMenuOpen by remember { mutableStateOf(false) }
+    var pickerError by remember { mutableStateOf<String?>(null) }
+
+    val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                val metadata = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                        (if (nameIndex >= 0) cursor.getString(nameIndex) else null) to
+                            (if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else -1L)
+                    } else null
+                }
+                val fileName = metadata?.first?.takeIf { it.isNotBlank() } ?: "protected-document.pdf"
+                val declaredSize = metadata?.second ?: -1L
+                if (declaredSize > 20L * 1024L * 1024L) {
+                    pickerError = "PDF exceeds the 20 MiB per-file limit."
+                } else if (recipientLabel.isBlank()) {
+                    pickerError = "Enter the intended Recipient name before selecting a PDF."
+                } else {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    if (bytes == null || bytes.isEmpty()) {
+                        pickerError = "The selected PDF could not be read."
+                    } else if (bytes.size > 20 * 1024 * 1024) {
+                        bytes.fill(0)
+                        pickerError = "PDF exceeds the 20 MiB per-file limit."
+                    } else {
+                        val title = fileName.substringBeforeLast('.', fileName).ifBlank { "Protected document" }
+                        val accepted = vm.uploadPdf(
+                            pdfBytes = bytes,
+                            fileName = fileName,
+                            title = title,
+                            recipientLabel = recipientLabel.trim(),
+                            ownerNote = ownerNote.trim(),
+                            folderId = selectedFolderId,
+                        )
+                        pickerError = if (accepted) null else "The upload was not accepted. Review the form and server message."
+                    }
+                }
+            } catch (error: Exception) {
+                pickerError = "Could not read the selected PDF: ${error.message ?: "unknown file error"}"
+            }
+        }
+    }
+
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
         item {
             GlassPanel(Modifier.fillMaxWidth()) {
                 Text("Document library", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-                Text("Each protected PDF is assigned to its intended recipient.", color = MutedInk, fontSize = 12.sp)
+                Text("Assign each protected PDF to its intended Recipient.", color = MutedInk, fontSize = 12.sp)
+                OutlinedTextField(
+                    value = recipientLabel,
+                    onValueChange = { recipientLabel = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Recipient name / label") },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = ownerNote,
+                    onValueChange = { ownerNote = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Private note (optional)") },
+                    minLines = 2,
+                )
+                Box {
+                    OutlinedButton(onClick = { folderMenuOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(state.folders.firstOrNull { it.folderId == selectedFolderId }?.name ?: "No folder (optional)")
+                        Icon(Icons.Rounded.ExpandMore, null)
+                    }
+                    DropdownMenu(expanded = folderMenuOpen, onDismissRequest = { folderMenuOpen = false }) {
+                        DropdownMenuItem(text = { Text("No folder") }, onClick = { selectedFolderId = null; folderMenuOpen = false })
+                        state.folders.forEach { folder ->
+                            DropdownMenuItem(text = { Text(folder.name) }, onClick = { selectedFolderId = folder.folderId; folderMenuOpen = false })
+                        }
+                    }
+                }
+                Button(
+                    onClick = { pdfPicker.launch(arrayOf("application/pdf")) },
+                    enabled = recipientLabel.isNotBlank() && !state.isBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Rounded.UploadFile, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Choose PDF and upload")
+                }
+                Text("PDF only · maximum 20 MiB per file", color = MutedInk, fontSize = 10.sp)
+                if (state.uploadProgressPercent != null || state.uploadOverallProgressPercent != null) {
+                    Text(
+                        state.uploadStage ?: "Uploading",
+                        color = DeepBlue,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    state.uploadProgressPercent?.let { Text("Current file: $it%", color = MutedInk, fontSize = 11.sp) }
+                    state.uploadOverallProgressPercent?.let { Text("Batch: $it%", color = MutedInk, fontSize = 11.sp) }
+                    state.uploadCurrentFileName?.let { Text(it, color = MutedInk, fontSize = 10.sp) }
+                }
+                pickerError?.let { InlineNotice(it, true) }
+                state.errorBanner?.let { InlineNotice(it, true) }
+                state.statusBanner?.let { InlineNotice(it, false) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = vm::refreshDocuments) { Icon(Icons.Rounded.Refresh, null); Text("Refresh") }
                     OutlinedButton(onClick = vm::refreshFolders) { Icon(Icons.Rounded.Folder, null); Text("Folders") }
                 }
             }
         }
-        if (state.documents.isEmpty()) item { EmptyState("No documents are available yet.", "Upload flow is not connected to a document picker in this screen.") }
         items(state.documents, key = { it.documentId }) { doc ->
             GlassPanel(Modifier.fillMaxWidth(), PaddingValues(15.dp)) {
                 DocumentRow(doc, onCode = { vm.generateActivationCode(doc.documentId) })
@@ -383,7 +486,6 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                 }
             }
         }
-        state.errorBanner?.let { item { InlineNotice(it, true) } }
     }
 }
 
