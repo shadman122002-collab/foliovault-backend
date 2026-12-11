@@ -1504,6 +1504,7 @@ private fun RecipientActivation(state: RecipientUiState, vm: RecipientViewModel)
 private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: RecipientUiState, vm: RecipientViewModel) {
     var expandedDeviceId by remember { mutableStateOf<String?>(null) }
     var unlinkTarget by remember { mutableStateOf<PersistedDeviceBinding?>(null) }
+    val groupedBindings = bindings.groupBy { it.folderName?.takeIf { name -> name.isNotBlank() } ?: "" }.toSortedMap()
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 12.dp, horizontal = 1.dp)) {
         item {
             GlassPanel(Modifier.fillMaxWidth()) {
@@ -1512,7 +1513,18 @@ private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: Reci
                 TextButton(onClick = vm::addAnotherDocument) { Text("Add another document") }
             }
         }
-        items(bindings, key = { it.deviceId }) { binding ->
+        groupedBindings.forEach { (folderKey, folderBindings) ->
+            val folderLabel = folderKey.ifBlank { "Personal vault" }
+            item(key = "recipient-folder:$folderLabel") {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(folderLabel, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text("${folderBindings.size} PDFs", color = MutedInk, fontSize = 10.sp)
+                }
+            }
+            items(folderBindings, key = { it.deviceId }) { binding ->
             GlassPanel(Modifier.fillMaxWidth(), PaddingValues(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.PictureAsPdf, null, tint = DeepBlue, modifier = Modifier.size(32.dp))
@@ -1544,6 +1556,7 @@ private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: Reci
                         Text("Remove this device binding", color = MaterialTheme.colorScheme.error)
                     }
                 }
+            }
             }
         }
         if (bindings.isEmpty()) item { EmptyState("No document grants on this device.", "Activate a document using its one-time code.") }
