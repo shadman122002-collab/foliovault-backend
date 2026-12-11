@@ -214,55 +214,57 @@ private fun OwnerWorkspace(
     chatDraft: String,
     onChatDraft: (String) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Ink) }
-            Column(Modifier.weight(1f)) {
-                Text("FolioVault", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
-                Text("OWNER CONSOLE", fontSize = 10.sp, letterSpacing = 2.sp, color = MutedInk)
-            }
-            IconButton(onClick = { viewModel.refreshDocuments(); viewModel.refreshFolders(); viewModel.refreshActivity(); viewModel.refreshStorageInventory() }) {
-                Icon(Icons.Rounded.Refresh, "Refresh", tint = DeepBlue)
-            }
-        }
-        var revealComplete by remember { mutableStateOf(false) }
-        LaunchedEffect(state.isAuthenticated) {
-            if (!state.isAuthenticated) revealComplete = false
-        }
-        if (!state.isAuthenticated) {
-            OwnerSignIn(state, viewModel)
-        } else if (state.hasLoadedDocuments && state.documentsLoadError == null && !revealComplete) {
-            FolioVaultAuthorizedReveal(
-                title = "Owner vault",
-                subtitle = "Owner authentication and document access verified",
-                onComplete = { revealComplete = true },
-            )
-        } else if (!state.hasLoadedDocuments || state.isLoadingDocuments) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator()
-                    Spacer(Modifier.height(12.dp))
-                    Text("Preparing your secure workspace", color = MutedInk)
+    var revealComplete by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isAuthenticated) {
+        if (!state.isAuthenticated) revealComplete = false
+    }
+    if (state.isAuthenticated && state.hasLoadedDocuments && state.documentsLoadError == null && !revealComplete) {
+        FolioVaultAuthorizedReveal(
+            title = "Owner vault",
+            subtitle = "Owner authentication and document access verified",
+            onComplete = { revealComplete = true },
+        )
+    } else {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Ink) }
+                Column(Modifier.weight(1f)) {
+                    Text("FolioVault", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    Text("OWNER CONSOLE", fontSize = 10.sp, letterSpacing = 2.sp, color = MutedInk)
+                }
+                IconButton(onClick = { viewModel.refreshDocuments(); viewModel.refreshFolders(); viewModel.refreshActivity(); viewModel.refreshStorageInventory() }) {
+                    Icon(Icons.Rounded.Refresh, "Refresh", tint = DeepBlue)
                 }
             }
-        } else if (state.documentsLoadError != null) {
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-                EmptyState("Document access could not be loaded", state.documentsLoadError ?: "Try again.")
-                TextButton(onClick = viewModel::refreshDocuments) { Text("Retry") }
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                listOf("Overview", "Library", "Activity", "Messages", "Security").forEach { label ->
-                    FilterChip(selected = tab == label, onClick = { onTab(label) }, label = { Text(label, fontSize = 11.sp) })
+            if (!state.isAuthenticated) {
+                OwnerSignIn(state, viewModel)
+            } else if (!state.hasLoadedDocuments || state.isLoadingDocuments) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator()
+                        Spacer(Modifier.height(12.dp))
+                        Text("Preparing your secure workspace", color = MutedInk)
+                    }
                 }
-            }
-            Spacer(Modifier.height(10.dp))
-            when (tab) {
-                "Overview" -> OwnerOverview(state, viewModel, onTab)
-                "Library" -> OwnerLibrary(state, viewModel)
-                "Activity" -> OwnerActivity(state, viewModel)
-                "Messages" -> OwnerMessages(state, viewModel, chatDraft, onChatDraft)
-                else -> OwnerSecurity(state, viewModel)
+            } else if (state.documentsLoadError != null) {
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                    EmptyState("Document access could not be loaded", state.documentsLoadError)
+                    TextButton(onClick = viewModel::refreshDocuments) { Text("Retry") }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf("Overview", "Library", "Activity", "Messages", "Security").forEach { label ->
+                        FilterChip(selected = tab == label, onClick = { onTab(label) }, label = { Text(label, fontSize = 11.sp) })
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                when (tab) {
+                    "Overview" -> OwnerOverview(state, viewModel, onTab)
+                    "Library" -> OwnerLibrary(state, viewModel)
+                    "Activity" -> OwnerActivity(state, viewModel)
+                    "Messages" -> OwnerMessages(state, viewModel, chatDraft, onChatDraft)
+                    else -> OwnerSecurity(state, viewModel)
+                }
             }
         }
     }
@@ -492,44 +494,47 @@ private fun OwnerSecurity(state: OwnerUiState, vm: OwnerViewModel) {
 
 @Composable
 private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientViewModel, tab: String, onTab: (String) -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Ink) }
-            Column(Modifier.weight(1f)) {
-                Text("Recipient vault", color = Ink, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                Text("DEVICE-BOUND ACCESS", color = MutedInk, fontSize = 10.sp, letterSpacing = 2.sp)
+    val boundVault = state.screenState as? RecipientScreenState.BoundVault
+    if (boundVault != null && state.activationRevealPending) {
+        FolioVaultAuthorizedReveal(
+            title = boundVault.grants.bindings.lastOrNull()?.recipientLabel ?: "Recipient vault",
+            subtitle = "This device-bound document grant is verified",
+            onComplete = viewModel::completeActivationReveal,
+        )
+    } else {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Ink) }
+                Column(Modifier.weight(1f)) {
+                    Text("Recipient vault", color = Ink, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                    Text("DEVICE-BOUND ACCESS", color = MutedInk, fontSize = 10.sp, letterSpacing = 2.sp)
+                }
+                IconButton(onClick = viewModel::initialize) { Icon(Icons.Rounded.Refresh, "Refresh", tint = DeepBlue) }
             }
-            IconButton(onClick = viewModel::initialize) { Icon(Icons.Rounded.Refresh, "Refresh", tint = DeepBlue) }
-        }
-        when (val screen = state.screenState) {
-            RecipientScreenState.Bootstrapping -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            is RecipientScreenState.BootstrapFailed -> EmptyState(screen.reason, "Retry local vault initialization.")
-            RecipientScreenState.NeedsActivation -> RecipientActivation(state, viewModel)
-            is RecipientScreenState.Revoked -> EmptyState(screen.reason, "This local grant is revoked.")
-            is RecipientScreenState.Disabled -> EmptyState(screen.reason, "This document is disabled by its Owner.")
-            is RecipientScreenState.BoundVault -> {
-                if (state.activationRevealPending) {
-                    FolioVaultAuthorizedReveal(
-                        title = screen.grants.bindings.lastOrNull()?.recipientLabel ?: "Recipient vault",
-                        subtitle = "This device-bound document grant is verified",
-                        onComplete = viewModel::completeActivationReveal,
-                    )
-                } else if (state.viewer.isOpen) ProtectedReader(state, viewModel)
-                else if (state.isAddingDocument) RecipientActivation(state, viewModel)
-                else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Library", "Notifications", "Messages").forEach { FilterChip(selected = tab == it, onClick = { onTab(it) }, label = { Text(it, fontSize = 11.sp) }) }
-                    }
-                    when (tab) {
-                        "Library" -> RecipientLibrary(screen.grants.bindings, state, viewModel)
-                        "Notifications" -> RecipientNotifications(state, screen.grants.bindings)
-                        else -> RecipientMessages(state, screen.grants.bindings, viewModel)
+            when (val screen = state.screenState) {
+                RecipientScreenState.Bootstrapping -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                is RecipientScreenState.BootstrapFailed -> EmptyState(screen.reason, "Retry local vault initialization.")
+                RecipientScreenState.NeedsActivation -> RecipientActivation(state, viewModel)
+                is RecipientScreenState.Revoked -> EmptyState(screen.reason, "This local grant is revoked.")
+                is RecipientScreenState.Disabled -> EmptyState(screen.reason, "This document is disabled by its Owner.")
+                is RecipientScreenState.BoundVault -> {
+                    if (state.viewer.isOpen) ProtectedReader(state, viewModel)
+                    else if (state.isAddingDocument) RecipientActivation(state, viewModel)
+                    else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Library", "Notifications", "Messages").forEach { FilterChip(selected = tab == it, onClick = { onTab(it) }, label = { Text(it, fontSize = 11.sp) }) }
+                        }
+                        when (tab) {
+                            "Library" -> RecipientLibrary(screen.grants.bindings, state, viewModel)
+                            "Notifications" -> RecipientNotifications(state, screen.grants.bindings)
+                            else -> RecipientMessages(state, screen.grants.bindings, viewModel)
+                        }
                     }
                 }
             }
+            state.errorBanner?.let { InlineNotice(it, true) }
+            state.statusBanner?.let { InlineNotice(it, false) }
         }
-        state.errorBanner?.let { InlineNotice(it, true) }
-        state.statusBanner?.let { InlineNotice(it, false) }
     }
 }
 
