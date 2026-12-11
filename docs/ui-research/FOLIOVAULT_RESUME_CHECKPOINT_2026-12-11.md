@@ -90,3 +90,13 @@
 - Added top-level `imePadding()` to the workspace container to keep forms and message composition above the on-screen keyboard. This is source-level only; keyboard resizing, focus and scroll behavior have not been tested.
 - Latest inspected Root blob: `ed439e16f1aea6f209d0e37f86135ad8152df68c`; latest inspected OwnerViewModel blob: `bbf5fab8ba82f3eebdf40469b00025e93418c7d2`.
 - No build, lint, tests, CI, APK, emulator, TalkBack, deployment or migration was run. The testing freeze remains active.
+
+
+## 11 December 2026 — screen-state and destination-refresh continuation
+
+- Owner Overview avoids displaying document/grant counts as zero before document loading completes; recent documents now distinguish loading, error and genuinely empty states.
+- Owner Library distinguishes document and folder loading/empty/error states. Owner Activity and Owner Messages refresh their server data on destination entry; loading inbox/renewal states are no longer misrepresented as empty.
+- Recipient Notifications refresh automatically on destination entry and show loading/empty/error states. Recipient chat shows a loading state while a conversation timeline is being fetched.
+- Shared loading indicators now have accessible descriptions; shared empty-state titles are accessibility headings; shared inline notices use polite live regions.
+- Latest inspected Root blob: `2587837506ab55faa53fe08ad6a7b3ca04fb4b6e`; latest PR head before this checkpoint update: `ae5666ef79cda34d8a40f84b6275ffd356bf2d98`.
+- No build, lint, tests, CI, APK, emulator screenshot, TalkBack, deployment or migration was run. Testing freeze remains active.
