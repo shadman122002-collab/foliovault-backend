@@ -277,3 +277,21 @@ Corrected behavior:
 - Static read-back confirms five navigation loops, five helper call sites plus one helper declaration, two droplet highlight brushes, G3 solid background, native indication, balanced delimiters and no unfinished markers in the inspected source. This is not a Compose compile.
 - Visual honesty boundary: these are procedural specular/droplet-like highlights and a press sheen. They are not physical water droplets, true backdrop blur or optical refraction. Those remain open until a researched implementation is added and rendered against the actual FAV/photo backdrop.
 - No build, lint, tests, CI, APK, emulator screenshot, TalkBack, GPU profiling, installation, deployment or migration was run. Gate 2 remains in progress.
+
+
+## 11 December continuation — action, copy, limits and ban traceability
+
+This addendum reconciles the earlier open-item list with the live working-branch source inspected during the master-record resume.
+
+- Recipient-first chat is now source-correct: chat_routes.py rejects Owner request creation, permits only Owner decisions on Recipient-originated requests, and the active Android API/UI exposes Recipient-create and Owner-accept/reject only. A dedicated backend direction regression test exists but has not been run.
+- Owner single-document and folder activation-code screens both expose clipboard-copy controls, server expiry text and copy feedback. Clipboard content is flagged sensitive on Android 13+; MainActivity enables FLAG_SECURE while either code reveal is active. The feedback now has polite live-region semantics (commit 7d45d0137da96b8d53bf6b26c55ab412ae832b28). Clipboard/TalkBack runtime acceptance is still outstanding.
+- The Owner Security screen calls separate document-ban and global-device-ban ViewModel actions and explains their scope independently. Backend protected-device authorization checks both scopes; global unban does not reactivate revoked bindings. This is source review only, not the full route-isolation test matrix.
+- Server source/config defaults show a 20 MiB upload limit per PDF and 100 pages, with renderer worker resource/time limits and route-specific rate limits. The encrypted-storage inventory is measured usage only; no aggregate storage quota/remaining-capacity contract was found in the inspected branch. Do not invent a quota UI.
+- The remaining Gate 2 work is broader than these four findings: finish every active screen/state/action mapping and source review for adaptive layouts, short-height/large-font behavior, keyboard/focus, TalkBack, contrast over real photo/gradient crops, reduced motion and all loading/empty/error/stale/revoked/confirmation paths; then reconcile the 29-image mapping to the actual active composables and finish material/visual calibration.
+
+### Source references read in this continuation
+
+- Android root FolioVaultRoot.kt blob 21ff6262276767b1a7fd2c1ed8beb061d18a48e9; Owner Security screen blob 139542c0672673c3baf6b46fe920d7fec4afd333; MainActivity secure-window predicate blob 6f8c8c411b87a7d60a9e4d53a3d4a21baa169b67.
+- Owner ViewModel blob 93f8400adbb69fa15a9774c311d36535ae9e1ce2; Recipient ViewModel blob a45c2d6752de12693685c04e0a3c87cecd23c1ba; API interface blob 27034e49ee9c1258f2fdf3ef6f9914ca05ba0a96.
+- Backend chat routes blob d0525c941e3933a3c8e01ecb81be7a1522eb8b6a, chat direction tests blob c6e65023709688349fd6c32d3c304820161e52c2, security helper blob b843a6a9f68617db386c677a956cbe39afeaa9d0, main routes blob 562e9286fd6049dbc97ae8b9a441955cbbfddf98, renewal blob ff160367aa3acba1cd326179a595a4268d26a20c, preparation routes blob 5556e4b8dc7f2643793c6537619e9bfe8b7c6ed2, renderer blob eb47787b2642df057359e57cfa55b88c761daea4, PDF worker blob d2264435fec9bc44d28eaf2261608a8bdf98e788, config blob 2d0ec250816b54ae09064d014e2033f287cdedcb.
+- No Gradle compile/build, lint, backend test, UI/instrumentation test, CI, APK, screenshot, TalkBack session, deployment or migration was performed. The staged verification freeze remains active.
