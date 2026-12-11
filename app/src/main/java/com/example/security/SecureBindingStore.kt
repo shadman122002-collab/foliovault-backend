@@ -285,13 +285,16 @@ class SecureBindingStore(
      * Explicit, destructive local-only recovery after the user confirms that the
      * encrypted local grant records cannot be recovered. Server grants are not revoked.
      */
-    suspend fun resetAfterKeyLoss() {
+    suspend fun resetUnrecoverableLocalData() {
         context.folioVaultDataStore.edit { prefs ->
             prefs.remove(encryptedBindingsKey)
             prefs.remove(legacyEncryptedBindingKey)
         }
         cipher.resetKey()
     }
+
+    @Deprecated("Use resetUnrecoverableLocalData for key loss or unreadable local grant data.")
+    suspend fun resetAfterKeyLoss() = resetUnrecoverableLocalData()
 
     private fun readBindings(preferences: Preferences): List<PersistedDeviceBinding> {
         val current = preferences[encryptedBindingsKey]
