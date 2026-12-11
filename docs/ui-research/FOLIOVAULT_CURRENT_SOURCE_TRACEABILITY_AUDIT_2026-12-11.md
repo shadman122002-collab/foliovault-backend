@@ -239,3 +239,12 @@ Corrected behavior:
 - Current delivery path is `FolioNaturalAtmosphere.kt`, not the historical `FolioExperienceNaturalPhoto.kt` path. It uses bounded HTTPS, redirects disabled, 12 MiB encoded cap, 1600 px maximum decoded edge, RGB_565, RAM-only bitmap lifecycle and native fallback.
 - Checked the official Unsplash License and updated `docs/ui-references/NATURAL_PHOTO_ASSET_MANIFEST.md`. The standard license permits free personal/commercial use without mandatory attribution, but depicted third-party trademarks, recognizable people and other protected works may require separate rights. The app retains an in-app credit line. This is a license-policy check, not complete image-by-image legal clearance.
 - Latest asset manifest commit: `f9c790b883d8f234a03dd9718aa4635611b978e6`. Actual crop, composite contrast, CDN reliability, lower-end memory/performance and offline behavior remain Gate 3 acceptance work.
+
+
+## 11 December — final source-only accessibility and privacy refinements
+
+- The active adaptive navigation now exposes selected state on all five navigation presentations and uses the 840 dp expanded rail breakpoint. Re-fetched active source confirms five navigation click targets, five selected-state semantic declarations, and the 840 dp expanded label/rail threshold.
+- The Welcome vault camera approach now respects Android's system animator setting: when animations are disabled, the approach resolves immediately instead of running the 2.6-second camera transition.
+- Owner portrait decode now clears the temporary compressed source byte array in a finally block immediately after bitmap decode. Only the decoded, bounded bitmap remains for the crop/save flow.
+- Active source blobs observed after the changes: FolioVaultRoot.kt 3a5091d93218d215802b5668a0007dfce37d7bce; OwnerProfileScreen.kt 70a0fade98da9e7a1f6ef4d3e635a807f7690719.
+- These are source-level checks only. No compile, build, lint, test, CI, screenshot, TalkBack, device, performance, deployment or migration validation was run. The rendered/runtime acceptance gate remains separate.
