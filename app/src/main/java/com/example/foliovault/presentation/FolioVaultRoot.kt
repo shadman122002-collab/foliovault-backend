@@ -375,6 +375,28 @@ private fun GlassNavigationSurface(
                     )
                 )
             )
+            .drawWithCache {
+                val pearlescentSheen = Brush.linearGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.20f),
+                        Color(0xFFDCEBFA).copy(alpha = 0.06f),
+                        Color(0xFFECCFEA).copy(alpha = 0.08f),
+                        Color.Transparent,
+                    ),
+                    start = Offset.Zero,
+                    end = Offset(size.width, size.height),
+                )
+                val softIridescence = Brush.radialGradient(
+                    colors = listOf(Color(0xFFE8D8F0).copy(alpha = 0.13f), Color.Transparent),
+                    center = Offset(size.width * 0.88f, size.height * 0.10f),
+                    radius = size.minDimension * 0.72f,
+                )
+                onDrawWithContent {
+                    drawRect(pearlescentSheen)
+                    drawRect(softIridescence)
+                    drawContent()
+                }
+            }
             .border(
                 1.dp,
                 Brush.linearGradient(
