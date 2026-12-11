@@ -5,12 +5,9 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -20,16 +17,13 @@ import com.example.data.VaultRepository
 import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.InMemoryTokenVault
 import com.example.security.SecureBindingStore
+import com.example.ui.FolioVaultExperience
 import com.example.ui.viewmodel.OwnerViewModel
 import com.example.ui.viewmodel.RecipientViewModel
 
 /**
- * Temporary clean application host.
- *
- * The previous Compose presentation layer has intentionally been removed.
- * New zero-reuse screens will be introduced independently while the existing
- * repository, authentication, device-binding and viewer lifecycle safeguards
- * remain wired here.
+ * New FolioVault presentation host. Repository, device-key and privacy lifecycle
+ * safeguards remain owned by this activity and are not delegated to UI navigation.
  */
 class MainActivity : ComponentActivity() {
     private var onFocusLostCallback: (() -> Unit)? = null
@@ -83,7 +77,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            Surface(modifier = Modifier.fillMaxSize()) {}
+            FolioVaultExperience(
+                owner = ownerViewModel,
+                recipient = recipientViewModel,
+                ownerState = ownerState,
+                recipientState = recipientState,
+            )
         }
     }
 
