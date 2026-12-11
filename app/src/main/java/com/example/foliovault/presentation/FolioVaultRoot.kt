@@ -1403,6 +1403,65 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
             TextButton(onClick = { binding?.let(vm::loadChatTimeline) }, enabled = binding != null && !state.isChatBusy) { Text("Load conversation") }
         }
 
+        BoxWithConstraints(Modifier.weight(1f)) {
+            if (maxWidth >= 960.dp) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+                        items(bindings, key = { it.deviceId }) { item ->
+                            val selected = item.deviceId == selectedDeviceId
+                            GlassPanel(
+                                Modifier.fillMaxWidth().clickable {
+                                    selectedDeviceId = item.deviceId
+                                    draft = ""
+                                    vm.clearChatState()
+                                    vm.loadChatTimeline(item)
+                                },
+                                PaddingValues(12.dp),
+                            ) {
+                                Text(item.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                Text(item.recipientLabel, color = MutedInk, fontSize = 10.sp)
+                                Text(if (selected) "Selected grant" else "Open conversation", color = if (selected) DeepBlue else MutedInk, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    RecipientChatConversationPane(
+                        binding = binding,
+                        state = state,
+                        timeline = timeline,
+                        vm = vm,
+                        draft = draft,
+                        onDraft = { draft = it },
+                        modifier = Modifier.weight(0.66f),
+                    )
+                }
+            } else {
+                RecipientChatConversationPane(
+                    binding = binding,
+                    state = state,
+                    timeline = timeline,
+                    vm = vm,
+                    draft = draft,
+                    onDraft = { draft = it },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        state.chatError?.let { InlineNotice(it, true) }
+        state.chatStatus?.let { InlineNotice(it, false) }
+    }
+}
+
+@Composable
+private fun RecipientChatConversationPane(
+    binding: PersistedDeviceBinding?,
+    state: RecipientUiState,
+    timeline: com.example.data.ChatTimelineResponseDto?,
+    vm: RecipientViewModel,
+    draft: String,
+    onDraft: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
         if (binding == null) {
             EmptyState("No device-bound document", "Activate a document before using secure messaging.")
         } else if (timeline == null) {
@@ -1410,13 +1469,13 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
                 Text("Start a conversation request", color = Ink, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = draft,
-                    onValueChange = { draft = it },
+                    onValueChange = onDraft,
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Opening message") },
                     minLines = 3,
                 )
                 Button(
-                    onClick = { vm.startChatRequest(binding, draft); draft = "" },
+                    onClick = { vm.startChatRequest(binding, draft); onDraft("") },
                     enabled = !state.isChatBusy && draft.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Send chat request") }
@@ -1427,16 +1486,10 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
                 if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 11.sp)
                 if (timeline.blockedByOwner || timeline.blockedByRecipient) Text("Messaging is blocked for this conversation.", color = Color(0xFF9B3E38), fontSize = 11.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (timeline.isClosed) {
-                        TextButton(onClick = { vm.manageChatConversation(binding, "reopen") }, enabled = !state.isChatBusy) { Text("Reopen") }
-                    } else {
-                        TextButton(onClick = { vm.manageChatConversation(binding, "close") }, enabled = !state.isChatBusy) { Text("Close") }
-                    }
-                    if (timeline.blockedByRecipient) {
-                        TextButton(onClick = { vm.manageChatConversation(binding, "unblock") }, enabled = !state.isChatBusy) { Text("Unblock") }
-                    } else {
-                        TextButton(onClick = { vm.manageChatConversation(binding, "block") }, enabled = !state.isChatBusy) { Text("Block") }
-                    }
+                    if (timeline.isClosed) TextButton(onClick = { vm.manageChatConversation(binding, "reopen") }, enabled = !state.isChatBusy) { Text("Reopen") }
+                    else TextButton(onClick = { vm.manageChatConversation(binding, "close") }, enabled = !state.isChatBusy) { Text("Close") }
+                    if (timeline.blockedByRecipient) TextButton(onClick = { vm.manageChatConversation(binding, "unblock") }, enabled = !state.isChatBusy) { Text("Unblock") }
+                    else TextButton(onClick = { vm.manageChatConversation(binding, "block") }, enabled = !state.isChatBusy) { Text("Block") }
                 }
                 timeline.requests.filter { it.status.equals("pending", true) }.forEach { request ->
                     Text("Request from " + request.senderRole + " · " + request.createdAt, color = MutedInk, fontSize = 10.sp)
@@ -1467,14 +1520,14 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = draft,
-                    onValueChange = { draft = it },
+                    onValueChange = onDraft,
                     modifier = Modifier.weight(1f),
                     placeholder = { Text("Write a message") },
                     maxLines = 3,
                     enabled = canSend && !state.isChatBusy,
                 )
                 IconButton(
-                    onClick = { vm.sendChatMessage(binding, draft); draft = "" },
+                    onClick = { vm.sendChatMessage(binding, draft); onDraft("") },
                     enabled = canSend && !state.isChatBusy && draft.isNotBlank(),
                 ) { Icon(Icons.AutoMirrored.Rounded.Send, "Send", tint = DeepBlue) }
             }
