@@ -126,7 +126,6 @@ fun FolioVaultRoot(
     var recipientTab by remember { mutableStateOf("Library") }
     var chatDraft by remember { mutableStateOf("") }
 
-    LaunchedEffect(Unit) { recipient.initialize() }
 
     FolioVaultTheme {
         val isOwnerNatureRoute = role == "owner" && ownerState.isAuthenticated && ownerTab in setOf("Overview", "Library", "Messages")
