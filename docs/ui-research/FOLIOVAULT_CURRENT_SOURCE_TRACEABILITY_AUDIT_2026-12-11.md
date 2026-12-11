@@ -67,7 +67,7 @@ The PR diff removes the rejected `app/src/main/java/com/example/ui/experience/` 
 ## 5. Remaining UI-first source work
 
 - Finish a screen-by-screen and state-by-state trace of the current `FolioVaultRoot.kt`, `OwnerProfileScreen.kt`, `OwnerSecurityScreen.kt`, and `FolioProtectedReader.kt` against the visible master requirements, the seven-gate record, current ViewModel/API contracts, and all 29 image mappings.
-- Reconcile every public Owner/Recipient ViewModel action with an intentional UI or lifecycle call site. In the inspected current source, the batch-upload methods `uploadPdfBatch`, `retryFailedUpload`, and `clearUploadBatchResult` are not referenced by the new UI; the library currently calls the single-file `uploadPdf` path. Do not describe multi-file upload as a completed UI capability until this discrepancy is resolved or the scope is explicitly narrowed.
+- Reconcile every public Owner/Recipient ViewModel action with an intentional UI or lifecycle call site. The batch-upload path is now wired from the Owner library using `OpenMultipleDocuments` and `OwnerPdfUploadSource`; it uploads selected PDFs sequentially as separate documents to the one selected Recipient, reports per-file and byte-weighted progress, retains the failed file for retry, and exposes a clear-summary action. This is source-only and not yet compiled or exercised.
 - Inspect the Owner sign-in, credential rotation, activation reveal, generated-code and folder-assignment secure-window paths after the current passphrase fix.
 - Review all navigation and content breakpoints, including the 960 dp message split threshold, compact-height windows, landscape, vertical book and horizontal tabletop geometry. Do not equate a source branch with tested behavior.
 - Review custom click targets, text scaling, focus order, keyboard/IME behavior, semantics, contrast over photo/gradient composites, reduced-motion paths, and all loading/empty/error/stale/revoked/confirmation states.
@@ -88,3 +88,13 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 3. Perform visual calibration and complete the UI-first source milestone.
 4. Only after the full UI milestone is complete, request/observe the agreed verification gate and proceed with section-wise checks.
 5. Start server performance and API/404 work only after the UI-first gate, then continue the remaining release gates in the approved order.
+
+
+## 11 December continuation — Owner batch upload wiring
+
+- Replaced the Owner library's single-document picker with `ActivityResultContracts.OpenMultipleDocuments()`.
+- Each selected PDF is represented by an `OwnerPdfUploadSource` and passed to the existing sequential `OwnerViewModel.uploadPdfBatch` operation. The selected set shares one explicit Recipient label and optional note/folder; each PDF is uploaded as its own independent document/grant. The UI does not assign one PDF to multiple Recipients.
+- File names, MIME type and size are checked before upload. If a provider does not expose a positive size, the UI measures the stream with a bounded 20 MiB per-file limit before creating the lazy read closure. The ViewModel reads one file at a time and zeroes its temporary byte array in its existing `finally` path.
+- Added completed-file count, failed-file identification, retry-failed-PDF and clear-upload-summary controls. No in-flight cancel control was added because the current ViewModel/API contract does not expose one.
+- Current root blob after this change: `efaccb87cc213bbcb8bf872cae94e5ee3f79de5b`. A later interpolation-only correction is also present on the branch.
+- No build, lint, test, CI, APK, emulator, deployment or migration was run. The batch path is not yet verified by compilation or runtime.
