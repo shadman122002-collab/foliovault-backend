@@ -93,6 +93,22 @@ fun FolioDigitalVault3D(
                 reflectance = 0.88f,
             )
         }
+        val pearlShell = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                Color(0.93f, 0.97f, 1f, 0.18f),
+                metallic = 0.24f,
+                roughness = 0.17f,
+                reflectance = 0.92f,
+            )
+        }
+        val pearlDoor = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                Color(0.95f, 0.97f, 1f, 0.72f),
+                metallic = 0.36f,
+                roughness = 0.16f,
+                reflectance = 0.92f,
+            )
+        }
         val doorGlass = remember(materialLoader) {
             materialLoader.createColorInstance(
                 Color(0.66f, 0.83f, 0.88f, 0.78f),
@@ -111,10 +127,10 @@ fun FolioDigitalVault3D(
         }
         val lockTitanium = remember(materialLoader) {
             materialLoader.createColorInstance(
-                Color(0.24f, 0.34f, 0.42f, 1f),
+                Color(0.72f, 0.80f, 0.86f, 1f),
                 metallic = 0.88f,
-                roughness = 0.23f,
-                reflectance = 0.86f,
+                roughness = 0.20f,
+                reflectance = 0.90f,
             )
         }
         val cyan = remember(materialLoader) {
@@ -122,10 +138,18 @@ fun FolioDigitalVault3D(
         }
         val coreMaterial = remember(materialLoader) {
             materialLoader.createColorInstance(
-                Color(0.16f, 0.48f, 0.68f, 1f),
-                metallic = 0.58f,
+                Color(0.16f, 0.48f, 0.68f, 0.54f),
+                metallic = 0.42f,
                 roughness = 0.16f,
                 reflectance = 0.9f,
+            )
+        }
+        val coreInner = remember(materialLoader) {
+            materialLoader.createColorInstance(
+                Color(0.08f, 0.28f, 0.48f, 0.92f),
+                metallic = 0.72f,
+                roughness = 0.14f,
+                reflectance = 0.94f,
             )
         }
         val warmLight = remember(materialLoader) {
@@ -152,6 +176,14 @@ fun FolioDigitalVault3D(
             color = colorOf(Color(1f, 0.72f, 0.42f, 1f)).toLinearSpace(),
         )
 
+        // Milky-opal enclosure: a translucent frosted shell surrounds the chamber
+        // while leaving the radial door, inner core and server bays visible.
+        CubeNode(
+            size = Size(3.22f, 3.22f, 1.00f),
+            position = Position(0f, 0f, -0.55f),
+            materialInstance = pearlShell,
+        )
+
         // Floating architectural frame and precision structural rails.
         CubeNode(size = Size(0.18f, 3.20f, 0.32f), position = Position(-1.48f, 0f, 0f), materialInstance = pearl)
         CubeNode(size = Size(0.18f, 3.20f, 0.32f), position = Position(1.48f, 0f, 0f), materialInstance = pearl)
@@ -175,8 +207,8 @@ fun FolioDigitalVault3D(
         TorusNode(majorRadius = 0.90f, minorRadius = 0.018f, position = Position(0f, 0f, 0.30f), materialInstance = glass)
         TorusNode(majorRadius = 0.68f, minorRadius = 0.014f, position = Position(0f, 0f, 0.32f), materialInstance = cyan)
 
-        // Hinged satin-titanium door. The parent node is the left pivot; the door,
-        // radial pins and lock rings rotate together instead of sliding as a flat card.
+        // Hinged milky-opal door. The parent node is the left pivot; the translucent
+        // door, pearl/titanium lock rings, keypad and radial pins rotate as one assembly.
         CylinderNode(
             radius = 0.055f,
             height = 2.42f,
@@ -200,7 +232,7 @@ fun FolioDigitalVault3D(
                 height = 0.14f,
                 position = Position(1.10f, 0f, 0f),
                 rotation = Rotation(x = 90f),
-                materialInstance = lockTitanium,
+                materialInstance = pearlDoor,
             )
             TorusNode(
                 majorRadius = 1.04f,
@@ -227,7 +259,7 @@ fun FolioDigitalVault3D(
                 height = 0.12f,
                 position = Position(1.10f, 0f, 0.12f),
                 rotation = Rotation(x = 90f),
-                materialInstance = coreMaterial,
+                materialInstance = lockTitanium,
             )
             TorusNode(
                 majorRadius = 0.22f,
@@ -240,6 +272,22 @@ fun FolioDigitalVault3D(
                 position = Position(1.10f, 0f, 0.22f),
                 materialInstance = warmLight,
             )
+            // Small 3x3 authorization keypad detail on the door face; the actual
+            // access code remains server-derived text in the full-screen reveal.
+            CubeNode(
+                size = Size(0.32f, 0.38f, 0.05f),
+                position = Position(1.66f, -0.18f, 0.13f),
+                materialInstance = lockTitanium,
+            )
+            for (row in 0 until 3) {
+                for (column in 0 until 3) {
+                    SphereNode(
+                        radius = 0.024f,
+                        position = Position(1.56f + (column * 0.10f), -0.08f - (row * 0.10f), 0.19f),
+                        materialInstance = if ((row + column) % 3 == 0) cyan else roseMetal,
+                    )
+                }
+            }
             for (index in 0 until 12) {
                 val angle = index * 30f
                 val radians = Math.toRadians(angle.toDouble())
@@ -330,19 +378,33 @@ fun FolioDigitalVault3D(
             materialInstance = glass,
         )
 
-        // Inner security core, revealed only as the actual application authorizes entry.
-        CubeNode(
-            size = Size(0.72f, 0.72f, 0.72f),
+        // Blue System Core: translucent outer cube, layered inner compute core and
+        // fine emissive traces on the front, top and right faces.
+        Node(
             position = Position(0f, 0f, -0.16f),
             rotation = Rotation(x = 24f + twist * 0.35f, y = 34f + twist * 0.55f, z = 42f),
-            materialInstance = coreMaterial,
-        )
-        CubeNode(
-            size = Size(1.18f, 0.075f, 0.92f),
-            position = Position(0f, 0f, 0.10f),
-            rotation = Rotation(x = 0f, y = 0f, z = 0f),
-            materialInstance = cyan,
-        )
+        ) {
+            CubeNode(
+                size = Size(0.72f, 0.72f, 0.72f),
+                position = Position(0f, 0f, 0f),
+                materialInstance = coreMaterial,
+            )
+            CubeNode(
+                size = Size(0.28f, 0.28f, 0.28f),
+                position = Position(0f, 0f, 0f),
+                materialInstance = coreInner,
+            )
+            CubeNode(size = Size(0.46f, 0.018f, 0.012f), position = Position(0f, 0.15f, 0.37f), materialInstance = cyan)
+            CubeNode(size = Size(0.018f, 0.30f, 0.012f), position = Position(-0.18f, 0f, 0.37f), materialInstance = cyan)
+            CubeNode(size = Size(0.22f, 0.018f, 0.012f), position = Position(0.08f, -0.12f, 0.37f), materialInstance = cyan)
+            CubeNode(size = Size(0.018f, 0.20f, 0.012f), position = Position(0.18f, -0.02f, 0.37f), materialInstance = cyan)
+            CubeNode(size = Size(0.46f, 0.012f, 0.018f), position = Position(0f, 0.37f, 0f), rotation = Rotation(x = 90f), materialInstance = cyan)
+            CubeNode(size = Size(0.018f, 0.24f, 0.012f), position = Position(-0.16f, 0.37f, 0.04f), rotation = Rotation(x = 90f), materialInstance = cyan)
+            CubeNode(size = Size(0.012f, 0.30f, 0.46f), position = Position(0.37f, 0f, 0f), materialInstance = cyan)
+            CubeNode(size = Size(0.012f, 0.018f, 0.24f), position = Position(0.37f, 0.14f, 0f), materialInstance = cyan)
+            SphereNode(radius = 0.028f, position = Position(-0.18f, 0.15f, 0.39f), materialInstance = warmLight)
+            SphereNode(radius = 0.028f, position = Position(0.18f, -0.02f, 0.39f), materialInstance = warmLight)
+        }
         TorusNode(majorRadius = 0.48f, minorRadius = 0.026f, position = Position(0f, 0f, -0.02f), rotation = Rotation(x = 56f, y = 0f, z = 0f), materialInstance = cyan)
         TorusNode(majorRadius = 0.40f, minorRadius = 0.018f, position = Position(0f, 0f, -0.01f), rotation = Rotation(x = 0f, y = 54f, z = 18f), materialInstance = pearlLight)
         SphereNode(radius = 0.15f + (0.12f * p), position = Position(0f, 0f, 0.42f), materialInstance = warmLight)
