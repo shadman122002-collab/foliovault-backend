@@ -260,3 +260,12 @@ The route/action source mapping is now recorded across Owner Overview/Documents,
 - Reader page-fetch responses now close the Reader and purge page bitmaps for global device ban and document-grant ban, not only device revocation/document disable. A document-specific restriction affects only its grant; a global device ban blocks the app on the affected registered device.
 - Exact source commit: `f9a2522244c260fff2cdf447953bcefffabd0253`, RecipientViewModel.kt blob `00ec80e58ea86eb69f82b6c9e0ada91a21f13f9a`.
 - Source-only correction; no rendering, build, tests, screenshot, TalkBack or device acceptance was performed. Gate 3 remains held until the full UI source milestone closes.
+
+
+## 11 December 2026 — additional Recipient local vault recovery state (source-only)
+
+- Added a dedicated **Local vault recovery required** state for an unavailable/invalidated local AES binding key or shared device signing key. It is not one of the original 29 visual reference screens; it is an explicit security/recovery state required by the Keystore lifecycle.
+- The state closes protected Reader/page state, clears Recipient RAM tokens, preparation/chat/notification state and does not offer a silent key regeneration path.
+- The recovery screen offers a user-confirmed destructive local reset. Confirmation text says it erases only local encrypted document bindings and local signing/encryption aliases; it cannot revoke server-side grants or delete PDFs. The Owner must revoke old device grants and issue a fresh activation code before reactivation.
+- Source commit for the screen: `5ccaa8639fc2eea5d17f6b4e0ee8f4b54a9ece56`; current source blob: `aef81f01184ec03eff582c5c2f9311421e57e17a`.
+- This is a recovery UI source implementation only. No rendered comparison, runtime dialog interaction, TalkBack test, build, test, emulator, screenshot, device acceptance or live-server behavior was verified. Gate 2 remains incomplete.
