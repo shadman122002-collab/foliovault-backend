@@ -155,7 +155,7 @@ class VaultRepository(
         tokenVault.clearRecipientTokens()
     }
 
-    suspend fun resetLocalRecipientVaultAfterKeyLoss() = withContext(Dispatchers.IO) {
+    suspend fun resetUnrecoverableLocalRecipientVault() = withContext(Dispatchers.IO) {
         tokenVault.clearRecipientTokens()
         bindingStore.resetAfterKeyLoss()
         keyManager.deleteDeviceKey(DeviceSigningBackend.DEFAULT_DEVICE_KEY_ALIAS)
