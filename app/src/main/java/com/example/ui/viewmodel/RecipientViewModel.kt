@@ -9,6 +9,7 @@ import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import com.example.security.KeySecurityLevel
 import com.example.security.LocalBindingKeyUnavailableException
+import com.example.security.LocalBindingDataUnavailableException
 import com.example.security.PersistedDeviceBinding
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -156,6 +157,10 @@ class RecipientViewModel(
                 enterLocalRecoveryRequired(
                     error.message ?: "The encrypted local vault key is unavailable. Recover this device before reactivation.",
                 )
+            } catch (error: LocalBindingDataUnavailableException) {
+                enterLocalRecoveryRequired(
+                    error.message ?: "The saved local document records cannot be verified. Recover this device before reactivation.",
+                )
             } catch (_: Exception) {
                 val message = "Saved Recipient device access could not be loaded. Check local storage availability and retry."
                 _uiState.update {
@@ -231,7 +236,12 @@ class RecipientViewModel(
             try {
                 when (val res = repository.activateDevice(current.serverUrl, current.activationCodeInput)) {
                     is VaultResult.Failure -> {
-                        if (res.code in setOf("LOCAL_BINDING_KEY_UNAVAILABLE", "LOCAL_DEVICE_KEY_UNAVAILABLE")) {
+                        if (res.code in setOf(
+                                "LOCAL_BINDING_KEY_UNAVAILABLE",
+                                "LOCAL_DEVICE_KEY_UNAVAILABLE",
+                                "LOCAL_BINDING_DATA_UNAVAILABLE",
+                            )
+                        ) {
                             enterLocalRecoveryRequired(res.message)
                             return@launch
                         }
@@ -407,6 +417,7 @@ class RecipientViewModel(
         "PREPARATION_GRANT_INACTIVE",
         "LOCAL_BINDING_SAVE_FAILED",
         "LOCAL_METADATA_SAVE_FAILED",
+        "LOCAL_BINDING_DATA_UNAVAILABLE",
         "LOCAL_BINDING_KEY_UNAVAILABLE",
         "LOCAL_DEVICE_KEY_UNAVAILABLE",
     )
@@ -1372,7 +1383,12 @@ class RecipientViewModel(
             return
         }
 
-        if (failure.code in setOf("LOCAL_BINDING_KEY_UNAVAILABLE", "LOCAL_DEVICE_KEY_UNAVAILABLE")) {
+        if (failure.code in setOf(
+                "LOCAL_BINDING_KEY_UNAVAILABLE",
+                "LOCAL_DEVICE_KEY_UNAVAILABLE",
+                "LOCAL_BINDING_DATA_UNAVAILABLE",
+            )
+        ) {
             enterLocalRecoveryRequired(failure.message)
             return
         }
