@@ -1020,7 +1020,7 @@ class RecipientViewModel(
             notificationMutationJob = null
             return
         }
-        val bindingKey = uniqueBindings.map { it.deviceId }.sorted().joinToString("|")
+        val bindingKey = notificationBindingSetKey(uniqueBindings)
         val current = _uiState.value
         if (current.isNotificationsBusy && current.notificationBindingKey == bindingKey) return
 
@@ -1099,7 +1099,7 @@ class RecipientViewModel(
     fun markNotificationRead(bindings: List<PersistedDeviceBinding>, notification: VaultNotificationDto) {
         val uniqueBindings = bindings.distinctBy { it.deviceId }
         val binding = uniqueBindings.firstOrNull { it.deviceId == notification.deviceId } ?: return
-        val bindingKey = uniqueBindings.map { it.deviceId }.sorted().joinToString("|")
+        val bindingKey = notificationBindingSetKey(uniqueBindings)
         val current = _uiState.value
         if (current.notificationBindingKey != bindingKey || current.isNotificationsBusy) return
         _uiState.update { it.copy(isNotificationsBusy = true, notificationsError = null) }
@@ -1435,6 +1435,11 @@ class RecipientViewModel(
     private fun currentAccessIssues(): Map<String, String> =
         (_uiState.value.screenState as? RecipientScreenState.BoundVault)?.grants?.accessIssues.orEmpty()
 
+    private fun notificationBindingSetKey(bindings: List<PersistedDeviceBinding>): String =
+        bindings.map {
+            "${it.serverUrl}|${it.deviceId}|${it.documentId}|${it.keyFingerprint}"
+        }.sorted().joinToString("||")
+
     private fun clearTokenFromGrantSnapshot(deviceId: String) {
         _uiState.update { state ->
             val bound = state.screenState as? RecipientScreenState.BoundVault
@@ -1453,6 +1458,19 @@ class RecipientViewModel(
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
         if (failure.code == "LOCAL_BINDING_RECORD_REMOVED") {
             repository.clearRecipientToken(binding)
+            val before = _uiState.value
+            val viewerWasRemoved = before.viewer.documentBinding?.deviceId == binding.deviceId
+            val chatWasRemoved = before.chatBindingDeviceId == binding.deviceId
+            if (viewerWasRemoved) {
+                cancelPageFetches()
+                purgeMemoryPageCache()
+            }
+            if (chatWasRemoved) {
+                activeChatOperation?.cancel()
+                activeChatOperation = null
+            }
+            notificationMutationJob?.cancel()
+            notificationMutationJob = null
             try {
                 val bindings = repository.loadBindings()
                 _uiState.update { state ->
@@ -1466,6 +1484,16 @@ class RecipientViewModel(
                         state.copy(
                             isBusy = false,
                             screenState = screenStateFor(bindings, currentAccessIssues() - binding.deviceId),
+                            viewer = if (viewerWasRemoved) ViewerState() else state.viewer,
+                            chatBindingDeviceId = if (chatWasRemoved) null else state.chatBindingDeviceId,
+                            chatTimeline = if (chatWasRemoved) null else state.chatTimeline,
+                            isChatBusy = if (chatWasRemoved) false else state.isChatBusy,
+                            chatError = if (chatWasRemoved) null else state.chatError,
+                            chatStatus = if (chatWasRemoved) null else state.chatStatus,
+                            notifications = state.notifications.filterNot { it.deviceId == binding.deviceId },
+                            notificationBindingKey = notificationBindingSetKey(bindings),
+                            isNotificationsBusy = false,
+                            notificationsError = null,
                             errorBanner = failure.message,
                         )
                     }
