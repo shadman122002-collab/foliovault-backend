@@ -16,7 +16,7 @@ The same-named `sendChatMessage` and `manageChatConversation` methods are role-s
 |---|---|---|---|
 | `updatePassphrase`, `signIn` | Owner sign-in form and unlock button in `FolioVaultRoot.kt` | `ownerLogin` → `POST /api/v1/owner/auth/login` | Passphrase input; busy/error/status; authenticated flag; session expiry and credential version; successful sign-in starts document hydration. |
 | `refreshDocuments` | Owner workspace entry for a restored session; workspace refresh; document-load retry | `ownerListDocuments` → `GET /api/v1/owner/documents` | Loaded/loading/error/document list; on success it also starts folder and storage-inventory refresh. |
-| `checkServiceHealth` | Welcome-vault retry action | `checkServiceHealth` → `GET /api/v1/health` | Health busy/result/error; error is now rendered as a polite live-region message in the unavailable-vault surface. |
+| `updateServerUrlDraft`, `connectToServer`, `reopenServerSettings` | Welcome server-origin field, URI Go/Connect action and Change server URL action | `connectToServer` calls the repository health contract → `GET /api/v1/health`; URL validation/persistence lives in the repository/ViewModel | Role selection remains withheld until health confirmation; busy/error state is shown and announced; existing Recipient grants retain their own bound server origin. |
 | `uploadPdfBatch` | Owner Library multi-select upload action | Sequential `ownerUploadPdf` calls → multipart `POST /api/v1/owner/documents` (one document/grant per PDF) | Per-file and aggregate progress, current file, completion count, failed file, stage, error/status; successful prior files are not repeated after a failed file. |
 | `clearUploadBatchResult` | Owner Library upload-result dismissal/reset | Local ViewModel state only | Clears progress/result fields and upload banners. |
 | `generateActivationCode`, `dismissGeneratedCode` | Overview document action; Library document action; generated-code reveal close | `ownerGenerateActivationCode` → `POST /api/v1/owner/documents/{documentId}/activation-code` | One-time code, expiry, error/status; dismiss clears transient code state. Clipboard feedback has polite live-region semantics. |
@@ -173,3 +173,21 @@ Remaining work after this matrix: continue the screen-by-screen adaptive/accessi
 - `FolioVaultWelcomeInstrumentedTest` now checks that the scroll container exists and that the Connect action can be brought into view with `performScrollTo()` while the URL entry test is active.
 - Source commits: `13bda7667f981accc32790886de483cff48e0372` (IME/scroll viewport), `b8f6533065595cd2bc99270282dfeb942c14abcb` (instrumented reachability assertion), and `8f4d51fdeeaf4f8e1aa98321681866e92e7dcc7c` (Android `adjustResize` configuration).
 - This is source/test-harness work only. It has not been compiled or run on an emulator; actual keyboard resizing, scrolling, display capture, font scaling and focus restoration remain unverified.
+
+
+## 15. Exact-head source re-check — 11 December 2026
+
+- Re-read the active ViewModels and the active caller files: MainActivity.kt, FolioVaultRoot.kt, FolioProtectedReader.kt, OwnerProfileScreen.kt and OwnerSecurityScreen.kt alongside both ViewModels.
+- The current OwnerViewModel has 39 public action methods, and the current RecipientViewModel has 24. Each public action has an active Root, Owner Security/Profile, Reader or MainActivity lifecycle call site. Private helpers such as launchChatOperation, startPendingUploadBatch, scheduleOwnerSessionExpiry, handleOwnerFailure, requestViewerPage and bitmap/cache/purge helpers are internal implementation details, not missing UI actions. onCleared() is the Android ViewModel lifecycle override, not a user action.
+- Correct current Welcome API mapping: updateServerUrlDraft handles the editable origin field, connectToServer performs validation/health-confirmed connection, and reopenServerSettings returns to the connection stage. The underlying repository/API health operation remains GET /api/v1/health; checkServiceHealth is not a current public OwnerViewModel action.
+- Historical action names in older scans are superseded: setSensitiveCredentialInputPresent was removed in favour of state-driven secure-window handling in MainActivity.kt; uploadPdf is replaced by sequential uploadPdfBatch; consumeActivationReveal is replaced by completeActivationReveal; navigateToPage is intentionally absent under the continuous vertical-reader contract; requestViewerPage is a private prefetch/fetch helper; retryCurrentPage is replaced by public retryViewerPage(pageNumber).
+- This closes the previously reported static action call-site gap. It does not close route × API-state testing, runtime focus traversal, TalkBack, rendered layout or visual acceptance.
+
+Current source blobs used for this re-check:
+- OwnerViewModel.kt: e9fe75597473965639ca83be6de32303ea070022
+- RecipientViewModel.kt: 3ee368839ed220bbe064418b4b9fbe4a754e5897
+- MainActivity.kt: 6f8c8c411b87a7d60a9e4d53a3d4a21baa169b67
+- FolioVaultRoot.kt: 84baab0a7f77605022df0cdb6764fb67f60d6d91
+- FolioProtectedReader.kt: 53845ca072b48484aa8d9035bce0d8938706c52f
+- OwnerSecurityScreen.kt: 27f8b290642f82e52a8dda26c5b11e6a9b47911a
+- OwnerProfileScreen.kt: 8124bf8c3d88c8555e0d00301ab23d454f9ca8a2
