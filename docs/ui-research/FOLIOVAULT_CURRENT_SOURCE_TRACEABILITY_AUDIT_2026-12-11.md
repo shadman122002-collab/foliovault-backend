@@ -136,3 +136,11 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 - Shared loading indicators now expose an accessible description; shared empty-state titles are marked as headings; shared Owner/Recipient inline notices use polite live regions.
 - Latest Root blob: `2587837506ab55faa53fe08ad6a7b3ca04fb4b6e`. Latest PR head before this audit-document update: `ae5666ef79cda34d8a40f84b6275ffd356bf2d98`.
 - No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
+
+
+## 11 December continuation — Owner destination data refresh
+
+- Owner workspace now refreshes activity when entering Overview or Activity, folder data when entering Overview or Library, storage inventory on Overview, and chat inbox plus open moderation reports when entering Messages. This prevents the new empty-state treatment from being mistaken for a confirmed empty server result before the relevant fetch.
+- Recipient notifications already refresh on entering Notifications. The Recipient chat pane shows a dedicated loading state while its selected grant timeline is fetched.
+- Latest Root blob: `8fd09111f9c915f713be16cbb576d987004ef7e3`; latest PR head before this audit-document update: `300e633d912340ce92847199f9a4b360e2bbb99b`.
+- No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
