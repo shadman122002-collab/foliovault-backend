@@ -108,3 +108,11 @@ The current map is still only a source mapping. SceneView materials, photo/gradi
 - Owner/Recipient screen titles, Owner Profile, Owner Security and Reader document title expose heading semantics. This supplements named controls, selected-state semantics and polite error/loading announcements.
 - Owner folder create/rename use IME Done with the existing ViewModel action; credential rotation retains Next/Done. These are source-level mappings, not runtime acceptance.
 
+
+## 9. Foldable Reader placement and fallback
+
+- The Reader/control references (14, 24, 27–29) now map to `FolioProtectedReader.kt`'s own separating-fold wrapper rather than assuming Root workspace navigation handles Reader posture.
+- Vertical Book posture selects the wider usable pane; horizontal Tabletop selects the taller usable pane. Hinge bounds are converted from window-relative to Reader-local coordinates, then clamped to the measured Reader viewport. The unused display segment and hinge remain clear.
+- If no pane meets the minimum Reader size, an in-pane posture notice provides Close Reader, and System Back also exits Reader. Recipient's regular workspace header/insets are not duplicated while the Reader is open.
+- The Reader remains a continuous vertical document stream and keeps a matte PDF canvas. This is source geometry, not physical-foldable acceptance.
+
