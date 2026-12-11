@@ -241,3 +241,17 @@
 - Historical run #126/#83 results are not evidence for the current head.
 - After the complete UI source milestone, perform section-wise verification/fixes, then final full CI. Prepare an APK only after current-head verification; user opens/checks it before later physical-device acceptance.
 - No production data, secrets, object storage, encryption keys or `main` were changed.
+
+
+## 11 December 2026 — glass Mother Theme and press-feedback source refinement
+
+- Updated `app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt`:
+  - Bounded navigation glass now has two subtle radial droplet-lens highlights layered beneath content, in addition to its existing diagonal pearlescent sheen and pink/lavender reflection.
+  - Opaque G3 `StableSurface` panels now receive a restrained top-edge pearlescent sheen while remaining solid/readable.
+  - The five adaptive navigation variants now use a shared `GlassNavigationItem` helper with animated press sheen, selected semantics and 48 dp minimum height.
+  - Owner/Recipient role-selection controls also receive animated press sheen. Native interaction indication is retained.
+- Source commits: `1f12433678ebf68ed8dcdbfa2c888ff169774e52` and `fcd8a970322da56ec20ff0751aff0771fa4f99ea`.
+- Read-back static checks: five adaptive nav loops, five shared-item call sites plus one declaration, two droplet brushes, three pressed-state collectors (five nav items share per-item helper + role selector), two explicit native indications, solid G3 surface, balanced delimiters. This is not Kotlin/Compose compilation.
+- These are procedural droplet-like highlights and animated sheen, not true backdrop blur or optical refraction. Do not mark physical liquid-glass refraction as complete. Further source research/implementation and rendered performance/accessibility acceptance remain open.
+- Latest PR #8 head after this source change: `fcd8a970322da56ec20ff0751aff0771fa4f99ea`; PR remains open, draft, unmerged and mergeable=false. Base `main` remains `0a725c339863fe0894871da14d546380b64aba87`.
+- No build, lint, tests, CI, APK, screenshot, emulator, TalkBack, GPU profile, installation, deployment or migration was run.
