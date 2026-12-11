@@ -355,3 +355,11 @@
 - Added heading semantics to primary screens and Reader document title. Owner folder create/rename fields now submit via IME Done to the same guarded ViewModel actions.
 - No compile/build/lint/test/CI/APK or device acceptance was performed. Focus traversal, large text, TalkBack, photo contrast and fold/IME behavior remain runtime checks.
 
+
+## 11 December — fold-aware Reader and safe viewport
+
+- Added Reader-local fold posture handling. Vertical folds choose the wider display pane; horizontal folds choose the taller pane; hinge offsets are computed relative to Reader window position and clamped to its viewport.
+- Reader fallback is visible in the usable pane with Close Reader, and System Back closes Reader. No protected page or interactive Reader control is intentionally laid over a separating hinge.
+- Removed duplicate Recipient workspace header and double status/navigation inset while Reader is open; Reader owns its safe insets.
+- Source-only. Physical foldables, coordinate rounding, posture transitions, split-screen and system-bar acceptance are not verified. No build/test/CI/APK executed.
+
