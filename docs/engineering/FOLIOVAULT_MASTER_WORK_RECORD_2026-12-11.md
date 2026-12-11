@@ -390,3 +390,33 @@ Continue Gate 2 source completion against the live branch: reconcile the screen/
 - Source read-back confirms the two active message composers and opening-request composer have explicit labels and Send callbacks. No Android compile, keyboard/IME runtime session, TalkBack session, unit/Robolectric/instrumentation test or CI run was performed.
 - Messenger remains text-only. Audio message implementation remains blocked until Owner-approved duration/size/format/retention requirements are specified. This source change does not close the broader Messenger visual, audio or backend scope.
 - Gate 2 remains in progress. No APK, rendered acceptance, staging, deployment, migration or physical-device testing was performed.
+
+
+## 11 December 2026 — Messenger keyboard and confirmation-dialog accessibility follow-up
+
+**Checkpoint before this append:** `86112437d3a86c9afc85c455401db7a104b0794f`  
+**Canonical repo/branch:** `shadman122007/foliovault-backend` / `work/folio-ui-source-completion-20261209`  
+**PR #8:** open, draft, unmerged; base `main` remains `0a725c339863fe0894871da14d546380b64aba87`.
+
+### Completed in this source pass
+
+1. **Messenger keyboard labels and send actions:** Owner and Recipient accepted-message composers expose an explicit “Message” field label and IME Send action. Each action uses the same existing role-typed ViewModel method as the visible Send control, preserving nonblank/busy/accepted/open/unblocked guards. Recipient opening-request composer uses IME Send for the same Recipient-only request creation method as its visible button.
+2. **Confirmation dialog headings:** Owner permanent PDF deletion, folder deletion, renewal approve/decline, report review, Recipient local unlink, Owner device/document/global-ban and session/sign-out dialogs now expose their titles as semantic headings. Their Confirm/Cancel controls and explanatory scope text are unchanged.
+3. **Source evidence:** Root blob `d30dd0f24bfe13bc822c8aad6d51d8ec2146810e`; OwnerSecurityScreen blob `ad74229db16f9d899068ea3c9a86ee07ba799b4f`.
+4. **Documentation:** current source traceability audit, ViewModel-to-UI action matrix and resume checkpoint were appended with the IME and dialog-heading results.
+
+### Live repository and verification boundary
+
+- PR #8 at this checkpoint: `86112437d3a86c9afc85c455401db7a104b0794f`; open/draft/unmerged; base `main` at `0a725c339863fe0894871da14d546380b64aba87`; mergeable=false at last read.
+- Latest checked previous exact-head Gate 3 run #421 (`48794957158`) on `267f2a082900e963cca39d2a2506075409af7cef` concluded **skipped** with no validation jobs; combined commit status collection was empty. This is not a successful CI/test result.
+- No compile, build, lint, Android/backend test, CI validation job, APK, keyboard/IME runtime session, TalkBack session, accessibility scanner, screenshot, GPU profile, install, deployment, migration or physical-device test was performed.
+- No merge, main-branch change, production configuration/data/storage/secret/key mutation or deployment was performed.
+
+### Open work retained
+
+- User-source server URL entry remains unresolved against the current fixed app-configured host: source requires the user to enter an HTTPS server URL, but active Welcome only health-checks the fixed Render URL; Repository always returns/persists the configured constant and rewrites binding URLs. Do not add a cosmetic field; resolve safe URL persistence, Owner token host scoping, binding migration/recovery and host switching rules first.
+- Finish text-scale/focus traversal source review and then rendered/device acceptance for 1.5×/2.0× text, IME, keyboard, TalkBack and fold/tabletop posture transitions.
+- Measure text contrast on the actual FAV image crops and route gradients. Source alpha values do not establish contrast.
+- Preserve strict separation of Milky Opal, Liquid Glass, FAV Natural-Scene Gradient and Blue System Core. Current Liquid Glass source is translucent fill/highlights/press sheen, not actual backdrop refraction.
+- Keep Gate 3, build/test/CI, APK, deployment and physical-device acceptance closed until all UI source work is complete and separately authorized.
+
