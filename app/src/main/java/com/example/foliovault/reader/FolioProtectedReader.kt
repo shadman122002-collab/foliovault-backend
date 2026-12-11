@@ -120,7 +120,7 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
 private fun FoldedReaderUnavailable() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Rounded.Fold, null, tint = Color(0xFF1C5874), modifier = Modifier.size(32.dp))
+            Icon(Icons.Rounded.Info, null, tint = Color(0xFF1C5874), modifier = Modifier.size(32.dp))
             Text("Adjust the foldable posture", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold)
             Text(
                 "The current hinge leaves too little clear space for the protected Reader. Change the posture or resize the app to continue.",
