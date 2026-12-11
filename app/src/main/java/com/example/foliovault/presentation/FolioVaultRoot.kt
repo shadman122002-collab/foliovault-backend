@@ -126,7 +126,7 @@ fun FolioVaultRoot(
         }
         Box(Modifier.fillMaxSize().background(Pearl)) {
             AtmosphericBackdrop()
-            PageThemeAtmosphere(pageThemeKey, useFavGradient)
+            PageThemeAtmosphere(pageThemeKey)
             if (photoUrl != null) FolioNaturalPhotoBackground(photoUrl, photoAlpha)
             AnimatedContent(
                 targetState = role,
@@ -164,7 +164,7 @@ fun FolioVaultRoot(
 }
 
 @Composable
-private fun PageThemeAtmosphere(route: String, useFavGradient: Boolean) {
+private fun PageThemeAtmosphere(route: String) {
     if (route == "protected-reader") return
     val colors = when (route) {
         "welcome" -> listOf(Color(0x35A9C9D5), Color(0x22D8C8E8), Color.Transparent)
