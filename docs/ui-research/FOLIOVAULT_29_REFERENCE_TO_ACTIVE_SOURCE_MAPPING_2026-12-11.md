@@ -100,3 +100,11 @@ The current map is still only a source mapping. SceneView materials, photo/gradi
 - Owner Library access Switch exposes an accessible name tied to the PDF title and its Enabled/Disabled state. Recipient local unlink dialog explicitly warns it is local-only and does not revoke the server grant.
 - These controls are source semantics and interaction mappings, not visual or screen-reader acceptance.
 
+
+## 8. Reader and cross-screen adaptive refinements — source follow-up
+
+- Reader controls from references 14/24/27/28/29 now have an explicit width-based toolbar layout: below 600 dp the page title/status is on its own row, controls on a second row; below 264 dp the controls use 3+2 rows; 600 dp and above keeps one row. The underlying continuous protected-page list and matte canvas remain unchanged.
+- Root role transitions respect the Android animator setting and use no transition when animation is disabled. Vault opening/camera approach and the Reader Lamp also have system-animation checks.
+- Owner/Recipient screen titles, Owner Profile, Owner Security and Reader document title expose heading semantics. This supplements named controls, selected-state semantics and polite error/loading announcements.
+- Owner folder create/rename use IME Done with the existing ViewModel action; credential rotation retains Next/Done. These are source-level mappings, not runtime acceptance.
+
