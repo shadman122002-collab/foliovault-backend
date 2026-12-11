@@ -48,6 +48,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.example.foliovault.components.FolioDigitalVault3D
 import com.example.foliovault.components.FolioNaturalPhotoBackground
 import com.example.foliovault.components.FolioVaultAuthorizedReveal
@@ -734,81 +737,87 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
     var chatRequestDraft by remember { mutableStateOf("") }
 
     val resolver = context.applicationContext.contentResolver
+    val uploadScope = rememberCoroutineScope()
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             if (recipientLabel.isBlank()) {
                 pickerError = "Enter the intended Recipient name before selecting PDFs."
             } else {
-                try {
-                    val sources = uris.map { uri ->
-                        val metadata = resolver.query(
-                            uri,
-                            arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
-                            null,
-                            null,
-                            null,
-                        )?.use { cursor ->
-                            if (cursor.moveToFirst()) {
-                                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
-                                (if (nameIndex >= 0) cursor.getString(nameIndex) else null) to
-                                    (if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else -1L)
-                            } else null
-                        }
-                        val fileName = metadata?.first?.takeIf { it.isNotBlank() } ?: "protected-document.pdf"
-                        val mimeType = resolver.getType(uri)
-                        if (mimeType != null && !mimeType.equals("application/pdf", ignoreCase = true)) {
-                            throw IllegalArgumentException("$fileName is not a PDF.")
-                        }
-                        if (!fileName.endsWith(".pdf", ignoreCase = true) && mimeType == null) {
-                            throw IllegalArgumentException("$fileName could not be verified as a PDF.")
-                        }
-                        val declaredSize = metadata?.second?.takeIf { it > 0L } ?: run {
-                            val stream = resolver.openInputStream(uri)
-                                ?: throw IllegalStateException("Could not inspect $fileName.")
-                            stream.use { input ->
-                                val buffer = ByteArray(8192)
-                                var total = 0L
-                                try {
-                                    while (true) {
-                                        val count = input.read(buffer)
-                                        if (count < 0) break
-                                        total += count
-                                        if (total > 20L * 1024L * 1024L) {
-                                            throw IllegalArgumentException("$fileName exceeds the 20 MiB per-file limit.")
-                                        }
-                                    }
-                                } finally {
-                                    buffer.fill(0)
+                uploadScope.launch {
+                    pickerError = null
+                    try {
+                        val sources = withContext(Dispatchers.IO) {
+                            uris.map { uri ->
+                                val metadata = resolver.query(
+                                    uri,
+                                    arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                                    null,
+                                    null,
+                                    null,
+                                )?.use { cursor ->
+                                    if (cursor.moveToFirst()) {
+                                        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                                        val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                                        (if (nameIndex >= 0) cursor.getString(nameIndex) else null) to
+                                            (if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else -1L)
+                                    } else null
                                 }
-                                total
+                                val fileName = metadata?.first?.takeIf { it.isNotBlank() } ?: "protected-document.pdf"
+                                val mimeType = resolver.getType(uri)
+                                if (mimeType != null && !mimeType.equals("application/pdf", ignoreCase = true)) {
+                                    throw IllegalArgumentException("$fileName is not a PDF.")
+                                }
+                                if (!fileName.endsWith(".pdf", ignoreCase = true) && mimeType == null) {
+                                    throw IllegalArgumentException("$fileName could not be verified as a PDF.")
+                                }
+                                val declaredSize = metadata?.second?.takeIf { it > 0L } ?: run {
+                                    val stream = resolver.openInputStream(uri)
+                                        ?: throw IllegalStateException("Could not inspect $fileName.")
+                                    stream.use { input ->
+                                        val buffer = ByteArray(8192)
+                                        var total = 0L
+                                        try {
+                                            while (true) {
+                                                val count = input.read(buffer)
+                                                if (count < 0) break
+                                                total += count
+                                                if (total > 20L * 1024L * 1024L) {
+                                                    throw IllegalArgumentException("$fileName exceeds the 20 MiB per-file limit.")
+                                                }
+                                            }
+                                        } finally {
+                                            buffer.fill(0)
+                                        }
+                                        total
+                                    }
+                                }
+                                if (declaredSize <= 0L) {
+                                    throw IllegalArgumentException("Could not determine the size of $fileName.")
+                                }
+                                if (declaredSize > 20L * 1024L * 1024L) {
+                                    throw IllegalArgumentException("$fileName exceeds the 20 MiB per-file limit.")
+                                }
+                                OwnerPdfUploadSource(
+                                    fileName = fileName,
+                                    title = fileName.substringBeforeLast('.', fileName).ifBlank { "Protected document" },
+                                    sizeBytes = declaredSize,
+                                    readBytes = {
+                                        resolver.openInputStream(uri)?.use { it.readBytes() }
+                                            ?: throw IllegalStateException("Could not read $fileName.")
+                                    },
+                                )
                             }
                         }
-                        if (declaredSize <= 0L) {
-                            throw IllegalArgumentException("Could not determine the size of $fileName.")
-                        }
-                        if (declaredSize > 20L * 1024L * 1024L) {
-                            throw IllegalArgumentException("$fileName exceeds the 20 MiB per-file limit.")
-                        }
-                        OwnerPdfUploadSource(
-                            fileName = fileName,
-                            title = fileName.substringBeforeLast('.', fileName).ifBlank { "Protected document" },
-                            sizeBytes = declaredSize,
-                            readBytes = {
-                                resolver.openInputStream(uri)?.use { it.readBytes() }
-                                    ?: throw IllegalStateException("Could not read $fileName.")
-                            },
+                        val accepted = vm.uploadPdfBatch(
+                            files = sources,
+                            recipientLabel = recipientLabel.trim(),
+                            ownerNote = ownerNote.trim(),
+                            folderId = selectedFolderId,
                         )
+                        pickerError = if (accepted) null else "The selected PDF batch was not accepted. Review the server message."
+                    } catch (error: Exception) {
+                        pickerError = error.message ?: "The selected PDFs could not be prepared for upload."
                     }
-                    val accepted = vm.uploadPdfBatch(
-                        files = sources,
-                        recipientLabel = recipientLabel.trim(),
-                        ownerNote = ownerNote.trim(),
-                        folderId = selectedFolderId,
-                    )
-                    pickerError = if (accepted) null else "The selected PDF batch was not accepted. Review the server message."
-                } catch (error: Exception) {
-                    pickerError = error.message ?: "The selected PDFs could not be prepared for upload."
                 }
             }
         }
