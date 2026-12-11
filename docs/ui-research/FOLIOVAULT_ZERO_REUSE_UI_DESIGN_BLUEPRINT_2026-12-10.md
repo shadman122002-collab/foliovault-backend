@@ -393,3 +393,42 @@ The latest source review has closed the remaining known UI-source gaps identifie
 - Static source review covers all seven primary Kotlin files. All custom replacement composables referenced by Root are now defined; all public Owner/Recipient ViewModel methods have a UI/lifecycle reference. Balanced delimiter, import, empty-handler and unfinished-marker checks passed. This is source-shape verification only, not Kotlin compilation.
 
 **Gate 2 — UI source implementation: complete at source level.** This does not mean rendered or device acceptance is complete. Gate 3 must still verify Kotlin/Gradle compilation, lint, Robolectric, emulator screenshots/instrumentation, TalkBack/focus, actual photo/glass contrast, font scaling, touch target hit regions, reduced-motion runtime, responsive/fold hinge alignment, CDN/network behavior and low-end performance. The manual workflow requires user authorization before Gate 3. No build, lint, test, CI, APK, installation, deployment or migration has yet been run in this continuation.
+
+
+## 11 December 2026 — explicit Mother Glass and FAV gradient clarification
+
+This addendum records the user's latest visual clarification and supersedes any interpretation that conflates the FAV nature-gradient reference with the Milky Opalescent Vault reference.
+
+### Mother material: Glass
+
+- **Glass is the application-wide Mother Theme / visual language.** It governs the overall surface vocabulary, material response, edge treatment, layering, navigation, controls and visual coherence across Owner and Recipient.
+- This does **not** mean every component must be a translucent glass slab. Use the appropriate glass-derived material by function: signature glass for navigation and bounded controls; stable, readable acrylic/porcelain/sage-tinted surfaces for dense information, forms, messages, settings and security; matte G4 for PDF page pixels.
+- Other visual themes may be used inside this Mother Glass system where the task needs them. They are page-level accent environments, not competing app-wide mother themes.
+
+### FAV is a separate natural-scene treatment
+
+The FAV image is a rainforest/nature desktop interface reference. Its key characteristic is **not** Milky Opalescent styling:
+
+- Keep the real natural background partly visible.
+- Introduce a localized, richer colour field from one region/edge.
+- Let that colour progressively become lighter and more transparent across the surface until it blends into the natural photograph.
+- Do not make the whole photograph fully exposed and ungraded; do not cover the whole photograph with one solid/deep colour either.
+- The intended result is a controlled gradient transition: deep-to-soft-to-transparent, with some of the original natural scenery still visible through and around the interface.
+- The gradient hue and direction must complement the specific photograph and page, rather than using a universal fixed overlay.
+
+The FAV treatment is therefore a **photo + page-complementary gradient + Glass surface composition**. It is distinct from the pearlescent/frosted Milky Opalescent Vault.
+
+### Keep the references separate
+
+- **Milky Opalescent Vault:** outer vault shell / selected identity surfaces; creamy translucent pearl, frosted acrylic, restrained pink-lavender-cyan spectral reflections and soft edge light.
+- **Blue System Core:** inner technical core; transparent blue crystal, layered circuitry and controlled cyan illumination.
+- **FAV natural-scene gradient:** selected nature-atmosphere pages; partial photo visibility plus a localized gradient that fades into the natural scene.
+- **Other reference images:** apply their page/component-specific ideas (for example glass navigation, stable dashboard composition, PDF reading modes, forest login atmosphere, and futuristic lab/server-corridor geometry) only where they fit the corresponding FolioVault task.
+
+### Per-page theme rule
+
+Each page/destination should have its own complementary accent environment and visual emphasis while retaining the same Glass Mother Theme, shared typography, geometry, interaction rules and semantic readability. A page-specific theme must never replace the app-wide glass material language or reduce contrast. The PDF Reader remains the deliberate G4 matte exception for the document canvas.
+
+### Current source implementation note
+
+The active FolioVaultRoot.kt now selects route-specific atmospheric gradient palettes. Owner Overview, Owner Library and Recipient Library use distinct natural-scene gradient treatments; other destinations receive their own subtle page accent; the protected Reader receives no atmospheric overlay. The FAV gradient remains localized and fades to transparent over the partly visible rainforest photo. These are source changes only; visual calibration still awaits the post-UI acceptance gate.
