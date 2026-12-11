@@ -853,35 +853,68 @@ private fun DocumentRow(doc: OwnerDocumentItemDto, onCode: () -> Unit) {
 
 @Composable
 private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
+    var pendingDecision by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    var pendingDescription by remember { mutableStateOf("") }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
         item {
             GlassPanel(Modifier.fillMaxWidth()) {
                 Text("Activity & renewals", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                Text("Review access-renewal requests and notifications.", color = MutedInk, fontSize = 12.sp)
-                TextButton(onClick = vm::refreshActivity) { Text("Refresh activity") }
+                Text("Review access-renewal requests and notification history.", color = MutedInk, fontSize = 12.sp)
+                TextButton(onClick = vm::refreshActivity, enabled = !state.isActivityBusy) { Text("Refresh activity") }
             }
         }
-        items(state.renewalRequests.filter { it.status.equals("pending", true) }, key = { it.id }) { req ->
-            GlassPanel(Modifier.fillMaxWidth(), PaddingValues(16.dp)) {
-                Text(req.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
-                Text("${req.recipientLabel} · ${req.deviceLabel}", color = MutedInk, fontSize = 12.sp)
-                Text("Decision deadline: ${req.decisionDeadline}", color = MutedInk, fontSize = 10.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { vm.decideRenewal(req.id, true) }, enabled = !state.isActivityBusy, modifier = Modifier.weight(1f)) { Text("Approve") }
-                    OutlinedButton(onClick = { vm.decideRenewal(req.id, false) }, enabled = !state.isActivityBusy, modifier = Modifier.weight(1f)) { Text("Decline") }
+        if (state.renewalRequests.isNotEmpty()) {
+            item { Text("Renewal requests", color = Ink, fontWeight = FontWeight.SemiBold) }
+            items(state.renewalRequests, key = { it.id }) { req ->
+                GlassPanel(Modifier.fillMaxWidth(), PaddingValues(16.dp)) {
+                    Text(req.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
+                    Text(req.recipientLabel + " · " + req.deviceLabel, color = MutedInk, fontSize = 12.sp)
+                    Text("Requested: " + req.requestedAt, color = MutedInk, fontSize = 10.sp)
+                    Text("Decision deadline: " + req.decisionDeadline, color = MutedInk, fontSize = 10.sp)
+                    Text("Status: " + req.status, color = if (req.status.equals("pending", true)) DeepBlue else MutedInk, fontSize = 11.sp)
+                    if (req.status.equals("pending", true)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { pendingDescription = req.documentTitle + " for " + req.recipientLabel; pendingDecision = req.id to true },
+                                enabled = !state.isActivityBusy,
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Approve") }
+                            OutlinedButton(
+                                onClick = { pendingDescription = req.documentTitle + " for " + req.recipientLabel; pendingDecision = req.id to false },
+                                enabled = !state.isActivityBusy,
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Decline") }
+                        }
+                    }
                 }
             }
+        } else {
+            item { EmptyState("No renewal requests", "There are no renewal requests in the returned activity data.") }
         }
+        if (state.activityNotifications.isNotEmpty()) item { Text("Notifications", color = Ink, fontWeight = FontWeight.SemiBold) }
         items(state.activityNotifications, key = { it.id }) { note ->
             GlassPanel(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
                 Text(note.title, color = Ink, fontWeight = FontWeight.SemiBold)
                 Text(note.body, color = MutedInk, fontSize = 12.sp)
                 Text(note.createdAt, color = MutedInk, fontSize = 10.sp)
-                if (!note.isRead) TextButton(onClick = { vm.markActivityNotificationRead(note.id) }) { Text("Mark as read") }
+                if (!note.isRead) TextButton(onClick = { vm.markActivityNotificationRead(note.id) }, enabled = !state.isActivityBusy) { Text("Mark as read") }
             }
         }
         state.renewalRequestsError?.let { item { InlineNotice(it, true) } }
         state.activityNotificationsError?.let { item { InlineNotice(it, true) } }
+        state.errorBanner?.let { item { InlineNotice(it, true) } }
+        state.statusBanner?.let { item { InlineNotice(it, false) } }
+    }
+    pendingDecision?.let { decision ->
+        AlertDialog(
+            onDismissRequest = { if (!state.isActivityBusy) pendingDecision = null },
+            title = { Text(if (decision.second) "Approve renewal?" else "Decline renewal?") },
+            text = { Text((if (decision.second) "Approve continued access to " else "Decline continued access to ") + pendingDescription + "?") },
+            confirmButton = {
+                TextButton(onClick = { vm.decideRenewal(decision.first, decision.second); pendingDecision = null }, enabled = !state.isActivityBusy) { Text("Confirm") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDecision = null }, enabled = !state.isActivityBusy) { Text("Cancel") } },
+        )
     }
 }
 
