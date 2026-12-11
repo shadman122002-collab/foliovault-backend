@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -83,7 +84,7 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close protected reader", tint = Color(0xFF18384D))
                         }
                         Column(Modifier.weight(1f)) {
-                            Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.semantics { heading() })
                             Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF607985), fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         }
                     }
@@ -105,7 +106,7 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close protected reader", tint = Color(0xFF18384D))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.semantics { heading() })
                         Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF607985), fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     }
                     ReaderZoomOutButton(zoom, viewer.isPrivacyVeilActive) { zoom = (zoom - 0.25f).coerceAtLeast(1f) }
