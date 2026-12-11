@@ -2,6 +2,9 @@ package com.example.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -92,10 +95,12 @@ class OwnerViewModel(
 ) : ViewModel() {
 
     private var activeChatOperation: Job? = null
+    private var ownerOperationsJob = SupervisorJob(viewModelScope.coroutineContext[Job])
+    private var ownerOperationsScope = CoroutineScope(viewModelScope.coroutineContext + ownerOperationsJob)
 
     private fun launchChatOperation(block: suspend () -> Unit) {
         activeChatOperation?.cancel()
-        val operation = viewModelScope.launch(start = CoroutineStart.LAZY) {
+        val operation = ownerOperationsScope.launch(start = CoroutineStart.LAZY) {
             block()
         }
         activeChatOperation = operation
@@ -113,11 +118,24 @@ class OwnerViewModel(
     private var pendingUploadFolderId: String? = null
     private var ownerSessionExpiryJob: Job? = null
 
+    private fun cancelOwnerOperations() {
+        ownerOperationsJob.cancel()
+        ownerOperationsJob = SupervisorJob(viewModelScope.coroutineContext[Job])
+        ownerOperationsScope = CoroutineScope(viewModelScope.coroutineContext + ownerOperationsJob)
+        activeChatOperation = null
+        activeUploadBuffer?.fill(0)
+        activeUploadBuffer = null
+        pendingUploadBatch = null
+        pendingUploadRecipientLabel = null
+        pendingUploadOwnerNote = ""
+        pendingUploadFolderId = null
+    }
+
     private val _uiState = MutableStateFlow(OwnerUiState(isCheckingSession = true))
     val uiState: StateFlow<OwnerUiState> = _uiState.asStateFlow()
 
     init {
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             try {
                 val savedUrl = repository.loadSavedServerUrl()
                 val hasOwnerToken = repository.ownerSessionToken() != null
@@ -216,7 +234,7 @@ class OwnerViewModel(
             )
         }
 
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             try {
             when (val res = repository.ownerListDocuments(serverUrl)) {
                 is VaultResult.Failure -> {
@@ -317,6 +335,7 @@ class OwnerViewModel(
         if (serverChanged) {
             ownerSessionExpiryJob?.cancel()
             ownerSessionExpiryJob = null
+            cancelOwnerOperations()
         }
         _uiState.update {
             it.copy(
@@ -465,7 +484,7 @@ class OwnerViewModel(
         val totalBytes = files.sumOf { it.sizeBytes }
         val alreadyUploadedBytes = files.take(startIndex).sumOf { it.sizeBytes }
 
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             var completedBytes = alreadyUploadedBytes
             _uiState.update {
                 it.copy(
@@ -627,7 +646,7 @@ class OwnerViewModel(
     fun generateActivationCode(documentId: String) {
         if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             try {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             when (val res = repository.ownerGenerateActivationCode(serverUrl, documentId)) {
@@ -667,7 +686,7 @@ class OwnerViewModel(
         if (_uiState.value.isFoldersBusy) return
         val serverUrl = _uiState.value.serverUrl
         _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null) }
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             when (val result = repository.ownerListFolders(serverUrl)) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
@@ -686,7 +705,7 @@ class OwnerViewModel(
         if (_uiState.value.isStorageInventoryBusy || !_uiState.value.isAuthenticated) return
         val serverUrl = _uiState.value.serverUrl
         _uiState.update { it.copy(isStorageInventoryBusy = true, storageInventoryError = null) }
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             when (val result = repository.ownerStorageInventory(serverUrl)) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
@@ -716,7 +735,7 @@ class OwnerViewModel(
         if (name.isBlank() || _uiState.value.isFoldersBusy) return
         val serverUrl = _uiState.value.serverUrl
         _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             when (val result = repository.ownerCreateFolder(serverUrl, name.trim())) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
@@ -734,7 +753,7 @@ class OwnerViewModel(
         if (name.isBlank() || _uiState.value.isFoldersBusy) return
         val serverUrl = _uiState.value.serverUrl
         _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             when (val result = repository.ownerRenameFolder(serverUrl, folderId, name.trim())) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
@@ -752,7 +771,7 @@ class OwnerViewModel(
         if (_uiState.value.isFoldersBusy) return
         val serverUrl = _uiState.value.serverUrl
         _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             when (val result = repository.ownerDeleteFolder(serverUrl, folderId)) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
@@ -772,7 +791,7 @@ class OwnerViewModel(
         if (_uiState.value.isFoldersBusy) return
         val serverUrl = _uiState.value.serverUrl
         _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             when (val result = repository.ownerMoveDocumentToFolder(serverUrl, documentId, folderId)) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
@@ -790,7 +809,7 @@ class OwnerViewModel(
         if (_uiState.value.isFoldersBusy) return
         val serverUrl = _uiState.value.serverUrl
         _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             when (val result = repository.ownerIssueFolderActivationCodes(serverUrl, folderId)) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
@@ -818,7 +837,7 @@ class OwnerViewModel(
         if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
         _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             when (val result = repository.ownerDeleteDocument(serverUrl, documentId)) {
                 is VaultResult.Failure -> handleOwnerFailure(result)
                 is VaultResult.Success -> {
@@ -839,7 +858,7 @@ class OwnerViewModel(
     fun toggleDocumentEnabled(documentId: String, enabled: Boolean) {
         if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             try {
             _uiState.update { it.copy(isBusy = true, errorBanner = null) }
             when (val res = repository.ownerToggleDocumentAccess(serverUrl, documentId, enabled)) {
@@ -871,7 +890,7 @@ class OwnerViewModel(
     fun revokeDevice(deviceId: String) {
         if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             try {
             _uiState.update { it.copy(isBusy = true, errorBanner = null) }
             when (val res = repository.ownerRevokeDevice(serverUrl, deviceId)) {
@@ -930,7 +949,7 @@ class OwnerViewModel(
     fun setDocumentGrantBanned(deviceId: String, banned: Boolean) {
         if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             try {
                 when (val result = repository.ownerSetDocumentGrantBan(serverUrl, deviceId, banned)) {
@@ -962,7 +981,7 @@ class OwnerViewModel(
     fun setGlobalDeviceBanned(deviceId: String, banned: Boolean) {
         if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             try {
                 when (val result = repository.ownerSetGlobalDeviceBan(serverUrl, deviceId, banned)) {
@@ -1041,7 +1060,7 @@ class OwnerViewModel(
             return
         }
         val serverUrl = _uiState.value.serverUrl
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             try {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             when (val res = repository.ownerRotateCredential(serverUrl, currentPassphrase, newPassphrase)) {
@@ -1079,7 +1098,7 @@ class OwnerViewModel(
     fun revokeAllSessions() {
         if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             try {
             _uiState.update {
                 it.copy(
@@ -1125,6 +1144,7 @@ class OwnerViewModel(
                             statusBanner = "Revoked ${res.data} owner session(s).",
                         )
                     }
+                    cancelOwnerOperations()
                 }
             }
         
@@ -1145,15 +1165,51 @@ class OwnerViewModel(
         if (_uiState.value.isBusy) return
         ownerSessionExpiryJob?.cancel()
         ownerSessionExpiryJob = null
+        cancelOwnerOperations()
         val serverUrl = _uiState.value.serverUrl
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isBusy = true,
-                    errorBanner = null,
+                    isAuthenticated = false,
+                    passphraseInput = "",
                     rotationCurrentPassphraseInput = "",
                     rotationNewPassphraseInput = "",
                     hasSensitiveCredentialInput = false,
+                    documents = emptyList(),
+                    hasLoadedDocuments = false,
+                    isLoadingDocuments = false,
+                    documentsLoadError = null,
+                    folders = emptyList(),
+                    isFoldersBusy = false,
+                    foldersLoadError = null,
+                    storageInventory = null,
+                    isStorageInventoryBusy = false,
+                    storageInventoryError = null,
+                    latestGeneratedCode = null,
+                    latestFolderAssignment = null,
+                    renewalRequests = emptyList(),
+                    activityNotifications = emptyList(),
+                    isActivityBusy = false,
+                    renewalRequestsError = null,
+                    activityNotificationsError = null,
+                    chatConversations = emptyList(),
+                    selectedChatTimeline = null,
+                    selectedChatConversationId = null,
+                    isChatBusy = false,
+                    chatError = null,
+                    chatStatus = null,
+                    chatReports = emptyList(),
+                    isChatReportsBusy = false,
+                    chatReportsError = null,
+                    uploadProgressPercent = null,
+                    uploadOverallProgressPercent = null,
+                    uploadCurrentFileName = null,
+                    uploadCompletedFiles = 0,
+                    uploadTotalFiles = 0,
+                    uploadFailedFileName = null,
+                    uploadStage = null,
+                    sessionExpiresAtEpoch = 0L,
                 )
             }
             val logoutResult = try {
@@ -1216,7 +1272,7 @@ class OwnerViewModel(
                 activityNotificationsError = null,
             )
         }
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             try {
                 val requests = repository.ownerListRenewalRequests(current.serverUrl)
                 val notifications = repository.ownerNotifications(current.serverUrl)
@@ -1263,7 +1319,7 @@ class OwnerViewModel(
         val current = _uiState.value
         if (!current.isAuthenticated || current.isActivityBusy) return
         _uiState.update { it.copy(isActivityBusy = true, renewalRequestsError = null) }
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             try {
                 when (val result = repository.ownerDecideRenewal(current.serverUrl, requestId, approve)) {
                     is VaultResult.Failure -> {
@@ -1309,7 +1365,7 @@ class OwnerViewModel(
         val current = _uiState.value
         if (!current.isAuthenticated || current.isActivityBusy) return
         _uiState.update { it.copy(isActivityBusy = true, activityNotificationsError = null) }
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             try {
                 when (val result = repository.ownerMarkNotificationRead(current.serverUrl, notificationId)) {
                     is VaultResult.Failure -> {
@@ -1566,7 +1622,7 @@ class OwnerViewModel(
     fun refreshChatReports(status: String = "open") {
         val current = _uiState.value
         if (!current.isAuthenticated || current.isChatReportsBusy) return
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             try {
                 _uiState.update { it.copy(isChatReportsBusy = true, chatReportsError = null) }
                 when (val result = repository.ownerChatReports(current.serverUrl, status)) {
@@ -1590,7 +1646,7 @@ class OwnerViewModel(
     fun reviewChatReport(reportId: String, decision: String, reviewNote: String = "") {
         val current = _uiState.value
         if (!current.isAuthenticated || current.isChatReportsBusy) return
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             try {
                 _uiState.update { it.copy(isChatReportsBusy = true, chatReportsError = null, chatStatus = null) }
                 when (val result = repository.ownerReviewChatReport(current.serverUrl, reportId, decision, reviewNote)) {
@@ -1662,7 +1718,7 @@ class OwnerViewModel(
     fun resetDeviceChatPolicy(deviceId: String) {
         val current = _uiState.value
         if (!current.isAuthenticated || current.isChatBusy) return
-        viewModelScope.launch {
+        ownerOperationsScope.launch {
             try {
             _uiState.update {
                 it.copy(isChatBusy = true, chatError = null, chatStatus = null)
@@ -1725,48 +1781,81 @@ class OwnerViewModel(
         cancelExpiryJob: Boolean = true,
     ) {
         val sessionExpired = failure.code in OWNER_SESSION_FAILURE_CODES
-        if (sessionExpired) {
-            if (cancelExpiryJob) {
-                ownerSessionExpiryJob?.cancel()
-                ownerSessionExpiryJob = null
+        if (!sessionExpired) {
+            _uiState.update {
+                it.copy(
+                    isBusy = false,
+                    errorBanner = failure.message,
+                )
             }
-            // Clear the stale local token as well as the visible authenticated state.
-            repository.ownerLogout(_uiState.value.serverUrl)
+            return
         }
+
+        if (cancelExpiryJob) {
+            ownerSessionExpiryJob?.cancel()
+            ownerSessionExpiryJob = null
+        }
+        val serverUrl = _uiState.value.serverUrl
+
+        // Clear private Owner state synchronously before invalidating in-flight requests.
+        // A late success from an older request must not repopulate a signed-out workspace.
         _uiState.update {
             it.copy(
                 isBusy = false,
-                isAuthenticated = if (sessionExpired) false else it.isAuthenticated,
-                rotationCurrentPassphraseInput = if (sessionExpired) "" else it.rotationCurrentPassphraseInput,
-                rotationNewPassphraseInput = if (sessionExpired) "" else it.rotationNewPassphraseInput,
-                hasSensitiveCredentialInput = if (sessionExpired) false else it.hasSensitiveCredentialInput,
-                documents = if (sessionExpired) emptyList() else it.documents,
-                folders = if (sessionExpired) emptyList() else it.folders,
-                latestGeneratedCode = if (sessionExpired) null else it.latestGeneratedCode,
-                latestFolderAssignment = if (sessionExpired) null else it.latestFolderAssignment,
-                isFoldersBusy = if (sessionExpired) false else it.isFoldersBusy,
-                foldersLoadError = if (sessionExpired) null else it.foldersLoadError,
-                storageInventory = if (sessionExpired) null else it.storageInventory,
-                isStorageInventoryBusy = if (sessionExpired) false else it.isStorageInventoryBusy,
-                storageInventoryError = if (sessionExpired) null else it.storageInventoryError,
-                hasLoadedDocuments = if (sessionExpired) false else it.hasLoadedDocuments,
-                isLoadingDocuments = if (sessionExpired) false else it.isLoadingDocuments,
-                documentsLoadError = if (sessionExpired) null else it.documentsLoadError,
-                chatConversations = if (sessionExpired) emptyList() else it.chatConversations,
-                selectedChatTimeline = if (sessionExpired) null else it.selectedChatTimeline,
-                selectedChatConversationId = if (sessionExpired) null else it.selectedChatConversationId,
-                isChatBusy = if (sessionExpired) false else it.isChatBusy,
-                chatError = if (sessionExpired) null else it.chatError,
-                chatReports = if (sessionExpired) emptyList() else it.chatReports,
-                isChatReportsBusy = if (sessionExpired) false else it.isChatReportsBusy,
-                chatReportsError = if (sessionExpired) null else it.chatReportsError,
-                sessionExpiresAtEpoch = if (sessionExpired) 0L else it.sessionExpiresAtEpoch,
+                isAuthenticated = false,
+                passphraseInput = "",
+                rotationCurrentPassphraseInput = "",
+                rotationNewPassphraseInput = "",
+                hasSensitiveCredentialInput = false,
+                documents = emptyList(),
+                hasLoadedDocuments = false,
+                isLoadingDocuments = false,
+                documentsLoadError = null,
+                folders = emptyList(),
+                isFoldersBusy = false,
+                foldersLoadError = null,
+                storageInventory = null,
+                isStorageInventoryBusy = false,
+                storageInventoryError = null,
+                latestGeneratedCode = null,
+                latestFolderAssignment = null,
+                renewalRequests = emptyList(),
+                activityNotifications = emptyList(),
+                isActivityBusy = false,
+                renewalRequestsError = null,
+                activityNotificationsError = null,
+                chatConversations = emptyList(),
+                selectedChatTimeline = null,
+                selectedChatConversationId = null,
+                isChatBusy = false,
+                chatError = null,
+                chatStatus = null,
+                chatReports = emptyList(),
+                isChatReportsBusy = false,
+                chatReportsError = null,
+                uploadProgressPercent = null,
+                uploadOverallProgressPercent = null,
+                uploadCurrentFileName = null,
+                uploadCompletedFiles = 0,
+                uploadTotalFiles = 0,
+                uploadFailedFileName = null,
+                uploadStage = null,
+                sessionExpiresAtEpoch = 0L,
                 errorBanner = failure.message,
             )
+        }
+        cancelOwnerOperations()
+        withContext(NonCancellable) {
+            try {
+                repository.ownerLogout(serverUrl)
+            } catch (_: Exception) {
+                // Local state and all in-flight request scopes are already invalidated.
+            }
         }
     }
 
     override fun onCleared() {
+        ownerOperationsJob.cancel()
         activeUploadBuffer?.fill(0)
         activeUploadBuffer = null
         pendingUploadBatch = null
