@@ -1813,7 +1813,8 @@ class OwnerViewModel(
         // A late success from an older request must not repopulate a signed-out workspace.
         _uiState.update {
             it.copy(
-                isBusy = false,
+                // Keep sign-in disabled until the stale repository token is cleared.
+                isBusy = true,
                 isAuthenticated = false,
                 passphraseInput = "",
                 rotationCurrentPassphraseInput = "",
@@ -1862,6 +1863,10 @@ class OwnerViewModel(
                 repository.ownerLogout(serverUrl)
             } catch (_: Exception) {
                 // Local state and all in-flight request scopes are already invalidated.
+            }
+            // Re-enable sign-in only after repository logout has cleared the old token.
+            _uiState.update { state ->
+                if (state.isAuthenticated) state else state.copy(isBusy = false)
             }
         }
     }
