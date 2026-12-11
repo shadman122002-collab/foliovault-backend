@@ -554,3 +554,58 @@ This is source inspection/documentation only. No build, lint, tests, screenshot 
 
 - Confirm at Gate 3 that a failed preparation shows a working Retry control, a second retry failure remains retryable when permitted by server quota, document-specific ban closes only that Reader/grant and unrelated documents remain usable, and device-wide ban exits the Reader and blocks the whole FolioVault app.
 - The retry endpoint's server-enforced retry limit remains authoritative; a UI retry button cannot bypass server rate/quota policy.
+
+---
+
+## 11 December 2026 — Owner session-operation isolation and Recipient chat grant guards
+
+### Task and exact source scope
+
+Continued the active Gate 2 route × state × action audit from the then-current branch head `4374af19adb0aea61410ca52357dc5aa7f3bc4a6`. This was a source-only security/lifecycle correction; Gate 3 remained closed.
+
+### Owner session and request-lifecycle corrections
+
+- `OwnerViewModel.kt` now owns an authenticated-operation child `CoroutineScope` backed by a `SupervisorJob` parented to `viewModelScope`. The session-restoration coroutine, sign-in, server health/origin flow, explicit sign-out and 24-hour expiry timer intentionally remain under the ViewModel lifetime; authenticated workspace API requests and the shared Owner chat operation now run in the cancellable child scope.
+- `cancelOwnerOperations()` invalidates that child scope and creates a fresh scope for a later Owner session. It also zeroes the currently held upload byte buffer, drops pending upload-source closures and associated Recipient/note/folder metadata, and detaches the tracked chat operation.
+- The authenticated operation scope is invalidated on server-origin change, successful revoke-all, explicit sign-out, Owner session-expired/revoked/credential-revoked handling and ViewModel teardown.
+- Session failure now clears Owner-private UI state before cancellation: documents/folders/storage, generated and folder-assignment codes, renewal/activity data, chat timelines/reports, credential inputs, upload progress and session expiry are removed. Sign-in remains busy/disabled until best-effort `repository.ownerLogout()` completes its local RAM-token clear; only then is sign-in re-enabled. This closes the local-token-cleanup versus immediate reauthentication race.
+- Successful revoke-all also clears renewal/activity collections and upload presentation state, not only the main document/chat collections.
+
+### Recipient grant-bound chat response corrections
+
+- `RecipientViewModel.kt` now checks the active `chatBindingDeviceId` before applying every chat result/error for timeline load, opening chat request, message send, message report and conversation lifecycle/reload.
+- The Send loading-state mutation is grant-guarded as well as its eventual response. Report, lifecycle and timeline exception paths are guarded too.
+- `clearChatState()` continues to cancel the active chat operation and null the binding identity. The active Root grant-selection call sites invoke this cleanup before loading a different document conversation; stale results cannot then overwrite the newly selected grant's timeline, busy state, status or error.
+- Server-side mutations are still performed only through the existing repository/API path. This UI-state guard does not claim to undo a request already accepted by the server.
+
+### Source commits
+
+- `83a807428e26445afb2c0ffb5b04125533bdaf41` — introduce cancellable Owner authenticated-operation scope and session invalidation.
+- `9c87c4ae1a21e6d64852ec101a081cb084f7568f` — keep Owner session restoration under the ViewModel lifetime.
+- `e90c071bf92f3a57a64cad50a3e240fc0b1b986a` — add Recipient per-grant chat response guards.
+- `f3da5283f914e54a954de7d01a279a21624f4b3a` — guard Recipient chat-load exception state.
+- `63a8dff9a717163e15b26518393b7badb8aa5ee0` — guard Recipient send loading state by active grant.
+- `b6d5a7090e5599ae5a484fe71b997baebadb2819` — clear remaining Owner activity/renewal/upload state after revoke-all.
+- `4374af19adb0aea61410ca52357dc5aa7f3bc4a6` — hold Owner reauthentication until stale local token cleanup completes.
+
+### Static read-back
+
+- Re-fetched OwnerViewModel at blob `0f6528833d71eb7daccdeed0c416a797fc7938aa`; verified that session restoration is back under `viewModelScope`, authenticated workspace calls use the Owner operation scope, and invalidation is connected to origin change, revoke-all, sign-out, session failure and `onCleared()`.
+- Re-fetched RecipientViewModel at blob `8a0a80355fc17cfe75755d772b7640d592e713bc`; reviewed each of the five grant-bound chat paths and all associated result/error branches.
+- Re-fetched FolioVaultRoot at blob `84baab0a7f77605022df0cdb6764fb67f60d6d91`; confirmed the grant-selection UI clears chat state before loading the selected binding's conversation.
+- The Repository logout source clears the in-memory Owner token before awaiting remote logout confirmation. The ViewModel now prevents reauthentication until this local cleanup phase has completed.
+
+### Exact-head workflow evidence and verification boundary
+
+- Exact head at the source-checkpoint read: `4374af19adb0aea61410ca52357dc5aa7f3bc4a6`.
+- Pull-request-event workflow run list: empty.
+- Push workflow run `#497` (`48831013232`) completed **skipped**. Both `Backend security, API and migration validation` and `Android lint, Robolectric, emulator and debug APK` jobs were skipped.
+- Combined commit statuses: empty. Neither skipped jobs nor an empty status collection are a passing validation.
+- No Gradle/Kotlin compile/build, lint, unit/Robolectric/UI/instrumentation test, backend runtime/API test, emulator render, screenshot review, TalkBack, APK assembly, installation, migration, deployment, physical-device acceptance or enterprise security assessment was run.
+
+### Remaining Gate 2 work and next task
+
+- Continue the Recipient expiry/revocation/lost-key/local-binding-save-failure lifecycle review across the Repository, ViewModel and Root screens; verify source handling for encrypted binding reload failures, Keystore-key loss/recovery, token renewal and stale responses from notification/page/preparation work.
+- Reconcile Loading/Empty/Error/Retry/Revoked/Disabled states against actual server-backed state and preserve the separate global-device-ban versus document-only-ban behavior.
+- Then finish remaining compact/landscape/fold, 2× text scaling, touch-target, keyboard/focus/TalkBack, photographic-background contrast/reduced-motion source review and the full 29-reference mapping.
+- Gate 3 build/tests/CI/APK remain frozen until the complete UI source milestone and reference reconciliation are done.
