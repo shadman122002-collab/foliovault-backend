@@ -1,5 +1,7 @@
 package com.example.foliovault.presentation
 
+import android.animation.ValueAnimator
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -258,7 +260,12 @@ private fun WelcomeVault(
     val connected = ownerState.serviceHealth != null
     var approachStarted by remember { mutableStateOf(false) }
     val cameraApproach by animateFloatAsState(
-        targetValue = if (connected && approachStarted) 1f else 0.08f,
+        targetValue = when {
+            !connected -> 0.08f
+            !ValueAnimator.areAnimatorsEnabled() -> 1f
+            approachStarted -> 1f
+            else -> 0.08f
+        },
         animationSpec = tween(2600, easing = FastOutSlowInEasing),
         label = "distant-vault-camera-approach",
     )
