@@ -59,6 +59,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onGloballyPositioned
 import android.provider.OpenableColumns
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardActions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -876,7 +878,16 @@ private fun OwnerSignIn(state: OwnerUiState, vm: OwnerViewModel) {
             Text("Owner access", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Text("Authenticate to manage your protected library.", color = MutedInk, fontSize = 13.sp)
             Spacer(Modifier.height(20.dp))
-            OutlinedTextField(value = state.passphraseInput, onValueChange = vm::updatePassphrase, modifier = Modifier.fillMaxWidth(), label = { Text("Owner passphrase") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+            OutlinedTextField(
+                value = state.passphraseInput,
+                onValueChange = vm::updatePassphrase,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Owner passphrase") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { vm.signIn() }),
+            )
             Spacer(Modifier.height(18.dp))
             Button(onClick = vm::signIn, enabled = !state.isBusy && state.passphraseInput.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                 if (state.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Unlock owner console")
@@ -1719,7 +1730,15 @@ private fun RecipientActivation(state: RecipientUiState, vm: RecipientViewModel)
             Text("Enter your vault", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
             Text("Use the one-time code provided by the Owner to open your assigned documents.", color = MutedInk, fontSize = 13.sp)
             Spacer(Modifier.height(16.dp))
-            OutlinedTextField(value = state.activationCodeInput, onValueChange = vm::updateActivationCode, modifier = Modifier.fillMaxWidth(), label = { Text("One-time activation code") }, singleLine = true)
+            OutlinedTextField(
+                value = state.activationCodeInput,
+                onValueChange = vm::updateActivationCode,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("One-time activation code") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { vm.activateDevice() }),
+            )
             Spacer(Modifier.height(12.dp))
             Button(onClick = vm::activateDevice, enabled = !state.isBusy && state.activationCodeInput.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                 if (state.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Verify & open vault")
