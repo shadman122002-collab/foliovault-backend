@@ -104,6 +104,13 @@ class RecipientViewModel(
     private var notificationRefreshJob: Job? = null
     private var notificationMutationJob: Job? = null
     private var activeChatOperation: Job? = null
+    private val activeLocalMutationJobs = mutableSetOf<Job>()
+
+    private fun trackLocalMutation(job: Job) {
+        activeLocalMutationJobs += job
+        job.invokeOnCompletion { activeLocalMutationJobs.remove(job) }
+        job.start()
+    }
 
     private fun launchChatOperation(block: suspend () -> Unit) {
         activeChatOperation?.cancel()
@@ -234,7 +241,7 @@ class RecipientViewModel(
             _uiState.update { it.copy(errorBanner = "Enter the one-time activation code shared by the owner.") }
             return
         }
-        viewModelScope.launch {
+        val mutation = viewModelScope.launch(start = CoroutineStart.LAZY) {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             try {
                 when (val res = repository.activateDevice(current.serverUrl, current.activationCodeInput)) {
@@ -324,6 +331,7 @@ class RecipientViewModel(
                 }
             }
         }
+        trackLocalMutation(mutation)
     }
 
     fun completeActivationReveal() {
@@ -355,7 +363,7 @@ class RecipientViewModel(
                             notificationRefreshJob,
                             notificationMutationJob,
                             activeChatOperation,
-                        )
+                        ) + activeLocalMutationJobs.toList()
                     ).distinct()
                 pendingJobs.forEach { it.cancel() }
                 cancelPageFetches()
@@ -364,9 +372,11 @@ class RecipientViewModel(
                 notificationRefreshJob = null
                 notificationMutationJob = null
                 activeChatOperation = null
+                activeLocalMutationJobs.toList().forEach { it.cancel() }
                 clearChatState()
                 repository.clearRecipientTokens()
                 pendingJobs.joinAll()
+                activeLocalMutationJobs.clear()
                 purgeMemoryPageCache()
                 // A cancelled renewal may have been unwinding after it populated a
                 // RAM token. Clear a second time after all children have completed.
@@ -406,7 +416,7 @@ class RecipientViewModel(
 
     fun renewTokenManually(binding: PersistedDeviceBinding) {
         if (_uiState.value.isBusy) return
-        viewModelScope.launch {
+        val mutation = viewModelScope.launch(start = CoroutineStart.LAZY) {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             try {
                 when (val res = repository.renewAccessToken(binding)) {
@@ -439,6 +449,7 @@ class RecipientViewModel(
                 }
             }
         }
+        trackLocalMutation(mutation)
     }
 
     private fun isVaultBoundaryFailure(code: String): Boolean = code in setOf(
@@ -463,6 +474,7 @@ class RecipientViewModel(
         notificationRefreshJob?.cancel()
         notificationMutationJob?.cancel()
         activeChatOperation?.cancel()
+        activeLocalMutationJobs.toList().forEach { it.cancel() }
         purgeMemoryPageCache()
         _uiState.update {
             it.copy(
@@ -498,6 +510,7 @@ class RecipientViewModel(
         notificationRefreshJob?.cancel()
         notificationMutationJob?.cancel()
         activeChatOperation?.cancel()
+        activeLocalMutationJobs.toList().forEach { it.cancel() }
         purgeMemoryPageCache()
         _uiState.update {
             it.copy(
@@ -975,7 +988,7 @@ class RecipientViewModel(
                 statusBanner = null,
             )
         }
-        viewModelScope.launch {
+        val mutation = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 repository.unlinkBinding(binding)
                 val bindings = repository.loadBindings()
@@ -1000,6 +1013,7 @@ class RecipientViewModel(
                 }
             }
         }
+        trackLocalMutation(mutation)
     }
 
 
@@ -1563,6 +1577,7 @@ class RecipientViewModel(
             notificationRefreshJob?.cancel()
             notificationMutationJob?.cancel()
             activeChatOperation?.cancel()
+            activeLocalMutationJobs.toList().forEach { it.cancel() }
             purgeMemoryPageCache()
             _uiState.update {
                 it.copy(
