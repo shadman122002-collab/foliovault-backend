@@ -299,8 +299,9 @@ private fun AdaptiveWorkspaceNavigation(
     onSelect: (String) -> Unit,
     content: @Composable () -> Unit,
 ) {
+    val separatingHinge = rememberSeparatingHinge()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (maxWidth < 600.dp) {
+        if (maxWidth < 600.dp || separatingHinge) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
                 GlassPanel(Modifier.fillMaxWidth(), PaddingValues(horizontal = 6.dp, vertical = 5.dp)) {
@@ -315,7 +316,7 @@ private fun AdaptiveWorkspaceNavigation(
                                 Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
                                     .clickable { onSelect(destination.label) }
                                     .background(if (active) Color(0x6689B8C8) else Color.Transparent)
-                                    .padding(vertical = 7.dp),
+                                    .heightIn(min = 48.dp).padding(vertical = 7.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(21.dp))
@@ -328,7 +329,7 @@ private fun AdaptiveWorkspaceNavigation(
         } else {
             Row(Modifier.fillMaxSize()) {
                 GlassPanel(
-                    Modifier.width(if (maxWidth < 840.dp) 92.dp else 218.dp).fillMaxHeight(),
+                    Modifier.width(if (maxWidth < 840.dp) 132.dp else 220.dp).fillMaxHeight(),
                     PaddingValues(10.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -338,7 +339,7 @@ private fun AdaptiveWorkspaceNavigation(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                                     .clickable { onSelect(destination.label) }
                                     .background(if (active) Color(0x6689B8C8) else Color.Transparent)
-                                    .padding(horizontal = 9.dp, vertical = 12.dp),
+                                    .heightIn(min = 48.dp).padding(horizontal = 9.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(22.dp))
