@@ -21,7 +21,6 @@ from app.crypto import (
     verify_ecdsa_p256_signature,
 )
 from app.database import get_db
-from app.chat_models import ChatModerationState
 from app.models import (
     DeviceBinding,
     Document,
@@ -46,7 +45,13 @@ class AuthorizedDeviceContext:
 def ensure_device_not_banned(db: Session, key_fingerprint: str) -> None:
     fingerprint = (key_fingerprint or "").strip().upper()
     if not fingerprint:
-        return
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "DEVICE_KEY_UNAVAILABLE",
+                "message": "The registered device key fingerprint is unavailable; protected access is denied.",
+            },
+        )
     owner_ban = db.scalar(
         select(GlobalDeviceBan.id)
         .where(
@@ -55,20 +60,14 @@ def ensure_device_not_banned(db: Session, key_fingerprint: str) -> None:
         )
         .limit(1)
     )
-    legacy_ban = db.scalar(
-        select(ChatModerationState.id)
-        .where(
-            ChatModerationState.device_key_fingerprint == fingerprint,
-            ChatModerationState.permanently_banned.is_(True),
-        )
-        .limit(1)
-    )
-    if owner_ban is not None or legacy_ban is not None:
+    # Chat moderation is a conversation-only policy. It must never be promoted
+    # into a global device ban that blocks PDF access or unrelated app features.
+    if owner_ban is not None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
                 "code": "DEVICE_POLICY_BANNED",
-                "message": "This device key is blocked by the FolioVault policy.",
+                "message": "This device is blocked from using FolioVault by the Owner.",
             },
         )
 
