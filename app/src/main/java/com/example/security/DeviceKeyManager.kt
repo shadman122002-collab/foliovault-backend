@@ -44,7 +44,18 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
 
     override fun getOrCreateDeviceKey(alias: String): DeviceKeyMetadata {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val existingEntry = keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry
+        val existingEntry = try {
+            keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry
+        } catch (error: Exception) {
+            if (
+                error is KeyPermanentlyInvalidatedException ||
+                error is UnrecoverableKeyException ||
+                error is InvalidKeyException
+            ) {
+                throw DeviceKeyUnavailableException(cause = error)
+            }
+            throw error
+        }
         val keyPair: KeyPair = if (existingEntry != null) {
             KeyPair(existingEntry.certificate.publicKey, existingEntry.privateKey)
         } else {
