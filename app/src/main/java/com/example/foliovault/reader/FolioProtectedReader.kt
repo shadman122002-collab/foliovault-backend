@@ -161,7 +161,7 @@ private fun FoldedReaderUnavailable(modifier: Modifier, onClose: () -> Unit) {
         Text("Adjust the foldable posture", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
         Text(
             "The current hinge leaves too little clear space for the protected Reader. Change the posture or resize the app to continue.",
-            color = Color(0xFF607985),
+            color = Color(0xFF526B78),
             fontSize = 12.sp,
         )
         Button(onClick = onClose) { Text("Close reader") }
@@ -208,7 +208,7 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
                         }
                         Column(Modifier.weight(1f)) {
                             Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.semantics { heading() })
-                            Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF607985), fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                            Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF526B78), fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         }
                     }
                     if (maxWidth >= 264.dp) {
@@ -244,7 +244,7 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
                     }
                     Column(Modifier.weight(1f)) {
                         Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.semantics { heading() })
-                        Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF607985), fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF526B78), fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     }
                     ReaderZoomOutButton(zoom, viewer.isPrivacyVeilActive) { zoom = (zoom - 0.25f).coerceAtLeast(1f) }
                     ReaderZoomInButton(zoom, viewer.isPrivacyVeilActive) { zoom = (zoom + 0.25f).coerceAtMost(3.5f) }
@@ -258,7 +258,7 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
             Modifier.fillMaxWidth().background(Color(0xEAF8FBFC)).padding(horizontal = 16.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Zoom", color = Color(0xFF607985), fontSize = 11.sp)
+            Text("Zoom", color = Color(0xFF526B78), fontSize = 11.sp)
             Slider(
                 value = zoom,
                 onValueChange = { zoom = it },
@@ -281,7 +281,7 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(Icons.Rounded.Coffee, null, tint = Color(0xFF1C5874), modifier = Modifier.size(42.dp))
                         Text("Reading paused", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, fontSize = 20.sp)
-                        Text("Your protected session remains active on this device.", color = Color(0xFF607985), fontSize = 12.sp)
+                        Text("Your protected session remains active on this device.", color = Color(0xFF526B78), fontSize = 12.sp)
                         Button(onClick = { breakMode = false }) { Text("Resume reading") }
                     }
                 }
@@ -327,7 +327,7 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
                                 }
                             } else {
                                 Box(Modifier.fillMaxWidth().height(460.dp), contentAlignment = Alignment.Center) {
-                                    Text("Preparing page $page", color = Color(0xFF607985))
+                                    Text("Preparing page $page", color = Color(0xFF526B78))
                                 }
                             }
                         }
@@ -381,7 +381,7 @@ private fun ReaderLampButton(lampLowered: Boolean, privacyVeil: Boolean, onClick
         Icon(
             Icons.Rounded.LightMode,
             if (lampLowered) "Retract lamp" else "Lower lamp",
-            tint = if (lampLowered) Color(0xFFB07B35) else Color(0xFF607985),
+            tint = if (lampLowered) Color(0xFFB07B35) else Color(0xFF526B78),
         )
     }
 }
