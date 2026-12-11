@@ -44,7 +44,7 @@ The PR diff removes the rejected `app/src/main/java/com/example/ui/experience/` 
 | Distinct outer pearl vault and blue technical core | `FolioDigitalVault3D.kt` and authorization reveal | Present in source; visual fidelity pending |
 | Natural photo + page-specific gradient, separate from vault identity | `FolioNaturalAtmosphere.kt` and route-specific `PageThemeAtmosphere` | Present in source; composite contrast/visual calibration pending |
 | Shared server connection, Owner and Recipient entry/reveal | `FolioVaultRoot.kt`, `MainActivity.kt`, existing ViewModels | Present in source |
-| Owner overview, document library/details, upload, activity, security, profile, chat | `FolioVaultRoot.kt`, `OwnerProfileScreen.kt`, `OwnerSecurityScreen.kt` | Present in source; every state/action still needs final traceability |
+| Owner overview, document library/details, sequential multi-PDF upload, activity, security, profile, chat | `FolioVaultRoot.kt`, `OwnerProfileScreen.kt`, `OwnerSecurityScreen.kt` | Present in source; every state/action still needs final traceability |
 | Recipient activation, grant library/details, local unlink, notifications, chat | `FolioVaultRoot.kt`, Recipient ViewModel/repository | Present in source; every state/action still needs final traceability |
 | Messaging list/thread split pane | Owner and Recipient message composables in `FolioVaultRoot.kt`, threshold currently 960 dp | Implemented for sufficiently wide windows; tablet breakpoint/short-height acceptance pending |
 | Vertical book posture | `FolioWindowPosture.kt` plus `AdaptiveWorkspaceNavigation` | Source path present |
@@ -54,6 +54,8 @@ The PR diff removes the rejected `app/src/main/java/com/example/ui/experience/` 
 | Reader page status, zoom and errors announced | Added polite live-region semantics for current page/errors/loading and a named zoom slider with spoken percentage | Improved in source; TalkBack not run |
 | PDF pixels remain matte/unmodified | Reader renders page bitmaps on opaque page surfaces; lamp illumination is clipped to its reserved reader header region | Source intent present; visual/runtime clearance pending |
 | Owner credential screen privacy | `MainActivity.kt` now includes non-empty Owner sign-in passphrase in the `FLAG_SECURE` predicate, alongside rotation credentials and generated secrets | Corrected in source; screenshot/recents behavior unverified |
+| Owner profile/session and crop accessibility | `OwnerProfileScreen.kt` shows credential version/session expiry, keeps portrait local-only, adds 48 dp minimum to the Security navigation row, labels crop zoom/horizontal/vertical sliders, and announces local save/error feedback politely | Improved in source; TalkBack and crop rendering not verified |
+| Owner security status announcements | `OwnerSecurityScreen.kt` announces security errors/status updates through polite live regions | Improved in source; TalkBack not run |
 
 ## 4. Source-level issues found during this resume
 
@@ -98,3 +100,12 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 - Added completed-file count, failed-file identification, retry-failed-PDF and clear-upload-summary controls. No in-flight cancel control was added because the current ViewModel/API contract does not expose one.
 - Current root blob after this change: `efaccb87cc213bbcb8bf872cae94e5ee3f79de5b`. A later interpolation-only correction is also present on the branch.
 - No build, lint, test, CI, APK, emulator, deployment or migration was run. The batch path is not yet verified by compilation or runtime.
+
+
+## 11 December continuation — profile/security accessibility and material honesty
+
+- `OwnerProfileScreen.kt` now exposes meaningful semantics for portrait crop zoom and horizontal/vertical positioning, announces profile save/error feedback politely, and gives the Security navigation row a 48 dp minimum height. The profile continues to display the server-returned credential version/session expiry separately from the local-only portrait.
+- `OwnerSecurityScreen.kt` now marks error and status feedback as polite live regions.
+- Material review found that the 3D vault uses reflective/roughness/metallic Filament material parameters, while the root's general `GlassPanel` and navigation surfaces are layered translucent fills, borders and shadows. They are not verified true backdrop-blur/refraction surfaces. No source-level water-droplet overlay was found in the inspected root/nature components. These visual details remain explicit calibration work; do not claim them as complete.
+- Latest inspected blobs: Owner profile `79fe98b60f390c54e5000eeff75d8bf2ce3ad79d`; Owner security `0050804ad605bc8562aeea83464720f2df31d3ea`.
+- No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run.
