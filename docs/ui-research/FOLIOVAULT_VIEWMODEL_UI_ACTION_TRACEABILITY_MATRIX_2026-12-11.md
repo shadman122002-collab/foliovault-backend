@@ -152,3 +152,12 @@ Remaining work after this matrix: continue the screen-by-screen adaptive/accessi
 - Owner and Recipient message timelines now use the shared `MessengerMessageBubble` presentation function. Messages from the current role align right and peers left; Recipient report action remains available; current-role name is “You”. No new ViewModel/API action was introduced.
 - The active Welcome screen has no server URL editor. Owner/Recipient ViewModels only load the saved URL; the repository always returns and persists the configured constant and rewrites binding URLs to that host. The user-source-required URL-entry stage is therefore an open requirement gap and must not be marked as a completed UI action.
 
+
+## 13. Messenger keyboard-send and confirmation-dialog headings
+
+- Owner accepted-conversation composer: visible label “Message”; IME Send uses the same `OwnerViewModel.sendChatMessage` action as the visible Send button and checks accepted/open/unblocked/busy/nonblank conditions.
+- Recipient accepted-conversation composer: same label/IME behavior, calling Recipient's own `sendChatMessage(binding, draft)` with accepted/open/unblocked/busy/nonblank guards.
+- Recipient opening-message composer: IME Send calls the same `startChatRequest(binding, draft)` method as the visible request button, guarded by busy and nonblank state.
+- Owner destructive/reversible confirmation dialogs and Recipient local unlink dialog now expose their titles as semantic headings. Their action callbacks and Confirm/Cancel behaviour are unchanged.
+- Source-only; actual IME action presentation, hardware-keyboard handling and TalkBack announcement order remain runtime checks.
+
