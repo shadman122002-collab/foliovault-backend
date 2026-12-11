@@ -776,7 +776,10 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
     val uploadScope = rememberCoroutineScope()
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
-            if (recipientLabel.isBlank()) {
+            val failedFileName = state.uploadFailedFileName
+            if (failedFileName != null && uris.size != 1) {
+                pickerError = "Select only $failedFileName again. Previously uploaded PDFs remain saved."
+            } else if (recipientLabel.isBlank()) {
                 pickerError = "Enter the intended Recipient name before selecting PDFs."
             } else {
                 uploadScope.launch {
@@ -871,6 +874,11 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                                 )
                             }
                         }
+                        if (failedFileName != null &&
+                            !sources.single().fileName.equals(failedFileName, ignoreCase = true)
+                        ) {
+                            throw IllegalArgumentException("Select $failedFileName again. The other PDFs were already uploaded.")
+                        }
                         val accepted = vm.uploadPdfBatch(
                             files = sources,
                             recipientLabel = recipientLabel.trim(),
@@ -926,7 +934,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                 ) {
                     Icon(Icons.Rounded.UploadFile, null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Choose PDFs and upload")
+                    Text(if (state.uploadFailedFileName != null) "Select failed PDF again" else "Choose PDFs and upload")
                 }
                 Text("PDF only · each file up to 20 MiB · selected files upload separately to this Recipient", color = MutedInk, fontSize = 10.sp)
                 if (state.uploadProgressPercent != null || state.uploadOverallProgressPercent != null) {
@@ -942,9 +950,12 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                     if (state.uploadTotalFiles > 0) {
                         Text("Completed ${state.uploadCompletedFiles} of ${state.uploadTotalFiles} PDFs", color = MutedInk, fontSize = 10.sp)
                     }
-                    state.uploadFailedFileName?.let { Text("Needs retry: $it", color = Color(0xFF9B3E38), fontSize = 11.sp) }
-                    if (!state.isBusy && state.uploadFailedFileName != null) {
-                        TextButton(onClick = vm::retryFailedUpload) { Text("Retry failed PDF") }
+                    state.uploadFailedFileName?.let {
+                        Text(
+                            "${state.uploadCompletedFiles} of ${state.uploadTotalFiles} PDFs uploaded. Select $it again; completed PDFs remain saved.",
+                            color = Color(0xFF9B3E38),
+                            fontSize = 11.sp,
+                        )
                     }
                     if (!state.isBusy && state.uploadTotalFiles > 0) {
                         TextButton(onClick = vm::clearUploadBatchResult) { Text("Clear upload summary") }
