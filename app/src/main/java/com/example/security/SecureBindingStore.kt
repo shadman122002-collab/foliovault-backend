@@ -62,6 +62,12 @@ class LocalBindingRecordNoLongerExistsException(
     message: String = "The local document binding was removed while the operation was in progress.",
 ) : IllegalStateException(message)
 
+enum class LocalRecoveryPendingReason {
+    KEY_UNAVAILABLE,
+    DATA_UNAVAILABLE,
+    UNKNOWN,
+}
+
 interface BindingCipher {
     fun encrypt(plaintext: ByteArray): String
     fun decrypt(encodedPayload: String): ByteArray
@@ -194,6 +200,25 @@ class SecureBindingStore(
     private val encryptedBindingsKey = stringPreferencesKey("encrypted_device_bindings_v2")
     private val legacyEncryptedBindingKey = stringPreferencesKey("encrypted_device_binding_v1")
     private val lastServerUrlKey = stringPreferencesKey("last_server_url_v1")
+    private val localRecoveryPendingKey = stringPreferencesKey("recipient_local_recovery_pending_v1")
+
+    suspend fun markUnrecoverableLocalRecoveryPending(reason: LocalRecoveryPendingReason) {
+        context.folioVaultDataStore.edit { prefs ->
+            prefs[localRecoveryPendingKey] = reason.name
+        }
+    }
+
+    suspend fun loadUnrecoverableLocalRecoveryPending(): LocalRecoveryPendingReason? {
+        val value = context.folioVaultDataStore.data.first()[localRecoveryPendingKey] ?: return null
+        return runCatching { LocalRecoveryPendingReason.valueOf(value) }
+            .getOrDefault(LocalRecoveryPendingReason.UNKNOWN)
+    }
+
+    suspend fun clearUnrecoverableLocalRecoveryPending() {
+        context.folioVaultDataStore.edit { prefs ->
+            prefs.remove(localRecoveryPendingKey)
+        }
+    }
 
     suspend fun saveBinding(binding: PersistedDeviceBinding) {
         context.folioVaultDataStore.edit { prefs ->
