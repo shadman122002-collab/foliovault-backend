@@ -117,9 +117,12 @@ The current map is still only a source mapping. SceneView materials, photo/gradi
 - The Reader remains a continuous vertical document stream and keeps a matte PDF canvas. This is source geometry, not physical-foldable acceptance.
 
 
-## 10. Messenger message alignment and actual welcome URL gap
+## 10. Messenger message alignment and Welcome server URL source implementation
 
 - Reference 27's conversation-card direction is now reflected in a shared `MessengerMessageBubble`: current-role messages align right, peer messages align left, width is bounded, and sender/time/body/status/Seen and Recipient reporting remain. This uses the existing separate Liquid Glass surface; no audio feature is added.
-- The current Welcome route does not implement the reference addendum's user-entered HTTPS server URL stage. It only checks the application-configured Render host and offers Retry. This is a recorded source gap, not a fulfilled URL-entry screen.
+- The Welcome route now exposes a prefilled, editable HTTPS server-origin field and requires an explicit Connect action before health verification and the 2.6-second camera approach. The setting persists locally and is reused by Owner operations and new Recipient activation. Remote HTTP, embedded credentials, query/fragment values and API path suffixes are rejected; HTTP is permitted only for the explicit local development hosts. Changing endpoints detaches the in-memory Owner session first and attempts logout against the previous endpoint using the captured old token. Existing Recipient grants retain their own persisted server URLs and are not rewritten when the current endpoint changes. Source commits: `ce380599`, `2d3bb1e8`, `0ce96376`, `36919841`, `787adcd2`, `4ce5d995`.
+- Added `VaultServerUrlValidationTest.kt` with Robolectric/JUnit source cases for HTTPS origins, local-only HTTP, unsupported schemes, embedded credentials, query/fragment/path rejection and invalid ports. These tests are source additions only and have not been run under the still-active UI-first verification freeze.
+- Source implementation is now present; server URL runtime acceptance, endpoint-switch behavior, persistence, old-session remote revocation outcome, and Owner/Recipient health lifecycle remain uncompiled and unverified.
+
 - Photo contrast remains source-only: opaque `StableSurface` is used for durable forms/content; bounded `GlassNavigationSurface` is translucent at 0.62–0.82; route photo alpha and gradient are present, but no measured contrast over real photo crops exists.
 
