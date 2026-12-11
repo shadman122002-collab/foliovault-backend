@@ -13,6 +13,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -386,7 +387,7 @@ private fun RoleButton(title: String, subtitle: String, icon: androidx.compose.u
                     drawContent()
                 }
             }
-            .clickable(interactionSource = interactionSource, onClick = onClick)
+            .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -508,7 +509,7 @@ private fun GlassNavigationItem(
                 drawContent()
             }
         }
-        .clickable(interactionSource = interactionSource, onClick = onClick)
+        .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
         .semantics { selected = selected }
         .heightIn(min = 48.dp)
         .padding(contentPadding)
