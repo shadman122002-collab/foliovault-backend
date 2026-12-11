@@ -100,3 +100,45 @@
 - No current-head compile, Gradle build, lint, unit/Robolectric/instrumentation test, CI, APK, emulator render, screenshot comparison, physical-device check, backend deployment or production migration was performed in this audit.
 - Backend/server 404s, slow/indefinite loading and PDF-open failures reported by the user remain unresolved. Do not label them fixed from source inspection alone.
 - Next: finish exact UI-to-API traceability for chat, activation-code copy, quotas/limits and separate ban controls; correct Recipient-first chat semantics across backend + Android client; then continue the remaining source milestone. Keep the verification freeze until the complete UI source milestone is actually finished.
+
+
+## 11 December 2026 — live-source reconciliation during master-record resume
+
+This section supersedes the earlier “not yet corrected / verification still required” statements above where noted. The inspection is against the current working branch source, not a deployed server or compiled Android build.
+
+### Recipient-first chat direction — corrected in source
+
+- backend/app/chat_routes.py currently permits only POST /api/v1/documents/{document_id}/chat/requests for Recipient-originated creation. _create_request rejects any role other than Recipient; _decide rejects non-Owner reviewers before querying the request and accepts only a request whose sender_role is recipient.
+- The only decision routes are Owner accept/reject. The Owner request-creation route and Recipient accept/reject routes are absent from the live router.
+- Android FolioVaultApi.kt exposes Recipient request creation and Owner accept/reject. RecipientViewModel creates the opening request; FolioVaultRoot.kt shows Accept/Decline only in the Owner conversation view for Recipient-originated pending requests. Recipient view displays request status but has no decision action. Message sending remains gated on acceptance.
+- backend/tests/test_chat_request_direction.py now contains source-level regression cases for Owner-create rejection, Recipient-decision rejection, Owner acceptance, and the allowed/forbidden route set.
+- Status: **source correction present**. No backend test, Android test, compile, build, CI or deployed endpoint check was run because the UI-first verification freeze remains active.
+
+### Activation-code copy — traced and accessible feedback refined
+
+- Both the single-PDF one-time-code panel and per-PDF folder-assignment code list have a real clipboard-copy button, show the server-returned expiry, and show copy-success/failure feedback.
+- The shared clipboard helper marks the clip as sensitive using ClipDescription.EXTRA_IS_SENSITIVE on Android 13+ (API 33+). MainActivity.kt applies FLAG_SECURE while either latestGeneratedCode or latestFolderAssignment is present. Dismissal clears the corresponding one-time code state.
+- The copy feedback text was changed to a polite Compose live region in commit 7d45d0137da96b8d53bf6b26c55ab412ae832b28 (FolioVaultRoot.kt blob 21ff6262276767b1a7fd2c1ed8beb061d18a48e9).
+- Status: **source path and copy action verified; accessible announcement added**. Clipboard operation, OS preview handling, TalkBack announcement and rendered layout are not runtime-tested. The raw code remains transient UI/ViewModel state; do not log or persist it.
+
+### Upload, PDF preparation and abuse limits — source-traced
+
+- Backend defaults: MAX_PDF_UPLOAD_BYTES = 20,971,520 bytes (20 MiB) per uploaded PDF and MAX_PDF_PAGES = 100. The upload route reads at most configured size + 1 and returns HTTP 413 FILE_TOO_LARGE when exceeded. The isolated PDF worker enforces the configured page ceiling; the renderer maps its page-limit result to HTTP 422 PAGE_LIMIT_EXCEEDED.
+- Default renderer controls in config.py: concurrency 1, worker wall timeout 25 seconds, memory 512 MiB, CPU 15 seconds, nominal DPI 150 and maximum dimension 3508 px. These are configuration defaults, not measured production performance.
+- Android Owner picker and ViewModel independently bound each PDF to 20 MiB and upload sequentially as separate documents to the single selected Recipient. This is not an aggregate batch/account quota.
+- Examples of route-level limits in source: Owner upload 20/hour; one-time code generation 30/hour; Recipient chat-request creation 20/hour; chat message send 30/minute; preparation retry 5/hour; protected page fetch 90/minute. Chat request/message body limits are 2,000 characters.
+- Managed storage inventory reports observed encrypted object counts/bytes under FolioVault's managed prefixes. The inspected branch does **not** establish a configured aggregate account storage quota or “remaining storage” contract. Do not present one in UI.
+- These are source/config observations. Deployed environment overrides, request-level boundary behavior, provider latency, worker memory/CPU behavior and limits under real staging load remain unverified.
+
+### Device/System Ban and individual Document Ban — separate scopes source-traced
+
+- Global Device/System Ban is keyed by the registered device-key fingerprint in GlobalDeviceBan. ensure_device_not_banned checks this global table only; chat-conversation moderation policy is explicitly not promoted to an app-wide device ban.
+- Individual Document/Grant Ban is checked separately by ensure_document_grant_not_banned, which rejects DeviceBinding.is_document_banned or Document.is_recipient_banned. Activation checks the document-level ban; challenge/token exchange check both scopes; normal Recipient endpoints use require_authorized_device_with_pop, which enforces both before protected work; renewal also explicitly checks both.
+- Owner UI OwnerSecurityScreen.kt has separate Block/Unblock document and Block/Unban device actions and explains their different scope. API DTOs expose isDocumentBanned and isGlobalDeviceBanned separately.
+- Document ban blocks only the affected PDF/grant and cancels its pending preparation. Document unban clears document-scoped flags; it does not remove an active global key ban.
+- Global device ban creates/activates the fingerprint ban, revokes every binding for that key, expires those access windows, consumes unused auth challenges and cancels active preparation. Global unban only closes the active global-ban record; previously revoked bindings/tokens are not restored. A fresh Owner-issued activation code and new grant are required.
+- Status: **separate server/UI source paths confirmed**. The dedicated test_ban_scope_enforcement.py currently contains tests for chat-moderation/global-ban separation and fail-closed missing fingerprints, but it does not by itself prove the complete cross-document/document-ban matrix. No tests were run; route-wide isolation, token refresh, renewal, recovery and concurrent mutations still require the later verification/security gates.
+
+### Remaining next work
+
+Continue the complete Owner/Recipient source traceability pass: reconcile every ViewModel action and lifecycle refresh to an intentional active UI call site; cover all screen states and confirmation/error/revocation paths; review compact-height, large-font, keyboard/focus, fold/tabletop geometry, contrast and accessibility semantics; then reconcile the 29-image map against actual composables and perform source-level visual calibration. Keep the build/test/CI/APK/deployment freeze until the entire UI source milestone is finished.
