@@ -1,0 +1,90 @@
+# FolioVault — Current Source Traceability Audit
+
+**Date:** 11 December 2026  
+**Repository:** `shadman122007/foliovault-backend`  
+**Branch:** `work/folio-ui-source-completion-20261209`  
+**Audited head:** `7386dea56aa9b270e7eca59539ea1035b8c38d99`  
+**PR:** #8 — open, draft, unmerged; base `main` at `0a725c339863fe0894871da14d546380b64aba87`  
+**Audit type:** source inspection and requirement traceability only. No compilation or runtime acceptance.
+
+## 1. Source authority and limitations
+
+The audit re-opened the user-authored `Pasted text(2).txt` in the Library and read all 530 available lines. The file ends with a literal `Context window full` notice during the design-token section. Therefore:
+
+- The visible zero-reuse, research-first, Light Glass × Natural Atmosphere, cross-OS research, motion and adaptive requirements are authoritative.
+- The missing remainder of the file is not available and must not be invented as source-confirmed requirements.
+- The 8 December `FolioVault_Final_Completion_Gates_and_Latest_Discussion` record governs the seven-gate order, UI-first testing freeze, security preservation, and evidence-based reporting.
+- The 29-image reference archive has a separate per-image analysis/mapping in `FOLIOVAULT_REFERENCE_IMAGE_ANALYSIS_2026-12-11.md`. That mapping is design traceability, not visual acceptance or production-asset licensing approval.
+- The 5 December research addendum distinguishes platform guidance, FolioVault decisions and unresolved runtime acceptance.
+
+## 2. Repository and zero-reuse boundary
+
+Current PR #8 head was re-read from GitHub as `7386dea56aa9b270e7eca59539ea1035b8c38d99`. The PR remains open/draft/unmerged and `main` remains the base at `0a725c339863fe0894871da14d546380b64aba87`.
+
+The PR diff removes the rejected `app/src/main/java/com/example/ui/experience/` presentation package and introduces a new presentation path under `com.example.foliovault`:
+
+- `foliovault/design/FolioVaultTheme.kt`
+- `foliovault/components/FolioDigitalVault3D.kt`
+- `foliovault/components/FolioNaturalAtmosphere.kt`
+- `foliovault/navigation/FolioWindowPosture.kt`
+- `foliovault/presentation/FolioVaultRoot.kt`
+- `foliovault/owner/OwnerProfileScreen.kt`
+- `foliovault/owner/OwnerSecurityScreen.kt`
+- `foliovault/reader/FolioProtectedReader.kt`
+
+`MainActivity.kt` is a lifecycle/security host and instantiates the new root while retaining the existing repository, ViewModels, encrypted binding store, Keystore key manager, RAM-only token vault, `FLAG_SECURE`, and lifecycle privacy callbacks. This supports the zero-reuse architecture at source level; it does not establish buildability or runtime behavior.
+
+## 3. Visible user requirements mapped to current source
+
+| User requirement / approved direction | Current source evidence | Source status |
+|---|---|---|
+| Light Mode only | `FolioVaultTheme.kt` uses a light color scheme; no dark theme branch in the root | Implemented in source |
+| One role workspace at a time | `FolioVaultRoot.kt` routes the selected `welcome`, `owner`, or `recipient` role through one AnimatedContent branch | Implemented in source |
+| Premium light glass and stable content separation | New theme, root atmosphere, `GlassPanel`, stable content surfaces and matte reader canvas | Present; visual calibration pending |
+| Distinct outer pearl vault and blue technical core | `FolioDigitalVault3D.kt` and authorization reveal | Present in source; visual fidelity pending |
+| Natural photo + page-specific gradient, separate from vault identity | `FolioNaturalAtmosphere.kt` and route-specific `PageThemeAtmosphere` | Present in source; composite contrast/visual calibration pending |
+| Shared server connection, Owner and Recipient entry/reveal | `FolioVaultRoot.kt`, `MainActivity.kt`, existing ViewModels | Present in source |
+| Owner overview, document library/details, upload, activity, security, profile, chat | `FolioVaultRoot.kt`, `OwnerProfileScreen.kt`, `OwnerSecurityScreen.kt` | Present in source; every state/action still needs final traceability |
+| Recipient activation, grant library/details, local unlink, notifications, chat | `FolioVaultRoot.kt`, Recipient ViewModel/repository | Present in source; every state/action still needs final traceability |
+| Messaging list/thread split pane | Owner and Recipient message composables in `FolioVaultRoot.kt`, threshold currently 960 dp | Implemented for sufficiently wide windows; tablet breakpoint/short-height acceptance pending |
+| Vertical book posture | `FolioWindowPosture.kt` plus `AdaptiveWorkspaceNavigation` | Source path present |
+| Horizontal/tabletop separating posture | Added to `AdaptiveWorkspaceNavigation` in this continuation; upper display hosts task content and lower display hosts role navigation, with a reverse-geometry fallback | Newly implemented in source; not compiled/rendered |
+| Continuous vertical protected PDF page stream | `FolioProtectedReader.kt` uses a vertically scrolling `LazyColumn` of protected server-rendered pages | Present in source |
+| No Previous/Next page navigation | Removed Previous/Next footer controls from `FolioProtectedReader.kt`; direct zoom reset remains beside the zoom slider | Corrected in source |
+| Reader page status, zoom and errors announced | Added polite live-region semantics for current page/errors/loading and a named zoom slider with spoken percentage | Improved in source; TalkBack not run |
+| PDF pixels remain matte/unmodified | Reader renders page bitmaps on opaque page surfaces; lamp illumination is clipped to its reserved reader header region | Source intent present; visual/runtime clearance pending |
+| Owner credential screen privacy | `MainActivity.kt` now includes non-empty Owner sign-in passphrase in the `FLAG_SECURE` predicate, alongside rotation credentials and generated secrets | Corrected in source; screenshot/recents behavior unverified |
+
+## 4. Source-level issues found during this resume
+
+1. **Horizontal/tabletop fold path was missing.** The previous implementation treated every separating hinge that was not a qualifying vertical book posture as an unusable layout. A horizontal tabletop branch is now added. This is a source change only.
+2. **Reader controls contradicted the continuous-reader interaction contract.** The current reader had Previous/Next controls despite the documented continuous vertical stream and no page-navigation buttons. Those controls were removed; zoom reset was moved beside the zoom slider.
+3. **Reader announcements were incomplete.** Page position, loading/error announcements and zoom value semantics were added. This does not prove TalkBack behavior.
+4. **Owner sign-in secure-window coverage was incomplete.** The Activity checked rotation inputs and other sensitive states but did not include the current Owner sign-in passphrase. The predicate now includes `ownerState.passphraseInput.isNotBlank()`.
+5. **The 9 December Owner/Recipient coverage matrix is stale.** It maps the deleted `ui/experience/` package rather than the current `foliovault/` presentation path. Use this audit and the current source, not that old path map, as the current-branch reference.
+6. **The PR body and earlier checkpoint overstate certainty in places.** “Gate 2 source complete” is not equivalent to a completed requirement-by-requirement audit. The remaining items below must be closed before declaring the source milestone complete.
+
+## 5. Remaining UI-first source work
+
+- Finish a screen-by-screen and state-by-state trace of the current `FolioVaultRoot.kt`, `OwnerProfileScreen.kt`, `OwnerSecurityScreen.kt`, and `FolioProtectedReader.kt` against the visible master requirements, the seven-gate record, current ViewModel/API contracts, and all 29 image mappings.
+- Reconcile every public Owner/Recipient ViewModel action with an intentional UI or lifecycle call site. In the inspected current source, the batch-upload methods `uploadPdfBatch`, `retryFailedUpload`, and `clearUploadBatchResult` are not referenced by the new UI; the library currently calls the single-file `uploadPdf` path. Do not describe multi-file upload as a completed UI capability until this discrepancy is resolved or the scope is explicitly narrowed.
+- Inspect the Owner sign-in, credential rotation, activation reveal, generated-code and folder-assignment secure-window paths after the current passphrase fix.
+- Review all navigation and content breakpoints, including the 960 dp message split threshold, compact-height windows, landscape, vertical book and horizontal tabletop geometry. Do not equate a source branch with tested behavior.
+- Review custom click targets, text scaling, focus order, keyboard/IME behavior, semantics, contrast over photo/gradient composites, reduced-motion paths, and all loading/empty/error/stale/revoked/confirmation states.
+- Reconcile the 29-image mapping against the actual new composables, rather than only against a written mapping table.
+- Calibrate the visual tokens, glass surfaces, vault/core geometry, nature-gradient treatment and reader lamp only after source coverage is closed. No screenshot comparison has yet been performed.
+- Do not begin server performance or API/404 audit until the UI-first gate is complete, as required by the project sequence.
+
+## 6. Explicitly deferred work and verification boundary
+
+No Gradle sync/build, Kotlin compilation, lint, unit/Robolectric/UI/instrumentation test, CI, APK assembly, emulator screenshot, TalkBack session, GPU/frame-time profiling, installation, migration, deployment or physical-device test was run. No backend performance or API/404 audit was started. The testing freeze remains active.
+
+Source changes on this resume are not verified by compilation. PR #8 remains draft and unmerged. No production deployment or database migration occurred.
+
+## 7. Next execution order
+
+1. Continue the current-source traceability audit and close the missing/contradictory screen, state and action mappings.
+2. Complete the remaining UI source implementation and source-level accessibility/adaptive review.
+3. Perform visual calibration and complete the UI-first source milestone.
+4. Only after the full UI milestone is complete, request/observe the agreed verification gate and proceed with section-wise checks.
+5. Start server performance and API/404 work only after the UI-first gate, then continue the remaining release gates in the approved order.
