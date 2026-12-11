@@ -26,6 +26,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.window.layout.FoldingFeature
+import com.example.foliovault.navigation.rememberFolioWindowPosture
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -47,6 +51,88 @@ import com.example.ui.viewmodel.RecipientViewModel
 
 @Composable
 fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel) {
+    val posture = rememberFolioWindowPosture()
+    val density = LocalDensity.current
+    var containerPositionInWindow by remember { mutableStateOf(Offset.Zero) }
+
+    BoxWithConstraints(
+        Modifier.fillMaxSize().onGloballyPositioned { coordinates ->
+            val next = coordinates.positionInWindow()
+            if (next != containerPositionInWindow) containerPositionInWindow = next
+        },
+    ) {
+        val containerOffsetX = with(density) { containerPositionInWindow.x.toDp() }
+        val containerOffsetY = with(density) { containerPositionInWindow.y.toDp() }
+        val hingeStart = posture.hingeStartDp.dp - containerOffsetX
+        val hingeEnd = posture.hingeEndDp.dp - containerOffsetX
+        val hingeTop = posture.hingeTopDp.dp - containerOffsetY
+        val hingeBottom = posture.hingeBottomDp.dp - containerOffsetY
+
+        if (!posture.isSeparating) {
+            ProtectedReaderContent(state, viewModel)
+        } else if (posture.orientation == FoldingFeature.Orientation.VERTICAL) {
+            val readerStart = (hingeEnd + 12.dp).coerceIn(0.dp, maxWidth)
+            val readerWidth = (maxWidth - readerStart - 8.dp).coerceAtLeast(0.dp)
+            if (readerWidth >= 240.dp && maxHeight >= 360.dp) {
+                Row(Modifier.fillMaxSize()) {
+                    Spacer(Modifier.width(readerStart))
+                    Box(Modifier.width(readerWidth).fillMaxHeight()) {
+                        ProtectedReaderContent(state, viewModel)
+                    }
+                }
+            } else {
+                FoldedReaderUnavailable()
+            }
+        } else if (posture.orientation == FoldingFeature.Orientation.HORIZONTAL) {
+            val upperPaneHeight = (hingeTop - 8.dp).coerceAtLeast(0.dp)
+            val hingeGutter = (hingeBottom - hingeTop).coerceAtLeast(12.dp)
+            val lowerStart = (hingeBottom + 8.dp).coerceIn(0.dp, maxHeight)
+            val lowerPaneHeight = (maxHeight - lowerStart).coerceAtLeast(0.dp)
+
+            when {
+                upperPaneHeight >= lowerPaneHeight && upperPaneHeight >= 360.dp -> {
+                    Column(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxWidth().height(upperPaneHeight)) {
+                            ProtectedReaderContent(state, viewModel)
+                        }
+                        Spacer(Modifier.height(hingeGutter))
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+                lowerPaneHeight >= 360.dp -> {
+                    Column(Modifier.fillMaxSize()) {
+                        Spacer(Modifier.height(upperPaneHeight))
+                        Spacer(Modifier.height(hingeGutter))
+                        Box(Modifier.fillMaxWidth().height(lowerPaneHeight)) {
+                            ProtectedReaderContent(state, viewModel)
+                        }
+                    }
+                }
+                else -> FoldedReaderUnavailable()
+            }
+        } else {
+            FoldedReaderUnavailable()
+        }
+    }
+}
+
+@Composable
+private fun FoldedReaderUnavailable() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Rounded.Fold, null, tint = Color(0xFF1C5874), modifier = Modifier.size(32.dp))
+            Text("Adjust the foldable posture", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold)
+            Text(
+                "The current hinge leaves too little clear space for the protected Reader. Change the posture or resize the app to continue.",
+                color = Color(0xFF607985),
+                fontSize = 12.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProtectedReaderContent(state: RecipientUiState, viewModel: RecipientViewModel) {
     val viewer = state.viewer
     var zoom by remember(viewer.documentBinding?.documentId) { mutableFloatStateOf(1f) }
     var bedtime by remember(viewer.documentBinding?.documentId) { mutableStateOf(false) }
