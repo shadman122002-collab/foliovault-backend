@@ -429,3 +429,13 @@ No Gradle sync/build/compile, lint, tests, CI, APK, emulator render, screenshot,
 - The prior current-head run #408 is recorded in the master checkpoint; earlier run #396 concluded cancelled. Do not treat any of these as a successful Gate 3 verification.
 - No Gradle compile/build, lint, backend/Android tests, CI validation job, APK, screenshot, TalkBack, GPU profile, install, deployment or migration was performed in this continuation.
 
+
+## 11 December 2026 — Messenger IME and confirmation-heading semantics
+
+- Owner and Recipient accepted-conversation composers expose the visible/accessibility label **Message**, retain the “Write a message” prompt, and use IME Send to call the same guarded ViewModel method as their visible Send button. Busy, blank, closed or blocked conversations do not send via the keyboard callback.
+- Recipient's opening-message/request composer now has IME Send calling the same Recipient-only `startChatRequest(binding, draft)` method as the visible Send chat request button. Recipient remains the only party that creates the request; Owner remains the only party that accepts/rejects.
+- Confirmation-dialog titles are now marked as semantic headings across Owner permanent PDF deletion, folder deletion, renewal approve/decline, chat-report review, Recipient local unlink, Owner device/document/global-ban and Owner all-session/sign-out dialogs. Existing Confirm/Cancel labels and explanatory scope text are unchanged.
+- Latest active Root blob `d30dd0f24bfe13bc822c8aad6d51d8ec2146810e`; OwnerSecurityScreen blob `ad74229db16f9d899068ea3c9a86ee07ba799b4f`.
+- Exact head during the source check: `d8d818d51d7ec6730e6212c6650bac1bfa9f0658`; PR #8 remained open/draft/unmerged. Gate 3 push run #421 (`48794957158`) completed **skipped**, no jobs ran, and combined status list was empty. This is not a passing validation result.
+- No compile/build, lint, test, TalkBack, accessibility scanner, keyboard session, screenshot, APK, deployment or migration was performed. The IME and semantics changes remain source-only.
+
