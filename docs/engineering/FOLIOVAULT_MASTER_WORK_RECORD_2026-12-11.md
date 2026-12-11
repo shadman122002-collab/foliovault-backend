@@ -745,3 +745,11 @@ Never claim work is complete merely because it was discussed or planned. Do not 
 1. Resume the original highest-priority incomplete Gate 2 UI source item from the live traceability/screen audits. Do not stop the whole UI milestone for AI integration.
 2. Continue AI research/design in parallel only where it does not bypass the UI-first/test freeze: resolve the provider/account eligibility and free quota hard-stop, identify a permissible no-cost web-search/research layer, complete a representative subject benchmark, and document the API/retention/region/license/privacy terms.
 3. Do not integrate or enable an AI runtime until all provider, privacy, zero-spend, minor-safety, benchmark and project sequencing gates pass.
+
+
+## 11 December 2026 — exact-head documentation-push workflow evidence
+
+- After the multi-model AI documentation updates, live PR #8 was observed open, draft and unmerged; base main was 0a725c339863fe0894871da14d546380b64aba87; current head at this observation was 0a061d28e8a6e07a70ddbf14e8735af43b1125b4; PR showed 98 changed files.
+- Exact-head push workflow run #48818735461 (run 482) was completed with both jobs skipped: Android lint/Robolectric/emulator/debug APK and backend security/API/migration validation. No steps ran; this is not a passing CI result. Combined commit status collection was empty.
+- This run was automatically associated with the documentation update; no manual dispatch, test override or Gate 3 authorization was performed. Keep the Gate 3 guard in place until the full Gate 2 UI source milestone is complete.
+- No APK, runtime test, build, lint, emulator render, staging test, migration or deployment resulted from this research/documentation work.
