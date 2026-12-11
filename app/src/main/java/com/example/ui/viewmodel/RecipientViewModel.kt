@@ -405,6 +405,8 @@ class RecipientViewModel(
         "DOCUMENT_GRANT_BANNED",
         "DOCUMENT_DISABLED",
         "PREPARATION_GRANT_INACTIVE",
+        "LOCAL_BINDING_SAVE_FAILED",
+        "LOCAL_METADATA_SAVE_FAILED",
         "LOCAL_BINDING_KEY_UNAVAILABLE",
         "LOCAL_DEVICE_KEY_UNAVAILABLE",
     )
@@ -938,9 +940,17 @@ class RecipientViewModel(
                 val results = uniqueBindings.map { binding ->
                     binding to repository.recipientNotifications(binding)
                 }
+                // A cancelled refresh may finish during a binding-switch handoff.
+                // Reject stale results before they can mutate the active Recipient state.
+                if (_uiState.value.notificationBindingKey != bindingKey) return@launch
                 results.forEach { (binding, result) ->
+                    if (_uiState.value.notificationBindingKey != bindingKey) return@launch
                     if (result is VaultResult.Failure && isVaultBoundaryFailure(result.code)) {
                         handleVaultFailure(binding, result)
+                        val screen = _uiState.value.screenState
+                        if (screen is RecipientScreenState.LocalRecoveryRequired ||
+                            screen is RecipientScreenState.GlobalDeviceBanned
+                        ) return@launch
                     }
                 }
                 val available = results.flatMap { (_, result) ->
@@ -1332,6 +1342,36 @@ class RecipientViewModel(
     }
 
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
+        if (failure.code in setOf("LOCAL_BINDING_SAVE_FAILED", "LOCAL_METADATA_SAVE_FAILED")) {
+            val clearToken = failure.code == "LOCAL_BINDING_SAVE_FAILED"
+            if (clearToken) repository.clearRecipientToken(binding)
+            _uiState.update { state ->
+                val bound = state.screenState as? RecipientScreenState.BoundVault
+                val nextScreen = bound?.let { current ->
+                    RecipientScreenState.BoundVault(
+                        current.grants.copy(
+                            activeTokenDeviceIds = if (clearToken) {
+                                current.grants.activeTokenDeviceIds - binding.deviceId
+                            } else {
+                                current.grants.activeTokenDeviceIds
+                            },
+                            tokenExpiresAtEpochSec = if (clearToken) {
+                                current.grants.tokenExpiresAtEpochSec - binding.deviceId
+                            } else {
+                                current.grants.tokenExpiresAtEpochSec
+                            },
+                        ),
+                    )
+                } ?: state.screenState
+                state.copy(
+                    isBusy = false,
+                    screenState = nextScreen,
+                    errorBanner = failure.message,
+                )
+            }
+            return
+        }
+
         if (failure.code in setOf("LOCAL_BINDING_KEY_UNAVAILABLE", "LOCAL_DEVICE_KEY_UNAVAILABLE")) {
             enterLocalRecoveryRequired(failure.message)
             return
@@ -1362,6 +1402,7 @@ class RecipientViewModel(
                     isChatBusy = false,
                     chatError = null,
                     notifications = emptyList(),
+                    notificationBindingKey = null,
                     isNotificationsBusy = false,
                     screenState = RecipientScreenState.GlobalDeviceBanned(failure.message),
                     errorBanner = null,
