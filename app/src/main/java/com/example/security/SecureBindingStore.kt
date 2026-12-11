@@ -55,6 +55,10 @@ class LocalBindingDataUnavailableException(
     cause: Throwable? = null,
 ) : GeneralSecurityException(message, cause)
 
+class LocalBindingRecordNoLongerExistsException(
+    message: String = "The local document binding was removed while the operation was in progress.",
+) : IllegalStateException(message)
+
 interface BindingCipher {
     fun encrypt(plaintext: ByteArray): String
     fun decrypt(encodedPayload: String): ByteArray
@@ -198,6 +202,29 @@ class SecureBindingStore(
             prefs[encryptedBindingsKey] = encryptBindings(updated)
             prefs.remove(legacyEncryptedBindingKey)
             prefs[lastServerUrlKey] = binding.serverUrl
+        }
+    }
+
+    /**
+     * Updates a previously persisted grant only when the same device/document/key
+     * identity is still present. This prevents an in-flight renewal or metadata
+     * refresh from resurrecting a grant after local unlink or recovery reset.
+     */
+    suspend fun updateExistingBinding(binding: PersistedDeviceBinding) {
+        context.folioVaultDataStore.edit { prefs ->
+            val existing = readBindings(prefs)
+            val index = existing.indexOfFirst {
+                it.deviceId == binding.deviceId &&
+                    it.serverUrl == binding.serverUrl &&
+                    it.documentId == binding.documentId &&
+                    it.keyAlias == binding.keyAlias &&
+                    it.keyFingerprint.equals(binding.keyFingerprint, ignoreCase = true)
+            }
+            if (index < 0) throw LocalBindingRecordNoLongerExistsException()
+            val updated = existing.toMutableList()
+            updated[index] = binding
+            prefs[encryptedBindingsKey] = encryptBindings(updated)
+            prefs.remove(legacyEncryptedBindingKey)
         }
     }
 
