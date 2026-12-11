@@ -250,6 +250,76 @@ private fun RoleButton(title: String, subtitle: String, icon: androidx.compose.u
     }
 }
 
+private data class NavigationDestination(
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+)
+
+@Composable
+private fun AdaptiveWorkspaceNavigation(
+    selected: String,
+    destinations: List<NavigationDestination>,
+    onSelect: (String) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth < 600.dp) {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+                GlassPanel(Modifier.fillMaxWidth(), PaddingValues(horizontal = 6.dp, vertical = 5.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        destinations.forEach { destination ->
+                            val active = selected == destination.label
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                                    .clickable { onSelect(destination.label) }
+                                    .background(if (active) Color(0x6689B8C8) else Color.Transparent)
+                                    .padding(vertical = 7.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(21.dp))
+                                Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 9.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxSize()) {
+                GlassPanel(
+                    Modifier.width(if (maxWidth < 840.dp) 92.dp else 218.dp).fillMaxHeight(),
+                    PaddingValues(10.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        destinations.forEach { destination ->
+                            val active = selected == destination.label
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                                    .clickable { onSelect(destination.label) }
+                                    .background(if (active) Color(0x6689B8C8) else Color.Transparent)
+                                    .padding(horizontal = 9.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(destination.icon, destination.label, tint = if (active) DeepBlue else MutedInk, modifier = Modifier.size(22.dp))
+                                if (maxWidth >= 840.dp) {
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(destination.label, color = if (active) DeepBlue else MutedInk, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+            }
+        }
+    }
+}
+
 @Composable
 private fun OwnerWorkspace(
     state: OwnerUiState,
@@ -298,18 +368,24 @@ private fun OwnerWorkspace(
                     TextButton(onClick = viewModel::refreshDocuments) { Text("Retry") }
                 }
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf("Overview", "Library", "Activity", "Messages", "Security").forEach { label ->
-                        FilterChip(selected = tab == label, onClick = { onTab(label) }, label = { Text(label, fontSize = 11.sp) })
+                AdaptiveWorkspaceNavigation(
+                    selected = tab,
+                    destinations = listOf(
+                        NavigationDestination("Overview", Icons.Rounded.Dashboard),
+                        NavigationDestination("Library", Icons.Rounded.FolderOpen),
+                        NavigationDestination("Activity", Icons.Rounded.Timeline),
+                        NavigationDestination("Messages", Icons.Rounded.Chat),
+                        NavigationDestination("Security", Icons.Rounded.Shield),
+                    ),
+                    onSelect = onTab,
+                ) {
+                    when (tab) {
+                        "Overview" -> OwnerOverview(state, viewModel, onTab)
+                        "Library" -> OwnerLibrary(state, viewModel)
+                        "Activity" -> OwnerActivity(state, viewModel)
+                        "Messages" -> OwnerMessages(state, viewModel, chatDraft, onChatDraft)
+                        else -> OwnerSecurity(state, viewModel)
                     }
-                }
-                Spacer(Modifier.height(10.dp))
-                when (tab) {
-                    "Overview" -> OwnerOverview(state, viewModel, onTab)
-                    "Library" -> OwnerLibrary(state, viewModel)
-                    "Activity" -> OwnerActivity(state, viewModel)
-                    "Messages" -> OwnerMessages(state, viewModel, chatDraft, onChatDraft)
-                    else -> OwnerSecurity(state, viewModel)
                 }
             }
         }
@@ -665,13 +741,20 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
                     if (state.viewer.isOpen) ProtectedReader(state, viewModel)
                     else if (state.isAddingDocument) RecipientActivation(state, viewModel)
                     else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("Library", "Notifications", "Messages").forEach { FilterChip(selected = tab == it, onClick = { onTab(it) }, label = { Text(it, fontSize = 11.sp) }) }
-                        }
-                        when (tab) {
-                            "Library" -> RecipientLibrary(screen.grants.bindings, state, viewModel)
-                            "Notifications" -> RecipientNotifications(state, screen.grants.bindings)
-                            else -> RecipientMessages(state, screen.grants.bindings, viewModel)
+                        AdaptiveWorkspaceNavigation(
+                            selected = tab,
+                            destinations = listOf(
+                                NavigationDestination("Library", Icons.Rounded.FolderOpen),
+                                NavigationDestination("Notifications", Icons.Rounded.Notifications),
+                                NavigationDestination("Messages", Icons.Rounded.Chat),
+                            ),
+                            onSelect = onTab,
+                        ) {
+                            when (tab) {
+                                "Library" -> RecipientLibrary(screen.grants.bindings, state, viewModel)
+                                "Notifications" -> RecipientNotifications(state, screen.grants.bindings)
+                                else -> RecipientMessages(state, screen.grants.bindings, viewModel)
+                            }
                         }
                     }
                 }
