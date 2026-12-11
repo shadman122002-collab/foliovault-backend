@@ -715,3 +715,33 @@ For every checkpoint record:
 - next concrete task/acceptance criteria.
 
 Never claim work is complete merely because it was discussed or planned. Do not leave a chat-only implementation or unrecorded research. If a task cannot change the repository, record that fact and why in the Master Work Record. Update this record incrementally after each substantial task block; at session end, add the final exact live PR/HEAD and verification snapshot. The record itself is the durable resume source for all future chats.
+
+
+---
+
+## 11 December 2026 — session execution checkpoint: multi-model AI direction and durable records
+
+### Work performed in this session
+
+- Read the Engineering Suite Research entry workflow and bundled research workflow, the R Programming Expert exploratory-data-analysis skill, Code skill, and Programming Hub architecture/API/backend/code-generation guidance before making the research and design decisions.
+- Researched first-party provider documentation and terms/pricing current to 11 December 2026. Sources included Cloudflare Workers AI pricing/model/data-use/AI Gateway docs; Mistral terms, Free-mode/usage and ZDR docs; Hugging Face account terms and Inference Providers pricing; GitHub Models status; NVIDIA NIM FAQ; Alibaba Cloud Model Studio free quota; Google Gemini API terms; OpenAI under-18 API guidance; DeepSeek Terms; and SymPy's official solving docs.
+- Established that the user does not want a generic one-model chatbot. Recorded a FolioVault-branded multi-model orchestration/product-layer direction, including selective specialist/reviewer routing, research retrieval and citations, SymPy/numerical verification, engineering checks, isolated programming sandbox, subject coverage and evaluation gates.
+- Separated the AI Education Tutor from the protected-PDF Assistant. Existing prohibitions on sending protected PDFs/page images/extracted protected text/document keys/codes/tokens/credentials/private keys to model providers remain in force.
+- Identified Cloudflare Workers AI as the first technical candidate for further evaluation only: free allocation currently 10,000 Neurons/day; daily quota hard stop required; certain models paid; GLM-4.7-Flash and Gemma 4 26B A4B were listed as Free-plan candidates in the 28 July 2026 changelog. No provider is approved or integrated.
+- Updated three durable files on the canonical working branch:
+  1. Master Work Record: added expanded multi-model Education AI scope, subjects, learning modes, architecture, provider status, zero-cost/privacy gates and the mandatory per-task record discipline. Commit 154c385bb07c3a080e986cdbb9cae5a4111aac0b.
+  2. Execution Protocol: added mandatory update-after-each-substantial-task rule and the new multi-model workstream resumption gates. Commit c9cf3d3d884497f470b7e639ac5d21e667ba178a.
+  3. AI provider research report: appended the expanded architecture and updated provider evidence/corrections. Commit 38b74f65d5ae398e0f7dcc9a477a4beaa34bbe2c.
+
+### Verification boundary
+
+- These were research and documentation updates only. No application source code, backend route, database, migration, API key, provider account, billing method, AI model call, UI component, feature flag or deployment was created or changed.
+- No Gradle/Kotlin build, lint, unit/Robolectric/instrumentation test, emulator render, screenshot review, APK assembly, installation, backend runtime test, staging request, migration, production deployment, physical-device acceptance or enterprise security assessment was run in this session.
+- The existing Gate 2 UI source milestone remains incomplete. Gate 3 remains held under the current workflow protocol. Existing core backend/security blockers and all six post-APK packages remain open.
+- PR #8 was observed open/draft/unmerged on the canonical branch before the research/doc writes; pre-session head was c14079a33bf383a3388bc4366da56609c047975b, 98 changed files. Query live GitHub after this record update for the exact new head/count and current workflow evidence; never treat a skipped workflow as a pass.
+
+### Next tasks
+
+1. Resume the original highest-priority incomplete Gate 2 UI source item from the live traceability/screen audits. Do not stop the whole UI milestone for AI integration.
+2. Continue AI research/design in parallel only where it does not bypass the UI-first/test freeze: resolve the provider/account eligibility and free quota hard-stop, identify a permissible no-cost web-search/research layer, complete a representative subject benchmark, and document the API/retention/region/license/privacy terms.
+3. Do not integrate or enable an AI runtime until all provider, privacy, zero-spend, minor-safety, benchmark and project sequencing gates pass.
