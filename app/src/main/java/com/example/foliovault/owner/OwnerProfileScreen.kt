@@ -192,7 +192,7 @@ fun OwnerProfileScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text("Verified session", color = ProfileInk, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            Text("Authenticated Owner session · Credential version ${state.credentialVersion}", color = ProfileInk, fontSize = 13.sp)
+            Text("Your Owner session is active.", color = ProfileInk, fontSize = 13.sp)
             val expiry = remember(state.sessionExpiresAtEpoch) {
                 if (state.sessionExpiresAtEpoch > 0L) {
                     java.time.Instant.ofEpochSecond(state.sessionExpiresAtEpoch)
@@ -204,7 +204,6 @@ fun OwnerProfileScreen(
                 Text("Session expires", color = ProfileMuted, fontSize = 12.sp)
                 Text(expiry, color = ProfileInk, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             }
-            Text("Session credentials remain in memory and are not part of this local portrait profile.", color = ProfileMuted, fontSize = 11.sp)
         }
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
