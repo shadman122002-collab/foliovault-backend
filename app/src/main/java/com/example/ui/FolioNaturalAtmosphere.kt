@@ -93,8 +93,13 @@ private suspend fun loadNaturalPhoto(url: String): Bitmap? = withContext(Dispatc
             inScaled = false
         }
         val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-        currentCoroutineContext().ensureActive()
-        decoded
+        try {
+            currentCoroutineContext().ensureActive()
+            decoded
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            decoded?.takeIf { !it.isRecycled }?.recycle()
+            throw cancelled
+        }
     } catch (cancelled: kotlinx.coroutines.CancellationException) {
         throw cancelled
     } catch (_: Exception) {
