@@ -115,6 +115,10 @@ class RecipientViewModel(
         initialize()
     }
 
+    fun updateServerUrl(url: String) {
+        _uiState.update { it.copy(serverUrl = url) }
+    }
+
     fun initialize() {
         if (_uiState.value.isBusy) return
         _uiState.update {
@@ -135,7 +139,9 @@ class RecipientViewModel(
                 val bindings = repository.loadBindings()
                 _uiState.update {
                     it.copy(
-                        serverUrl = bindings.firstOrNull()?.serverUrl ?: savedUrl,
+                        // Existing grants retain their own persisted serverUrl; this
+                        // selection is only the endpoint used for a new activation.
+                        serverUrl = savedUrl,
                         screenState = screenStateFor(bindings),
                         isBusy = false,
                         isAddingDocument = false,
