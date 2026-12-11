@@ -470,7 +470,7 @@ private fun OwnerWorkspace(
                         "Activity" -> OwnerActivity(state, viewModel)
                         "Messages" -> OwnerMessages(state, viewModel, chatDraft, onChatDraft)
                         "Security" -> OwnerSecurityScreen(state, viewModel)
-                        else -> OwnerProfileScreen(onSecurity = { onTab("Security") }, onSignOut = viewModel::signOut)
+                        else -> OwnerProfileScreen(state = state, onSecurity = { onTab("Security") }, onSignOut = viewModel::signOut)
                     }
                 }
             }
