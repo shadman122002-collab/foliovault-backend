@@ -109,3 +109,12 @@ The following values are not independent UI actions and are retained for impleme
 This is a static call-site and contract trace from the named source files. No Gradle build/compile, lint, backend tests, unit/Robolectric/UI/instrumentation tests, CI workflow, APK, emulator render, screenshot comparison, TalkBack session, GPU profile, migration, deployment or physical-device test was performed. The existing verification freeze remains active until the entire UI source milestone is completed.
 
 Remaining work after this matrix: continue the screen-by-screen adaptive/accessibility audit (compact-height, landscape and fold/tabletop postures, large font scale, IME/focus traversal, 48 dp interaction targets, TalkBack labels/state semantics, contrast over real photo/gradient backgrounds and reduced motion); reconcile the full 29-image reference map to actual active composables; complete source-level material/visual calibration. Rendered/runtime acceptance and all verification gates remain closed.
+
+
+## 8. Authentication keyboard and screen-reader action semantics
+
+- Owner passphrase and Recipient activation inputs expose the IME Done action and call the same ViewModel method as the visible submit button. Authentication/activation guards stay in the ViewModel; this does not create a parallel validation path.
+- Role cards expose Button role. Workspace navigation destinations expose Tab role and selected state, while avoiding duplicate icon/text announcements. Owner Profile's Security row exposes Button role and a 48 dp minimum height.
+- Reader controls expose named IconButtons; the zoom slider exposes a state description; current page uses a polite live region; protected page/loading items have page-specific descriptions.
+- Hardware-keyboard focus traversal and TalkBack order/announcement are not proven by source alone and remain runtime checks.
+
