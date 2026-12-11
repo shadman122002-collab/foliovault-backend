@@ -1503,6 +1503,75 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
 }
 
 @Composable
+private fun MessengerMessageBubble(
+    senderLabel: String,
+    senderRole: String,
+    currentRole: String,
+    createdAt: String,
+    body: String,
+    moderationStatus: String,
+    isSeen: Boolean,
+    onReport: (() -> Unit)? = null,
+    reportEnabled: Boolean = true,
+) {
+    val isOwnMessage = senderRole.equals(currentRole, ignoreCase = true)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (isOwnMessage) Arrangement.End else Arrangement.Start,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth(0.88f).widthIn(max = 560.dp)) {
+            GlassNavigationSurface(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        if (isOwnMessage) "You" else senderLabel,
+                        color = DeepBlue,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        createdAt,
+                        color = MutedInk,
+                        fontSize = 9.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(body, color = Ink, fontSize = 13.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        moderationStatus,
+                        color = MutedInk,
+                        fontSize = 9.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (isSeen) Text("Seen", color = DeepBlue, fontSize = 9.sp)
+                }
+            }
+            onReport?.let { reportAction ->
+                TextButton(
+                    onClick = reportAction,
+                    enabled = reportEnabled,
+                    modifier = Modifier.align(if (isOwnMessage) Alignment.End else Alignment.Start),
+                ) {
+                    Text("Report message")
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String, onDraft: (String) -> Unit) {
     val messageListState = rememberLazyListState()
     var reportNote by remember { mutableStateOf("") }
@@ -1617,15 +1686,15 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
                 LazyColumn(state = messageListState, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                     items(timeline.messages, key = { it.id }) { message ->
-                        GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(message.senderLabel, color = DeepBlue, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                                Text(message.createdAt, color = MutedInk, fontSize = 9.sp)
-                            }
-                            Text(message.body, color = Ink, fontSize = 13.sp)
-                            Text(message.moderationStatus, color = MutedInk, fontSize = 9.sp)
-                            if (message.senderRole.equals("owner", true) && message.readAt != null) Text("Seen", color = DeepBlue, fontSize = 9.sp)
-                        }
+                        MessengerMessageBubble(
+                            senderLabel = message.senderLabel,
+                            senderRole = message.senderRole,
+                            currentRole = "owner",
+                            createdAt = message.createdAt,
+                            body = message.body,
+                            moderationStatus = message.moderationStatus,
+                            isSeen = message.senderRole.equals("owner", true) && message.readAt != null,
+                        )
                     }
                 }
                 val canSend = timeline.requestStatus.equals("accepted", true) && !timeline.isClosed && !timeline.blockedByOwner && !timeline.blockedByRecipient
@@ -2046,16 +2115,17 @@ private fun RecipientChatConversationPane(
             }
             LazyColumn(state = messageListState, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
                 items(timeline.messages, key = { it.id }) { message ->
-                    GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(message.senderLabel, color = DeepBlue, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            Text(message.createdAt, color = MutedInk, fontSize = 9.sp)
-                        }
-                        Text(message.body, color = Ink, fontSize = 13.sp)
-                        Text(message.moderationStatus, color = MutedInk, fontSize = 9.sp)
-                        if (message.senderRole.equals("recipient", true) && message.readAt != null) Text("Seen", color = DeepBlue, fontSize = 9.sp)
-                        TextButton(onClick = { vm.reportChatMessage(binding, message.id) }, enabled = !state.isChatBusy) { Text("Report message") }
-                    }
+                    MessengerMessageBubble(
+                        senderLabel = message.senderLabel,
+                        senderRole = message.senderRole,
+                        currentRole = "recipient",
+                        createdAt = message.createdAt,
+                        body = message.body,
+                        moderationStatus = message.moderationStatus,
+                        isSeen = message.senderRole.equals("recipient", true) && message.readAt != null,
+                        onReport = { vm.reportChatMessage(binding, message.id) },
+                        reportEnabled = !state.isChatBusy,
+                    )
                 }
             }
             val canSend = timeline.requestStatus.equals("accepted", true) && !timeline.isClosed &&
