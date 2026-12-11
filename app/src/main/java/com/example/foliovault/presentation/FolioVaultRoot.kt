@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.CancellationException
@@ -1678,7 +1679,7 @@ private fun RecipientChatConversationPane(
 private fun EmptyState(title: String, detail: String) {
     GlassPanel(Modifier.fillMaxWidth()) {
         Icon(Icons.Rounded.Shield, null, tint = DeepBlue, modifier = Modifier.size(30.dp))
-        Text(title, color = Ink, fontWeight = FontWeight.SemiBold)
+        Text(title, color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
         Text(detail, color = MutedInk, fontSize = 12.sp)
     }
 }
