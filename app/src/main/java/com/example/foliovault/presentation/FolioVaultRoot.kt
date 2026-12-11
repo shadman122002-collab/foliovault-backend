@@ -669,12 +669,12 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
                         }
                     }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MetricTile("Documents", state.documents.size.toString(), Modifier.weight(1f))
-                    MetricTile("Active grants", activeGrantCount.toString(), Modifier.weight(1f))
+                    MetricTile("Documents", if (state.hasLoadedDocuments) state.documents.size.toString() else "—", Modifier.weight(1f))
+                    MetricTile("Active grants", if (state.hasLoadedDocuments) activeGrantCount.toString() else "—", Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MetricTile("Folders", state.folders.size.toString(), Modifier.weight(1f))
-                    MetricTile("Pending renewals", state.renewalRequests.count { it.status.equals("pending", true) }.toString(), Modifier.weight(1f))
+                    MetricTile("Pending renewals", if (state.isActivityBusy && state.renewalRequests.isEmpty()) "—" else state.renewalRequests.count { it.status.equals("pending", true) }.toString(), Modifier.weight(1f))
                 }
             }
         }
@@ -696,7 +696,12 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
         item {
             GlassPanel(Modifier.fillMaxWidth()) {
                 Text("Recent documents", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                state.documents.take(4).forEach { DocumentRow(it, onCode = { vm.generateActivationCode(it.documentId) }) }
+                when {
+                    state.isLoadingDocuments && state.documents.isEmpty() -> LoadingState("Loading protected documents")
+                    state.documentsLoadError != null && state.documents.isEmpty() -> InlineNotice(state.documentsLoadError, true)
+                    state.documents.isEmpty() -> EmptyState("No protected PDFs yet", "Upload a PDF from the document library and assign it to its intended Recipient.")
+                    else -> state.documents.take(4).forEach { DocumentRow(it, onCode = { vm.generateActivationCode(it.documentId) }) }
+                }
                 TextButton(onClick = { onTab("Library") }) { Text("Open full library") }
             }
         }
@@ -925,7 +930,9 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                         enabled = newFolderName.isNotBlank() && !state.isFoldersBusy,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Create folder") }
+                    if (state.isFoldersBusy && state.folders.isEmpty()) LoadingState("Loading folders")
                     state.foldersLoadError?.let { InlineNotice(it, true) }
+                    if (!state.isFoldersBusy && state.folders.isEmpty() && state.foldersLoadError == null) EmptyState("No folders yet", "Create a folder to organize protected PDFs.")
                     state.folders.forEach { folder ->
                         Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -961,6 +968,11 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                     }
                 }
             }
+        }
+        if (state.isLoadingDocuments && state.documents.isEmpty()) item { LoadingState("Loading protected PDFs") }
+        if (state.documentsLoadError != null) item { InlineNotice(state.documentsLoadError, true) }
+        if (!state.isLoadingDocuments && state.documents.isEmpty() && state.documentsLoadError == null) {
+            item { EmptyState("No protected PDFs yet", "Choose one or more PDFs above to create separate Recipient grants.") }
         }
         items(state.documents, key = { it.documentId }) { doc ->
             GlassPanel(Modifier.fillMaxWidth(), PaddingValues(15.dp)) {
@@ -1129,10 +1141,14 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
                     }
                 }
             }
-        } else {
+        } else if (state.isActivityBusy) {
+            item { LoadingState("Loading renewal requests") }
+        } else if (state.renewalRequestsError == null) {
             item { EmptyState("No renewal requests", "There are no renewal requests in the returned activity data.") }
         }
         if (state.activityNotifications.isNotEmpty()) item { Text("Notifications", color = Ink, fontWeight = FontWeight.SemiBold) }
+        else if (state.isActivityBusy) item { LoadingState("Loading notifications") }
+        else if (state.activityNotificationsError == null) item { EmptyState("No notifications yet", "Owner activity notifications will appear here when available.") }
         items(state.activityNotifications, key = { it.id }) { note ->
             GlassPanel(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
                 Text(note.title, color = Ink, fontWeight = FontWeight.SemiBold)
@@ -1215,7 +1231,8 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                         TextButton(onClick = { vm.openChatConversation(conversation.id) }) { Text("Open conversation") }
                     }
                 }
-                if (state.chatConversations.isEmpty()) item { EmptyState("No conversations yet", "Recipient chat requests and messages will appear here.") }
+                if (state.chatConversations.isEmpty() && state.isChatBusy) item { LoadingState("Loading conversations") }
+                else if (state.chatConversations.isEmpty() && state.chatError == null) item { EmptyState("No conversations yet", "Recipient chat requests and messages will appear here.") }
             }
         } else {
             val timeline = state.selectedChatTimeline!!
@@ -1505,7 +1522,8 @@ private fun RecipientNotifications(state: RecipientUiState, bindings: List<Persi
             }
         }
         state.notificationsError?.let { item { InlineNotice(it, true) } }
-        if (state.notifications.isEmpty()) item { EmptyState("No notifications", "Notifications will appear here when the server sends them.") }
+        if (state.notifications.isEmpty() && state.isNotificationsBusy) item { LoadingState("Loading notifications") }
+        else if (state.notifications.isEmpty() && state.notificationsError == null) item { EmptyState("No notifications", "Notifications will appear here when the server sends them.") }
     }
 }
 
@@ -1602,6 +1620,8 @@ private fun RecipientChatConversationPane(
     Column(modifier) {
         if (binding == null) {
             EmptyState("No device-bound document", "Activate a document before using secure messaging.")
+        } else if (timeline == null && state.isChatBusy) {
+            LoadingState("Loading secure conversation")
         } else if (timeline == null) {
             GlassPanel(Modifier.fillMaxWidth()) {
                 Text("Start a conversation request", color = Ink, fontWeight = FontWeight.SemiBold)
@@ -1672,6 +1692,18 @@ private fun RecipientChatConversationPane(
         }
         state.chatError?.let { InlineNotice(it, true) }
         state.chatStatus?.let { InlineNotice(it, false) }
+    }
+}
+
+@Composable
+private fun LoadingState(label: String) {
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        CircularProgressIndicator(Modifier.size(26.dp))
+        Text(label, color = MutedInk, fontSize = 12.sp)
     }
 }
 
