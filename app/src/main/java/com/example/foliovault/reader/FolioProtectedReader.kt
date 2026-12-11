@@ -32,6 +32,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,7 +80,7 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
             }
             Column(Modifier.weight(1f)) {
                 Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF607985), fontSize = 10.sp, letterSpacing = 1.sp)
+                Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF607985), fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             IconButton(onClick = { zoom = (zoom - 0.25f).coerceAtLeast(1f) }, enabled = zoom > 1f && !viewer.isPrivacyVeilActive) {
                 Icon(Icons.Rounded.ZoomOut, "Zoom out")
@@ -103,7 +108,10 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                 onValueChange = { zoom = it },
                 valueRange = 1f..3.5f,
                 enabled = !viewer.isPrivacyVeilActive,
-                modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+                modifier = Modifier.weight(1f).padding(horizontal = 10.dp).semantics {
+                    contentDescription = "Zoom level"
+                    stateDescription = "${(zoom * 100).toInt()} percent"
+                },
             )
             Text("${(zoom * 100).toInt()}%", color = Color(0xFF18384D), fontSize = 11.sp)
             TextButton(onClick = { zoom = 1f }, enabled = zoom != 1f && !viewer.isPrivacyVeilActive) {
@@ -150,12 +158,15 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                                     modifier = Modifier.fillMaxWidth().graphicsLayer { scaleX = zoom; scaleY = zoom },
                                 )
                             } else if (page in viewer.loadingPages || page == viewer.currentPage && viewer.isLoadingPage) {
-                                Box(Modifier.fillMaxWidth().height(460.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.fillMaxWidth().height(460.dp).semantics {
+                                    contentDescription = "Loading protected PDF page $page"
+                                    liveRegion = LiveRegionMode.Polite
+                                }, contentAlignment = Alignment.Center) {
                                     CircularProgressIndicator()
                                 }
                             } else if (viewer.pageErrors[page] != null) {
                                 Column(Modifier.fillMaxWidth().height(260.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                    Text(viewer.pageErrors[page] ?: "Page unavailable", color = Color(0xFF8E4540))
+                                    Text(viewer.pageErrors[page] ?: "Page unavailable", color = Color(0xFF8E4540), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                                     TextButton(onClick = { viewModel.retryViewerPage(page) }) { Text("Retry page") }
                                 }
                             } else {
@@ -169,8 +180,8 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                 ReaderLampOverlay(progress = lampProgress.value, modifier = Modifier.fillMaxSize())
             }
         }
-        state.errorBanner?.let { Text(it, color = Color(0xFF9B3E38), fontSize = 12.sp, modifier = Modifier.padding(8.dp)) }
-        viewer.pageError?.let { Text(it, color = Color(0xFF9B3E38), fontSize = 12.sp, modifier = Modifier.padding(8.dp)) }
+        state.errorBanner?.let { Text(it, color = Color(0xFF9B3E38), fontSize = 12.sp, modifier = Modifier.padding(8.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
+        viewer.pageError?.let { Text(it, color = Color(0xFF9B3E38), fontSize = 12.sp, modifier = Modifier.padding(8.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
     }
 }
 
