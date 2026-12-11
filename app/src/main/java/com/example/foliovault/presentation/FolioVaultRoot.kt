@@ -1851,6 +1851,11 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
                     "This device is blocked from FolioVault",
                     screen.reason + " The Owner must remove the device ban and issue fresh activation codes; previously revoked grants are not restored automatically.",
                 )
+                is RecipientScreenState.LocalRecoveryRequired -> RecipientLocalRecovery(
+                    state = state,
+                    reason = screen.reason,
+                    viewModel = viewModel,
+                )
                 is RecipientScreenState.BoundVault -> {
                     if (state.isPreparingDocument) RecipientPreparation(state, viewModel)
                     else if (state.preparationError != null && state.preparingBinding != null) RecipientPreparation(state, viewModel)
@@ -1906,6 +1911,70 @@ private fun RecipientPreparation(state: RecipientUiState, vm: RecipientViewModel
                 ) { Text("Retry preparation") }
             }
         }
+    }
+}
+
+@Composable
+private fun RecipientLocalRecovery(
+    state: RecipientUiState,
+    reason: String,
+    viewModel: RecipientViewModel,
+) {
+    var confirmReset by remember { mutableStateOf(false) }
+    ScrollableCenteredColumn {
+        StableSurface(Modifier.fillMaxWidth(), PaddingValues(22.dp)) {
+            Text(
+                "Local vault recovery required",
+                color = Ink,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(reason, color = MutedInk, fontSize = 13.sp)
+            Text(
+                "FolioVault will not create a replacement key and silently attach it to the old grants. The old device identity must be revoked by the Owner before new access is issued.",
+                color = MutedInk,
+                fontSize = 12.sp,
+            )
+            Button(
+                onClick = { confirmReset = true },
+                enabled = !state.isBusy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (state.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Text("Review local vault reset")
+            }
+            state.errorBanner?.let { InlineNotice(it, true) }
+        }
+    }
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { if (!state.isBusy) confirmReset = false },
+            title = {
+                Text("Erase unusable local vault data?", modifier = Modifier.semantics { heading() })
+            },
+            text = {
+                Text(
+                    "This permanently removes this app's encrypted document bindings and local device signing key so the device can be activated again. It does not revoke server-side grants or delete the Owner's PDFs. Ask the Owner to revoke the old device grants and issue a fresh activation code before reconnecting.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmReset = false
+                        viewModel.resetLocalVaultAfterKeyLoss()
+                    },
+                    enabled = !state.isBusy,
+                ) {
+                    Text("Reset local vault")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReset = false }, enabled = !state.isBusy) {
+                    Text("Cancel")
+                }
+            },
+        )
     }
 }
 
