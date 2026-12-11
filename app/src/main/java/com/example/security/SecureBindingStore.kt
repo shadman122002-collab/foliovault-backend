@@ -50,6 +50,11 @@ class LocalBindingKeyUnavailableException(
     cause: Throwable? = null,
 ) : GeneralSecurityException(message, cause)
 
+class LocalBindingDataUnavailableException(
+    message: String = "The saved encrypted Recipient grant data is corrupted or cannot be verified.",
+    cause: Throwable? = null,
+) : GeneralSecurityException(message, cause)
+
 interface BindingCipher {
     fun encrypt(plaintext: ByteArray): String
     fun decrypt(encodedPayload: String): ByteArray
@@ -310,9 +315,19 @@ class SecureBindingStore(
     }
 
     private fun decryptBindings(encodedPayload: String): List<PersistedDeviceBinding> {
-        val plaintext = cipher.decrypt(encodedPayload)
+        val plaintext = try {
+            cipher.decrypt(encodedPayload)
+        } catch (error: LocalBindingKeyUnavailableException) {
+            throw error
+        } catch (error: Exception) {
+            throw LocalBindingDataUnavailableException(cause = error)
+        }
         return try {
-            json.decodeFromString<List<PersistedDeviceBinding>>(plaintext.toString(StandardCharsets.UTF_8))
+            try {
+                json.decodeFromString<List<PersistedDeviceBinding>>(plaintext.toString(StandardCharsets.UTF_8))
+            } catch (error: Exception) {
+                throw LocalBindingDataUnavailableException(cause = error)
+            }
         } finally {
             plaintext.fill(0)
         }
