@@ -170,3 +170,9 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 - Tightened horizontal/tabletop navigation surface padding so its 48 dp controls fit the short-pane geometry used by the fallback. This remains unrendered source logic; physical hinge alignment and usable hit regions are not accepted until later verification.
 - Latest Root blob: `9a3fb17d0fc6522cec76f0d21397faed702b33e1`; latest posture collector blob: `cd5891484a14af58c9ae06635c58a83af64846ae`; latest PR head before this audit-document update: `e4b6ad9d674bd4531b6350ae3062bc8747d53556`.
 - No build, lint, tests, CI, APK, foldable emulator, screenshot, TalkBack, deployment or migration was run.
+
+
+## 11 December correction — current tablet breakpoint
+
+- Supersedes the earlier 720 dp note above: the Owner and Recipient message split panes are now set to 840 dp (expanded-width threshold), not 720 dp. All three split-pane checks in the current root use 840 dp.
+- Latest root source commit: 3ea54b444999a53b5950feb9063893210fc9946e. This remains source-only and is not compiled or rendered.
