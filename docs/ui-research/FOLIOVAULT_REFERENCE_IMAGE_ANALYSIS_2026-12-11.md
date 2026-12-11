@@ -63,3 +63,21 @@ The archive is a reference collection. It does not establish creator identity, s
 ## Review boundary
 
 All 29 ZIP images were individually opened and visually inspected. The mapping above records the observed visual concepts and their intended FolioVault application. It does not claim that every screenshot is to be copied literally, nor that a design has passed rendered visual/device acceptance.
+
+
+## Supplementary user-provided board review — 11 December 2026
+
+The separate user-supplied `02-Light-Mode-Reference.png` and `Original_Reference_Board_2_Light_Sections.png` were opened individually. The board's top row contains a five-stage cinematic vault-entry sequence: brand identity, distant vault, closer approach, door opening with warm interior light, and final welcome entry. The lower workspace screens are the Light Mode direction. Therefore the dark/titanium treatment is localized to the cinematic vault scene; it does not imply a dark-mode application workspace.
+
+The five extracted crops in `FolioVault_Extracted_UI_References.zip` were also opened individually:
+- `00_vault_sequence_01_brand_splash.png`
+- `00_vault_sequence_02_distant_vault.png`
+- `00_vault_sequence_03_vault_approach.png`
+- `00_vault_sequence_04_full_vault_opening.png`
+- `00_vault_sequence_05_welcome_entry.png`
+
+The user explicitly reaffirmed the intended experience: a futuristic/cyber-forensic vault, a distant-to-near camera approach, identity/access-code reveal before opening, and a visible warm-light response. The vault should be translated as a precise modern digital chamber with a radial hinged door, not an antique/rusty safe or a generic popup/card.
+
+### FAV filename reconciliation
+
+The FAV nature/glass reference is the actual archive entry `RefImg/fav.jpeg` inside `refimg.zip`. It shows a rainforest scene behind a translucent interface with a localized green gradient fading into the still-visible natural background. Historical analysis files disagree on whether this is image 09 or 19; use the exact archive path/filename rather than the numeric index. It is a design reference, not a production wallpaper; its embedded UI and background-photo provenance are not established by the archive.
