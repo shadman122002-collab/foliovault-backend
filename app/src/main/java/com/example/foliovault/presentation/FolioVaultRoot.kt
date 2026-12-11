@@ -838,8 +838,35 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                                     title = fileName.substringBeforeLast('.', fileName).ifBlank { "Protected document" },
                                     sizeBytes = declaredSize,
                                     readBytes = {
-                                        resolver.openInputStream(uri)?.use { it.readBytes() }
+                                        val input = resolver.openInputStream(uri)
                                             ?: throw IllegalStateException("Could not read $fileName.")
+                                        input.use { stream ->
+                                            val bytes = ByteArray(declaredSize.toInt())
+                                            var offset = 0
+                                            try {
+                                                while (offset < bytes.size) {
+                                                    val count = stream.read(bytes, offset, bytes.size - offset)
+                                                    if (count < 0) break
+                                                    if (count == 0) {
+                                                        val single = stream.read()
+                                                        if (single < 0) break
+                                                        bytes[offset++] = single.toByte()
+                                                    } else {
+                                                        offset += count
+                                                    }
+                                                }
+                                                if (offset != bytes.size) {
+                                                    throw IllegalStateException("$fileName changed size before upload.")
+                                                }
+                                                if (stream.read() != -1) {
+                                                    throw IllegalStateException("$fileName exceeds the declared upload size.")
+                                                }
+                                                bytes
+                                            } catch (error: Exception) {
+                                                bytes.fill(0)
+                                                throw error
+                                            }
+                                        }
                                     },
                                 )
                             }
