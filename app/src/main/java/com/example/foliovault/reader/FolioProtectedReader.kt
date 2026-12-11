@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -130,7 +131,7 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 92.dp, bottom = 22.dp),
+                    contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 128.dp, bottom = 22.dp),
                 ) {
                     items((1..viewer.totalPages).toList(), key = { it }) { page ->
                         LaunchedEffect(page, viewer.documentBinding?.documentId) { viewModel.markViewerPageVisible(page) }
@@ -191,14 +192,18 @@ private fun ReaderLampOverlay(progress: Float, modifier: Modifier = Modifier) {
         val shadeTop = cableEnd
         val shadeBottom = shadeTop + 24.dp.toPx()
         val lightCenter = Offset(x, shadeBottom + 28.dp.toPx())
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(Color(0xFFF4D7A2).copy(alpha = 0.08f * p), Color.Transparent),
-                center = lightCenter,
-                radius = 420.dp.toPx(),
-            ),
-            size = size,
-        )
+        // Keep the lamp's illumination entirely inside its reserved header band.
+        // The protected PDF page images begin below this clip and are never tinted.
+        clipRect(left = 0f, top = 0f, right = size.width, bottom = 128.dp.toPx()) {
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFFF4D7A2).copy(alpha = 0.08f * p), Color.Transparent),
+                    center = lightCenter,
+                    radius = 420.dp.toPx(),
+                ),
+                size = size,
+            )
+        }
         drawLine(Color(0xFF8B9DA3).copy(alpha = p), Offset(x, cableTop), Offset(x, cableEnd), strokeWidth = 1.5.dp.toPx())
         val shade = Path().apply {
             moveTo(x - 24.dp.toPx(), shadeTop)
