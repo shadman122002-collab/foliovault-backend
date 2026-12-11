@@ -31,6 +31,7 @@ sealed class RecipientScreenState {
     data class BootstrapFailed(val reason: String) : RecipientScreenState()
     data object NeedsActivation : RecipientScreenState()
     data class BoundVault(val grants: BoundGrantState) : RecipientScreenState()
+    data class GlobalDeviceBanned(val reason: String) : RecipientScreenState()
 
     // Kept for compatibility with older UI tests and legacy single-grant states.
     data class Revoked(val binding: PersistedDeviceBinding, val reason: String) : RecipientScreenState()
@@ -1165,13 +1166,49 @@ class RecipientViewModel(
     }
 
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
-        if (failure.code == "DEVICE_REVOKED" || failure.code == "DOCUMENT_DISABLED") {
+        if (failure.code == "DEVICE_POLICY_BANNED") {
+            // A global device-key ban blocks the entire FolioVault installation, not one PDF.
+            // Clear every RAM token sharing this key and discard any protected page state.
+            val affectedBindings = runCatching { repository.loadBindings() }
+                .getOrDefault(listOf(binding))
+                .filter { it.keyFingerprint.equals(binding.keyFingerprint, ignoreCase = true) }
+                .ifEmpty { listOf(binding) }
+            affectedBindings.forEach(repository::clearRecipientToken)
+            cancelPageFetches()
+            preparationWaitJob?.cancel()
+            preparationRetryJob?.cancel()
+            notificationRefreshJob?.cancel()
+            activeChatOperation?.cancel()
+            purgeMemoryPageCache()
+            _uiState.update {
+                it.copy(
+                    isBusy = false,
+                    isPreparingDocument = false,
+                    preparingBinding = null,
+                    preparationError = null,
+                    viewer = ViewerState(),
+                    activationRevealPending = false,
+                    authorizationRevealCode = null,
+                    chatBindingDeviceId = null,
+                    chatTimeline = null,
+                    isChatBusy = false,
+                    chatError = null,
+                    notifications = emptyList(),
+                    isNotificationsBusy = false,
+                    screenState = RecipientScreenState.GlobalDeviceBanned(failure.message),
+                    errorBanner = null,
+                    statusBanner = null,
+                )
+            }
+            return
+        }
+
+        if (failure.code == "DEVICE_REVOKED" || failure.code == "DOCUMENT_DISABLED" || failure.code == "DOCUMENT_GRANT_BANNED") {
             repository.clearRecipientToken(binding)
             val issues = currentAccessIssues() + (binding.deviceId to failure.message)
 
-            // Update the current grant snapshot immediately after clearing the RAM token.
-            // If DataStore cannot be read again, the UI must not continue showing the token
-            // as cached/active in its previous immutable snapshot.
+            // A document-specific restriction clears only this grant's RAM token.
+            // Unrelated document grants remain available on the same device.
             _uiState.update { state ->
                 val bound = state.screenState as? RecipientScreenState.BoundVault
                 val nextScreen = bound?.let { current ->
@@ -1201,7 +1238,7 @@ class RecipientViewModel(
                 _uiState.update {
                     it.copy(
                         isBusy = false,
-                        errorBanner = "The Owner has disabled or revoked this grant and its RAM token was cleared, but local grant records could not be reloaded. Retry local access.",
+                        errorBanner = "This document grant is blocked or revoked and its RAM token was cleared, but local grant records could not be reloaded. Retry local access.",
                     )
                 }
             }
