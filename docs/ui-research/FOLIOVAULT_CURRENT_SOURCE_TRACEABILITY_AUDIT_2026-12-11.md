@@ -356,3 +356,15 @@ No Gradle sync/build/compile, lint, tests, CI, APK, emulator render, screenshot,
 - These are source-semantic improvements only; no build, test, accessibility scanner, TalkBack or device acceptance was run.
 - Current Root blob after form IME action: `4b8651f1b85f73b7754979b293614496ae4ddad5`; prior semantic-role Root blob `a51a9eaea867452925d261bd5b6b4d0dfdf33e6d`; Owner Profile blob `c4568b4c4f9371456287c897df31038b8f2d6b2d`.
 
+
+## 11 December 2026 — messaging selectors, credential keyboard flow and interaction-target audit
+
+- Wide-screen Owner conversation selector rows now have a 56 dp minimum height and expose Button role, selected state and selected/open state description.
+- Wide-screen Recipient document-conversation selector rows now have the same minimum target and accessible selected state.
+- Owner credential rotation fields now use IME Next for the current passphrase and IME Done for the new passphrase; Done calls the existing `rotateCredential()` ViewModel action. The visible rotate button remains and ViewModel validation/busy guards are unchanged.
+- Final custom-`clickable` source pass of the active Root/Profile/Security/Reader files found only the role-selection card, workspace tab item, Profile Security row and the two wide-screen messaging selectors. Each custom path now has an explicit semantic role and where applicable selected state; no custom clickable modifier remains in the Security or Reader source. Material buttons, TextButtons, IconButtons, Switches, Sliders and dialogs retain their framework controls.
+- The Owner documents Switch exposes a title-specific content description and Enabled/Disabled state description. Owner document delete/folder delete, renewal decisions, chat-report decisions, session revocation and ban/reset actions use explicit AlertDialog confirm/cancel controls. Recipient local-unlink uses an explicit confirmation warning that local removal does not revoke server access.
+- Reader source uses labelled close/zoom/bedtime/break/Lamp IconButtons, a zoom slider content/state description, polite current-page and page-error announcements, and page-specific image/loading descriptions and retry. Protected page stream remains a continuous vertical LazyColumn.
+- Source references after this pass: Root blob `af12d87372c7da69260e33f6a095cf54606cddbe`; OwnerSecurityScreen blob `81b23b1c4fd9cde3b14d39188268fae0ac2cc060`; OwnerProfileScreen blob `c4568b4c4f9371456287c897df31038b8f2d6b2d`; Reader blob `d71c0e4cd1c711517e4826b2a333f2d398bcfdf8`.
+- No custom focus-requester ordering has been authored. Hardware-keyboard traversal and TalkBack order/announcement remain runtime checks. All findings are source-only; no compiler, test, accessibility scanner or device acceptance was run.
+
