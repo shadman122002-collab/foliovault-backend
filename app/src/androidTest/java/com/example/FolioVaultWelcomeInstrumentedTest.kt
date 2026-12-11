@@ -8,6 +8,9 @@ import androidx.compose.ui.test.fetchSemanticsNodes
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.waitUntil
 import java.io.File
 import org.junit.Assert.assertTrue
@@ -30,6 +33,9 @@ class FolioVaultWelcomeInstrumentedTest {
         }
 
         composeRule.onNodeWithText("HTTPS server URL").assertExists()
+        composeRule.onNodeWithTag("welcome-server-url")
+            .performTextReplacement("https://test-server.example.com")
+            .assertTextContains("https://test-server.example.com")
         composeRule.onNodeWithText("Connect to vault").assertExists()
         composeRule.onNodeWithText("Owner workspace").assertDoesNotExist()
         composeRule.onNodeWithText("Recipient vault").assertDoesNotExist()
