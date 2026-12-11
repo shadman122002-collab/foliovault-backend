@@ -134,7 +134,7 @@ fun FolioVaultRoot(
             role == "recipient" && recipientTab == "Messages" -> "recipient-messages"
             else -> "recipient-library"
         }
-        Box(Modifier.fillMaxSize().background(Pearl)) {
+        Box(Modifier.fillMaxSize().imePadding().background(Pearl)) {
             AtmosphericBackdrop()
             if (photoUrl != null) FolioNaturalPhotoBackground(photoUrl, photoAlpha)
             PageThemeAtmosphere(pageThemeKey)
