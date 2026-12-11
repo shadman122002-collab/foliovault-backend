@@ -3,7 +3,7 @@
 **Date:** 11 December 2026  
 **Canonical repository:** `shadman122007/foliovault-backend`  
 **Working branch:** `work/folio-ui-source-completion-20261209`  
-**Current branch HEAD:** `aa32ee11a9e9bd991f659aa8ae70f6aaf4b31638`  
+**Current branch HEAD:** `ebcdb93736d0bb88dcbaa0127b565652d8152371`  
 **PR:** #8, open, draft, unmerged. Base `main` at `0a725c339863fe0894871da14d546380b64aba87`.
 
 ## Governing user clarification
@@ -49,6 +49,16 @@
 - Added `docs/ui-research/FOLIOVAULT_CURRENT_SOURCE_TRACEABILITY_AUDIT_2026-12-11.md`, which maps visible requirements to the current `com.example.foliovault` source path and records source discrepancies and remaining UI-first work.
 - The audit identified a mismatch that must not be overstated: OwnerViewModel has batch-upload methods, but the new UI currently calls the single-file `uploadPdf` path; the batch methods are not UI-wired. The old 9 December coverage matrix also points to deleted `ui/experience/` paths and is superseded by the new audit.
 - Latest source files read back after edits: `FolioVaultRoot.kt` blob `00bd60b74c11d59ace9d1478b93f8f3431068cf2`; `FolioProtectedReader.kt` blob `d71c0e4cd1c711517e4826b2a333f2d398bcfdf8`; `MainActivity.kt` blob `6f8c8c411b87a7d60a9e4d53a3d4a21baa169b67`.
-- Latest checkpoint commit: `aa32ee11a9e9bd991f659aa8ae70f6aaf4b31638`. PR #8 remains draft/unmerged.
+- Latest checkpoint commit: `ebcdb93736d0bb88dcbaa0127b565652d8152371`. PR #8 remains draft/unmerged.
 - No Gradle sync/build, compilation, lint, tests, CI, APK, emulator screenshot, TalkBack, GPU profiling, deployment or migration was run. The testing freeze remains active. No backend performance or API/404 audit was started.
 - Continue the screen/state/action traceability audit, close UI-source gaps, complete adaptive/accessibility source review, then perform visual calibration. Only after the full UI-first gate may verification begin; server performance and API/404 work remain later.
+
+
+## 11 December 2026 — Owner multi-PDF upload continuation
+
+- Wired the Owner document library to `ActivityResultContracts.OpenMultipleDocuments()` and the existing `OwnerPdfUploadSource` / `OwnerViewModel.uploadPdfBatch` path.
+- Each selected PDF is independently uploaded in sequence to the single Recipient selected in the form. The picker checks MIME/name and the 20 MiB per-file limit; unknown provider sizes are measured with a bounded stream pass before upload. The ViewModel reads one file at a time and clears its temporary byte array in its existing cleanup path.
+- Added completed-file progress, failed-file identification, retry-failed-PDF and clear-upload-summary controls. No cancel button was added because the current upload operation has no cancellation contract.
+- Updated the current source traceability audit and appended the superseding status clarification to PR #8's description. The PR remains open/draft/unmerged.
+- Latest source root blob: `efaccb87cc213bbcb8bf872cae94e5ee3f79de5b`. Latest branch/PR head: `ebcdb93736d0bb88dcbaa0127b565652d8152371`.
+- No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run. Testing freeze remains active.
