@@ -35,6 +35,7 @@ sealed class RecipientScreenState {
     data class BoundVault(val grants: BoundGrantState) : RecipientScreenState()
     data class GlobalDeviceBanned(val reason: String) : RecipientScreenState()
     data class LocalRecoveryRequired(val reason: String) : RecipientScreenState()
+    data class LocalGrantDataUnavailable(val reason: String) : RecipientScreenState()
 
     // Kept for compatibility with older UI tests and legacy single-grant states.
     data class Revoked(val binding: PersistedDeviceBinding, val reason: String) : RecipientScreenState()
@@ -158,8 +159,8 @@ class RecipientViewModel(
                     error.message ?: "The encrypted local vault key is unavailable. Recover this device before reactivation.",
                 )
             } catch (error: LocalBindingDataUnavailableException) {
-                enterLocalRecoveryRequired(
-                    error.message ?: "The saved local document records cannot be verified. Recover this device before reactivation.",
+                enterLocalDataRecoveryRequired(
+                    error.message ?: "The saved encrypted local document records cannot be verified.",
                 )
             } catch (_: Exception) {
                 val message = "Saved Recipient device access could not be loaded. Check local storage availability and retry."
@@ -239,10 +240,13 @@ class RecipientViewModel(
                         if (res.code in setOf(
                                 "LOCAL_BINDING_KEY_UNAVAILABLE",
                                 "LOCAL_DEVICE_KEY_UNAVAILABLE",
-                                "LOCAL_BINDING_DATA_UNAVAILABLE",
                             )
                         ) {
                             enterLocalRecoveryRequired(res.message)
+                            return@launch
+                        }
+                        if (res.code == "LOCAL_BINDING_DATA_UNAVAILABLE") {
+                            enterLocalDataRecoveryRequired(res.message)
                             return@launch
                         }
                         if (res.code == "LOCAL_BINDING_SAVE_FAILED") {
@@ -329,7 +333,11 @@ class RecipientViewModel(
 
     fun resetLocalVaultAfterKeyLoss() {
         val current = _uiState.value
-        if (current.isBusy || current.screenState !is RecipientScreenState.LocalRecoveryRequired) return
+        if (
+            current.isBusy ||
+            (current.screenState !is RecipientScreenState.LocalRecoveryRequired &&
+                current.screenState !is RecipientScreenState.LocalGrantDataUnavailable)
+        ) return
         _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
         viewModelScope.launch {
             try {
@@ -450,6 +458,40 @@ class RecipientViewModel(
                 isNotificationsBusy = false,
                 notificationsError = null,
                 screenState = RecipientScreenState.LocalRecoveryRequired(message),
+                errorBanner = null,
+                statusBanner = null,
+            )
+        }
+    }
+
+    private fun enterLocalDataRecoveryRequired(message: String) {
+        repository.clearRecipientTokens()
+        cancelPageFetches()
+        preparationWaitJob?.cancel()
+        preparationRetryJob?.cancel()
+        notificationRefreshJob?.cancel()
+        activeChatOperation?.cancel()
+        purgeMemoryPageCache()
+        _uiState.update {
+            it.copy(
+                isBusy = false,
+                isPreparingDocument = false,
+                preparingBinding = null,
+                preparationError = null,
+                activationCodeInput = "",
+                activationRevealPending = false,
+                authorizationRevealCode = null,
+                viewer = ViewerState(),
+                chatBindingDeviceId = null,
+                chatTimeline = null,
+                isChatBusy = false,
+                chatError = null,
+                chatStatus = null,
+                notifications = emptyList(),
+                notificationBindingKey = null,
+                isNotificationsBusy = false,
+                notificationsError = null,
+                screenState = RecipientScreenState.LocalGrantDataUnavailable(message),
                 errorBanner = null,
                 statusBanner = null,
             )
@@ -1383,12 +1425,12 @@ class RecipientViewModel(
             return
         }
 
-        if (failure.code in setOf(
-                "LOCAL_BINDING_KEY_UNAVAILABLE",
-                "LOCAL_DEVICE_KEY_UNAVAILABLE",
-                "LOCAL_BINDING_DATA_UNAVAILABLE",
-            )
-        ) {
+        if (failure.code == "LOCAL_BINDING_DATA_UNAVAILABLE") {
+            enterLocalDataRecoveryRequired(failure.message)
+            return
+        }
+
+        if (failure.code in setOf("LOCAL_BINDING_KEY_UNAVAILABLE", "LOCAL_DEVICE_KEY_UNAVAILABLE")) {
             enterLocalRecoveryRequired(failure.message)
             return
         }
