@@ -152,3 +152,12 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 - Added recursive `ContextWrapper.baseContext` unwrapping before acquiring `WindowInfoTracker`. This is a source-level robustness correction; actual fold event delivery and hinge coordinate alignment remain unverified.
 - Latest `FolioWindowPosture.kt` blob: `5a2236235499649731ed2d58f406ba19056349d9`. Latest PR head before this audit-document update: `5a2236235499649731ed2d58f406ba19056349d9`.
 - No build, lint, tests, CI, APK, emulator fold simulation, deployment or migration was run.
+
+
+## 11 December continuation — tablet navigation breakpoint review
+
+- Revisited the Owner/Recipient split-pane conversation layouts against the stated tablet requirement. The previous 960 dp threshold excluded many usable tablet windows; lowered the split-pane threshold to 720 dp in both messaging layouts so a 34/66 list/thread composition can engage on more tablet-sized windows.
+- Increased the compact/tabletop navigation labels from 9 sp to 10 sp. This remains a source-level sizing adjustment; actual legibility, clipping, touch reach and posture transitions require rendered review.
+- Static cross-file ViewModel call-site scan found two Owner actions without direct references in the new UI/host (setSensitiveCredentialInputPresent, uploadPdf) and four Recipient actions without direct references (consumeActivationReveal, navigateToPage, requestViewerPage, retryCurrentPage). Some may be legacy or intentionally internal/indirect; they are not declared dead or removed without a complete repository-wide call graph. Continue tracing them before source-gate closure.
+- Latest tablet-navigation source commit: 78d1623504bb8c2f1d133c41c74d4a375fc824ca. The source change has not been compiled or rendered.
+- No build, lint, tests, CI, APK, screenshot, TalkBack, deployment or migration was run. PR #8 remains draft/unmerged; the verification freeze remains active.
