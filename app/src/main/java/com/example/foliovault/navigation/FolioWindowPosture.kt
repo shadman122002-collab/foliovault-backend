@@ -1,6 +1,8 @@
 package com.example.foliovault.navigation
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,7 +30,7 @@ data class FolioWindowPosture(
 @Composable
 fun rememberFolioWindowPosture(): FolioWindowPosture {
     val context = LocalContext.current
-    val activity = context as? Activity
+    val activity = context.findActivity()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val density = LocalDensity.current.density
     var posture by remember(activity) { mutableStateOf(FolioWindowPosture()) }
@@ -56,4 +58,11 @@ fun rememberFolioWindowPosture(): FolioWindowPosture {
         }
     }
     return posture
+}
+
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
