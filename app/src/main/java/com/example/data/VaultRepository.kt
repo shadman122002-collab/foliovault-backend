@@ -308,6 +308,12 @@ class VaultRepository(
                         "LOCAL_BINDING_KEY_UNAVAILABLE",
                         "The local encryption key is unavailable. Do not reuse this one-time code; recover the local vault first.",
                     )
+                } catch (_: LocalBindingDataUnavailableException) {
+                    tokenVault.clearRecipientToken(body.deviceId)
+                    VaultResult.Failure(
+                        "LOCAL_BINDING_DATA_UNAVAILABLE",
+                        "The server accepted activation, but existing encrypted local grants could not be verified. Do not reuse this one-time code; recover the local grant data first.",
+                    )
                 } catch (_: Exception) {
                     // The one-time activation was accepted by the server, but without an
                     // encrypted local binding this device must not retain the new token.
@@ -400,6 +406,12 @@ class VaultRepository(
                             "LOCAL_BINDING_KEY_UNAVAILABLE",
                             "The local encryption key is unavailable. Recover the local vault before renewing access.",
                         )
+                    } catch (_: LocalBindingDataUnavailableException) {
+                        tokenVault.clearRecipientToken(binding.deviceId)
+                        VaultResult.Failure(
+                            "LOCAL_BINDING_DATA_UNAVAILABLE",
+                            "The encrypted local grant list could not be verified after renewal. Recover the local grant data before continuing.",
+                        )
                     } catch (_: Exception) {
                         // Do not leave a fresh RAM token attached to an unpersisted binding state.
                         tokenVault.clearRecipientToken(binding.deviceId)
@@ -486,6 +498,11 @@ class VaultRepository(
                         VaultResult.Failure(
                             "LOCAL_BINDING_KEY_UNAVAILABLE",
                             "The local encryption key is unavailable. Recover the local vault before opening this document.",
+                        )
+                    } catch (_: LocalBindingDataUnavailableException) {
+                        VaultResult.Failure(
+                            "LOCAL_BINDING_DATA_UNAVAILABLE",
+                            "The encrypted local grant list could not be verified while refreshing this document. Recover the local grant data before continuing.",
                         )
                     } catch (_: Exception) {
                         VaultResult.Failure(
