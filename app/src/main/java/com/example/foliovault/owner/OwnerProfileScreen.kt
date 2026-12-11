@@ -32,8 +32,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.example.ui.viewmodel.OwnerUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -124,11 +126,11 @@ fun OwnerProfileScreen(
             Text("This portrait does not change authentication or authorization identity.", color = ProfileMuted, fontSize = 11.sp)
             if (pending != null) {
                 Text("Crop zoom", color = ProfileInk, fontSize = 12.sp)
-                Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 1f..3f)
+                Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 1f..3f, modifier = Modifier.semantics { contentDescription = "Portrait crop zoom"; stateDescription = "${(zoom * 100).toInt()} percent" })
                 Text("Horizontal crop", color = ProfileInk, fontSize = 12.sp)
-                Slider(value = horizontal, onValueChange = { horizontal = it }, valueRange = -1f..1f)
+                Slider(value = horizontal, onValueChange = { horizontal = it }, valueRange = -1f..1f, modifier = Modifier.semantics { contentDescription = "Horizontal portrait crop"; stateDescription = "${(horizontal * 100).toInt()} percent" })
                 Text("Vertical crop", color = ProfileInk, fontSize = 12.sp)
-                Slider(value = vertical, onValueChange = { vertical = it }, valueRange = -1f..1f)
+                Slider(value = vertical, onValueChange = { vertical = it }, valueRange = -1f..1f, modifier = Modifier.semantics { contentDescription = "Vertical portrait crop"; stateDescription = "${(vertical * 100).toInt()} percent" })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { pending?.takeIf { !it.isRecycled }?.recycle(); pending = null; status = null }) { Text("Cancel") }
                     Button(
