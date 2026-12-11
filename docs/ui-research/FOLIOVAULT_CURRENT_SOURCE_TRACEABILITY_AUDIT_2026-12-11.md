@@ -75,7 +75,7 @@ This is a branch-level source fact only. Migration application, production deplo
 ## 6. Remaining UI-first source work
 
 - Finish a screen-by-screen and state-by-state trace of the current `FolioVaultRoot.kt`, `OwnerProfileScreen.kt`, `OwnerSecurityScreen.kt`, and `FolioProtectedReader.kt` against the visible master requirements, the seven-gate record, current ViewModel/API contracts, and all 29 image mappings.
-- Reconcile every public Owner/Recipient ViewModel action with an intentional UI or lifecycle call site. The batch-upload path is now wired from the Owner library using `OpenMultipleDocuments` and `OwnerPdfUploadSource`; it uploads selected PDFs sequentially as separate documents to the one selected Recipient, reports per-file and byte-weighted progress, retains the failed file for retry, and exposes a clear-summary action. This is source-only and not yet compiled or exercised.
+- Reconcile every public Owner/Recipient ViewModel action with an intentional UI or lifecycle call site. The batch-upload path is now wired from the Owner library using `OpenMultipleDocuments` and `OwnerPdfUploadSource`; it uploads selected PDFs sequentially as separate documents to the one selected Recipient, reports per-file and byte-weighted progress, clears source URI/reader closures after a failure, keeps only the failed filename and counts, and requires the Owner to reselect that PDF while retaining recipient/note/folder form metadata. Successful PDFs remain uploaded and are not repeated. This is source-only and not yet compiled or exercised.
 - Inspect the Owner sign-in, credential rotation, activation reveal, generated-code and folder-assignment secure-window paths after the current passphrase fix.
 - Review all navigation and content breakpoints, including the 960 dp message split threshold, compact-height windows, landscape, vertical book and horizontal tabletop geometry. Do not equate a source branch with tested behavior.
 - Review custom click targets, text scaling, focus order, keyboard/IME behavior, semantics, contrast over photo/gradient composites, reduced-motion paths, and all loading/empty/error/stale/revoked/confirmation states.
@@ -103,7 +103,7 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 - Replaced the Owner library's single-document picker with `ActivityResultContracts.OpenMultipleDocuments()`.
 - Each selected PDF is represented by an `OwnerPdfUploadSource` and passed to the existing sequential `OwnerViewModel.uploadPdfBatch` operation. The selected set shares one explicit Recipient label and optional note/folder; each PDF is uploaded as its own independent document/grant. The UI does not assign one PDF to multiple Recipients.
 - File names, MIME type and size are checked before upload. If a provider does not expose a positive size, the UI measures the stream with a bounded 20 MiB per-file limit before creating the lazy read closure. The ViewModel reads one file at a time and zeroes its temporary byte array in its existing `finally` path.
-- Added completed-file count, failed-file identification, retry-failed-PDF and clear-upload-summary controls. No in-flight cancel control was added because the current ViewModel/API contract does not expose one.
+- Added completed-file count, failed-file identification, a source-reselection action and clear-upload-summary controls. Failed source URI closures are discarded; no uploaded byte array or source URI is retained for retry. No in-flight cancel control was added because the current ViewModel/API contract does not expose one.
 - Current root blob after this change: `efaccb87cc213bbcb8bf872cae94e5ee3f79de5b`. A later interpolation-only correction is also present on the branch.
 - No build, lint, test, CI, APK, emulator, deployment or migration was run. The batch path is not yet verified by compilation or runtime.
 
@@ -200,3 +200,15 @@ Source changes on this resume are not verified by compilation. PR #8 remains dra
 - The original 5 December research document's “remote folders unverified” note is historical and was correct at that date. The current branch now contains Owner folder API/repository/backend route/migration source; production migration/deployment and 404 availability remain unverified and are deliberately deferred.
 - Latest Root blob: `9d13e6076259c6196e8556cc51b939665c274b2e`; latest PR head before this audit-document update: `5524570a033cfbe22ee4bbe535f6cdc5b6cd41e9`.
 - No build, lint, tests, CI, APK, emulator, screenshot, TalkBack, deployment or migration was run.
+
+
+## 11 December correction — source reselection after upload failure
+
+The first multi-PDF UI pass incorrectly retained the failed file's URI-backed read closure for an in-app retry. This contradicted the 5 December security invariant that the Owner must select the source PDF again after an upload error, while title/Recipient/note metadata remain available.
+
+Corrected behavior:
+- On an API or file-read failure, `OwnerViewModel` clears the pending batch list and all URI-backed source closures immediately; it keeps only the failed filename and upload counts/status.
+- The Owner form retains Recipient label, note and selected folder. Its action changes to “Select failed PDF again”.
+- The picker requires exactly one file after a failure and checks that its display name matches the failed filename. Previously successful PDFs remain in the library and are not uploaded again.
+- The failed source must be reselected; no source URI or PDF byte array is kept for retry. The byte array for each attempted upload is still zeroed in the ViewModel's existing `finally` block.
+- This is a source-only correction and remains uncompiled/unverified.
