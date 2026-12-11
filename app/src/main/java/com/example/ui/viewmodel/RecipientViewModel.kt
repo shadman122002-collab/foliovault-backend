@@ -10,6 +10,7 @@ import com.example.data.VaultResult
 import com.example.security.KeySecurityLevel
 import com.example.security.LocalBindingKeyUnavailableException
 import com.example.security.LocalBindingDataUnavailableException
+import com.example.security.LocalRecoveryPendingReason
 import com.example.security.PersistedDeviceBinding
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -148,6 +149,23 @@ class RecipientViewModel(
         }
         viewModelScope.launch {
             try {
+                when (repository.pendingLocalRecoveryReason()) {
+                    LocalRecoveryPendingReason.KEY_UNAVAILABLE -> {
+                        enterLocalRecoveryRequired(
+                            "A previously confirmed local-vault reset was interrupted. Review and confirm recovery again before activating this device.",
+                        )
+                        return@launch
+                    }
+                    LocalRecoveryPendingReason.DATA_UNAVAILABLE,
+                    LocalRecoveryPendingReason.UNKNOWN -> {
+                        enterLocalDataRecoveryRequired(
+                            "A previously confirmed local grant-data reset was interrupted. Review and confirm recovery again before activating this device.",
+                        )
+                        return@launch
+                    }
+                    null -> Unit
+                }
+
                 val savedUrl = repository.loadSavedServerUrl()
                 val bindings = repository.loadBindings()
                 _uiState.update {
@@ -350,6 +368,11 @@ class RecipientViewModel(
             (current.screenState !is RecipientScreenState.LocalRecoveryRequired &&
                 current.screenState !is RecipientScreenState.LocalGrantDataUnavailable)
         ) return
+        val recoveryReason = when (current.screenState) {
+            is RecipientScreenState.LocalRecoveryRequired -> LocalRecoveryPendingReason.KEY_UNAVAILABLE
+            is RecipientScreenState.LocalGrantDataUnavailable -> LocalRecoveryPendingReason.DATA_UNAVAILABLE
+            else -> return
+        }
         _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
         viewModelScope.launch {
             try {
@@ -381,7 +404,7 @@ class RecipientViewModel(
                 // A cancelled renewal may have been unwinding after it populated a
                 // RAM token. Clear a second time after all children have completed.
                 repository.clearRecipientTokens()
-                repository.resetUnrecoverableLocalRecipientVault()
+                repository.resetUnrecoverableLocalRecipientVault(recoveryReason)
                 _uiState.update {
                     it.copy(
                         isBusy = false,
