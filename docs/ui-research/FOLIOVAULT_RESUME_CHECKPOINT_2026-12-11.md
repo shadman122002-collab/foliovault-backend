@@ -255,3 +255,46 @@
 - These are procedural droplet-like highlights and animated sheen, not true backdrop blur or optical refraction. Do not mark physical liquid-glass refraction as complete. Further source research/implementation and rendered performance/accessibility acceptance remain open.
 - Latest PR #8 head after this source change: `fcd8a970322da56ec20ff0751aff0771fa4f99ea`; PR remains open, draft, unmerged and mergeable=false. Base `main` remains `0a725c339863fe0894871da14d546380b64aba87`.
 - No build, lint, tests, CI, APK, screenshot, emulator, TalkBack, GPU profile, installation, deployment or migration was run.
+
+
+## 11 December 2026 — logic regression audit and PDF AI feature request
+
+### Live repository state
+- PR #8 remains open, draft and unmerged; base `main` = `0a725c339863fe0894871da14d546380b64aba87`.
+- PR head before this checkpoint append: `96b93be60f4b07154c88f3ab0bd6448064817c28`; GitHub reports mergeable=false.
+- Added `docs/engineering/FOLIOVAULT_LOGIC_REGRESSION_AUDIT_AND_PDF_AI_SPEC_2026-12-11.md` in commit `96b93be60f4b07154c88f3ab0bd6448064817c28`.
+
+### Confirmed logic defect — Owner can initiate chat request
+- Live backend source `backend/app/chat_routes.py` contains `POST /api/v1/owner/chat/grants/{grant_id}/requests` and `owner_create_chat_request`, which creates a request with `sender_role="owner"`.
+- Live Android source `OwnerViewModel.kt` contains `createChatRequest(grantId, initialMessage)` and calls `repository.ownerCreateChatRequest(...)`.
+- Recipient-origin request endpoint also exists. Current `_decide` and API routes permit the symmetric model: Owner accepts/rejects Recipient requests, while Recipient can accept/reject Owner requests.
+- This is a confirmed mismatch with the user's rule: **Recipient initiates; Owner accepts or rejects; Owner never sends a chat request to Recipient.**
+- Required correction is documented in the new audit: remove Owner request creation across UI/ViewModel/repository/API; server rejects legacy Owner-create and Recipient-decision calls; keep Owner accept/reject only; add regression coverage and verify notification/read receipt behavior. Not yet corrected.
+
+### Copy-code and quota/limit findings
+- Owner ViewModel stores the newly generated one-time code in `latestGeneratedCode` and clears it on dismissal. The inspected excerpt does not prove a working clipboard-copy UI action. The actual screen/clipboard action still needs exact traceability; do not mark copy-code complete.
+- Confirmed Android per-PDF size cap: 20 MiB. This is not an aggregate storage quota.
+- Chat API rate limits are route-specific (for example 20/hour for chat-request creation and 30/minute for message sends). These are abuse controls, not storage quota.
+- Current coverage evidence says Owner storage inventory reports measured usage but no aggregate storage quota/remaining-capacity API is established. Trace all backend page/byte caps and return explicit boundary errors before claiming quota functionality.
+- Full details and acceptance tests are in `FOLIOVAULT_LOGIC_REGRESSION_AUDIT_AND_PDF_AI_SPEC_2026-12-11.md`.
+
+### Separate ban scopes
+- Source review confirms separate global cryptographic device-key ban and document/grant ban fields/helpers:
+  - `ensure_device_not_banned` checks active `GlobalDeviceBan` and legacy permanent device-policy state.
+  - `ensure_document_grant_not_banned` checks `DeviceBinding.is_document_banned` and `Document.is_recipient_banned`.
+- The security addendum requires document ban isolation, global device enforcement across all protected operations, audit, revocation and non-revival on unban.
+- Model/helper presence does not prove every route, renewal, token-refresh and recovery path is correct. Route-by-route enforcement and cross-document isolation tests remain open.
+
+### New user-requested feature — Reader PDF AI Assistant
+- User requested a compact AI icon beside the protected PDF Reader; tapping opens a lightweight chat window. It automatically tracks the visible page and offers “Ask a question about page N”; it can answer from the permitted page context and optionally perform separate online searches.
+- Initial quality-first model candidate: OpenAI GPT-6.2 Astra through Responses API with built-in web search. Current official API directory lists Astra as the flagship complex-reasoning model at $8/MTok input and $40/MTok output. Google Gemini Pro remains a benchmark alternative. No provider or paid spend is approved.
+- The existing privacy invariant disables AI until age/eligibility, privacy/retention, provider terms, data region, safety, multilingual quality and cost are reviewed. Never send original PDFs, page images, encryption keys, activation/share codes, credentials, tokens or device keys to a model.
+- Extracted page text is still confidential document content. Any future page-context AI requires explicit Owner document-level opt-in and Recipient consent; send only the minimum selected-page text through the backend, never whole PDF. Web-search queries must not contain private page text. Provider API keys remain server-side.
+- The app's existing private/free constraint conflicts with a high-quality paid API. Do not activate free-tier processing if its data-use/retention terms are unsuitable; no cost or provider commitment without Owner approval.
+- Full UX, architecture, privacy gates, provider candidate and test plan are documented in the new logic/AI spec. Feature is recorded, not implemented or enabled.
+
+### Status correction / documentation inconsistency
+- The 9 December Owner/Recipient coverage matrix labels Gate 2 complete at source level; the 11 December resume checkpoint says Gate 2 remains in progress after subsequent changes and outstanding source gaps. The later checkpoint/live source is controlling until this inconsistency is reconciled. Do not claim the full app is ready.
+- Backend 404, slow/indefinite loading and PDF-open errors reported by the user remain unresolved.
+- Verification freeze remains active: no current-head build, tests, CI, APK, emulator render, screenshot, device acceptance, deployment or migration was run during this audit.
+- Next source tasks: correct Recipient-first chat logic across all layers; verify clipboard copy-code UI; complete quota/limit trace; verify separate ban enforcement across all routes; complete UI source milestone; only then open the staged verification gate.
