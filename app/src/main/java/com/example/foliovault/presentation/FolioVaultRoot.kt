@@ -802,7 +802,15 @@ private fun OwnerWorkspace(
                     Icon(Icons.Rounded.Refresh, "Refresh", tint = DeepBlue)
                 }
             }
-            if (!state.isAuthenticated) {
+            if (state.isCheckingSession) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator()
+                        Spacer(Modifier.height(12.dp))
+                        Text("Restoring your secure Owner session", color = MutedInk)
+                    }
+                }
+            } else if (!state.isAuthenticated) {
                 OwnerSignIn(state, viewModel)
             } else if (!state.hasLoadedDocuments || state.isLoadingDocuments) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -902,7 +910,18 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
                 state.storageInventoryError?.let {
                     Text(it, color = Color(0xFF9B3E38), fontSize = 11.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
-                TextButton(onClick = vm::refreshStorageInventory) { Text("Refresh storage use") }
+                TextButton(
+                    onClick = vm::refreshStorageInventory,
+                    enabled = !state.isStorageInventoryBusy,
+                ) {
+                    if (state.isStorageInventoryBusy) {
+                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Refreshing storage use")
+                    } else {
+                        Text("Refresh storage use")
+                    }
+                }
             }
         }
         item {
