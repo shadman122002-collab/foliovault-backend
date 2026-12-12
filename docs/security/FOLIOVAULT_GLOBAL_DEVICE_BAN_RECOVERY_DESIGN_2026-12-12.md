@@ -83,3 +83,44 @@ The following source paths have been edited on the working branch; this records 
 - GitHub source read-back only. No Kotlin compile, Python import/type/lint, backend test, Android test, migration execution, DB inspection, emulator, screenshot, APK, CI, staging, deployment or physical-device verification occurred.
 - The 16-character SPKI fingerprint is a cryptographic key identity, not a unique handset identifier. Existing code does not yet submit or server-verify an Android Key Attestation certificate chain or stable device identity.
 - Owner unban and per-document recovery-code renewal are source-defined only; their concurrent behavior and the atomicity of the real database/provider transactions remain unverified.
+
+## 12 December 2026 — concurrency and reassignment hardening (source-only follow-up)
+
+### Problems found during the resumed audit
+
+1. A same-key activation or signed challenge could begin just before an Owner global ban and race the ban's initial binding query.
+2. A different key could win a concurrent activation on a document while the ban was waiting for that document's lock. The ban needed to re-query all device bindings after locking each affected document.
+3. Lock order differed between global-ban, preparation-worker, renewal and document deletion paths, creating potential row-lock inversion/deadlock.
+4. A historical, already-revoked binding could cause a document that had since been reassigned to another key to be re-locked to the old key on a later global ban.
+5. A pending 24-hour renewal request could remain pending after a global ban and appear approvable even though the device grant was revoked.
+
+### Source changes now present
+
+- Added lock_device_key_policy(db, fingerprint) in backend/app/security.py. On PostgreSQL it acquires a transaction-scoped advisory lock based on a SHA-256-derived 64-bit value for the normalized 16-character SPKI fingerprint. Activation, challenge, signed token exchange, ordinary proof-of-possession authorization and post-auth renewal mutation all acquire this same key lock before mutating protected state.
+- A request whose authorization transaction obtains the lock before the ban can finish as an already-authorized in-flight request. The ban waits for that transaction, then commits revocation. New authorization/activation/renewal attempts after the ban transaction commits observe the ban/revoked state. This is the serialization boundary; it does not retroactively cancel an already-authorized HTTP response in flight.
+- Global-ban processing no longer locks the selected DeviceBinding before the document rows. It gathers document IDs, locks each Document in deterministic order, then re-queries and locks all bindings for that document. This catches a different-key activation that committed while the ban was waiting for the document.
+- Recovery locks are now scoped to a key that is currently active, has a pending same-key recovery, or already owns that document's recovery lock. A historical revoked grant that was later replaced by another device does not cause that current grant/document to be re-locked to the old key. A recovery lock already owned by a different fingerprint is never overwritten.
+- Where a current active binding must be contained as part of a document recovery lock, it is revoked at document scope; a different key is not globally banned merely because its grant was revoked.
+- Pending renewal requests for affected bindings are transitioned to cancelled, timestamped and recorded in the SecurityAuditEvent stream. API schema now permits the cancelled value.
+- Lock order was normalized to Document -> DeviceBinding -> DocumentPreparation / RenewalRequest for global/document ban, challenge/token exchange, preparation cleanup/publication, renewal and server-side document deletion. The Owner global-unban path no longer row-locks DeviceBinding; its fingerprint advisory lock and GlobalDeviceBan row lock serialize policy changes.
+
+### Explicit lock-order boundaries
+
+- require_authorized_device_with_pop acquires the key advisory lock and then locks the DeviceBinding row; it does not take a Document row lock inside the auth dependency. Its transaction commits the nonce/last-seen update and releases the policy lock before the endpoint body runs. Endpoints requiring a second security-sensitive mutation (notably token renewal) reacquire the policy lock before document/device row locks.
+- SQLite does not provide PostgreSQL transaction-scoped advisory locks, and SQLite FOR UPDATE behavior is not equivalent. The concurrency serialization described above is designed for the production PostgreSQL/Neon backend; SQLite sequential-development behavior is not claimed as equivalent.
+
+### New Gate 3 concurrency acceptance cases (not run)
+
+- Same-key activation racing first global ban: exactly one serial outcome; no active same-key binding survives the committed ban.
+- Same-key challenge/token exchange racing a ban: requests ordered before the ban may complete; post-commit requests are denied.
+- Different-key activation racing the ban on a document formerly assigned to the banned key: if activation commits first, the ban re-queries and revokes/locks the affected document; if ban commits first, activation fails the recovery fingerprint check.
+- Historical key A revoked and document reassigned to key B; later ban A must not revoke B or overwrite a different document recovery lock.
+- Existing recovery lock for key B followed by ban A: preserve B's lock while containing only A's own active identity.
+- Pending renewal request racing global ban: it is cancelled when the ban obtains the document/device locks; later Owner approval must fail.
+- Preparation page publication racing ban/revoke/delete: document-first lock order and worker-token fencing prevent a new page row being committed after the ban's revocation transaction.
+- Concurrent Owner ban/unban for the same fingerprint: advisory lock produces a total order; old grants never become active on unban.
+- PostgreSQL production behavior and SQLite development behavior must be tested separately.
+
+### Verification status
+
+This is static source work and source read-back only. No PostgreSQL/SQLite runtime, concurrent request simulation, Python import/type/lint, backend test, database migration, build, CI, APK, deployment or device test was run. Advisory lock behavior, row-level lock order, deadlock absence, cancellation correctness and the reassignment cases remain unverified until Gate 3.
