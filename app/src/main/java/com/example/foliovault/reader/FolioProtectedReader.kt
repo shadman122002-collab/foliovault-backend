@@ -7,6 +7,9 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.window.layout.FoldingFeature
 import com.example.foliovault.navigation.rememberFolioWindowPosture
@@ -47,6 +51,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.viewmodel.RecipientUiState
@@ -171,6 +176,7 @@ private fun FoldedReaderUnavailable(modifier: Modifier, onClose: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ProtectedReaderContent(state: RecipientUiState, viewModel: RecipientViewModel) {
     val viewer = state.viewer
@@ -307,6 +313,36 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
                     items((1..viewer.totalPages).toList(), key = { it }) { page ->
                         LaunchedEffect(page, viewer.documentBinding?.documentId) { viewModel.markViewerPageVisible(page) }
                         val bitmap = viewer.pageBitmaps[page] ?: if (page == viewer.currentPage) viewer.currentBitmap else null
+                        var pageViewport by remember(viewer.documentBinding?.documentId, page) {
+                            mutableStateOf(IntSize.Zero)
+                        }
+                        var pagePan by remember(viewer.documentBinding?.documentId, page) {
+                            mutableStateOf(Offset.Zero)
+                        }
+                        val pageTransform = rememberTransformableState { _, zoomChange, panChange, _ ->
+                            val nextZoom = (zoom * zoomChange).coerceIn(1f, 3.5f)
+                            zoom = nextZoom
+                            if (nextZoom > 1f) {
+                                val maxX = pageViewport.width * (nextZoom - 1f) / 2f
+                                val maxY = pageViewport.height * (nextZoom - 1f) / 2f
+                                pagePan = Offset(
+                                    x = (pagePan.x + panChange.x).coerceIn(-maxX, maxX),
+                                    y = (pagePan.y + panChange.y).coerceIn(-maxY, maxY),
+                                )
+                            }
+                        }
+                        LaunchedEffect(zoom, pageViewport) {
+                            if (zoom <= 1f) {
+                                pagePan = Offset.Zero
+                            } else {
+                                val maxX = pageViewport.width * (zoom - 1f) / 2f
+                                val maxY = pageViewport.height * (zoom - 1f) / 2f
+                                pagePan = Offset(
+                                    x = pagePan.x.coerceIn(-maxX, maxX),
+                                    y = pagePan.y.coerceIn(-maxY, maxY),
+                                )
+                            }
+                        }
                         Box(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color.White),
                             contentAlignment = Alignment.Center,
@@ -314,8 +350,24 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
                             if (bitmap != null) {
                                 androidx.compose.foundation.Image(
                                     bitmap = bitmap.asImageBitmap(),
-                                    contentDescription = "Protected PDF page $page",
-                                    modifier = Modifier.fillMaxWidth().graphicsLayer { scaleX = zoom; scaleY = zoom },
+                                    contentDescription = "Protected PDF page $page. Pinch to zoom; drag to pan when zoomed.",
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onSizeChanged { pageViewport = it }
+                                        .transformable(
+                                            state = pageTransform,
+                                            canPan = { zoom > 1f },
+                                            lockRotationOnZoomPan = true,
+                                            enabled = !viewer.isPrivacyVeilActive,
+                                        )
+                                        .graphicsLayer {
+                                            scaleX = zoom
+                                            scaleY = zoom
+                                            val maxX = size.width * (zoom - 1f) / 2f
+                                            val maxY = size.height * (zoom - 1f) / 2f
+                                            translationX = pagePan.x.coerceIn(-maxX, maxX)
+                                            translationY = pagePan.y.coerceIn(-maxY, maxY)
+                                        },
                                 )
                             } else if (page in viewer.loadingPages || page == viewer.currentPage && viewer.isLoadingPage) {
                                 Box(Modifier.fillMaxWidth().height(460.dp).semantics {
