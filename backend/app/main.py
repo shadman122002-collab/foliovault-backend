@@ -345,6 +345,20 @@ def owner_storage_check(
 @app.get("/health", response_model=HealthResponse)
 @app.get("/api/v1/health", response_model=HealthResponse)
 def health(db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    try:
+        # Construct the configured adapter before advertising service health.
+        # This validates production storage selection and required credentials
+        # without performing a billable object operation or exposing bucket data.
+        get_blob_store(settings)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "STORAGE_BACKEND_NOT_CONFIGURED",
+                "message": "Encrypted object storage is not configured for this environment.",
+            },
+        ) from exc
+
     db.execute(text("SELECT 1"))
     now = datetime.now(timezone.utc)
     return HealthResponse(
