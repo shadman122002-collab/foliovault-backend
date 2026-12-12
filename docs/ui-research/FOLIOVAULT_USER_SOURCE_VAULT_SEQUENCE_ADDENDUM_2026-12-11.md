@@ -14,7 +14,7 @@
 
 The user's latest explicit direction is a futuristic, cyber-forensic vault with an immersive entry: distant-to-near camera approach, clear identity/access-code reveal, a visible light response, and a convincing door-opening sequence.
 
-The overall application remains Light Mode. The cinematic vault-entry scene is a localized experience and may use the supplied reference's darker titanium/metal contrast and warm interior light; this does not authorize a dark-mode workspace.
+Liquid Glass is the application's Mother Theme; the material system is independent of the app's colour-mode policy. The cinematic vault-entry scene may use localized darker titanium/metal contrast and warm interior light. This is a localized scene treatment, not a global theme or colour-mode decision.
 
 An earlier assistant-authored research brief broadly rejected a hinged/radial vault door. That blanket restriction is superseded to the extent that it prevents following the user's supplied vault-entry board. The design must still avoid an antique, rusty, bulky bank safe, oversized combination wheel, exposed retro gears or military-bunker styling. Translate the reference as a precise modern digital vault: pearl/opal outer architecture, satin-titanium radial door, concentric lock/data rings, radial pins and hinge barrels, a layered Blue System Core, clean forensic-compute/server geometry, cool fill light and a restrained warm authorization glow.
 
