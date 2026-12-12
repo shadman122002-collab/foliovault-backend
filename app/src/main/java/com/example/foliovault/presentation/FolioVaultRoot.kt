@@ -2488,7 +2488,7 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
                                     }
                                     .semantics {
                                         role = Role.Button
-                                        selected = selected
+                                        this.selected = selected
                                         stateDescription = if (selected) "Selected document conversation" else "Open document conversation"
                                     },
                                 PaddingValues(12.dp),
