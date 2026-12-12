@@ -1911,3 +1911,18 @@ No Android build, Kotlin compiler, Python import/type/lint, DataStore serializat
 ### Final source correction for the #725 semantics diagnostic
 -  d36a33e975be33adc197900d445f56bae7f69728: corrected the remaining RecipientMessages semantics assignment to use this.selected. All three reported semantics collisions (navigation tab, Owner conversation list, Recipient grant list) now explicitly target the Compose SemanticsPropertyReceiver; RecipientMessages uses its own local constraints and OwnerMessages retains its captured outer constraints.
 - Latest code remains pending a clean compile and full revalidation.
+
+
+## 12 December 2026 — Run #728 backend verification and PostgreSQL migration-width repair
+
+### Backend verification from run #728 (head 3e0feb7f6deac0a60e66b14e0d77e732a7fd83eb)
+- SQLite backend suite: 49 passed, 1 skipped, 1 warning. Its full Alembic migration chain upgraded successfully through 0012_global_ban_recovery_identity.
+- PostgreSQL 18 backend suite: 50 passed, 1 warning. This includes the PostgreSQL-only same-key activation/global-ban concurrency test and the Recipient conversation-scope regression.
+- PostgreSQL 18 full Alembic upgrade failed immediately after revision 0003_chat. PostgreSQL rejected the next revision write because alembic_version.version_num is VARCHAR(32) while revision 0004_renewal_approval_notifications is 35 characters. A later checked-in revision 0012_global_ban_recovery_identity is 33 characters. This is a reproducible PostgreSQL migration-chain defect; the successful SQLite run did not detect it because SQLite does not enforce VARCHAR length.
+- Run #728 therefore remains an overall failed gate; PostgreSQL migrations have not yet passed.
+
+### Migration-chain repair (source-only, not applied to connected databases)
+- f86705cf16eaf2d10ef47e518febd1c414221163: added migration 0003a_version_width (19 characters), between 0003_chat and 0004, to widen Alembic's own version_num column from VARCHAR(32) to VARCHAR(128) using batch_alter_table so PostgreSQL and SQLite use compatible operations. Downgrade shrinks the column only after Alembic has moved the revision value back to this short ID.
+- 1ad966d137307f920d84b14d8b9f557029ca5431: rewired 0004_renewal_approval_notifications to depend on 0003a_version_width.
+- This migration fix is not considered validated until a fresh complete SQLite and PostgreSQL 18 migration run passes. No Neon/Render database has been altered.
+- Run #728 Android status and subsequent run status are tracked separately; no APK or release-ready claim is inferred from the backend pass.
