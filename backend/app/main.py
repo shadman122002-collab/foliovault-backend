@@ -161,7 +161,7 @@ def _enforce_chat_language(
     if state.permanently_banned:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "DEVICE_POLICY_BANNED", "message": "Messaging access is blocked by the Owner policy."},
+            detail={"code": "CHAT_POLICY_BANNED", "message": "Messaging access is blocked by the Owner policy."},
         )
 
     state.violation_count = (state.violation_count or 0) + 1
@@ -174,7 +174,7 @@ def _enforce_chat_language(
         db.commit()
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "DEVICE_POLICY_BANNED", "message": "Messaging access is blocked after repeated language-policy violations."},
+            detail={"code": "CHAT_POLICY_BANNED", "message": "Messaging access is blocked after repeated language-policy violations."},
         )
 
     db.commit()
