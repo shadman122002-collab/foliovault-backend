@@ -2058,3 +2058,27 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - The prior run #757 remains in progress on commit `69c3c3b133fe73f7e9fcbd1bee1e6ec96142a859`; its backend SQLite and PostgreSQL18 test/migration jobs are successful, but its Android job is not yet complete. It predates the new test files and cannot validate them.
 - This Master Work Record update is committed with a `[gate3]` marker so the branch workflow queues a fresh complete Gate 3/5 run against the combined source after the in-flight run. The run must complete Android lint, all unit/Robolectric tests, debug APK assembly and upload, API 36 instrumentation, and artifact capture before any Android acceptance claim.
 - PR #8 remains open, draft and unmerged. No production merge/deployment, Render service selection, production migration, signing identity change or destructive operation was performed.
+
+
+## 12 December 2026 — Run #757 Android test-harness failure and corrective commits
+
+### Run #757 on `69c3c3b133fe73f7e9fcbd1bee1e6ec96142a859`
+- Backend SQLite compile/tests/Alembic passed.
+- Backend PostgreSQL 18 compile/API/security/concurrency/Alembic passed.
+- Android application Kotlin and Java compilation succeeded. The CI debug APK was assembled by `:app:assembleDebug`.
+- The combined Android validation step failed at `:app:testDebugUnitTest`: 12 tests completed, 6 failed. The exact report archive was downloaded and inspected; it confirms six test-harness failures:
+  1. Five `VaultServerUrlValidationTest` cases failed with `NullPointerException: getApplication(...) must not be null` because the test class used `RuntimeEnvironment.getApplication()` without `RobolectricTestRunner` and `@Config(sdk=[36])`.
+  2. `SecureBindingStoreRecoveryTest` failed class initialization because `malformedPersistedMarkerFailsClosedAsUnavailable()` was expression-bodied and exposed the `Throwable` return from `assertThrows`; JUnit requires a void test method.
+- Lint task analysis and debug APK assembly were reached. The aggregate step terminated on the unit-test failure; no instrumented test/emulator stage ran, no Android APK upload artifact was produced, and there is no Android UI/device acceptance from this run.
+
+### Corrections after the #757 report
+- `1a5e2e70981d9d9fccd1ef1b6e5c20fc97419847`: added Robolectric runner and API 36 configuration to `VaultServerUrlValidationTest`.
+- `578e64b3cdfffef57b46e9617a7dbeed96b4f064`: converted the malformed-marker recovery test to a block-bodied JUnit void method.
+- `65f27b0c38acebd7956d83728e19309648cf798c`: converted the new encrypted-binding corruption test to a block-bodied JUnit void method for the same JUnit requirement.
+- These are source-level corrections only. They have not yet been compiled or executed.
+- Run #762 (ID `48991584313`) is validating the combined branch prior to those last three harness fixes and includes the restored cryptography/persistence/proof tests. Its backend SQLite and PostgreSQL 18 lanes completed successfully; the Android lane was still in progress at the time of this record update.
+- A fresh full Gate 3/5 run is required on the post-fix current head before acceptance. Do not count the successful `:assembleDebug` task from #757 as an accepted APK artifact because the workflow failed and skipped APK upload/instrumentation.
+
+### Current boundary
+- PR #8 remains open, draft and unmerged. The latest fetched mergeability flag is false; no merge/update-to-main was attempted.
+- No Render workspace/service was selected, no Neon query/migration was attempted, and no production service, secret, data, signing key or stored object was changed.
