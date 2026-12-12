@@ -276,7 +276,7 @@ class SecureBindingStore(
             if (
                 savedMarker.serverUrl.trim().trimEnd('/') != expectedMarker.serverUrl.trim().trimEnd('/') ||
                 fingerprint != expectedMarker.keyFingerprint.trim().uppercase() ||
-                binding.serverUrl.trim().trimEnd('/') != fingerprintSafeServerUrl(savedMarker.serverUrl) ||
+                binding.serverUrl.trim().trimEnd('/') != savedMarker.serverUrl.trim().trimEnd('/') ||
                 !binding.keyFingerprint.equals(fingerprint, ignoreCase = true)
             ) {
                 throw GlobalDeviceBanMarkerMismatchException()
@@ -293,7 +293,6 @@ class SecureBindingStore(
         }
     }
 
-    private fun fingerprintSafeServerUrl(raw: String): String = raw.trim().trimEnd('/')
 
     suspend fun markUnrecoverableLocalRecoveryPending(reason: LocalRecoveryPendingReason) {
         context.folioVaultDataStore.edit { prefs ->
