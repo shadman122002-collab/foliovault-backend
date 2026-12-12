@@ -1926,3 +1926,25 @@ No Android build, Kotlin compiler, Python import/type/lint, DataStore serializat
 - 1ad966d137307f920d84b14d8b9f557029ca5431: rewired 0004_renewal_approval_notifications to depend on 0003a_version_width.
 - This migration fix is not considered validated until a fresh complete SQLite and PostgreSQL 18 migration run passes. No Neon/Render database has been altered.
 - Run #728 Android status and subsequent run status are tracked separately; no APK or release-ready claim is inferred from the backend pass.
+
+
+## 12 December 2026 — Run #736 PostgreSQL migration verification and local recovery test coverage
+
+### Run #736 backend result (tested head 08900872c1a6058bc5b19f272c85fe088ac8a01a)
+- SQLite backend suite: 49 passed, 1 skipped, 1 warning.
+- SQLite Alembic full migration chain: passed through 0012_global_ban_recovery_identity, including new 0003a_version_width.
+- PostgreSQL 18 backend suite: 50 passed, 1 warning. The same-key activation/global-device-ban concurrency regression passed in PostgreSQL.
+- PostgreSQL 18 Alembic full migration chain: passed through 0012_global_ban_recovery_identity, including widening Alembic's version_num column to VARCHAR(128) before long revision IDs are recorded.
+- These are isolated CI databases; neither Neon project nor Render service/database was migrated.
+- Android lane was still running lint/Robolectric/debug APK when this section was written; its exact final outcome and emulator test/screenshot artifact must be logged separately.
+
+### Local Global Device Ban DataStore recovery test coverage
+- 0c745805b5a0815cc2fdbe86560f4a1a2b7a8993 adds app/src/test/java/com/example/security/SecureBindingStoreRecoveryTest.kt with a deterministic test BindingCipher, no real Android Keystore material.
+- Five Robolectric tests cover:
+  1. installation-wide ban marker and grant tombstones survive SecureBindingStore recreation;
+  2. durable marker remains after best-effort metadata-relabel encryption failure;
+  3. failed atomic recovery encryption leaves the marker and old revoked grant intact and does not persist a new grant;
+  4. successful recovery tombstones every old grant under the same server/key and activates only the new grant;
+  5. recovery-marker identity mismatch fails closed and preserves the marker.
+- JUnit 4.13.2 and Robolectric 4.16.1 are present in the checked-in version catalog. These new tests are source additions only until they pass in a fresh Android unit/Robolectric run.
+- CI workflow comment now records that Gate 3 is authorized on the isolated branch; only [gate3]-tagged commits or explicit workflow_dispatch launch validation. Production deployment remains separate.
