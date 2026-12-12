@@ -31,24 +31,9 @@ def renewal_access_window_or_raise(
     ttl_seconds: int,
 ) -> datetime:
     """Return the current approved access expiry or create a server-side Owner request."""
-    # Serialize all renewal exchanges for this device. Without the device-row lock,
-    # parallel expired-token exchanges can each observe no pending request and race
-    # against the unique one-pending-request constraint.
-    locked_device = db.scalar(
-        select(DeviceBinding)
-        .where(DeviceBinding.id == device.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
-    if locked_device is None or locked_device.is_revoked or not document.is_enabled:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={
-                "code": "RENEWAL_GRANT_INACTIVE",
-                "message": "A revoked device or disabled document cannot be renewed.",
-            },
-        )
-    device = locked_device
+    # Lock Document before DeviceBinding, matching global/document bans and
+    # the signed token-exchange route. The device lock still serializes parallel
+    # expired-token exchanges against the one-pending-request uniqueness rule.
     locked_document = db.scalar(
         select(Document)
         .where(Document.id == document.id)
@@ -64,6 +49,21 @@ def renewal_access_window_or_raise(
             },
         )
     document = locked_document
+    locked_device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == device.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if locked_device is None or locked_device.is_revoked:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "RENEWAL_GRANT_INACTIVE",
+                "message": "A revoked device or disabled document cannot be renewed.",
+            },
+        )
+    device = locked_device
     ensure_device_not_banned(db, device.key_fingerprint)
     ensure_document_grant_not_banned(device, document)
     current_expiry = (
@@ -256,19 +256,17 @@ def _decide_renewal(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "RENEWAL_REQUEST_NOT_FOUND", "message": "Renewal request was not found."},
         )
-    # Use the same lock order as token renewal: DeviceBinding, then RenewalRequest.
-    # This prevents concurrent approve/deny or an expiry exchange from overwriting a decision.
-    # Use the same global lock order as token renewal: DeviceBinding,
-    # Document, then RenewalRequest. Consistent ordering avoids cross-path deadlocks.
-    device = db.scalar(
-        select(DeviceBinding)
-        .where(DeviceBinding.id == candidate.device_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
+    # Match the global lock order used by token renewal and security bans:
+    # Document -> DeviceBinding -> RenewalRequest.
     document = db.scalar(
         select(Document)
         .where(Document.id == candidate.document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == candidate.device_id)
         .with_for_update()
         .execution_options(populate_existing=True)
     )
