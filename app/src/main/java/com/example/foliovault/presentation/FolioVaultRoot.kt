@@ -473,8 +473,9 @@ private fun RoleButton(title: String, subtitle: String, icon: androidx.compose.u
     }
 }
 
+/** Primary Liquid Glass functional layer: bounded navigation/control chrome, never dense content. */
 @Composable
-private fun GlassNavigationSurface(
+private fun LiquidGlassNavigationSurface(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(FolioVaultTokens.Space.sm),
     content: @Composable ColumnScope.() -> Unit,
@@ -545,7 +546,7 @@ private fun GlassNavigationSurface(
 }
 
 @Composable
-private fun GlassNavigationItem(
+private fun LiquidGlassNavigationItem(
     modifier: Modifier = Modifier,
     selected: Boolean,
     label: String,
@@ -663,14 +664,14 @@ private fun AdaptiveWorkspaceNavigation(
             // Book posture: navigation occupies the left display and the selected
             // workspace occupies the right display. Neither pane crosses the hinge.
             Row(Modifier.fillMaxSize()) {
-                GlassNavigationSurface(
+                LiquidGlassNavigationSurface(
                     Modifier.width(leftPaneWidth).fillMaxHeight(),
                     PaddingValues(horizontal = 12.dp, vertical = 16.dp),
                 ) {
                     Text("FOLIOVAULT", color = DeepBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Spacer(Modifier.height(12.dp))
                     destinations.forEach { destination ->
-                        GlassNavigationItem(
+                        LiquidGlassNavigationItem(
                             modifier = Modifier.fillMaxWidth(),
                             selected = selected == destination.label,
                             label = destination.label,
@@ -697,7 +698,7 @@ private fun AdaptiveWorkspaceNavigation(
                     Modifier.fillMaxWidth().height(lowerPaneHeight),
                     contentAlignment = Alignment.TopCenter,
                 ) {
-                    GlassNavigationSurface(
+                    LiquidGlassNavigationSurface(
                         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                         PaddingValues(horizontal = 6.dp, vertical = 3.dp),
                     ) {
@@ -707,7 +708,7 @@ private fun AdaptiveWorkspaceNavigation(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             destinations.forEach { destination ->
-                                GlassNavigationItem(
+                                LiquidGlassNavigationItem(
                                     modifier = Modifier.weight(1f),
                                     selected = selected == destination.label,
                                     label = destination.label,
@@ -730,10 +731,10 @@ private fun AdaptiveWorkspaceNavigation(
             // stays above the hinge and the task stays on the lower display.
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().height(upperPaneHeight), contentAlignment = Alignment.Center) {
-                    GlassNavigationSurface(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 3.dp), PaddingValues(horizontal = 6.dp, vertical = 2.dp)) {
+                    LiquidGlassNavigationSurface(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 3.dp), PaddingValues(horizontal = 6.dp, vertical = 2.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             destinations.forEach { destination ->
-                                GlassNavigationItem(
+                                LiquidGlassNavigationItem(
                                     modifier = Modifier.weight(1f),
                                     selected = selected == destination.label,
                                     label = destination.label,
@@ -755,14 +756,14 @@ private fun AdaptiveWorkspaceNavigation(
         } else if (maxWidth < 600.dp && !posture.isSeparating) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-                GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(horizontal = 6.dp, vertical = 5.dp)) {
+                LiquidGlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(horizontal = 6.dp, vertical = 5.dp)) {
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         destinations.forEach { destination ->
-                            GlassNavigationItem(
+                            LiquidGlassNavigationItem(
                                 modifier = Modifier.weight(1f),
                                 selected = selected == destination.label,
                                 label = destination.label,
@@ -790,13 +791,13 @@ private fun AdaptiveWorkspaceNavigation(
             }
         } else {
             Row(Modifier.fillMaxSize()) {
-                GlassNavigationSurface(
+                LiquidGlassNavigationSurface(
                     Modifier.width(if (maxWidth < 840.dp) 132.dp else 220.dp).fillMaxHeight(),
                     PaddingValues(10.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         destinations.forEach { destination ->
-                            GlassNavigationItem(
+                            LiquidGlassNavigationItem(
                                 modifier = Modifier.fillMaxWidth(),
                                 selected = selected == destination.label,
                                 label = destination.label,
@@ -1679,7 +1680,7 @@ private fun MessengerMessageBubble(
         horizontalArrangement = if (isOwnMessage) Arrangement.End else Arrangement.Start,
     ) {
         Column(modifier = Modifier.fillMaxWidth(0.88f).widthIn(max = 560.dp)) {
-            GlassNavigationSurface(
+            LiquidGlassNavigationSurface(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(12.dp),
             ) {
@@ -1739,7 +1740,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
       Column(Modifier.fillMaxSize()) {
-        GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+        LiquidGlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Secure messages", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
@@ -1760,7 +1761,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                         Text("Moderation queue", color = Ink, fontWeight = FontWeight.SemiBold)
                     }
                     items(state.chatReports, key = { it.id }) { report ->
-                        GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                        LiquidGlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                             Text(report.documentTitle + " · " + report.recipientLabel, color = Ink, fontWeight = FontWeight.SemiBold)
                             Text(report.reporterRole + " reported " + report.category + " · " + report.createdAt, color = MutedInk, fontSize = 10.sp)
                             report.messageBody?.let { Text(it, color = Ink, fontSize = 12.sp) }
@@ -1775,7 +1776,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
                 item { Text("Conversations", color = Ink, fontWeight = FontWeight.SemiBold) }
                 items(state.chatConversations, key = { it.id }) { conversation ->
-                    GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
+                    LiquidGlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(conversation.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
@@ -1800,7 +1801,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(state.chatConversations, key = { it.id }) { conversation ->
                             val selected = conversation.id == state.selectedChatConversationId
-                            GlassNavigationSurface(
+                            LiquidGlassNavigationSurface(
                                 Modifier.fillMaxWidth()
                                     .heightIn(min = 56.dp)
                                     .clickable { vm.openChatConversation(conversation.id) }
@@ -1821,7 +1822,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                     }
                 }
                 Column(Modifier.weight(if (maxWidth >= 700.dp) 0.66f else 1f)) {
-                GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                LiquidGlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                     Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
                     Text(if (timeline.presence.recipientOnline) "Recipient online" else "Recipient offline", color = if (timeline.presence.recipientOnline) Color(0xFF236453) else MutedInk, fontSize = 10.sp)
                     if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 10.sp)
@@ -2276,7 +2277,7 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
     val timeline = state.chatTimeline?.takeIf { state.chatBindingDeviceId == binding?.deviceId }
 
     Column(Modifier.fillMaxSize()) {
-        GlassNavigationSurface(Modifier.fillMaxWidth()) {
+        LiquidGlassNavigationSurface(Modifier.fillMaxWidth()) {
             Text("Secure messages", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             Text("A private conversation scoped to a device-bound document grant.", color = MutedInk, fontSize = 12.sp)
             Box {
@@ -2307,7 +2308,7 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(bindings, key = { it.deviceId }) { item ->
                             val selected = item.deviceId == selectedDeviceId
-                            GlassNavigationSurface(
+                            LiquidGlassNavigationSurface(
                                 Modifier.fillMaxWidth()
                                     .heightIn(min = 56.dp)
                                     .clickable {
@@ -2371,7 +2372,7 @@ private fun RecipientChatConversationPane(
         } else if (timeline == null && state.isChatBusy) {
             LoadingState("Loading secure conversation")
         } else if (timeline == null) {
-            GlassNavigationSurface(Modifier.fillMaxWidth()) {
+            LiquidGlassNavigationSurface(Modifier.fillMaxWidth()) {
                 Text("Start a conversation request", color = Ink, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = draft,
@@ -2397,7 +2398,7 @@ private fun RecipientChatConversationPane(
             LaunchedEffect(timeline.messages.size, binding.deviceId) {
                 if (timeline.messages.isNotEmpty()) messageListState.animateScrollToItem(timeline.messages.lastIndex)
             }
-            GlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+            LiquidGlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                 Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
                 Text(if (timeline.presence.ownerOnline) "Owner online" else "Owner offline", color = if (timeline.presence.ownerOnline) Color(0xFF236453) else MutedInk, fontSize = 10.sp)
                 if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 11.sp)
