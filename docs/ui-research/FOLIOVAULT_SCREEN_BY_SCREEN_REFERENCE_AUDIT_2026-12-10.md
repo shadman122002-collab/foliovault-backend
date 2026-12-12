@@ -515,3 +515,17 @@ Only pending items show Approve/Decline actions. This prevents the security-poli
 Source commit: `90de3be3e717db90e877420ec2fcaca47d8e051b`.
 
 Static source update only; no rendering, TalkBack, backend API or runtime test was run.
+
+
+## 12 December 2026 — Recipient Library and Messenger stale-grant tombstones
+
+After global-ban recovery, a prior local grant may remain in encrypted DataStore even though the server permanently revoked that grant during the ban. The client now preserves this distinction explicitly:
+
+- A new default-false `PersistedDeviceBinding.isGlobalBanRevoked` flag is backward-compatible with older encrypted JSON records.
+- The installation-wide marker is written first; matching local bindings (same server origin and signing-key fingerprint) are then best-effort re-encrypted with the revoked flag. If local metadata cannot be read/re-encrypted, the marker remains authoritative and the installation remains blocked.
+- Old Library items remain visible for traceability and local unlink, but show a clear message that unban does not restore the document. Open PDF and Renew are disabled.
+- Recipient Messages selectors and list/detail panes use only bindings not flagged as globally revoked. Recipient Notifications refresh/read requests likewise use only active local bindings.
+- A newly issued activation code creates/replaces that document's binding with the default active state. During global-ban finalization, the newly persisted binding is explicitly marked not revoked while all other old grants retain their tombstone.
+- This is separate from `isGlobalBanRecoveryPending`, which continues to mean a server-confirmed same-key recovery flow is not yet complete.
+
+This corrects the previous mismatch between “installation ban cleared” and “old document grants remain revoked.” No runtime tests or device acceptance were run.
