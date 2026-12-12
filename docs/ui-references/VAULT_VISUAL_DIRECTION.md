@@ -73,7 +73,7 @@ Android Compose `Modifier.blur` blurs the composable's own rendered layer; it do
 - G2 uses a more opaque porcelain/acrylic treatment for transient dialogs, menus and popovers.
 - G3 remains stable and mostly opaque for information.
 - G4 remains matte and is used by the protected PDF Reader.
-- No source claim is made that Android currently renders native Apple Liquid Glass, Windows Mica/Acrylic, or live backdrop blur.
+- Android navigation currently uses Haze 2.2.0 source-backed Glass (`GlassStyle.regular`) with configured blur, adaptive depth and edge refraction on its full Glass renderer; supported fallbacks can simplify or omit refraction/chromatic aberration. The experimental Android 17 native `Backdrop` path is not enabled. This is not native Apple Liquid Glass or Windows Mica/Acrylic and does not promise pixel parity or physical water simulation.
 
 ### Natural-scene atmosphere
 - Welcome uses the Banff alpine-lake photograph by Sergey Pesterev.
