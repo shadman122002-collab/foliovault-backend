@@ -1133,6 +1133,29 @@ class VaultRepository(
         }
     }
 
+    suspend fun ownerListGlobalDeviceBans(
+        serverUrl: String,
+    ): VaultResult<List<GlobalDeviceBanDto>> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerListGlobalDeviceBans("Bearer $token") }
+    }
+
+    suspend fun ownerUnbanGlobalDeviceKey(
+        serverUrl: String,
+        fingerprint: String,
+    ): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerUnbanGlobalDeviceKey("Bearer $token", fingerprint) }
+    }
+
 
     suspend fun ownerListRenewalRequests(serverUrl: String): VaultResult<List<RenewalRequestDto>> =
         withContext(Dispatchers.IO) {
