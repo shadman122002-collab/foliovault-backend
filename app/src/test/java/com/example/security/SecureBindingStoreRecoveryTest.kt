@@ -199,21 +199,23 @@ class SecureBindingStoreRecoveryTest {
 
 
     @Test
-    fun malformedPersistedMarkerFailsClosedAsUnavailable() = runBlocking {
-        val context = RuntimeEnvironment.getApplication()
-        val cipher = ToggleBindingCipher()
-        val store = SecureBindingStore(context, cipher)
-        val markerKey = stringPreferencesKey("global_device_ban_marker_v1")
-        val preferences = context.folioVaultDataStore
+    fun malformedPersistedMarkerFailsClosedAsUnavailable() {
+        runBlocking {
+            val context = RuntimeEnvironment.getApplication()
+            val cipher = ToggleBindingCipher()
+            val store = SecureBindingStore(context, cipher)
+            val markerKey = stringPreferencesKey("global_device_ban_marker_v1")
+            val preferences = context.folioVaultDataStore
 
-        try {
-            preferences.edit { it[markerKey] = "{not-valid-json" }
-            assertThrows(GlobalDeviceBanMarkerUnavailableException::class.java) {
-                runBlocking { store.loadGlobalDeviceBanMarker() }
+            try {
+                preferences.edit { it[markerKey] = "{not-valid-json" }
+                assertThrows(GlobalDeviceBanMarkerUnavailableException::class.java) {
+                    runBlocking { store.loadGlobalDeviceBanMarker() }
+                }
+            } finally {
+                preferences.edit { it.remove(markerKey) }
+                store.clearBinding()
             }
-        } finally {
-            preferences.edit { it.remove(markerKey) }
-            store.clearBinding()
         }
     }
 
