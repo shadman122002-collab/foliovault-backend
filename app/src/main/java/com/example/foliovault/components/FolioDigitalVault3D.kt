@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.google.android.filament.LightManager
 import io.github.sceneview.FrameRatePolicy
 import io.github.sceneview.SceneView
@@ -59,7 +61,10 @@ fun FolioDigitalVault3D(
     }
 
     SceneView(
-        modifier = modifier,
+        modifier = modifier.semantics {
+            contentDescription =
+                "FolioVault digital vault illustration. Decorative animation only; authorization is controlled by the verified access flow."
+        },
         surfaceType = SurfaceType.TextureSurface,
         engine = engine,
         isOpaque = false,
