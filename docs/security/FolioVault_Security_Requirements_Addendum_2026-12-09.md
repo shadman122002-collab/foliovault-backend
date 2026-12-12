@@ -120,3 +120,10 @@ The encrypted local Recipient binding model now records `isGlobalBanRevoked` sep
 After the Owner unbans the key, old grants remain locally labelled revoked, Library actions are disabled and old grants are excluded from chat and notification operations. A newly issued activation code replaces only that document's local record with a fresh active grant. Unban never restores any old server binding or token.
 
 This is source-only. Existing serialized records rely on the default-false field; DataStore backwards-compatibility and local-failure behavior still require Gate 3 tests.
+
+
+## 12 December 2026 — atomic tombstone reconciliation at global-ban finalization
+
+The final DataStore transaction that persists a fresh same-key binding and removes the global-ban marker now re-labels every existing matching binding (same normalized server origin and SPKI fingerprint) as globally revoked before inserting the new active binding. This closes the case where the initial best-effort tombstone update failed but a later activation succeeded. Failure to decrypt, encrypt or validate the marker aborts the transaction, leaving the marker in place.
+
+Source commit: `226e52154c715dd8532af4209f63c4c6a5fd79f2`. Runtime DataStore failure/serialization verification remains pending.
