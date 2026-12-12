@@ -1,6 +1,5 @@
 package com.example.foliovault.reader
 
-import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -31,12 +30,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.window.layout.FoldingFeature
 import com.example.foliovault.navigation.rememberFolioWindowPosture
+import com.example.foliovault.design.areSystemAnimationsEnabled
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -179,6 +180,8 @@ private fun FoldedReaderUnavailable(modifier: Modifier, onClose: () -> Unit) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ProtectedReaderContent(state: RecipientUiState, viewModel: RecipientViewModel) {
+    val context = LocalContext.current
+    val systemAnimationsEnabled = remember(context) { areSystemAnimationsEnabled(context) }
     val viewer = state.viewer
     var zoom by remember(viewer.documentBinding?.documentId) { mutableFloatStateOf(1f) }
     var bedtime by remember(viewer.documentBinding?.documentId) { mutableStateOf(false) }
@@ -188,7 +191,7 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
 
     LaunchedEffect(lampLowered, viewer.isPrivacyVeilActive, viewer.isOpen) {
         val target = if (lampLowered && viewer.isOpen && !viewer.isPrivacyVeilActive) 1f else 0f
-        if (ValueAnimator.areAnimatorsEnabled()) {
+        if (systemAnimationsEnabled) {
             lampProgress.animateTo(
                 target,
                 animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
