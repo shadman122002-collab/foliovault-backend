@@ -1,6 +1,6 @@
 # FolioVault — Liquid Glass Mother Theme & Cross-OS Material Research
 Date: 12 December 2026
-Status: Source design decision and implementation record; rendered acceptance is still frozen.
+Status: Authoritative source design decision and implementation record. The user explicitly authorised Gate 3 on 12 December 2026; rendered/device acceptance is active and remains pending evidence.
 
 ## 1. Decision and authority
 
