@@ -1950,10 +1950,20 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
                 RecipientScreenState.NeedsActivation -> RecipientActivation(state, viewModel)
                 is RecipientScreenState.Revoked -> EmptyState(screen.reason, "This local grant is revoked.")
                 is RecipientScreenState.Disabled -> EmptyState(screen.reason, "This document is disabled by its Owner.")
-                is RecipientScreenState.GlobalDeviceBanned -> EmptyState(
-                    "This device is blocked from FolioVault",
-                    screen.reason + " The Owner must remove the device ban and issue fresh activation codes; previously revoked grants are not restored automatically.",
-                )
+                is RecipientScreenState.GlobalDeviceBanned -> {
+                    if (screen.canAttemptRecovery) {
+                        RecipientActivation(
+                            state = state,
+                            vm = viewModel,
+                            globalBanRecovery = true,
+                        )
+                    } else {
+                        EmptyState(
+                            "This device is blocked from FolioVault",
+                            screen.reason + " The original signing identity or saved recovery state cannot currently be verified. Do not reset this vault or create another device key.",
+                        )
+                    }
+                }
                 is RecipientScreenState.LocalRecoveryRequired -> RecipientLocalRecovery(
                     state = state,
                     reason = screen.reason,
@@ -2100,24 +2110,46 @@ private fun RecipientLocalRecovery(
 }
 
 @Composable
-private fun RecipientActivation(state: RecipientUiState, vm: RecipientViewModel) {
+private fun RecipientActivation(
+    state: RecipientUiState,
+    vm: RecipientViewModel,
+    globalBanRecovery: Boolean = false,
+) {
     ScrollableCenteredColumn {
         StableSurface(Modifier.fillMaxWidth()) {
-            Text("Enter your vault", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-            Text("Use the one-time code provided by the Owner to open your assigned documents.", color = MutedInk, fontSize = 13.sp)
+            Text(
+                if (globalBanRecovery) "Restore this device's access" else "Enter your vault",
+                color = Ink,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                if (globalBanRecovery) {
+                    "The Owner must first remove the installation-wide ban, then issue a new one-time code for this same device signing key. Previously revoked document grants are not restored automatically."
+                } else {
+                    "Use the one-time code provided by the Owner to open your assigned documents."
+                },
+                color = MutedInk,
+                fontSize = 13.sp,
+            )
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(
                 value = state.activationCodeInput,
                 onValueChange = vm::updateActivationCode,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("One-time activation code") },
+                label = { Text(if (globalBanRecovery) "New Owner-issued recovery code" else "One-time activation code") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { vm.activateDevice() }),
             )
             Spacer(Modifier.height(12.dp))
             Button(onClick = vm::activateDevice, enabled = !state.isBusy && state.activationCodeInput.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-                if (state.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Verify & open vault")
+                if (state.isBusy) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                } else {
+                    Text(if (globalBanRecovery) "Verify original device & restore" else "Verify & open vault")
+                }
             }
             if (state.isAddingDocument) {
                 TextButton(onClick = vm::cancelAddingDocument, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth()) {
