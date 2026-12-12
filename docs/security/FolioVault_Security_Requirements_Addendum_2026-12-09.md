@@ -111,3 +111,12 @@ When the Owner has cleared the global ban and all previous recovery-locked docum
 - Existing Owner client auto-logout continues to use the server-provided absolute `expires_at`; it is not a client-selected lifetime.
 - `TOKEN_TTL_SECONDS` remains a separate configuration field whose current default is 86,400 seconds (24 hours). This change deliberately does not alter its deployment configurability.
 - Source-only verification confirms the old Owner-session and activation-code TTL Settings fields are no longer present and both Owner session issuance sites use a fixed 24-hour duration. No test, compile, config load, environment simulation or runtime session-expiry check was run.
+
+
+## 12 December 2026 — local tombstones for grants revoked by a global ban
+
+The encrypted local Recipient binding model now records `isGlobalBanRevoked` separately from the server-recovery-pending flag. The installation marker is persisted first; a second transaction best-effort marks existing records matching the server origin and SPKI fingerprint. A failure in that optional relabel step never clears the installation marker.
+
+After the Owner unbans the key, old grants remain locally labelled revoked, Library actions are disabled and old grants are excluded from chat and notification operations. A newly issued activation code replaces only that document's local record with a fresh active grant. Unban never restores any old server binding or token.
+
+This is source-only. Existing serialized records rely on the default-false field; DataStore backwards-compatibility and local-failure behavior still require Gate 3 tests.
