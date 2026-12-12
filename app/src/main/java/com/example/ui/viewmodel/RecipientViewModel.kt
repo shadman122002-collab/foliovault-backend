@@ -450,7 +450,44 @@ class RecipientViewModel(
                         handleVaultFailure(binding, res)
                     }
                     is VaultResult.Success -> {
-                        val bindings = repository.loadBindings()
+                        val bindings = try {
+                            repository.loadBindings()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            if (handleLocalStorageException(error)) return@launch
+
+                            // The repository returns Success only after the renewed
+                            // binding has been persisted. A later list reload failure
+                            // must not be reported as a failed renewal or clear the
+                            // newly issued in-memory token.
+                            val reloadMessage =
+                                "Access was renewed and the encrypted grant was saved, but this device could not refresh the local grant list. Reopen the vault before continuing."
+                            _uiState.update { state ->
+                                val current = state.screenState as? RecipientScreenState.BoundVault
+                                val items = current?.grants?.bindings.orEmpty()
+                                val index = items.indexOfFirst { sameBindingIdentity(it, binding) }
+                                if (current == null || index < 0) {
+                                    state.copy(
+                                        isBusy = false,
+                                        statusBanner = reloadMessage,
+                                    )
+                                } else {
+                                    val updatedItems = items.toMutableList().also {
+                                        it[index] = res.data
+                                    }
+                                    state.copy(
+                                        isBusy = false,
+                                        statusBanner = reloadMessage,
+                                        screenState = screenStateFor(
+                                            updatedItems,
+                                            current.grants.accessIssues - res.data.deviceId,
+                                        ),
+                                    )
+                                }
+                            }
+                            return@launch
+                        }
                         _uiState.update {
                             it.copy(
                                 isBusy = false,
@@ -1014,7 +1051,51 @@ class RecipientViewModel(
         val mutation = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 repository.unlinkBinding(binding)
-                val bindings = repository.loadBindings()
+                val bindings = try {
+                    repository.loadBindings()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    if (handleLocalStorageException(error)) return@launch
+
+                    // unlinkBinding has already removed the persisted record. Use the
+                    // last verified complete grant snapshot as a conservative UI
+                    // fallback; never re-add the removed grant from an old response.
+                    val reloadMessage =
+                        "Removed from this app. Server-side authorization is unchanged. The local grant list could not be refreshed; reopen the vault to reload it."
+                    _uiState.update { state ->
+                        val current = state.screenState as? RecipientScreenState.BoundVault
+                        if (current == null) {
+                            state.copy(isBusy = false, statusBanner = reloadMessage)
+                        } else {
+                            val remaining = current.grants.bindings.filterNot {
+                                sameBindingIdentity(it, binding)
+                            }
+                            val chatWasRemoved = state.chatBindingDeviceId == binding.deviceId
+                            state.copy(
+                                isBusy = false,
+                                statusBanner = reloadMessage,
+                                screenState = screenStateFor(
+                                    remaining,
+                                    current.grants.accessIssues - binding.deviceId,
+                                ),
+                                viewer = if (state.viewer.documentBinding?.let {
+                                    sameBindingIdentity(it, binding)
+                                } == true) ViewerState() else state.viewer,
+                                chatBindingDeviceId = if (chatWasRemoved) null else state.chatBindingDeviceId,
+                                chatTimeline = if (chatWasRemoved) null else state.chatTimeline,
+                                isChatBusy = if (chatWasRemoved) false else state.isChatBusy,
+                                chatError = if (chatWasRemoved) null else state.chatError,
+                                chatStatus = if (chatWasRemoved) null else state.chatStatus,
+                                notifications = state.notifications.filterNot { it.deviceId == binding.deviceId },
+                                notificationBindingKey = notificationBindingSetKey(remaining),
+                                isNotificationsBusy = false,
+                                isAddingDocument = false,
+                            )
+                        }
+                    }
+                    return@launch
+                }
                 _uiState.update {
                     it.copy(
                         isBusy = false,
@@ -1468,6 +1549,16 @@ class RecipientViewModel(
             )
         }
     }
+
+    private fun sameBindingIdentity(
+        first: PersistedDeviceBinding,
+        second: PersistedDeviceBinding,
+    ): Boolean =
+        first.serverUrl == second.serverUrl &&
+            first.deviceId == second.deviceId &&
+            first.documentId == second.documentId &&
+            first.keyAlias == second.keyAlias &&
+            first.keyFingerprint == second.keyFingerprint
 
     private fun currentAccessIssues(): Map<String, String> =
         (_uiState.value.screenState as? RecipientScreenState.BoundVault)?.grants?.accessIssues.orEmpty()
