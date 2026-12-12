@@ -177,3 +177,12 @@ The Welcome screen displays the in-app credit line: “Photography: Sergey Peste
 ### Current acceptance boundary
 
 The photo routes, source URLs, opacity values, bounded RAM-only delivery and native fallback are confirmed by current source read-back. Actual crop/focal-point quality, rendered photo/gradient/glass contrast, CDN behavior, lower-end memory/performance and offline user experience remain unverified under the UI-first testing freeze.
+
+
+## 12 December 2026 — Liquid Glass source capture and photo boundary
+
+The current Root now marks the combined background stack (AtmosphericBackdrop + selected licensed nature photograph + PageThemeAtmosphere) as the sole Haze source for Liquid Glass navigation. The Haze source is not applied to Owner/Recipient content, message bodies, reports, document rows or protected PDF pages. HazeInput.Sources uses ClearWhenUnavailable so removed/changed photo sources do not retain stale output after a route transition.
+
+FAV remains the design reference at ZIP member RefImg/fav.jpeg, not a production wallpaper. Production photos remain the separately recorded Unsplash assets above. The Liquid Glass effect samples the active background composition but does not merge the FAV reference image into the Milky Opal shell. The protected Reader remains photo-free and matte.
+
+The Haze source-backed implementation uses Haze 2.2.0 Glass with the balanced default performance mode, limited to navigation and functional message headers. Older Android fallbacks may use a translucent scrim or approximate blur. No build, image-crop, composite-contrast, GPU, frame-time or offline behavior check was run.
