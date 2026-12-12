@@ -814,3 +814,26 @@ Exact identity for the view-model fallback is the conjunction of server origin, 
 - Latest RecipientViewModel blob at this audit: `8db9687a9457e97c241296b0fe24c12f8416bcd3`; VaultRepository blob: `f5245e0b184bdce3e259a041ffc64a460af8d5ea`; OwnerViewModel re-read at `0f6528833d71eb7daccdeed0c416a797fc7938aa`.
 
 Static read-back only. None of these failure interleavings or session timing boundaries has been executed. Build/lint/tests/CI/emulator/screenshots/TalkBack/APK/staging/production/device/security testing remain unrun under the current Gate 2 freeze.
+
+---
+
+## 15. 12 December 2026 — protected-page mid-flight token renewal failure propagation
+
+### Finding and correction
+
+`fetchProtectedPageBitmap()` already called `ensureValidRecipientToken()` before signing a request. However, an access token can expire after that check while the HTTP page request is in flight. On `TOKEN_EXPIRED` or `REQUEST_TIMESTAMP_EXPIRED`, the method syncs server time and calls the challenge/proof renewal path once.
+
+Previously, the code retried the page only when renewal succeeded, but on renewal failure it silently returned the *original* page-response error. That discarded the authoritative renewal failure code (for example global device ban, document-specific restriction, local key/data recovery or `LOCAL_BINDING_RECORD_REMOVED`) before the ViewModel could route it.
+
+The renewal branch now returns the actual `VaultResult.Failure` from `renewAccessToken()`; successful renewal still retries the same page once with the newly persisted binding. A second expiry is returned without an unbounded retry.
+
+The notification refresh loop also now stops aggregation when `LocalGrantDataUnavailable` is entered, matching its existing stop behavior for missing-key recovery and the global device ban. This prevents results from a previously started notification fan-out from being published after a corruption-recovery route.
+
+### Evidence boundary
+
+- `0126614c86d18027c1862cf1f9d58e91c4138e60` — propagate the actual token-renewal failure through the protected page fetch.
+- `3e18f8311ad6af8add843bda0e0578bffadb670f` — include encrypted grant-data recovery in the notification terminal-state guard.
+- RecipientViewModel.kt blob: `203a36bbbca10bf9d2993d537f9434b9284515d9`.
+- VaultRepository.kt blob: `3d1257cfbc1ff1426f84229b0c87fb1e131bd96d`.
+
+Static source inspection only. No page-expiry simulation, token exchange, policy-ban response, notification race or device run was performed. Gate 2 remains in progress and Gate 3 remains frozen.
