@@ -225,7 +225,7 @@ This is an updated static declaration/call-site matrix. The new local recovery a
 
 ## 17. Latest Recipient reset quiescence and unlink-race correction — exact HEAD `ced0e4da7675a881c489c44fdc7d64b1520d3e0a`
 
-The action inventory remains 41 Owner / 26 Recipient public methods. The Recipient reset action's current public name is `resetUnrecoverableLocalVault` (not the earlier temporary `resetLocalVaultAfterKeyLoss` name). The two recovery states remain distinct:
+The action inventory remains 43 Owner / 26 Recipient public methods. The Recipient reset action's current public name is `resetUnrecoverableLocalVault` (not the earlier temporary `resetLocalVaultAfterKeyLoss` name). The two recovery states remain distinct:
 
 - `LocalRecoveryRequired`: unavailable/missing/permanently invalidated local AES or shared signing key.
 - `LocalGrantDataUnavailable`: stored ciphertext/serialization integrity failure; the unreadable metadata cannot be recovered by reset.
@@ -250,7 +250,7 @@ Active PR #8: open, draft, unmerged; exact branch HEAD `ced0e4da7675a881c489c44f
 
 ## 18. 12 December 2026 — server-success/local-reload result semantics
 
-The public ViewModel action inventory remains **41 Owner actions / 26 Recipient actions**. This section clarifies the outcomes of existing actions; it does not introduce new public ViewModel actions.
+The public ViewModel action inventory remains **43 Owner actions / 26 Recipient actions**. This section clarifies the outcomes of existing actions; it does not introduce new public ViewModel actions.
 
 | Public action | Success path | Follow-up local reload failure |
 |---|---|---|
@@ -274,7 +274,7 @@ This is static source-call-site/action-state reconciliation only. It does not es
 
 ## 19. 12 December 2026 — page-fetch renewal and notification terminal-state mapping
 
-The existing 41 Owner / 26 Recipient public action inventory is unchanged. The following private repository/refresh paths are now included in the action result map:
+The existing 43 Owner / 26 Recipient public action inventory is unchanged. The following private repository/refresh paths are now included in the action result map:
 
 | Request path | Expiry/renewal contract | Error-state routing |
 |---|---|---|
@@ -291,7 +291,7 @@ No runtime proof is claimed. All new expiry/race routing remains untested under 
 
 ## 20. 12 December 2026 — Owner Overview folder inventory
 
-The Owner UI action count remains **41 Owner actions / 26 Recipient actions**; no new ViewModel action was added for this presentation feature.
+The Owner UI action count remains **43 Owner actions / 26 Recipient actions**; no new ViewModel action was added for this presentation feature.
 
 | Screen | Source component | Data source | Displayed result/state |
 |---|---|---|---|
@@ -313,4 +313,19 @@ Hydration dependency: OwnerWorkspace calls `refreshDocuments()` for first entry;
 | Server `active_device_count` | Counts non-revoked binding records only; it does not exclude ban flags. | Display is explicitly “Non-revoked device records (server count)”. Separately filtered device labels exclude revoked/document-ban/global-device-ban records. |
 | Overview `Eligible device grants` | Counts enabled documents and device records with all revocation/document/global-ban flags false. | Does not claim access tokens are currently unexpired. |
 
-Public action inventory unchanged: **41 Owner / 26 Recipient**. No new ViewModel action, endpoint or server DTO was introduced. Static source mapping only.
+Public action inventory unchanged: **43 Owner / 26 Recipient**. No new ViewModel action, endpoint or server DTO was introduced. Static source mapping only.
+
+## 12 December 2026 — persistent global-ban inventory and key-level recovery actions
+
+The current public ViewModel inventory is **43 Owner actions / 26 Recipient actions**. Two Owner actions were added after the prior matrix count:
+
+| ViewModel action | Active UI / lifecycle call site | Repository and API contract | Observable state / behaviour |
+|---|---|---|---|
+| `refreshGlobalDeviceBans` | Owner Security screen entry (`LaunchedEffect`) and Installation-wide bans Refresh control in `OwnerSecurityScreen.kt` | `ownerListGlobalDeviceBans` → authenticated `GET /api/v1/owner/device-key-bans` | Independent busy/error/list state. Shows active key fingerprint, ban timestamp and number of documents still recovery-locked to that fingerprint. Result is applied only while the same Owner session/server context remains active; Owner session errors follow the normal session invalidation path. |
+| `unbanGlobalDeviceKey` | Owner Security fingerprint-level Unban confirmation dialog | `ownerUnbanGlobalDeviceKey` → authenticated `POST /api/v1/owner/device-key-bans/{fingerprint}/unban` | Clears only the installation-wide GlobalDeviceBan policy. It does not reactivate old bindings, clear document recovery locks, or restore old access tokens. Owner receives an explicit message to issue fresh document activation codes where access is still required. |
+
+This inventory is deliberately independent of the DeviceSummary list. It remains available when all original document rows or DeviceBinding rows have been permanently deleted, so a surviving GlobalDeviceBan can still be cleared by its cryptographic key fingerprint.
+
+Recipient local marker behavior is also clarified in `VaultRepository.activateDevice`: while the saved global marker exists, the client still requires the original Keystore key. If the Owner has cleared the global ban and a fresh normal activation code for an unrelated/new document succeeds, the new encrypted binding is stored through `saveBindingAfterGlobalBanRecovery`, which atomically removes the stale marker. A key-bound document recovery activation continues to require the server's pending-recovery flag and signed proof-of-possession. No old grant is restored.
+
+This is source-to-screen/API traceability only. No Android compile, backend import/type/lint, runtime API call, DB transaction, migration, concurrency test or screenshot was run.
