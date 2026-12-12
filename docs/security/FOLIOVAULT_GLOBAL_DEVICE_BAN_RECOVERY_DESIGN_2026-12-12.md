@@ -153,3 +153,24 @@ Acceptance remains unverified: test global ban then delete the last document and
 ## 12 December 2026 — 24-hour Owner and activation-code policy hardening
 
 The source review found that Owner session expiry used an environment-overridable `OWNER_SESSION_TTL_SECONDS` despite the product's fixed 24-hour session rule. Both Owner login and credential rotation now set exactly 24 hours in the backend; the corresponding Settings field is removed. Activation-code issuance already hard-coded 24 hours and ignored the old `ACTIVATION_CODE_TTL_HOURS` override; that unused Settings field is now removed as well. The server-provided absolute Owner `expires_at` remains the client auto-logout source. The separate `TOKEN_TTL_SECONDS` field remains configurable with a current default of 24 hours.
+
+
+## 12 December 2026 — local grant tombstones after global ban
+
+A follow-up screen/state audit found that after Owner unban plus one successful fresh activation, older local Recipient bindings could remain in the encrypted local grant list without a visible indication that the server had revoked them as part of the prior installation-wide ban. The global marker protected the whole app before recovery, but clearing it did not itself label every old local row.
+
+Source correction:
+- `PersistedDeviceBinding` now has an additive, default-false `isGlobalBanRevoked` flag. Older encrypted JSON records decode with false, preserving compatibility.
+- `markGlobalDeviceBan` commits the authoritative installation-wide marker first, then in a separate DataStore transaction best-effort marks all existing local bindings matching the same normalized server origin and signing-key fingerprint as `isGlobalBanRevoked=true`.
+- If old encrypted grant data cannot be decrypted or the metadata relabel operation fails, the durable global-ban marker remains. The optional relabel operation cannot roll back the app-wide block or lose the original key identity.
+- `saveBindingAfterGlobalBanRecovery` clears the flag only on the newly activated/recovered binding while preserving flags on all other pre-ban local grants. A fresh activation code for another old document similarly replaces that document's local record with a new active binding.
+- Recipient Library continues to show old records with an explicit notice that a previous installation-wide ban revoked them; Open PDF and Renew are disabled until the Owner issues a fresh activation code.
+- Recipient Messages excludes these revoked bindings from the grant selector and expanded list/detail pane. Recipient Notifications refresh/read actions use only non-revoked local bindings.
+- Removing an old row remains a local-only unlink and does not attempt to revive or revoke server access.
+
+Source commits:
+- `a9604bdd7a45934173acab2e9c14c9c04e91a829` — encrypted local binding tombstone and marker-first update.
+- `d95a97c0f60bd28189d78a6e2881e14f84facf0b` — Recipient Library and messages/notifications filtering.
+- `2060912f2f261d22bbbb9617e981b6c89b4ead22` — corrected expanded Reader action and chat pane list to use active grants only.
+
+This remains source-level behavior. No DataStore migration/runtime test, Android compile, UI render, API, backend, device or accessibility test was run.
