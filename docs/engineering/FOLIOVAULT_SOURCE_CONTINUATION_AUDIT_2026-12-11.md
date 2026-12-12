@@ -161,3 +161,7 @@ Added an independent Owner security-management path for GlobalDeviceBan records 
 Client/source additions and commits are recorded in the Global Device Ban recovery design. Action matrix updated to 43 Owner / 26 Recipient methods; this increment is two Owner methods: refreshGlobalDeviceBans and unbanGlobalDeviceKey.
 
 Static source review only; no API, Compose, DB, concurrency, session or device test was run.
+
+## 12 December 2026 — Owner session and activation-code TTL environment override audit
+
+Source review confirmed the activation-code endpoint hard-codes a 24-hour expiry and does not consume the old `ACTIVATION_CODE_TTL_HOURS` field. The unused Settings field was removed. Owner login and credential rotation previously read environment-overridable `OWNER_SESSION_TTL_SECONDS`; both now issue a fixed 24-hour session, and the unused Settings field was removed. Client auto-logout still follows the server-returned absolute expiry. The separate Recipient access/renewal `TOKEN_TTL_SECONDS` remains a setting with a 24-hour default. No compile/config test/runtime expiry test was run.
