@@ -1652,7 +1652,9 @@ class RecipientViewModel(
         if (failure.code == "LOCAL_BINDING_RECORD_REMOVED") {
             repository.clearRecipientToken(binding)
             val before = _uiState.value
-            val viewerWasRemoved = before.viewer.documentBinding?.deviceId == binding.deviceId
+            val viewerWasRemoved = before.viewer.documentBinding?.let {
+                sameBindingIdentity(it, binding)
+            } == true
             val chatWasRemoved = before.chatBindingDeviceId == binding.deviceId
             if (viewerWasRemoved) {
                 cancelPageFetches()
@@ -1698,8 +1700,50 @@ class RecipientViewModel(
             } catch (error: LocalBindingDataUnavailableException) {
                 enterLocalDataRecoveryRequired(error.message ?: "The local grant data cannot be verified.")
             } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(isBusy = false, errorBanner = error.message ?: failure.message)
+                // LOCAL_BINDING_RECORD_REMOVED is positive evidence that this exact
+                // persisted grant no longer exists. If a follow-up list read fails,
+                // remove it from the last verified UI snapshot rather than leaving
+                // an apparently usable Reader/chat entry on screen.
+                val reloadMessage =
+                    "This document binding was removed locally while access was refreshing. Other local grants remain unchanged; the grant list could not be refreshed. Reopen the vault to reload it."
+                _uiState.update { state ->
+                    if (
+                        state.screenState is RecipientScreenState.LocalRecoveryRequired ||
+                        state.screenState is RecipientScreenState.LocalGrantDataUnavailable ||
+                        state.screenState is RecipientScreenState.GlobalDeviceBanned
+                    ) {
+                        state.copy(
+                            isBusy = false,
+                            viewer = if (viewerWasRemoved) ViewerState() else state.viewer,
+                        )
+                    } else {
+                        val current = state.screenState as? RecipientScreenState.BoundVault
+                        val remaining = current?.grants?.bindings.orEmpty().filterNot {
+                            sameBindingIdentity(it, binding)
+                        }
+                        state.copy(
+                            isBusy = false,
+                            screenState = if (current == null) state.screenState else screenStateFor(
+                                remaining,
+                                current.grants.accessIssues - binding.deviceId,
+                            ),
+                            viewer = if (viewerWasRemoved) ViewerState() else state.viewer,
+                            chatBindingDeviceId = if (chatWasRemoved) null else state.chatBindingDeviceId,
+                            chatTimeline = if (chatWasRemoved) null else state.chatTimeline,
+                            isChatBusy = if (chatWasRemoved) false else state.isChatBusy,
+                            chatError = if (chatWasRemoved) null else state.chatError,
+                            chatStatus = if (chatWasRemoved) null else state.chatStatus,
+                            notifications = state.notifications.filterNot { it.deviceId == binding.deviceId },
+                            notificationBindingKey = if (current == null) {
+                                state.notificationBindingKey
+                            } else {
+                                notificationBindingSetKey(remaining)
+                            },
+                            isNotificationsBusy = false,
+                            notificationsError = null,
+                            statusBanner = reloadMessage,
+                        )
+                    }
                 }
             }
             return
