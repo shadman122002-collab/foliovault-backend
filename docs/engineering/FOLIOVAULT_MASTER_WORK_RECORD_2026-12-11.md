@@ -1302,3 +1302,59 @@ Continue the feature checklist in order: reconcile Owner Overview and Library fo
 GitHub source fetch/read-back only. No backend API execution, Android compile, Compose rendering, large-folder/list performance, 2× font scale, TalkBack, screenshot, keyboard, test, CI or device acceptance was performed. These source changes are not runtime proof.
 
 Continue Gate 2 with complete Owner route × state × action and Recipient route × state × action reconciliation, then 360/600/expanded widths, landscape, fold/hinge, large text, accessibility and reduced-motion source audit. Finish the 29-reference/zero-reuse source traceability only after that current route/state inventory. Gate 3 remains frozen.
+---
+
+## 12 December 2026 — Global Device Ban persistence and same-key recovery source implementation
+
+### Live repository checkpoint
+
+- Canonical private repository: `shadman122007/foliovault-backend`.
+- Working branch: `work/folio-ui-source-completion-20261209`.
+- PR #8: open, draft, unmerged; base `main`; no merge or base-branch write.
+- Branch head immediately before this Master Work Record append: `f021b146ee7857f1e4deb2a64aa168ef16c80c64`.
+- This continuation resumed under the Gate 2 source-only freeze. No compile, build, lint, test, CI, APK, migration execution, staging, deployment or physical-device acceptance was run for these new changes.
+
+### Source defect and correction
+
+The Recipient `DEVICE_POLICY_BANNED` state previously existed only in ViewModel memory. It cleared in-memory tokens/protected content but was not restored from durable app state at startup. The server stored global bans against a P-256 public-key fingerprint, but a fresh Owner activation code was not bound to the fingerprint that the Owner had globally banned. The global-ban error code had also recently been separated from the chat-policy ban code.
+
+The active branch now has a source-level client/server recovery sequence:
+
+1. When Android receives `DEVICE_POLICY_BANNED`, it writes a non-secret Preferences DataStore marker containing the issuing server origin and original device-key fingerprint before clearing Recipient RAM tokens and protected UI state.
+2. Recipient initialization reads this marker before exposing normal workspace, local-reset or activation routes. A malformed marker, unavailable Keystore identity or marker/key mismatch fails closed. A global marker prevents `getOrCreateDeviceKey()`; recovery must use the original existing Android Keystore alias.
+3. In-app unlink and local encrypted-vault reset preserve the marker and signing alias while the global restriction remains active.
+4. The backend Global Device Ban handler stamps every currently matching document with the same original key fingerprint, revokes every DeviceBinding associated with that key, invalidates outstanding unused activation codes and unused auth challenges, and cancels pending/processing document preparation.
+5. Owner global-unban removes only the global policy row/timestamp. It does not un-revoke pre-ban grants or clear document recovery locks.
+6. Owner activation-code issuance for a document carrying a recovery lock requires the matching GlobalDeviceBan record to be unbanned and binds the new one-time code to that document's original 16-character fingerprint.
+7. A wrong public-key fingerprint is rejected before the activation code is consumed. Correct same-key redemption creates a revoked/pending binding with no usable access token and no PDF-preparation job.
+8. Android writes that pending binding to the encrypted local grant store before requesting a challenge; the original P-256 private key signs the challenge. Server verification activates only that pending binding, clears only that document's recovery lock, records a confirmation timestamp and schedules preparation. All pre-ban grant rows remain revoked.
+9. After server confirmation, Android atomically stores the confirmed encrypted binding and removes the durable marker in one DataStore edit. The RAM access token is published only after that local edit. If the process dies after server confirmation but before local finalization, the server's durable confirmation timestamp allows a later same-key request to reconcile local state.
+10. The recovery UI now provides an Owner-issued recovery-code field while the original marker/key can be verified; if identity or local storage cannot be safely verified it displays a blocked state and does not offer a key-rotation/reset bypass.
+
+### Source files and commits
+
+- `backend/app/models.py`: per-document recovery fingerprint, activation-code required fingerprint, pending recovery flag and durable recovery confirmation timestamp. Commit `c1457b2391f5e04fe1595e81248cf186350386e0` plus follow-up `3ac3a5c2069e5464cd973dad9191106157de6130` / `b932e10c17ced1839277262dabd42010ecf4f846`.
+- `backend/alembic/versions/0012_global_ban_recovery_identity.py`: additive migration after `0011_chat_management`. Commit `92325bc44308c0cc2f9bb4d27ddc1d3decdd218b`.
+- `backend/app/schemas.py`: explicit pending/confirmed recovery response fields. Commit `e537f1cb39c5baf1efc6f55b7047236bb6099fd3`.
+- `backend/app/main.py`: same-key Owner code issuance, wrong-key non-consumption, pending activation and proof-of-possession transition. Commits `e346e1d7cd24daf852d4ec79989fbc845d0abd56`, `c144c6d87b670c2fa635613ad9133c593c6c0dea` and cleanup `cf8102cd5d70560db62a0d6ec22a2b27bee50fb3`.
+- `app/src/main/java/com/example/security/SecureBindingStore.kt`: durable marker and atomic encrypted local finalization. Commits `ec94f6e9f8b950d8af6bd2d3a056943097eca76e`, `22df9ee57374ef29631d9651939afe85b5fcc688`, `49fccb35080b1a04c17d987cd39f0452fd8d0db9`, `9415ef9f0ca15e4404d3c2193b15e7a4dd99c5ed` and `c15e373c22a0d3d86562be9980aa59cd1ada2b96`.
+- `app/src/main/java/com/example/data/ApiModels.kt` and `VaultRepository.kt`: recovery DTOs, marker-first activation, reuse of existing Keystore identity, no token before local persistence and retryable finalization. Commits `9116febc9d16e6017e8cd3aebd632e4f200aab14` and `8e05a75736288d73559ab5fa5ec6b5213f5ace55`.
+- `app/src/main/java/com/example/ui/viewmodel/RecipientViewModel.kt`: startup restoration, fail-closed global state, central ban cleanup and recovery activation guard. Commits `0f4fd68940b8217b238e61f600a4f68f6cf3267b`, `81721abf0701ecbb71588a831ba66fff22725650`, `3cc9ca5026633938e38d3bac7f25d95c73416e41`, `1090fddeeaad6eff0516064eccf7ca1cb5a6321b`, `405f8e31fd80e89f181779641cf3ceed9da354ff`.
+- `app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt`: recovery-code control in GlobalDeviceBanned state. Commit `6f594b8a62e7998fff54ad0d1d4c89eb7611cc20`.
+- Recovery design, security addendum and screen-by-screen trace were updated. Commits `8a430f5431aa2b21518cbccd1cba349da122fcf8`, `fbd348fd139fc36bcf91e2a0f6dd72337ec7aad6`, `f021b146ee7857f1e4deb2a64aa168ef16c80c64`.
+
+### Identity limitation and residual security risk
+
+- The actual fingerprint is the first 16 uppercase hexadecimal characters of SHA-256 over canonical DER SPKI. Database columns are sized to 32 characters but the current value is 16.
+- This identifies the cryptographic signing key, not a unique physical handset. The Preferences marker is non-secret and not hardware-tamper-resistant; it is not guaranteed to survive application-data clearing or uninstall/reinstall. The backend document recovery fingerprint rejects a different key for documents previously assigned to the banned key, but an installation-wide physical-device guarantee across reinstall/new-key creation remains open.
+- The Android client source orders encrypted local persistence before proof-of-possession, but the backend cannot independently prove that a client completed its local encrypted save before requesting the challenge.
+- Android Key Attestation is not yet submitted or verified by the server. A future physical-device assurance layer needs a separate, privacy-reviewed attestation and identity policy; it must not assume optional hardware/device identifier fields are universally available.
+- First-ban/activation concurrency, owner unban/reissue races, re-ban during pending recovery, challenge replay/expiry, migration compatibility and transaction rollback all remain unverified until the authorized Gate 3 test/security process.
+
+### Verification boundary and remaining Gate 2 work
+
+- These commits were created and re-fetched from GitHub source. No Kotlin/Python compilation, lint, unit/Robolectric/instrumentation/backend test, CI, migration execution or DB inspection, emulator/render/screenshot, APK, staging/deployment or physical-device test was run for this continuation.
+- Gate 2 remains in progress; Gate 3 remains frozen pending the user's approval.
+- Remaining Gate 2 tasks: complete Owner/Recipient every-screen Loading/Empty/Success/Error/Expired/Revoked/Recovery state and action reconciliation; finish mobile/tablet/landscape/foldable/large-text/keyboard/TalkBack/contrast/reduced-motion source review; complete final 29-reference-to-active-composable mapping and zero-reuse audit; refresh all traceability/work records at the final source checkpoint.
+- Do not treat Global Device Ban as fully security-accepted until physical-device identity/reinstall requirements are resolved and source/runtime/concurrency verification passes.
+- The PDF AI Assistant remains the final workstream after the core app. It has not been implemented in this continuation.
