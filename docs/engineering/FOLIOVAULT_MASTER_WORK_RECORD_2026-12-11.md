@@ -1975,3 +1975,22 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - Run #736 on 08900872c1a6058bc5b19f272c85fe088ac8a01a: SQLite 49 passed/1 skipped/1 warning plus full Alembic pass; PostgreSQL 18 50 passed/1 warning, including global-ban concurrency, plus full Alembic pass. Both backend job conclusions were successful.
 - Android job in #736 was still in its combined lint/Robolectric/debug-APK step when the latest source/test additions were made. It is not yet recorded as pass or failure.
 - Run #739 was cancelled/replaced before execution because GitHub Actions permits only one pending run in its branch concurrency group. The next [gate3] commit will trigger a fresh full run on the latest source.
+
+
+## 12 December 2026 — Android unit-test compile finding and fake-cipher correction
+
+### Android run #736 failure (head 08900872c1a6058bc5b19f272c85fe088ac8a01a)
+- The app source had passed main Kotlin compilation; Gradle proceeded to debug dexing and KSP unit-test compilation.
+- :app:compileDebugUnitTestKotlin failed because the pre-existing VaultServerUrlPersistenceTest.TestBindingCipher implemented encrypt/decrypt but not the newly required BindingCipher.resetKey().
+- Gradle returned BUILD FAILED after 8m37s. Because unit-test Kotlin compilation failed, lint/test/assemble task graph did not complete and no debug APK or emulator evidence was produced.
+- CI printed “google-services.json is missing” from the Google Services plugin. This did not cause the reported compilation failure, but it needs a deliberate optional-Firebase/configuration decision rather than adding a fabricated JSON file.
+
+### Mock correction
+- 64a0b5b5edbe7bb0c542e26c01b7d0bc2e35f4c7: VaultServerUrlPersistenceTest.TestBindingCipher now implements resetKey() as Unit; this is a test-only fake with no Keystore-backed state.
+- The newer run #750 passed both SQLite and PostgreSQL18 backend and migration jobs, but its Android checkout predates this latest fake-cipher correction and is therefore not the final Android evidence.
+- The next complete [gate3] run must include this correction plus the six Robolectric Global Device Ban recovery tests, and must complete lint, all Robolectric tests, debug APK assembly/upload, Android API36 instrumented tests and the Welcome/Filament screenshot artifact.
+- No result from the pre-correction Android run may be described as a passing build.
+
+### Latest UI/asset direction record
+- Current source UI direction remains Liquid Glass Mother Theme, separate FAV nature/gradient, separate Milky Opal Vault shell and Blue System Core, plus opaque G3/G4 content.
+- The latest source-of-truth asset manifest and Vault visual-direction research were updated to match that separation and active Gate3 status. Runtime crop/composite/performance acceptance remains pending.
