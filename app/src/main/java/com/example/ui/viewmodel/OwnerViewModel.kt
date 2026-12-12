@@ -683,18 +683,27 @@ class OwnerViewModel(
 
 
     fun refreshFolders() {
-        if (_uiState.value.isFoldersBusy) return
-        val serverUrl = _uiState.value.serverUrl
+        val initial = _uiState.value
+        if (!initial.isAuthenticated || initial.isFoldersBusy) return
+        val serverUrl = initial.serverUrl
         _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null) }
         ownerOperationsScope.launch {
             when (val result = repository.ownerListFolders(serverUrl)) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
-                    _uiState.update { it.copy(isFoldersBusy = false, foldersLoadError = result.message) }
+                    _uiState.update { current ->
+                        if (!current.isAuthenticated || current.serverUrl != serverUrl) current
+                        else current.copy(isFoldersBusy = false, foldersLoadError = result.message)
+                    }
                 }
                 is VaultResult.Success -> {
-                    _uiState.update {
-                        it.copy(isFoldersBusy = false, folders = result.data, foldersLoadError = null)
+                    _uiState.update { current ->
+                        if (!current.isAuthenticated || current.serverUrl != serverUrl) current
+                        else current.copy(
+                            isFoldersBusy = false,
+                            folders = result.data,
+                            foldersLoadError = null,
+                        )
                     }
                 }
             }
@@ -731,8 +740,11 @@ class OwnerViewModel(
         }
     }
 
+    private fun canStartFolderMutation(): Boolean =
+        _uiState.value.let { it.isAuthenticated && !it.isBusy && !it.isFoldersBusy }
+
     fun createFolder(name: String) {
-        if (name.isBlank() || _uiState.value.isFoldersBusy) return
+        if (name.isBlank() || !canStartFolderMutation()) return
         val serverUrl = _uiState.value.serverUrl
         _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
         ownerOperationsScope.launch {
@@ -750,7 +762,7 @@ class OwnerViewModel(
     }
 
     fun renameFolder(folderId: String, name: String) {
-        if (name.isBlank() || _uiState.value.isFoldersBusy) return
+        if (name.isBlank() || !canStartFolderMutation()) return
         val serverUrl = _uiState.value.serverUrl
         _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
         ownerOperationsScope.launch {
@@ -768,7 +780,7 @@ class OwnerViewModel(
     }
 
     fun deleteFolder(folderId: String) {
-        if (_uiState.value.isFoldersBusy) return
+        if (!canStartFolderMutation()) return
         val serverUrl = _uiState.value.serverUrl
         _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
         ownerOperationsScope.launch {
@@ -788,7 +800,7 @@ class OwnerViewModel(
     }
 
     fun moveDocumentToFolder(documentId: String, folderId: String?) {
-        if (_uiState.value.isFoldersBusy) return
+        if (!canStartFolderMutation()) return
         val serverUrl = _uiState.value.serverUrl
         _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
         ownerOperationsScope.launch {
@@ -806,7 +818,7 @@ class OwnerViewModel(
     }
 
     fun issueFolderActivationCodes(folderId: String) {
-        if (_uiState.value.isFoldersBusy) return
+        if (!canStartFolderMutation()) return
         val serverUrl = _uiState.value.serverUrl
         _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
         ownerOperationsScope.launch {
