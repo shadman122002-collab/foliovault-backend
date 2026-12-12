@@ -23,7 +23,7 @@ def test_filter_is_case_insensitive_and_unicode_normalized():
     assert has_prohibited_language("PORN") is True
 
 
-def test_first_two_language_violations_warn_and_third_bans_device_key():
+def test_first_two_language_violations_warn_and_third_bans_chat_policy_only():
     from fastapi import HTTPException
     from app.chat_models import ChatModerationState
     from app.main import _enforce_chat_language
@@ -60,7 +60,7 @@ def test_first_two_language_violations_warn_and_third_bans_device_key():
         _enforce_chat_language(db, "grant-test", "recipient", "sh1t", "A1B2C3D4E5F60718293A4B5C6D7E8F90")
     except HTTPException as exc:
         assert exc.status_code == 403
-        assert exc.detail["code"] == "DEVICE_POLICY_BANNED"
+        assert exc.detail["code"] == "CHAT_POLICY_BANNED"
     else:
         raise AssertionError("The third violation should permanently ban chat")
     assert db.state.violation_count == 3
