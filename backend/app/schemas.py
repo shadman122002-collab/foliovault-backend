@@ -296,7 +296,7 @@ class RenewalRequestItem(BaseModel):
     device_id: str
     device_label: str
     key_fingerprint: str
-    status: Literal["pending", "approved", "denied", "expired"]
+    status: Literal["pending", "approved", "denied", "expired", "cancelled"]
     requested_at: datetime
     decision_deadline: datetime
     decided_at: datetime | None = None
