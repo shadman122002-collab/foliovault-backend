@@ -166,12 +166,27 @@ class VaultRepository(
     suspend fun resetUnrecoverableLocalRecipientVault(
         reason: LocalRecoveryPendingReason,
     ) = withContext(Dispatchers.IO) {
+        // A Global Device Ban always takes precedence over local grant-data reset.
+        // Keep the original signing key: it is the only identity accepted by the
+        // server-side recovery lock.
+        if (bindingStore.loadGlobalDeviceBanMarker() != null) {
+            throw GlobalDeviceBanMarkerMismatchException(
+                "The installation is globally banned. Its original signing key must be retained for recovery.",
+            )
+        }
         // This durable marker is deliberately the first persistent mutation. If the
         // process stops during any following cleanup step, startup must not expose
         // NeedsActivation until the user explicitly resumes and completes recovery.
         bindingStore.markUnrecoverableLocalRecoveryPending(reason)
         tokenVault.clearRecipientTokens()
         bindingStore.resetUnrecoverableLocalData()
+        // Re-check after local data cleanup: a global-ban response may have arrived
+        // while the reset was running. In that case, preserve the Keystore identity.
+        if (bindingStore.loadGlobalDeviceBanMarker() != null) {
+            throw GlobalDeviceBanMarkerMismatchException(
+                "A global device restriction appeared during local reset. The original signing key was retained.",
+            )
+        }
         keyManager.deleteDeviceKey(DeviceSigningBackend.DEFAULT_DEVICE_KEY_ALIAS)
         // Clear the marker only after both encrypted grant storage/AES and the
         // installation-wide signing alias have been removed successfully.
@@ -787,10 +802,19 @@ class VaultRepository(
             return
         }
         if (remainingBindings.isEmpty()) {
-            try {
-                keyManager.deleteDeviceKey(binding.keyAlias)
+            // Local unlink must never delete the only signing identity needed to
+            // complete a pending installation-wide ban recovery.
+            val globalBanMarkerPresent = try {
+                bindingStore.loadGlobalDeviceBanMarker() != null
             } catch (_: Exception) {
-                // A retained unused alias is non-authorizing; never undo local unlink.
+                true
+            }
+            if (!globalBanMarkerPresent) {
+                try {
+                    keyManager.deleteDeviceKey(binding.keyAlias)
+                } catch (_: Exception) {
+                    // A retained unused alias is non-authorizing; never undo local unlink.
+                }
             }
         }
     }
