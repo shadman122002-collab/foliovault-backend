@@ -140,6 +140,7 @@ class DeviceBinding(Base):
     is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # Recovery grants stay unusable until a signed post-save confirmation succeeds.
     is_global_ban_recovery_pending: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    global_ban_recovery_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_document_banned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     document_banned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
