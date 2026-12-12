@@ -1513,3 +1513,35 @@ A push-triggered Gate 3 workflow for this head, run **#625** (`48917814476`), co
 3. Recheck no old UI presentation package or old glass component names remain; preserve ViewModels/API/security contracts only.
 4. Confirm final source/document index, image mapping and Master record checkpoint.
 5. Gate 2 remains source-only. Gate 3 (dependency resolution/build, tests, CI, APK, emulator, rendered screenshots, performance and device acceptance) remains frozen until explicit user approval.
+
+
+## 12 December 2026 — final Gate 2 source-only closure
+
+### Final source read-back
+- Re-fetched the active Root, Owner Security, Theme, 3D vault source, Gradle version catalog and app Gradle file from the working branch.
+- A lexical delimiter scan (comments and string literals excluded) reports balanced braces/parentheses/brackets in FolioVaultRoot.kt, OwnerSecurityScreen.kt, FolioVaultTheme.kt and FolioDigitalVault3D.kt. This is not Kotlin compilation.
+- Confirmed Haze core + Glass aliases use the same 2.2.0 version and both app dependencies are present.
+- Confirmed one Haze source modifier and one Haze Glass modifier in the active Root; the source uses HazeInput.Sources and ClearWhenUnavailable. HazeInput.Backdrop is not used; the experimental Android 17 native path remains disabled.
+- Confirmed 7 LiquidGlassNavigationSurface call sites and 5 LiquidGlassNavigationItem call sites; no standalone old GlassNavigationSurface / GlassNavigationItem names remain. Content uses StableSurface (30 source occurrences including its declaration).
+- Confirmed the rejected legacy presentation package app/src/main/java/com/example/ui/experience/ is absent from the current recursive branch tree. New presentation sources are under app/src/main/java/com/example/foliovault/. Functional ViewModels, repository/API contracts, crypto and device-binding code remain preserved.
+- Reconciled 41 Owner and 26 Recipient public ViewModel actions against the action matrix; lifecycle onCleared overrides are not user-facing actions.
+- The 29 ZIP reference images, FAV archive member, cross-OS research, route/state/action matrix, adaptive/fold rules, large-text action reflow, reduced-motion source branches, photo-license manifest and zero-reuse boundary are documented in the updated research and screen audit files.
+
+### Gate 2 status
+<badge color="success">Source-only Gate 2 complete</badge>
+The source-level UI/research/reconciliation tasks in this gate are complete. This does **not** mean the app is compiled, visually accepted, tested or ready for APK delivery. Haze 2.2.0/Compose BOM binary compatibility, rendered Glass quality, physical droplet appearance, photo crop/composite contrast, TalkBack, 1.5×/2× actual rendering, GPU/frame time and device behavior remain Gate 3 verification items.
+
+### Gate 3 remains frozen
+- No Gradle build/compile or dependency resolution was run.
+- No lint, unit, Robolectric, UI, instrumentation, CI job, APK assembly, emulator, screenshot, TalkBack session or GPU/frame-time profile was run.
+- No migration, staging/production deployment, merge, data mutation or physical-device acceptance was performed.
+- Push-triggered workflow #650 (48918852557) completed **skipped** on the prior source/document checkpoint. It is not a passing build or test. The current observed head had empty workflow and combined-status lists.
+- Gate 3 may begin only after the user's explicit approval. No approval is inferred from this source-only completion.
+
+### Final live GitHub state at source checkpoint
+- Repository: shadman122007/foliovault-backend.
+- Branch: work/folio-ui-source-completion-20261209.
+- PR #8: open, draft, unmerged; base main at 0a725c339863fe0894871da14d546380b64aba87.
+- Latest observed source/document head before this Master checkpoint commit: 9530bbef564741252184b65e54134cef9a961f5f.
+- GitHub reported mergeable=true after the PR description was synchronized. No merge was attempted.
+- The PR description now records Liquid Glass Mother Theme, Haze 2.2.0 source-backed implementation, Gate 2 source-only completion, Gate 3 freeze and current verification limitations.
