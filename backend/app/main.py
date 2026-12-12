@@ -1809,13 +1809,20 @@ def exchange_signed_challenge_for_token(
         # A prior confirmation may have reached the server immediately before
         # the app stopped. Echo its durable state so the client can atomically
         # finish the encrypted local write and clear its persistent marker.
-        approved_until = renewal_access_window_or_raise(
-            db=db,
-            device=device,
-            document=doc,
-            now=now,
-            ttl_seconds=settings.TOKEN_TTL_SECONDS,
-        )
+        if recovery_was_confirmed:
+            saved_expiry = ensure_utc(device.access_expires_at) if device.access_expires_at else now
+            # Local finalization must not be held hostage by a later renewal
+            # approval window. A one-second token simply triggers normal renewal
+            # after the persistent recovery marker has been safely cleared.
+            approved_until = max(saved_expiry, now + timedelta(seconds=1))
+        else:
+            approved_until = renewal_access_window_or_raise(
+                db=db,
+                device=device,
+                document=doc,
+                now=now,
+                ttl_seconds=settings.TOKEN_TTL_SECONDS,
+            )
         recovery_confirmed = recovery_was_confirmed
         start_preparation = False
 
