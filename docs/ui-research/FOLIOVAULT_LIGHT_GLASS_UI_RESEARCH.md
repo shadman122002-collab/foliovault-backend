@@ -9,7 +9,7 @@
 
 ## 1. Executive decision
 
-FolioVault should be designed as a **premium Light Glass document environment with a calm natural atmosphere and a distinctly digital vault identity**. Its visual character should feel precise, quiet, secure, spatial, and comfortable for repeated use—not like an imitation of macOS, Windows, or a conventional bank safe.
+FolioVault's **Mother Theme is Liquid Glass**, informed by cross-OS material, navigation, hierarchy, motion, accessibility and adaptive-layout research. Natural atmosphere and the digital-vault identity are complementary layers, not replacements for the Liquid Glass system. Its visual character should feel precise, quiet, secure, spatial, and comfortable for repeated use—not like an imitation of macOS, Windows, or a conventional bank safe.
 
 The central design rule is:
 
@@ -45,7 +45,7 @@ This research does not ask only “what does macOS/Windows look like?” It asks
 
 - **Primary platform guidance:** Apple HIG / WWDC, Microsoft Fluent 2, KDE HIG, GNOME HIG, System76 COSMIC, Android Developers, and W3C WCAG.
 - **Research evidence:** selected HCI and visual-legibility studies surfaced through SciSpace. These studies inform hypotheses but are not treated as universal laws or as direct proof of a single ideal glass opacity.
-- **FolioVault design interpretation:** decisions below are the synthesis of platform guidance, research findings, the document-vault task model, the approved reference-board hierarchy, and the explicit Light-Mode-only requirement.
+- **FolioVault design interpretation:** decisions below are the synthesis of platform guidance, research findings, the document-vault task model, the approved reference-board hierarchy, with colour mode treated separately from the Mother Theme.
 
 No claim is made that any one operating system uses the exact FolioVault solution proposed here.
 
@@ -682,3 +682,42 @@ Official sources:
 - System76 — Download Pop!_OS (26.04 release notes and COSMIC features): https://system76.com/download-pop/
 
 **Change note:** This explicit Pop!_OS note supplements the earlier COSMIC row in the OS research matrix; it does not replace the macOS, Windows 11 / Fluent, KDE Plasma, GNOME, Android/Compose or WCAG findings.
+
+
+## 12 December 2026 — user clarification: Liquid Glass is the Mother Theme
+
+The user explicitly clarified that **Liquid Glass is the Mother Theme**. Do not treat Light Mode as the theme, primary design identity or a separate priority. Colour mode and material identity are separate concerns; this clarification does not silently select a new colour-mode implementation.
+
+### Cross-OS synthesis for FolioVault
+
+| Platform | Verified principle | FolioVault application | Do not copy |
+|---|---|---|---|
+| Apple Liquid Glass | A distinct functional layer for navigation and controls; preserve content clarity and avoid indiscriminate glass. | Floating navigation, selected controls, transient interaction chrome; stable content underneath. | Blanket blur over lists, messages or PDF pages. |
+| Windows Fluent 2 | Solid, Acrylic, Mica and Smoke have different roles; Acrylic suits transient surfaces, Mica durable base layers, Smoke blocking overlays. | Acrylic-like bounded menus/popovers; stable tinted content base; clear modal dimming. | Treating every permanent content panel as translucent acrylic. |
+| KDE Plasma | Simple by default, powerful when needed; task-focused organization and predictable workflows. | Group document, folder and security actions by task; expose advanced controls progressively. | Desktop panel metaphors and excessive settings density on phones. |
+| System76 COSMIC / Pop!_OS | Modular workspace, coherent theming, keyboard productivity and configurable work areas. | Tablet/expanded workspace grouping, predictable keyboard support and modular panels where they improve document management. | Recreating a desktop environment or adding unnecessary multi-window complexity to compact screens. |
+| GNOME | Constrained-first adaptive design, progressive disclosure, clear view purpose and accessibility. | Design from compact windows upward; retain one clear task focus and avoid multiplying panes. | Sparse layouts that hide core actions. |
+| Android | Window-size and height classes, posture-aware layouts, resizable windows and input beyond touch. | Adapt from actual app-window bounds and fold posture; compact navigation vs list/detail panes; consider short-height constraints. | Device-name `isTablet` branching or assuming one fixed orientation. |
+
+### Material architecture
+
+1. **Liquid Glass (Mother Theme):** the cross-app interaction/material language for navigation, floating controls, selected states and bounded transient surfaces. Neutral optical character; do not inherit Milky Opal's pink/lavender/cyan pearlescence.
+2. **Milky Opal:** separate vault-shell material only; creamy frosted diffusion and restrained opalescent reflections.
+3. **FAV Natural-Scene Gradient:** separate nature/photo composition inspired by `RefImg/fav.jpeg`; preserve the visible scene while a localized, scene-matched gradient fades into it. It is not a material variant.
+4. **Blue System Core:** separate crystalline computational identity.
+5. **Content and Reader:** stable, legible surfaces; protected PDF pixels remain matte and unmodified.
+
+### Implementation honesty
+
+The active navigation primitives are now named `LiquidGlassNavigationSurface` and `LiquidGlassNavigationItem`. Their current implementation uses tinted translucent fills, gradients, edge highlights and stylized droplet-like highlights. It does **not** yet establish true live backdrop blur, optical refraction/distortion or physically accurate water droplets. Those remain implementation and rendered-acceptance gaps; do not call the current gradients a complete Liquid Glass material.
+
+### Additional research sources
+
+- Apple Liquid Glass and material roles: https://developer.apple.com/documentation/TechnologyOverviews/liquid-glass and https://developer.apple.com/design/human-interface-guidelines/materials
+- Microsoft Fluent 2 material roles: https://fluent2.microsoft.design/material
+- KDE HIG: https://develop.kde.org/hig/
+- GNOME HIG and adaptive guidance: https://developer.gnome.org/hig/ and https://developer.gnome.org/hig/guidelines/adaptive.html
+- Android adaptive app/window-size guidance: https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes and https://developer.android.com/develop/adaptive-apps/guides/adaptive-dos-and-donts
+- System76 COSMIC overview: https://system76.com/cosmic
+
+Research distinction: the platform principles above are documented guidance; the FolioVault applications are design interpretations, not claims that FolioVault is a native implementation of any referenced OS.
