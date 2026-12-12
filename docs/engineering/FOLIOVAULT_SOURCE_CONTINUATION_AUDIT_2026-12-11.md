@@ -149,3 +149,15 @@ Relevant source commits:
 - 5b20e1daac5cc9664ec24f75a5145be5a10a9909 — preserve reassigned documents and other fingerprint recovery locks.
 
 This is a static source read-back record only. No Python compile/import/type/lint, backend tests, DB transaction/concurrency simulation, PostgreSQL or SQLite runtime, migration execution, CI, Android build/test/APK or deployment was run. In-flight requests authorized before the ban transaction commits may complete; the guarantee is that later authorization/renewal operations are blocked after the committed policy transition.
+## 12 December 2026 — Owner global-ban inventory and recovery when no binding survives
+
+Added an independent Owner security-management path for GlobalDeviceBan records whose DeviceBinding rows may have been cascade-deleted with their Documents:
+- Owner GET /api/v1/owner/device-key-bans returns active signing-key fingerprints, reason/time and count of documents still carrying that fingerprint's recovery lock (bounded to 200 active rows).
+- Owner POST /api/v1/owner/device-key-bans/{fingerprint}/unban validates the 16-character hex SPKI fingerprint, acquires the PostgreSQL advisory policy lock and clears the global ban with an audit event. It does not require a surviving device/document row and never restores old grants.
+- OwnerSecurityScreen now displays an independent active-ban inventory with refresh, loading/empty/error and confirmation states. The user-facing copy clearly says old grants remain revoked.
+- OwnerViewModel stores the inventory only in active session state, clears it on sign-out/session expiry/server-origin changes and ignores stale results after the account/server context changes.
+- A fresh normal same-key activation after Owner unban, on a new/reassigned document that has no old recovery lock, now atomically persists the encrypted new binding and removes the local global-ban marker. The original Keystore signing key is still required while the marker exists, and the access token is stored only after local persistence succeeds.
+
+Client/source additions and commits are recorded in the Global Device Ban recovery design. Action matrix updated to 43 Owner / 26 Recipient methods; this increment is two Owner methods: refreshGlobalDeviceBans and unbanGlobalDeviceKey.
+
+Static source review only; no API, Compose, DB, concurrency, session or device test was run.
