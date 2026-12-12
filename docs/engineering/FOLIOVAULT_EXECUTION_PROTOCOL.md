@@ -140,3 +140,20 @@ No provider, API key, billing, backend route, AI UI, model adapter or runtime ma
 - age-appropriate safeguards, privacy and consent requirements pass.
 
 Until then status remains: specified/researched only, disabled, not live. This workstream is additional to all existing UI, Gate 3, APK, post-APK, backend, operations and final enterprise security work; it does not reorder or erase them.
+
+
+## 10. 12 December 2026 — user supersession of the historical Gate 3 freeze
+
+The UI-first staging and verification-freeze sections above preserve the original project governance and remain useful as history. They are **superseded for the current continuation** by the user's explicit 12 December 2026 instruction to resume and finish all remaining work, including Gate 3 UI acceptance and Gate 5 software verification/CI/APK validation. The freeze is no longer active.
+
+Current operating order:
+1. Continue the live replacement UI and backend source corrections without reverting to the deleted `com.example.ui.experience` prototype. The active root is `MainActivity -> com.example.foliovault.presentation.FolioVaultRoot`.
+2. Run the tagged Gate 3/5 validation on the current branch head. Do not wait for or require a second approval to run authorised Android lint/unit/Robolectric/instrumentation/CI/debug-APK checks or SQLite/PostgreSQL18 backend tests/migrations.
+3. Fix only evidence-backed failures and re-run the complete suite on the combined head. A run for an older commit does not validate later changes. Inspect logs and artifacts, not only the job status.
+4. After software verification, proceed to staging integration and operational checks; then user-run physical-device acceptance; then production-readiness work and independent professional security assessment. APK handoff is a milestone, not project completion.
+
+Still restricted: keep PR #8 open/draft/unmerged; no production deployment/merge, live database migrations, production secret edits, destructive storage operations, paid resource, signing-key generation/rotation or Render workspace selection without separate user approval. Render has one available workspace, `My Workspace`, but it is not selected. Neon SQL access previously returned HTTP 401; no staging/production migration has been attempted.
+
+Theme authority: Liquid Glass is the Mother Theme. Do not describe Light Mode as the identity. Milky Opal vault shell, FAV Natural-Scene Gradient/photo layer and Blue System Core remain separate material systems. The active navigation uses Haze 2.2.0 source-backed `GlassStyle.regular` with `HazeInput.Sources`; fallback paths may simplify optical components. Build/render/performance/contrast evidence is still required. Protected document/chat content is excluded from Haze source capture.
+
+Latest exact evidence is recorded in `docs/engineering/FOLIOVAULT_MASTER_WORK_RECORD_2026-12-11.md`. Always refresh PR/branch/workflow state before work, append every significant outcome to that record and never infer a test result from a plan, a historical run or an intermediate build task.
