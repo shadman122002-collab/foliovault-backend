@@ -1865,7 +1865,7 @@ class RecipientViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                if (handleLocalStorageException(error)) return@launch
+                if (handleLocalStorageException(error)) return
                 _uiState.update {
                     it.copy(
                         isBusy = false,
