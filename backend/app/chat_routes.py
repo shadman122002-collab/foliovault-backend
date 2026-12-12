@@ -198,6 +198,36 @@ def _get_conversation(db: Session, device: DeviceBinding, now: datetime) -> Chat
     return record
 
 
+def _recipient_conversation(
+    db: Session,
+    auth: AuthorizedDeviceContext,
+    document_id: str,
+) -> ChatConversation:
+    # Keep Recipient messaging scoped to the exact protected grant authorized by
+    # the signed request. A document path supplied by the caller cannot select
+    # another grant or create a conversation implicitly.
+    if auth.document.id != document_id or auth.device.document_id != document_id:
+        raise HTTPException(
+            403,
+            detail={"code": "FORBIDDEN_DOCUMENT", "message": "Wrong document grant."},
+        )
+
+    conversation = db.scalar(
+        select(ChatConversation)
+        .where(ChatConversation.grant_id == auth.device.id)
+        .with_for_update()
+    )
+    if conversation is None:
+        raise HTTPException(
+            404,
+            detail={
+                "code": "CHAT_NOT_FOUND",
+                "message": "Start a chat request before using this conversation.",
+            },
+        )
+    return conversation
+
+
 def _message(message: ChatMessage) -> ChatMessageItem:
     return ChatMessageItem(
         id=message.id, sender_role=message.sender_role, sender_label=message.sender_label,
