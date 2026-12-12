@@ -391,6 +391,45 @@ class RecipientViewModel(
             try {
                 when (val res = repository.activateDevice(current.serverUrl, current.activationCodeInput)) {
                     is VaultResult.Failure -> {
+                        if (res.code == "DEVICE_POLICY_BANNED") {
+                            val markerSaved = repository.loadGlobalDeviceBanMarker() != null
+                            repository.clearRecipientTokens()
+                            _uiState.update {
+                                it.copy(
+                                    isBusy = false,
+                                    screenState = RecipientScreenState.GlobalDeviceBanned(
+                                        res.message,
+                                        canAttemptRecovery = markerSaved,
+                                    ),
+                                    errorBanner = if (markerSaved) null else "The server blocked this installation, but the local restriction marker could not be verified. Access remains blocked.",
+                                    statusBanner = null,
+                                )
+                            }
+                            return@launch
+                        }
+
+                        if (_uiState.value.screenState is RecipientScreenState.GlobalDeviceBanned &&
+                            res.code in setOf(
+                                "LOCAL_BINDING_KEY_UNAVAILABLE",
+                                "LOCAL_DEVICE_KEY_UNAVAILABLE",
+                                "LOCAL_BINDING_DATA_UNAVAILABLE",
+                                "GLOBAL_DEVICE_BAN_MARKER_UNAVAILABLE",
+                                "GLOBAL_DEVICE_BAN_IDENTITY_MISMATCH",
+                                "LOCAL_DEVICE_IDENTITY_MISMATCH",
+                            )
+                        ) {
+                            repository.clearRecipientTokens()
+                            _uiState.update { state ->
+                                val banned = state.screenState as? RecipientScreenState.GlobalDeviceBanned
+                                state.copy(
+                                    isBusy = false,
+                                    screenState = banned?.copy(canAttemptRecovery = false) ?: state.screenState,
+                                    errorBanner = res.message,
+                                )
+                            }
+                            return@launch
+                        }
+
                         if (res.code in setOf(
                                 "LOCAL_BINDING_KEY_UNAVAILABLE",
                                 "LOCAL_DEVICE_KEY_UNAVAILABLE",
@@ -412,16 +451,20 @@ class RecipientViewModel(
                                 if (handleLocalStorageException(error)) return@launch
                                 null
                             }
-                            _uiState.update {
+                            _uiState.update { state ->
                                 it.copy(
                                     isBusy = false,
                                     activationCodeInput = "",
                                     isAddingDocument = false,
-                                    screenState = savedBindings?.let {
-                                        screenStateFor(it, currentAccessIssues())
-                                    } ?: RecipientScreenState.BootstrapFailed(
-                                        "The server accepted activation, but local encrypted grants could not be read. Retry local access; do not reuse the one-time code.",
-                                    ),
+                                    screenState = if (state.screenState is RecipientScreenState.GlobalDeviceBanned) {
+                                        state.screenState
+                                    } else {
+                                        savedBindings?.let {
+                                            screenStateFor(it, currentAccessIssues())
+                                        } ?: RecipientScreenState.BootstrapFailed(
+                                            "The server accepted activation, but local encrypted grants could not be read. Retry local access; do not reuse the one-time code.",
+                                        )
+                                    },
                                     errorBanner = res.message,
                                 )
                             }
