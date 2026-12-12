@@ -3,13 +3,12 @@ package com.example.security
 import android.content.Context
 import android.util.Base64
 import androidx.datastore.preferences.core.edit
-import java.io.File
-import java.nio.charset.StandardCharsets
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -113,20 +112,15 @@ class SecureBindingStorePersistenceTest {
         assertNull(InMemoryTokenVault().recipientToken("device-one"))
         assertNull(InMemoryTokenVault().ownerSessionToken)
 
-        val persistedFile = File(
-            context.filesDir,
-            "datastore/foliovault_encrypted_prefs.preferences_pb",
-        )
-        assertTrue("Encrypted Preferences DataStore file should exist", persistedFile.isFile)
-        val persistedBytes = persistedFile.readBytes()
-        try {
-            val persistedText = String(persistedBytes, StandardCharsets.ISO_8859_1)
-            assertFalse("Document metadata must not be persisted as plaintext", persistedText.contains(first.documentTitle))
-            assertFalse("Recipient tokens must not be persisted", persistedText.contains("recipient-secret-token"))
-            assertFalse("Owner session tokens must not be persisted", persistedText.contains("owner-secret-session"))
-        } finally {
-            persistedBytes.fill(0)
+        // Read back through DataStore's public Flow rather than assuming a
+        // Robolectric-specific on-disk directory layout.
+        val persistedPreferences = context.folioVaultDataStore.data.first()
+        val persistedText = persistedPreferences.asMap().entries.joinToString("|") { (key, value) ->
+            key.name + "=" + value.toString()
         }
+        assertFalse("Document metadata must not be persisted as plaintext", persistedText.contains(first.documentTitle))
+        assertFalse("Recipient tokens must not be persisted", persistedText.contains("recipient-secret-token"))
+        assertFalse("Owner session tokens must not be persisted", persistedText.contains("owner-secret-session"))
     }
 
     @Test
