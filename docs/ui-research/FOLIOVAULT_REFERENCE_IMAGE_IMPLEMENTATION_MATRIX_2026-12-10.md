@@ -55,7 +55,7 @@ The active component mapping is detailed in `FOLIOVAULT_29_REFERENCE_TO_ACTIVE_S
 - **FAV Natural-Scene Gradient:** photo + localized route gradient composition, distinct from both material systems.
 - **Blue System Core:** separate crystalline/circuit mesh and material group inside the vault.
 
-Current source paths: `FolioDigitalVault3D.kt` implements the opal enclosure and separate Blue System Core; `FolioVaultRoot.kt` implements neutral Liquid Glass-inspired navigation and the photo-plus-gradient route composition; `FolioNaturalAtmosphere.kt` provides bounded RAM-only nature-photo loading. Actual optical refraction/backdrop blur, exact FAV crop/gradient calibration and rendered Opal fidelity are not accepted as complete.
+Current source paths: `FolioDigitalVault3D.kt` implements the opal enclosure and separate Blue System Core; `FolioVaultRoot.kt` implements neutral Liquid Glass-inspired navigation and the photo-plus-gradient route composition; `FolioNaturalAtmosphere.kt` provides bounded RAM-only nature-photo loading. Haze 2.2.0 source-backed Glass and `GlassStyle.regular` optical refraction/depth are configured for navigation on full Glass renderers; fallback renderers may simplify or omit optical components. Actual renderer/fallback behavior, rendered optical fidelity, exact FAV crop/gradient calibration and rendered Opal fidelity are not accepted until device evidence exists.
 
 
 ## 12 December 2026 — reference index namespace clarification
