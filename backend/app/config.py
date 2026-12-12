@@ -62,7 +62,6 @@ class Settings(BaseSettings):
     CHALLENGE_TTL_SECONDS: int = 120
     REQUEST_POP_WINDOW_SECONDS: int = 60
     REQUEST_NONCE_TTL_SECONDS: int = 180
-    ACTIVATION_CODE_TTL_HOURS: int = 24  # 24 hours; single-use activation codes
     CORS_ORIGINS: str = ""
     RATE_LIMIT_ENABLED: bool = True
 
