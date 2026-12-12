@@ -213,3 +213,20 @@ The original Gate 3 criteria in section 8 were written before the user's explici
 Source read-back confirms the active app uses Haze 2.2.0 `hazeGlass` with `HazeInput.Sources` from an atmosphere-only Haze source, `HazeSourceRetention.ClearWhenUnavailable`, and a translucent semantic-surface fallback when no source is available. Protected PDF pages, message bodies and document content remain outside the Haze source. Thus backdrop sampling/blur is implemented for the bounded navigation/control layer; physical optical refraction, depth-dependent lensing/distortion, rendered fidelity and GPU/thermal performance are not claimed.
 
 The Mother Theme remains Liquid Glass and is independent of the current semantic colour scheme. Milky Opal, FAV Natural-Scene Gradient, natural scenery and Blue System Core remain distinct. The next acceptance must visually verify compact/medium/expanded windows, vertical and tabletop folds, source ordering/fallback, stale-photo clearing, protected-content exclusion, reduced-transparency/contrast, font scaling, TalkBack, keyboard focus and GPU/memory performance. No source-only claim replaces those runtime checks.
+
+
+## 12 December 2026 — Haze 2.2.0 Regular optics and measured performance evidence
+
+A direct review of the Haze 2.2.0 Glass documentation confirms the active source is an optical Glass material, not merely translucent fill:
+- The application starts from `GlassStyle.regular` and applies tint/shape using `.then`, so the built-in Regular optical configuration is retained rather than replaced.
+- Regular is size-responsive: blur and depth increase with the surface's shortest side; compact controls keep some refracted detail and curved edges, while larger surfaces diffuse the backdrop. Its built-in optics use edge refraction (documented Regular defaults include 20 dp edge width, 0.7 refraction strength and 48 dp displacement).
+- The full Glass renderer combines refraction, depth blur, tint, Fresnel/ambient lift and specular highlights. Fallback renderers preserve basic tint/shape and simplify lighting; some fallback paths omit refraction and chromatic aberration. Do not make state or meaning depend on refraction alone.
+- The active implementation still chooses `HazeInput.Sources` with `ClearWhenUnavailable`; it samples only the atmosphere/photo/gradient background. It does not enable the experimental Android 17 `HazeInput.Backdrop` native window path. It does not sample document pages, message bodies or other sensitive content.
+- Native Backdrop is not a default performance upgrade: Haze's 2.2.0 performance guide reports one Pixel 8a / Android 17 / 60 Hz comparison where native Backdrop had 23–46% higher CPU frame P90 than the source-input method for the tested single-surface Glass workloads. That benchmark is not a FolioVault measurement and must not be generalized; it supports retaining the source-capture design until our own representative device profiling exists.
+
+Primary Haze evidence reviewed 12 December 2026:
+- Core Concepts: https://chrisbanes.github.io/haze/2.2.0/core-concepts/
+- Glass effect overview, built-in Regular optics and fallback matrix: https://chrisbanes.github.io/haze/2.2.0/effects/glass/
+- Performance and native Backdrop comparison: https://chrisbanes.github.io/haze/2.2.0/performance/
+
+**Acceptance remains open:** validate the actual renderer and optical appearance on API 24–30, API 31/32 and API 33+; compare fallback and full Glass paths, contrast and text readability at the compact nav dimensions; profile CPU/GPU frame timing, memory and thermal behavior with real photos behind the navigation on low/mid/high-tier hardware. Do not call this Apple pixel parity or physically simulated water; the droplet marks in FolioVault remain stylized procedural accents.
