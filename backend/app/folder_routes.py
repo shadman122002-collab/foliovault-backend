@@ -453,8 +453,16 @@ def delete_document_from_server(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
-    # Match the preparation worker's device -> document lock order so a page
-    # cannot be published after the document has been disabled for deletion.
+    # Match the shared Document -> DeviceBinding -> Preparation lock order
+    # used by Owner bans, token renewal and preparation publication.
+    document = db.scalar(
+        select(Document)
+        .where(Document.id == document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if document is None:
+        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
     device_ids = db.scalars(
         select(DeviceBinding.id).where(DeviceBinding.document_id == document_id).order_by(DeviceBinding.id)
     ).all()
@@ -464,13 +472,11 @@ def delete_document_from_server(
             .where(DeviceBinding.id.in_(device_ids))
             .order_by(DeviceBinding.id)
             .with_for_update()
+            .execution_options(populate_existing=True)
         ).all()
         if device_ids
         else []
     )
-    document = db.scalar(select(Document).where(Document.id == document_id).with_for_update())
-    if document is None:
-        raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
     now = datetime.now(timezone.utc)
     source_blob_key = document.blob_key
     document.is_enabled = False
