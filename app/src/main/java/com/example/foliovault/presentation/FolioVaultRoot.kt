@@ -977,7 +977,7 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
                     }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MetricTile("Documents", if (state.hasLoadedDocuments) state.documents.size.toString() else "—", Modifier.weight(1f))
-                    MetricTile("Active grants", if (state.hasLoadedDocuments) activeGrantCount.toString() else "—", Modifier.weight(1f))
+                    MetricTile("Eligible device grants", if (state.hasLoadedDocuments) activeGrantCount.toString() else "—", Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MetricTile("Folders", state.folders.size.toString(), Modifier.weight(1f))
@@ -1475,7 +1475,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                             stateDescription = if (doc.isEnabled) "Enabled" else "Disabled"
                         },
                     )
-                    TextButton(onClick = { vm.generateActivationCode(doc.documentId) }) { Text("New code") }
+                    TextButton(onClick = { vm.generateActivationCode(doc.documentId) }, enabled = !state.isBusy && !state.isFoldersBusy) { Text("New code") }
                     TextButton(onClick = { expandedDocumentId = if (expandedDocumentId == doc.documentId) null else doc.documentId }) { Text(if (expandedDocumentId == doc.documentId) "Less" else "Details") }
                 }
                 if (expandedDocumentId == doc.documentId) {
@@ -1491,9 +1491,9 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                             Icon(Icons.Rounded.ExpandMore, null)
                         }
                         DropdownMenu(expanded = documentFolderMenuId == doc.documentId, onDismissRequest = { documentFolderMenuId = null }) {
-                            DropdownMenuItem(text = { Text("Unfiled") }, onClick = { vm.moveDocumentToFolder(doc.documentId, null); documentFolderMenuId = null })
+                            DropdownMenuItem(text = { Text("Unfiled") }, enabled = !state.isFoldersBusy && !state.isBusy, onClick = { vm.moveDocumentToFolder(doc.documentId, null); documentFolderMenuId = null })
                             state.folders.forEach { folder ->
-                                DropdownMenuItem(text = { Text(folder.name) }, onClick = { vm.moveDocumentToFolder(doc.documentId, folder.folderId); documentFolderMenuId = null })
+                                DropdownMenuItem(text = { Text(folder.name) }, enabled = !state.isFoldersBusy && !state.isBusy, onClick = { vm.moveDocumentToFolder(doc.documentId, folder.folderId); documentFolderMenuId = null })
                             }
                         }
                     }
@@ -1567,7 +1567,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
             title = { Text("Delete folder?", modifier = Modifier.semantics { heading() }) },
             text = { Text("The folder will be removed. Protected documents themselves are not deleted.") },
             confirmButton = {
-                TextButton(onClick = { vm.deleteFolder(folderId); deleteFolderId = null }) { Text("Delete") }
+                TextButton(onClick = { vm.deleteFolder(folderId); deleteFolderId = null }, enabled = !state.isBusy && !state.isFoldersBusy) { Text("Delete") }
             },
             dismissButton = { TextButton(onClick = { deleteFolderId = null }) { Text("Cancel") } },
         )
