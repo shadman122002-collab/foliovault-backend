@@ -289,6 +289,9 @@ class SecureBindingStore(
             prefs[encryptedBindingsKey] = encryptBindings(updated)
             prefs.remove(legacyEncryptedBindingKey)
             prefs[lastServerUrlKey] = binding.serverUrl
+            // The newly encrypted grant also resolves any interrupted local-reset
+            // marker that was waiting for verified local storage.
+            prefs.remove(localRecoveryPendingKey)
             prefs.remove(globalDeviceBanMarkerKey)
         }
     }
