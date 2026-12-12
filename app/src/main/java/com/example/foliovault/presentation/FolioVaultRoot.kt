@@ -2445,7 +2445,7 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(bindings, key = { it.deviceId }) { item ->
                             val selected = item.deviceId == selectedDeviceId
-                            LiquidGlassNavigationSurface(
+                            StableSurface(
                                 Modifier.fillMaxWidth()
                                     .heightIn(min = 56.dp)
                                     .clickable {
