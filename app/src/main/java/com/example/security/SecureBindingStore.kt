@@ -221,7 +221,7 @@ class SecureBindingStore(
 
     suspend fun markGlobalDeviceBan(serverUrl: String, keyFingerprint: String) {
         val normalizedFingerprint = keyFingerprint.trim().uppercase()
-        if (serverUrl.isBlank() || !normalizedFingerprint.matches(Regex("^[0-9A-F]{32}$"))) {
+        if (serverUrl.isBlank() || !normalizedFingerprint.matches(Regex("^[0-9A-F]{16}$"))) {
             throw GlobalDeviceBanMarkerUnavailableException("The server or device signing-key identity is invalid; recovery remains blocked.")
         }
         val marker = PersistedGlobalDeviceBanMarker(
@@ -240,7 +240,7 @@ class SecureBindingStore(
             val fingerprint = marker.keyFingerprint.trim().uppercase()
             if (
                 marker.serverUrl.isBlank() ||
-                !fingerprint.matches(Regex("^[0-9A-F]{32}$"))
+                !fingerprint.matches(Regex("^[0-9A-F]{16}$"))
             ) {
                 throw IllegalArgumentException("Malformed global device ban marker.")
             }
