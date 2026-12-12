@@ -45,6 +45,13 @@ class OwnerActionResponse(BaseModel):
     affected_records: int = 0
 
 
+class GlobalDeviceBanItem(BaseModel):
+    key_fingerprint: str
+    reason: str
+    banned_at: datetime
+    recovery_document_count: int
+
+
 class DeviceSummary(BaseModel):
     device_id: str
     activation_ref: str
