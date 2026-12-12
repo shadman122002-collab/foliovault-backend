@@ -1,0 +1,220 @@
+package com.example.security
+
+import android.util.Base64
+import com.example.security.BindingCipher
+import com.example.security.PersistedDeviceBinding
+import com.example.security.PersistedGlobalDeviceBanMarker
+import com.example.security.SecureBindingStore
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.robolectric.RuntimeEnvironment
+
+class SecureBindingStoreRecoveryTest {
+
+    private class ToggleBindingCipher : BindingCipher {
+        var failEncrypt: Boolean = false
+
+        override fun encrypt(plaintext: ByteArray): String {
+            check(!failEncrypt) { "Simulated encrypted-store write failure." }
+            return Base64.encodeToString(plaintext, Base64.NO_WRAP)
+        }
+
+        override fun decrypt(encodedPayload: String): ByteArray =
+            Base64.decode(encodedPayload, Base64.NO_WRAP)
+
+        override fun resetKey() = Unit
+    }
+
+    private val serverUrl = "https://owner.example.com"
+    private val fingerprint = "A1B2C3D4E5F60708"
+
+    private fun binding(
+        documentId: String,
+        title: String = documentId,
+        isGlobalBanRevoked: Boolean = false,
+    ) = PersistedDeviceBinding(
+        serverUrl = serverUrl,
+        deviceId = "device-$documentId",
+        documentId = documentId,
+        activationRef = "activation-$documentId",
+        recipientLabel = "Recipient",
+        documentTitle = title,
+        ownerNote = "",
+        pageCount = 2,
+        keyFingerprint = fingerprint,
+        keySecurityLevel = "TEE",
+        keyAlias = "test-key-$documentId",
+        isGlobalBanRevoked = isGlobalBanRevoked,
+    )
+
+    private suspend fun clearPreviousState(
+        store: SecureBindingStore,
+        cipher: ToggleBindingCipher,
+    ) {
+        cipher.failEncrypt = false
+        val marker = store.loadGlobalDeviceBanMarker()
+        if (marker != null) {
+            store.saveBindingAfterGlobalBanRecovery(
+                binding(documentId = "test-cleanup-recovery"),
+                marker,
+            )
+        }
+        store.clearBinding()
+    }
+
+    @Test
+    fun globalBanMarkerSurvivesStoreRecreationAndRevokesAllMatchingGrants() = runBlocking {
+        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        clearPreviousState(store, cipher)
+
+        try {
+            store.saveBinding(binding("document-one"))
+            store.saveBinding(binding("document-two"))
+
+            store.markGlobalDeviceBan(serverUrl, fingerprint)
+
+            // A new SecureBindingStore instance represents process/activity recreation:
+            // the installation marker and encrypted grant tombstones must remain durable.
+            val recreatedStore = SecureBindingStore(context, cipher)
+            val marker = recreatedStore.loadGlobalDeviceBanMarker()
+            assertEquals(serverUrl, marker?.serverUrl)
+            assertEquals(fingerprint, marker?.keyFingerprint)
+
+            val grants = recreatedStore.loadBindings().associateBy { it.documentId }
+            assertTrue(grants.getValue("document-one").isGlobalBanRevoked)
+            assertTrue(grants.getValue("document-two").isGlobalBanRevoked)
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }
+
+    @Test
+    fun markerRemainsDurableWhenBestEffortGrantRelabelWriteFails() = runBlocking {
+        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        clearPreviousState(store, cipher)
+
+        try {
+            store.saveBinding(binding("document-before-failure"))
+            cipher.failEncrypt = true
+
+            // markGlobalDeviceBan writes its authoritative marker first. Failure of
+            // the later encrypted-label transaction must not remove that marker.
+            store.markGlobalDeviceBan(serverUrl, fingerprint)
+
+            cipher.failEncrypt = false
+            val recreatedStore = SecureBindingStore(context, cipher)
+            val marker = recreatedStore.loadGlobalDeviceBanMarker()
+            assertEquals(serverUrl, marker?.serverUrl)
+            assertEquals(fingerprint, marker?.keyFingerprint)
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }
+
+    @Test
+    fun failedAtomicRecoverySaveLeavesMarkerAndOldGrantTombstoneIntact() = runBlocking {
+        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        clearPreviousState(store, cipher)
+
+        try {
+            val old = binding("document-old")
+            store.saveBinding(old)
+            store.markGlobalDeviceBan(serverUrl, fingerprint)
+            val marker = store.loadGlobalDeviceBanMarker()
+                ?: throw AssertionError("Global ban marker was not persisted.")
+
+            cipher.failEncrypt = true
+            assertThrows(IllegalStateException::class.java) {
+                runBlocking {
+                    store.saveBindingAfterGlobalBanRecovery(
+                        binding("document-new"),
+                        marker,
+                    )
+                }
+            }
+
+            cipher.failEncrypt = false
+            val recreatedStore = SecureBindingStore(context, cipher)
+            assertEquals(marker, recreatedStore.loadGlobalDeviceBanMarker())
+            assertTrue(
+                recreatedStore.loadBindings()
+                    .single { it.documentId == "document-old" }
+                    .isGlobalBanRevoked,
+            )
+            assertFalse(
+                recreatedStore.loadBindings().any { it.documentId == "document-new" },
+            )
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }
+
+    @Test
+    fun successfulRecoveryTombstonesEveryOldGrantAndActivatesOnlyNewGrant() = runBlocking {
+        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        clearPreviousState(store, cipher)
+
+        try {
+            store.saveBinding(binding("document-old-one"))
+            store.saveBinding(binding("document-old-two"))
+            store.markGlobalDeviceBan(serverUrl, fingerprint)
+            val marker = store.loadGlobalDeviceBanMarker()
+                ?: throw AssertionError("Global ban marker was not persisted.")
+
+            store.saveBindingAfterGlobalBanRecovery(
+                binding("document-new"),
+                marker,
+            )
+
+            assertNull(store.loadGlobalDeviceBanMarker())
+            val grants = store.loadBindings().associateBy { it.documentId }
+            assertTrue(grants.getValue("document-old-one").isGlobalBanRevoked)
+            assertTrue(grants.getValue("document-old-two").isGlobalBanRevoked)
+            assertFalse(grants.getValue("document-new").isGlobalBanRevoked)
+            assertEquals(setOf("document-old-one", "document-old-two", "document-new"), grants.keys)
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }
+
+    @Test
+    fun recoveryMarkerMismatchFailsClosedAndPreservesMarker() = runBlocking {
+        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        clearPreviousState(store, cipher)
+
+        try {
+            store.markGlobalDeviceBan(serverUrl, fingerprint)
+            val marker = store.loadGlobalDeviceBanMarker()
+                ?: throw AssertionError("Global ban marker was not persisted.")
+            val mismatched = marker.copy(keyFingerprint = "0011223344556677")
+
+            assertThrows(GlobalDeviceBanMarkerMismatchException::class.java) {
+                runBlocking {
+                    store.saveBindingAfterGlobalBanRecovery(
+                        binding("document-mismatch"),
+                        mismatched,
+                    )
+                }
+            }
+            assertEquals(marker, store.loadGlobalDeviceBanMarker())
+            assertFalse(store.loadBindings().any { it.documentId == "document-mismatch" })
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }
+}
