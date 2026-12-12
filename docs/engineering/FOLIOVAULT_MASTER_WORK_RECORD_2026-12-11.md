@@ -1448,3 +1448,20 @@ A push-triggered Gate 3 workflow for this head, run **#625** (`48917814476`), co
 - Push-triggered Gate 3 workflow #631 (48918132108) was still in progress at the instant of inspection; combined commit statuses were empty. No build/test/CI was manually invoked. The workflow must be rechecked before the final checkpoint; no passing result is implied.
 - No Gradle build, lint, unit/Robolectric/instrumentation test, APK, emulator, screenshot, TalkBack, migration, staging, deployment or physical-device verification was run.
 - Gate 2 remains in progress pending final source consistency/read-back and record synchronization. Gate 3 remains frozen until explicit user approval.
+
+
+## 12 December 2026 — 1.5×/2× large-text source adaptation
+
+- Source review found several multi-action horizontal rows that could become cramped on compact windows or at large font scale. Updated Owner Library folder actions, document actions and refresh controls; Owner Security per-device actions; Recipient Library open/renew actions; and Owner/Recipient Messenger report, close/block, accept/decline and header actions.
+- These groups now switch to vertically stacked full-width controls when their available content width is compact (420/480 dp thresholds by surface) or Compose fontScale is >=1.5. The Reader already reflows its toolbar below 600 dp and uses two rows when its available width is below 264 dp.
+- All audited typography remains in sp; no fontScale override/clamp was introduced. This is an adaptive source strategy only. Actual 1.5×/2× screenshots, clipping, focus traversal and TalkBack remain unverified.
+- Source commits:
+  - 940debdef275f6a3361c7f2d2bf2f2dfe5b4a1c1 — Owner Library folder/document action groups.
+  - 6a727a279c9e9aa8314faf08278e8dafed1d765f — Owner Security device actions.
+  - ab98d174fc63c7b00c1d880fd6621e08b5d28ad3 — Recipient Library action group.
+  - b70fae2c71046824b473528f8387ab7d9409dd74 — Owner/Recipient Messenger action groups.
+  - 58a78c62e258c79fc7a9f4c5c720ea2f73829614 — Owner Library refresh and Messenger header actions.
+- Screen audit update: 72a8120aac98f29ba18e50d7297968947ea2eb22.
+- Latest branch/PR head after this audit: 72a8120aac98f29ba18e50d7297968947ea2eb22. PR #8 remains open/draft/unmerged on main at 0a725c339863fe0894871da14d546380b64aba87; GitHub reports mergeable=false at this checkpoint.
+- Automatic push workflows #631 (48918132108) and #638 (48918325675) both completed **skipped**. They are not passing tests. Combined commit statuses have been empty. No manual build, lint, test, CI, APK, emulator, screenshot, TalkBack, migration, staging, deployment or physical-device acceptance was run.
+- Gate 2 source work remains in progress. The next unresolved design-engineering item is material fidelity: the navigation currently uses translucent fills, gradients, edge highlights and stylized droplet-like highlights, but true live backdrop blur/refraction has not been implemented or visually accepted. The governing research/source files must be re-read before deciding whether a bounded Android backdrop effect or a more performant fallback is appropriate.
