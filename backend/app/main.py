@@ -64,6 +64,7 @@ from app.schemas import (
     DeviceSummary,
     DocumentMetaResponse,
     GenerateActivationCodeResponse,
+    GlobalDeviceBanItem,
     HealthResponse,
     OwnerStorageInventoryResponse,
     OwnerActionResponse,
@@ -1461,6 +1462,80 @@ def owner_unban_device_globally(
             subject_id=device.id,
             key_fingerprint=device.key_fingerprint,
             reason="Owner security policy recovery",
+            owner_session_id=owner.session.id,
+            created_at=now,
+        ))
+        db.commit()
+    return OwnerActionResponse(status="global_device_unbanned", affected_records=1)
+
+
+@app.get("/api/v1/owner/device-key-bans", response_model=list[GlobalDeviceBanItem])
+@limiter.limit("30/minute")
+def owner_list_global_device_bans(
+    request: Request,
+    _owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    bans = db.scalars(
+        select(GlobalDeviceBan)
+        .where(GlobalDeviceBan.unbanned_at.is_(None))
+        .order_by(GlobalDeviceBan.banned_at.desc())
+        .limit(200)
+    ).all()
+    items: list[GlobalDeviceBanItem] = []
+    for ban in bans:
+        recovery_count = db.scalar(
+            select(func.count())
+            .select_from(Document)
+            .where(Document.global_ban_recovery_fingerprint == ban.key_fingerprint)
+        ) or 0
+        items.append(GlobalDeviceBanItem(
+            key_fingerprint=ban.key_fingerprint,
+            reason=ban.reason,
+            banned_at=ensure_utc(ban.banned_at),
+            recovery_document_count=int(recovery_count),
+        ))
+    return items
+
+
+@app.post(
+    "/api/v1/owner/device-key-bans/{key_fingerprint}/unban",
+    response_model=OwnerActionResponse,
+)
+@limiter.limit("10/hour")
+def owner_unban_global_device_key(
+    request: Request,
+    key_fingerprint: str,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    fingerprint = key_fingerprint.strip().upper()
+    if len(fingerprint) != 16 or any(char not in "0123456789ABCDEF" for char in fingerprint):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": "INVALID_DEVICE_FINGERPRINT", "message": "A 16-character hexadecimal device-key fingerprint is required."},
+        )
+    lock_device_key_policy(db, fingerprint)
+    ban = db.scalar(
+        select(GlobalDeviceBan)
+        .where(GlobalDeviceBan.key_fingerprint == fingerprint)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if ban is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "GLOBAL_DEVICE_BAN_NOT_FOUND", "message": "No global device-ban record exists for this signing-key fingerprint."},
+        )
+    if ban.unbanned_at is None:
+        now = datetime.now(timezone.utc)
+        ban.unbanned_at = now
+        db.add(SecurityAuditEvent(
+            event_type="GLOBAL_DEVICE_UNBANNED",
+            subject_type="device_key",
+            subject_id=ban.id,
+            key_fingerprint=fingerprint,
+            reason="Owner cleared the installation-wide device-key ban from the global-ban inventory.",
             owner_session_id=owner.session.id,
             created_at=now,
         ))
