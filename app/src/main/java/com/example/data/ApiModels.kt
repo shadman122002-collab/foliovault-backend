@@ -49,6 +49,14 @@ data class OwnerActionResponseDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class GlobalDeviceBanDto(
+    @Json(name = "key_fingerprint") val keyFingerprint: String,
+    val reason: String,
+    @Json(name = "banned_at") val bannedAt: String,
+    @Json(name = "recovery_document_count") val recoveryDocumentCount: Int,
+)
+
+@JsonClass(generateAdapter = true)
 data class DeviceSummaryDto(
     @Json(name = "device_id") val deviceId: String,
     @Json(name = "activation_ref") val activationRef: String,
