@@ -452,13 +452,14 @@ fun FolioVaultAuthorizedReveal(
     val opening = androidx.compose.runtime.remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         // Identity and one-time code are visible before the lock sequence begins.
-        kotlinx.coroutines.delay(1050)
+        // Reduced system animation must not leave a fixed cinematic wait behind.
         if (ValueAnimator.areAnimatorsEnabled()) {
+            kotlinx.coroutines.delay(1050)
             opening.animateTo(1f, animationSpec = tween(durationMillis = 2100))
+            kotlinx.coroutines.delay(420)
         } else {
             opening.snapTo(1f)
         }
-        kotlinx.coroutines.delay(420)
         onComplete()
     }
     Box(
