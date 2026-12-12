@@ -1921,7 +1921,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
             }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (maxWidth >= 700.dp && maxHeight >= 480.dp) {
+                if (messagesMaxWidth >= 700.dp && messagesMaxHeight >= 480.dp) {
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(state.chatConversations, key = { it.id }) { conversation ->
                             val selected = conversation.id == state.selectedChatConversationId
@@ -2472,7 +2472,7 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
                     "No active document grants for messaging",
                     "Previously revoked grants remain revoked after the installation-wide ban is cleared. Ask the Owner for a fresh activation code.",
                 )
-            } else if (messagesMaxWidth >= 700.dp && messagesMaxHeight >= 480.dp) {
+            } else if (maxWidth >= 700.dp && maxHeight >= 480.dp) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(activeBindings, key = { it.deviceId }) { item ->
