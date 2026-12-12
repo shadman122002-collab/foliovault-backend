@@ -195,6 +195,7 @@ data class ActivateResponseDto(
     @Json(name = "key_security_level") val keySecurityLevel: String,
     @Json(name = "access_token") val accessToken: String,
     @Json(name = "token_expires_at") val tokenExpiresAt: String,
+    @Json(name = "global_ban_recovery_pending") val globalBanRecoveryPending: Boolean = false,
     val document: DocumentMetaResponseDto,
 )
 
@@ -225,6 +226,7 @@ data class TokenExchangeResponseDto(
     @Json(name = "access_token") val accessToken: String,
     @Json(name = "token_expires_at") val tokenExpiresAt: String,
     @Json(name = "activation_ref") val activationRef: String,
+    @Json(name = "global_ban_recovery_confirmed") val globalBanRecoveryConfirmed: Boolean = false,
     val document: DocumentMetaResponseDto,
 )
 
