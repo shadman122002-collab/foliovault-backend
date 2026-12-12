@@ -300,3 +300,17 @@ The Owner UI action count remains **41 Owner actions / 26 Recipient actions**; n
 | Manage action | Existing tab callback to `Library` | Existing OwnerLibrary folder/doc actions | Reuses current create/rename/delete/move/code issue workflows; the dashboard inventory itself is read-only. |
 
 Hydration dependency: OwnerWorkspace calls `refreshDocuments()` for first entry; successful document refresh chains folder and storage inventory refresh. This card adds no new API endpoint, state mutation or public action. Static UI mapping only; the full-list performance/font-scale/interaction/accessibility acceptance remains open.
+---
+
+## 21. 12 December 2026 — Owner folder inventory refresh and shared-mutation lock
+
+| Action or state | Updated rule | UI impact |
+|---|---|---|
+| Folder Inventory Refresh | Triggers the existing `refreshDocuments()` path; document/device records refresh first and the existing success path refreshes folders and storage. | The overview cannot show newly fetched folder counters beside stale device-ban labels. Button is disabled during shared or folder activity. |
+| `refreshFolders()` | Requires authenticated Owner and no shared mutation; response is applied only if authentication and server origin still match the request snapshot. | Late list responses after sign-out/server change cannot repopulate private folder data. |
+| `refreshDocuments()` | Refuses to overlap a folder mutation. | Folder/document inventory reads remain serialized around mutations. |
+| `createFolder`, `renameFolder`, `deleteFolder`, `moveDocumentToFolder`, `issueFolderActivationCodes` | Shared guard checks auth, shared busy, folder busy, active upload and retained retry batch. Mutations set and release both `isBusy` and `isFoldersBusy`. | Existing document actions/uploads are blocked by `isBusy`; UI buttons and menu actions mirror the disabled state. Full refresh runs after success. |
+| Server `active_device_count` | Counts non-revoked binding records only; it does not exclude ban flags. | Display is explicitly “Non-revoked device records (server count)”. Separately filtered device labels exclude revoked/document-ban/global-device-ban records. |
+| Overview `Eligible device grants` | Counts enabled documents and device records with all revocation/document/global-ban flags false. | Does not claim access tokens are currently unexpired. |
+
+Public action inventory unchanged: **41 Owner / 26 Recipient**. No new ViewModel action, endpoint or server DTO was introduced. Static source mapping only.
