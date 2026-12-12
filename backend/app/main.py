@@ -45,6 +45,7 @@ from app.models import (
     PreparedPageCleanup,
     GlobalDeviceBan,
     SecurityAuditEvent,
+    RenewalRequest,
 )
 from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState
 from app.chat_moderation import has_prohibited_language
@@ -1327,6 +1328,30 @@ def owner_ban_device_globally(
                 preparation.last_error = "The Owner globally banned the document's original device identity."
                 preparation.updated_at = now
 
+            # A renewal queued before the ban must not remain approvable after
+            # the grant is globally revoked or document recovery is required.
+            pending_renewals = db.scalars(
+                select(RenewalRequest)
+                .where(
+                    RenewalRequest.device_id == bound_device.id,
+                    RenewalRequest.status == "pending",
+                )
+                .with_for_update()
+            ).all()
+            for renewal in pending_renewals:
+                renewal.status = "cancelled"
+                renewal.decided_at = now
+                renewal.decided_by_owner_session_id = owner.session.id
+                db.add(SecurityAuditEvent(
+                    event_type="RENEWAL_CANCELLED_BY_GLOBAL_DEVICE_BAN",
+                    subject_type="renewal_request",
+                    subject_id=renewal.id,
+                    key_fingerprint=bound_device.key_fingerprint,
+                    reason="A global device ban revoked the grant before the pending renewal could be approved.",
+                    owner_session_id=owner.session.id,
+                    created_at=now,
+                ))
+
         if affected_device_ids:
             db.execute(
                 update(AuthChallenge)
@@ -1382,10 +1407,12 @@ def owner_unban_device_globally(
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
     fingerprint = initial_device.key_fingerprint.strip().upper()
     lock_device_key_policy(db, fingerprint)
+    # The fingerprint advisory lock serializes this policy change. Do not
+    # lock DeviceBinding here: document deletion/preparation use Document ->
+    # DeviceBinding ordering, and an unban does not mutate the binding row.
     device = db.scalar(
         select(DeviceBinding)
         .where(DeviceBinding.id == device_id)
-        .with_for_update()
         .execution_options(populate_existing=True)
     )
     if device is None:
