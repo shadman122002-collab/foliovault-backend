@@ -74,6 +74,8 @@ class Document(Base):
     is_recipient_banned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     recipient_banned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     recipient_ban_reason: Mapped[str | None] = mapped_column(String(240), nullable=True)
+    # Keeps a globally banned document bound to the exact key that must recover it.
+    global_ban_recovery_fingerprint: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     activation_codes: Mapped[list["ActivationCode"]] = relationship(
@@ -94,6 +96,8 @@ class ActivationCode(Base):
     )
     code_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     activation_ref: Mapped[str] = mapped_column(String(24), nullable=False, unique=True)
+    # Recovery codes are single-use and tied to the pre-ban signing-key identity.
+    required_key_fingerprint: Mapped[str | None] = mapped_column(String(32), nullable=True)
     is_consumed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_invalidated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -134,6 +138,8 @@ class DeviceBinding(Base):
     key_security_level: Mapped[str] = mapped_column(String(24), nullable=False, default="UNKNOWN")
     device_label: Mapped[str] = mapped_column(String(120), nullable=False)
     is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Recovery grants stay unusable until a signed post-save confirmation succeeds.
+    is_global_ban_recovery_pending: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_document_banned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     document_banned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
