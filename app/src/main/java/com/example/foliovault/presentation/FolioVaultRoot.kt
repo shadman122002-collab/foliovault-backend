@@ -1404,14 +1404,27 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                     if (!state.isFoldersBusy && state.folders.isEmpty() && state.foldersLoadError == null) EmptyState("No folders yet", "Create a folder to organize protected PDFs.")
                     state.folders.forEach { folder ->
                         Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(folder.name, color = Ink, fontWeight = FontWeight.SemiBold)
-                                    Text("${folder.documentCount} documents · updated ${folder.updatedAt}", color = MutedInk, fontSize = 10.sp)
+                            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                val stackActions = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.5f
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Column(Modifier.fillMaxWidth()) {
+                                        Text(folder.name, color = Ink, fontWeight = FontWeight.SemiBold)
+                                        Text("${folder.documentCount} documents · updated ${folder.updatedAt}", color = MutedInk, fontSize = 10.sp)
+                                    }
+                                    if (stackActions) {
+                                        Column(Modifier.fillMaxWidth()) {
+                                            TextButton(onClick = { vm.issueFolderActivationCodes(folder.folderId) }, enabled = !state.isFoldersBusy && !state.isBusy, modifier = Modifier.fillMaxWidth()) { Text("Issue codes") }
+                                            TextButton(onClick = { renameFolderId = folder.folderId; renameFolderName = folder.name }, enabled = !state.isFoldersBusy && !state.isBusy, modifier = Modifier.fillMaxWidth()) { Text("Rename") }
+                                            TextButton(onClick = { deleteFolderId = folder.folderId }, enabled = !state.isFoldersBusy && !state.isBusy, modifier = Modifier.fillMaxWidth()) { Text("Delete") }
+                                        }
+                                    } else {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            TextButton(onClick = { vm.issueFolderActivationCodes(folder.folderId) }, enabled = !state.isFoldersBusy && !state.isBusy) { Text("Issue codes") }
+                                            TextButton(onClick = { renameFolderId = folder.folderId; renameFolderName = folder.name }, enabled = !state.isFoldersBusy && !state.isBusy) { Text("Rename") }
+                                            TextButton(onClick = { deleteFolderId = folder.folderId }, enabled = !state.isFoldersBusy && !state.isBusy) { Text("Delete") }
+                                        }
+                                    }
                                 }
-                                TextButton(onClick = { vm.issueFolderActivationCodes(folder.folderId) }, enabled = !state.isFoldersBusy && !state.isBusy) { Text("Issue codes") }
-                                TextButton(onClick = { renameFolderId = folder.folderId; renameFolderName = folder.name }, enabled = !state.isFoldersBusy && !state.isBusy) { Text("Rename") }
-                                TextButton(onClick = { deleteFolderId = folder.folderId }, enabled = !state.isFoldersBusy && !state.isBusy) { Text("Delete") }
                             }
                             if (renameFolderId == folder.folderId) {
                                 OutlinedTextField(
@@ -1465,19 +1478,41 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
         items(state.documents, key = { it.documentId }) { doc ->
             StableSurface(Modifier.fillMaxWidth(), PaddingValues(15.dp)) {
                 DocumentRow(doc, onCode = { vm.generateActivationCode(doc.documentId) })
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (doc.isEnabled) "Access enabled" else "Access paused", color = MutedInk, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = doc.isEnabled,
-                        onCheckedChange = { vm.toggleDocumentEnabled(doc.documentId, it) },
-                        enabled = !state.isBusy && !state.isFoldersBusy,
-                        modifier = Modifier.semantics {
-                            contentDescription = "Access enabled for ${doc.title}"
-                            stateDescription = if (doc.isEnabled) "Enabled" else "Disabled"
-                        },
-                    )
-                    TextButton(onClick = { vm.generateActivationCode(doc.documentId) }, enabled = !state.isBusy && !state.isFoldersBusy) { Text("New code") }
-                    TextButton(onClick = { expandedDocumentId = if (expandedDocumentId == doc.documentId) null else doc.documentId }) { Text(if (expandedDocumentId == doc.documentId) "Less" else "Details") }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val stackActions = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.5f
+                    if (stackActions) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (doc.isEnabled) "Access enabled" else "Access paused", color = MutedInk, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                                Switch(
+                                    checked = doc.isEnabled,
+                                    onCheckedChange = { vm.toggleDocumentEnabled(doc.documentId, it) },
+                                    enabled = !state.isBusy && !state.isFoldersBusy,
+                                    modifier = Modifier.semantics {
+                                        contentDescription = "Access enabled for ${doc.title}"
+                                        stateDescription = if (doc.isEnabled) "Enabled" else "Disabled"
+                                    },
+                                )
+                            }
+                            TextButton(onClick = { vm.generateActivationCode(doc.documentId) }, enabled = !state.isBusy && !state.isFoldersBusy, modifier = Modifier.fillMaxWidth()) { Text("New code") }
+                            TextButton(onClick = { expandedDocumentId = if (expandedDocumentId == doc.documentId) null else doc.documentId }, modifier = Modifier.fillMaxWidth()) { Text(if (expandedDocumentId == doc.documentId) "Less" else "Details") }
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (doc.isEnabled) "Access enabled" else "Access paused", color = MutedInk, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                            Switch(
+                                checked = doc.isEnabled,
+                                onCheckedChange = { vm.toggleDocumentEnabled(doc.documentId, it) },
+                                enabled = !state.isBusy && !state.isFoldersBusy,
+                                modifier = Modifier.semantics {
+                                    contentDescription = "Access enabled for ${doc.title}"
+                                    stateDescription = if (doc.isEnabled) "Enabled" else "Disabled"
+                                },
+                            )
+                            TextButton(onClick = { vm.generateActivationCode(doc.documentId) }, enabled = !state.isBusy && !state.isFoldersBusy) { Text("New code") }
+                            TextButton(onClick = { expandedDocumentId = if (expandedDocumentId == doc.documentId) null else doc.documentId }) { Text(if (expandedDocumentId == doc.documentId) "Less" else "Details") }
+                        }
+                    }
                 }
                 if (expandedDocumentId == doc.documentId) {
                     Divider(color = Color(0x5582A9B8))
