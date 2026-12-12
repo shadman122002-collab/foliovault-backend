@@ -46,15 +46,21 @@
 | 28 | Forest-backed layered comment/issue-log cards with short status labels and timeline-like grouping. | Owner/Recipient Messages and Activity cards: real conversation/report/notification states, readable stable text surfaces and bounded contextual actions. |
 | 29 | Quiet mountain/forest photograph with a compact music-player/progress control. | Compact progress/status-control composition only where applicable to Reader loading/preparation/zoom affordances. No music/audio feature is added; PDF content remains matte. |
 
-## Source-to-component mapping
+## Source-to-component mapping — canonical ZIP namespace
 
-- **Vault shell / 3D entry:** 01, 02, 03, 05, 06, 07, 08, 10, 11.
-- **Blue System Core:** 04, supported by 02 and 08.
-- **FAV natural-scene gradient:** 09, supported by 16, 17, 18, 19, 20, 21, 22, 23, 26, 28 and 29.
-- **Glass navigation / adaptive workspace:** 16, 17, 18, 24, 25.
-- **Owner dashboard / document library / activity:** 12, 13, 21, 26.
-- **Owner profile / authentication:** 15, 19, 20, 22.
-- **Protected Reader / controls:** 14, 24, 27, 28, 29.
+- **Vault shell / 3D entry:** ZIP 01, 02, 03, 05, 06, 07, 08, 10, 11.
+- **Blue System Core:** ZIP 04, supported by 02 and 08.
+- **FAV natural-scene gradient:** ZIP 09 (`RefImg/fav.jpeg`), supported by nature-composition entries 17–26, 28 and 29. ZIP 27 is an editorial website reference, not a production scene.
+- **Liquid Glass navigation / adaptive workspace:** ZIP 17, 18, 19, 25 and 26. Liquid Glass remains separate from the FAV photo/gradient composite and Milky Opal shell.
+- **Owner dashboard / analytics hierarchy:** ZIP 12 and 13.
+- **Owner Documents / Recipient Library:** ZIP 14.
+- **Protected Reader / supported controls:** ZIP 15, 25, 26 and 29. Unsupported Night/Parchment modes and unrelated audio playback are not added.
+- **Owner profile:** ZIP 16.
+- **Welcome / identity reveal:** ZIP 21 and 24; use only the identity/action composition, not location/travel/booking functionality.
+- **Owner Activity / renewal grouping:** ZIP 22; only real API timestamps are shown, with no invented full calendar feature.
+- **Owner / Recipient authentication:** ZIP 20 and 23 are the two ZIP forest-login references. The user's separate Light-Mode board IDs 16 and 21 are independently approved for Owner sign-in and Recipient activation; those board IDs are not ZIP indexes.
+- **Messaging / activity cards:** ZIP 28; real server-backed conversation/report/notification states only.
+- **Expanded document/detail editorial hierarchy:** ZIP 27; no travel website or photo-backed Reader content.
 
 ## Production-asset boundary
 
