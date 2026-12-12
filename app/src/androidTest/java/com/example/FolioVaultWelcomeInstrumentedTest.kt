@@ -1,18 +1,16 @@
 package com.example
 
 import android.graphics.Bitmap
-import androidx.compose.ui.test.assertDoesNotExist
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.assertTextContains
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -35,19 +33,27 @@ class FolioVaultWelcomeInstrumentedTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
 
-        composeRule.onNodeWithTag("welcome-stage-scroll").assertExists()
+        composeRule.onNodeWithTag("welcome-stage-scroll").assertIsDisplayed()
         composeRule.onNodeWithContentDescription(
             "FolioVault digital vault illustration. Decorative animation only; authorization is controlled by the verified access flow."
-        ).assertExists()
-        composeRule.onNodeWithText("HTTPS server URL").assertExists()
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("HTTPS server URL").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("welcome-server-url").performClick()
         composeRule.onNodeWithTag("welcome-server-url")
-            .performClick()
             .performTextReplacement("https://test-server.example.com")
+        composeRule.onNodeWithTag("welcome-server-url")
             .assertTextContains("https://test-server.example.com")
-        composeRule.onNodeWithText("Connect to vault").assertExists()
+
         composeRule.onNodeWithText("Connect to vault").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Owner workspace").assertDoesNotExist()
-        composeRule.onNodeWithText("Recipient vault").assertDoesNotExist()
+        assertTrue(
+            "Owner workspace must remain hidden until server confirmation.",
+            composeRule.onAllNodesWithText("Owner workspace").fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            "Recipient vault must remain hidden until server confirmation.",
+            composeRule.onAllNodesWithText("Recipient vault").fetchSemanticsNodes().isEmpty(),
+        )
         composeRule.waitForIdle()
 
         // A display-level screenshot also captures the Filament/SceneView surface.
