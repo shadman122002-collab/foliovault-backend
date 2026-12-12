@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import hashlib
 from datetime import datetime, timedelta, timezone
 import re
 import secrets
@@ -41,6 +42,32 @@ class AuthorizedDeviceContext:
     token_claims: dict
     raw_token: str
 
+
+
+
+def lock_device_key_policy(db: Session, key_fingerprint: str) -> None:
+    """Serialize device-key authorization with Owner global-ban changes on PostgreSQL.
+
+    The transaction-scoped advisory lock closes the race where an activation or
+    signed request starts just before a global ban commits. SQLite remains a
+    sequential-development backend; its FOR UPDATE semantics are not equivalent.
+    """
+    fingerprint = (key_fingerprint or "").strip().upper()
+    if not fingerprint:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "DEVICE_KEY_UNAVAILABLE",
+                "message": "The registered device key fingerprint is unavailable; protected access is denied.",
+            },
+        )
+    dialect_name = db.bind.dialect.name if db.bind is not None else ""
+    if dialect_name == "postgresql":
+        lock_digest = hashlib.sha256(
+            f"foliovault:device-key-policy:{fingerprint}".encode("ascii")
+        ).digest()
+        advisory_lock_id = int.from_bytes(lock_digest[:8], byteorder="big", signed=True)
+        db.execute(select(func.pg_advisory_xact_lock(advisory_lock_id)))
 
 def ensure_device_not_banned(db: Session, key_fingerprint: str) -> None:
     fingerprint = (key_fingerprint or "").strip().upper()
@@ -291,7 +318,21 @@ def require_authorized_device_with_pop(
             detail={"code": "DEVICE_MISMATCH", "message": "Device header does not match token binding."},
         )
 
-    device = db.get(DeviceBinding, claims["sub"])
+    key_fingerprint = db.scalar(
+        select(DeviceBinding.key_fingerprint).where(DeviceBinding.id == claims["sub"])
+    )
+    if key_fingerprint is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "DEVICE_NOT_FOUND", "message": "Registered device not found."},
+        )
+    lock_device_key_policy(db, key_fingerprint)
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == claims["sub"])
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if device is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -300,7 +341,8 @@ def require_authorized_device_with_pop(
     # Check the global device ban before per-grant revocation. A global ban
     # revokes every binding as a containment action, but the client must still
     # receive the app-wide DEVICE_POLICY_BANNED state rather than a single-grant
-    # DEVICE_REVOKED response.
+    # DEVICE_REVOKED response. The advisory lock orders this request against
+    # ban/unban, then the row is refreshed under the acquired lock.
     ensure_device_not_banned(db, device.key_fingerprint)
     if device.is_revoked:
         raise HTTPException(
