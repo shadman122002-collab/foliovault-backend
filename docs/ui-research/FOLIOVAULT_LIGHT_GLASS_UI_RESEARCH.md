@@ -370,7 +370,7 @@ Do not ship an image solely because a platform says images are generally free fo
 
 These decisions are normative for the next design stage:
 
-1. **Light Mode only** for this redesign.
+1. **Historical colour-mode proposal only:** the earlier Light-Mode-only direction is superseded by the user's 12 December 2026 clarification that Liquid Glass is the Mother Theme; colour mode is independent.
 2. **Zero reuse of previous visual implementation:** previous screens, compositions, styling, component appearance, and navigation layout are not a design foundation. Preserve only necessary non-visual logic and security/API contracts.
 3. **Glass has a hierarchy:** G1 functional full glass, G2 transient acrylic, G3 stable tinted content surfaces, G4 calm PDF reading canvas.
 4. **No blanket blur:** choose blur by task, background complexity, readability, and device capability.
@@ -709,7 +709,7 @@ The user explicitly clarified that **Liquid Glass is the Mother Theme**. Do not 
 
 ### Implementation honesty
 
-The active navigation primitives are `LiquidGlassNavigationSurface` and `LiquidGlassNavigationItem`. The navigation surface now uses Haze 2.2.0 source-backed Glass (`haze` + `haze-glass`), with `HazeInput.Sources`, `ClearWhenUnavailable`, `GlassStyle.regular`, and the balanced default performance mode. The root Haze source captures only the atmospheric/photo/route-gradient background; PDF pages, document text, message bodies and report content are not sources. The material also has restrained neutral reflections and small stylized droplet-like specular accents. This provides source-backed blur/refraction on supported Android paths, with documented fallbacks; it does not claim pixel parity with Apple or physically simulated water droplets. Build, rendered appearance, API fallback and performance remain unverified under the Gate 3 freeze.
+The active navigation primitives are `LiquidGlassNavigationSurface` and `LiquidGlassNavigationItem`. The navigation surface now uses Haze 2.2.0 source-backed Glass (`haze` + `haze-glass`), with `HazeInput.Sources`, `ClearWhenUnavailable`, `GlassStyle.regular`, and the balanced default performance mode. The root Haze source captures only the atmospheric/photo/route-gradient background; PDF pages, document text, message bodies and report content are not sources. The material also has restrained neutral reflections and small stylized droplet-like specular accents. This provides source-backed blur/refraction on supported Android paths, with documented fallbacks; it does not claim pixel parity with Apple or physically simulated water droplets. Build, rendered appearance, API fallback and performance remain under active Gate 3 validation following the user's 12 December 2026 authorization.
 
 ### Additional research sources
 
