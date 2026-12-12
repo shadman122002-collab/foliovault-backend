@@ -500,3 +500,18 @@ Source contract:
 The Recipient local marker can now also be reconciled by a fresh ordinary activation after Owner unban: the original Keystore key remains mandatory while the marker exists, the server must accept the new activation after its ban check, and encrypted binding persistence + marker removal occur atomically. Key-bound recovery flows remain unchanged.
 
 This is a source-level screen/API reconciliation only. No API call, build, screenshot, runtime session test, DB or concurrency test was run.
+
+
+## 12 December 2026 — renewal cancellation explanation
+
+Owner Activity's renewal-status presentation now maps the server `cancelled` status to the explicit explanation **“Cancelled because the device was globally blocked”**. This is separate from:
+- Pending Owner decision.
+- Approved.
+- Declined by Owner.
+- Expired before Owner decision.
+
+Only pending items show Approve/Decline actions. This prevents the security-policy cancellation from appearing to be a normal Owner decline or an unexplained raw enum. The UI uses the mapped status as its accessibility state description as well.
+
+Source commit: `90de3be3e717db90e877420ec2fcaca47d8e051b`.
+
+Static source update only; no rendering, TalkBack, backend API or runtime test was run.
