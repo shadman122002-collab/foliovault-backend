@@ -536,29 +536,35 @@ class RecipientViewModel(
         activeChatOperation?.cancel()
         activeLocalMutationJobs.toList().forEach { it.cancel() }
         purgeMemoryPageCache()
-        _uiState.update {
-            it.copy(
-                isBusy = false,
-                isPreparingDocument = false,
-                preparingBinding = null,
-                preparationError = null,
-                activationCodeInput = "",
-                activationRevealPending = false,
-                authorizationRevealCode = null,
-                viewer = ViewerState(),
-                chatBindingDeviceId = null,
-                chatTimeline = null,
-                isChatBusy = false,
-                chatError = null,
-                chatStatus = null,
-                notifications = emptyList(),
-                notificationBindingKey = null,
-                isNotificationsBusy = false,
-                notificationsError = null,
-                screenState = RecipientScreenState.LocalRecoveryRequired(message),
-                errorBanner = null,
-                statusBanner = null,
-            )
+        _uiState.update { current ->
+            // An installation-wide server ban is the higher-priority security
+            // boundary. A late local-key failure must not replace its screen.
+            if (current.screenState is RecipientScreenState.GlobalDeviceBanned) {
+                current
+            } else {
+                current.copy(
+                    isBusy = false,
+                    isPreparingDocument = false,
+                    preparingBinding = null,
+                    preparationError = null,
+                    activationCodeInput = "",
+                    activationRevealPending = false,
+                    authorizationRevealCode = null,
+                    viewer = ViewerState(),
+                    chatBindingDeviceId = null,
+                    chatTimeline = null,
+                    isChatBusy = false,
+                    chatError = null,
+                    chatStatus = null,
+                    notifications = emptyList(),
+                    notificationBindingKey = null,
+                    isNotificationsBusy = false,
+                    notificationsError = null,
+                    screenState = RecipientScreenState.LocalRecoveryRequired(message),
+                    errorBanner = null,
+                    statusBanner = null,
+                )
+            }
         }
     }
 
@@ -572,29 +578,33 @@ class RecipientViewModel(
         activeChatOperation?.cancel()
         activeLocalMutationJobs.toList().forEach { it.cancel() }
         purgeMemoryPageCache()
-        _uiState.update {
-            it.copy(
-                isBusy = false,
-                isPreparingDocument = false,
-                preparingBinding = null,
-                preparationError = null,
-                activationCodeInput = "",
-                activationRevealPending = false,
-                authorizationRevealCode = null,
-                viewer = ViewerState(),
-                chatBindingDeviceId = null,
-                chatTimeline = null,
-                isChatBusy = false,
-                chatError = null,
-                chatStatus = null,
-                notifications = emptyList(),
-                notificationBindingKey = null,
-                isNotificationsBusy = false,
-                notificationsError = null,
-                screenState = RecipientScreenState.LocalGrantDataUnavailable(message),
-                errorBanner = null,
-                statusBanner = null,
-            )
+        _uiState.update { current ->
+            if (current.screenState is RecipientScreenState.GlobalDeviceBanned) {
+                current
+            } else {
+                current.copy(
+                    isBusy = false,
+                    isPreparingDocument = false,
+                    preparingBinding = null,
+                    preparationError = null,
+                    activationCodeInput = "",
+                    activationRevealPending = false,
+                    authorizationRevealCode = null,
+                    viewer = ViewerState(),
+                    chatBindingDeviceId = null,
+                    chatTimeline = null,
+                    isChatBusy = false,
+                    chatError = null,
+                    chatStatus = null,
+                    notifications = emptyList(),
+                    notificationBindingKey = null,
+                    isNotificationsBusy = false,
+                    notificationsError = null,
+                    screenState = RecipientScreenState.LocalGrantDataUnavailable(message),
+                    errorBanner = null,
+                    statusBanner = null,
+                )
+            }
         }
     }
 
@@ -1855,22 +1865,41 @@ class RecipientViewModel(
 
             try {
                 val bindings = repository.loadBindings()
-                _uiState.update {
-                    it.copy(
-                        isBusy = false,
-                        errorBanner = null,
-                        screenState = screenStateFor(bindings, issues),
-                    )
+                _uiState.update { current ->
+                    // A concurrent response can establish an installation-wide
+                    // ban or local recovery while this grant-specific list read is
+                    // in flight. Never let an older per-document response overwrite it.
+                    if (
+                        current.screenState is RecipientScreenState.GlobalDeviceBanned ||
+                        current.screenState is RecipientScreenState.LocalRecoveryRequired ||
+                        current.screenState is RecipientScreenState.LocalGrantDataUnavailable
+                    ) {
+                        current
+                    } else {
+                        current.copy(
+                            isBusy = false,
+                            errorBanner = null,
+                            screenState = screenStateFor(bindings, issues),
+                        )
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 if (handleLocalStorageException(error)) return
-                _uiState.update {
-                    it.copy(
-                        isBusy = false,
-                        errorBanner = "This document grant is blocked or revoked and its RAM token was cleared, but local grant records could not be reloaded. Retry local access.",
-                    )
+                _uiState.update { current ->
+                    if (
+                        current.screenState is RecipientScreenState.GlobalDeviceBanned ||
+                        current.screenState is RecipientScreenState.LocalRecoveryRequired ||
+                        current.screenState is RecipientScreenState.LocalGrantDataUnavailable
+                    ) {
+                        current
+                    } else {
+                        current.copy(
+                            isBusy = false,
+                            errorBanner = "This document grant is blocked or revoked and its RAM token was cleared, but local grant records could not be reloaded. Retry local access.",
+                        )
+                    }
                 }
             }
         } else {
