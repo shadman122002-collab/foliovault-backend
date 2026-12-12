@@ -2026,3 +2026,28 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - No successful :app:testDebugUnitTest, lint completion, debug APK assembly or emulator/instrumented run is established from #750. Its artifact stages were skipped.
 - Latest source correction 15bd22f7c851ad9f080056d65d706e5458384ef2 post-dates the #755 checkout. A fresh [gate3] run on the combined latest head is mandatory.
 - Do not mark the six recovery tests, Android build, screenshot or APK as passed until CI executes the current source and all artifacts/logs are inspected.
+
+
+## 12 December 2026 — Active UI wiring audit and restored Android security regression coverage
+
+### Active composition path
+- Rechecked the current Android application entry point. `MainActivity` creates the production `VaultRepository`, `SecureBindingStore`, Android Keystore device-key manager and RAM-only token vault; it collects the live Owner/Recipient ViewModels, controls `FLAG_SECURE` from sensitive UI state and forwards lifecycle pause/resume to the Recipient viewer.
+- `MainActivity` renders `com.example.foliovault.presentation.FolioVaultRoot`. This is the active route tree: it directly composes Welcome, Owner Workspace, Recipient Workspace, the SceneView digital vault, Haze-backed Liquid Glass navigation, the natural-photo atmosphere and the protected Reader.
+- The separate `com.example.ui.experience` prototype is not referenced by the active `FolioVaultRoot` composition. Its old navigation tests were not restored; tests must target the real active screen and current labels/tags.
+- Current active Welcome UI has the server-confirmation gate: Owner/Recipient workspace buttons appear only after server health is confirmed. Its instrumentation test validates that boundary and captures a full-display Welcome/Filament screenshot. That screenshot is not a substitute for workspace, Reader, foldable, font-scale, TalkBack or reduced-motion runtime acceptance.
+
+### Deleted-test coverage review and remediation
+- Reviewed the PR diff for previously deleted Android test files. Several UI assertions targeted the retired `ui.experience` labels/tags and were intentionally not copied back.
+- The deleted instrumentation suite also contained still-relevant Android Keystore P-256 ECDSA and AES-GCM round-trip/tamper checks. The deleted Robolectric suite contained still-relevant encrypted grant persistence, fail-closed decryption, independent-grant and RequestProofSigner canonical UTF-8/RFC3986 checks.
+- Added `app/src/androidTest/java/com/example/FolioVaultCryptographyInstrumentedTest.kt` in commit `9fa1c7db70bb3681d6b6aa3e7212c230066be193`. It exercises per-test-alias Android Keystore P-256 signing, public-key verification, modified-payload rejection, existing-key readback and AES-GCM encryption/decryption, fresh ciphertext nonce and tamper rejection. Tests clean up their generated aliases. The checks intentionally do not assert TEE/StrongBox or attestation on an emulator.
+- Added `app/src/test/java/com/example/security/RequestProofSignerTest.kt` in commit `ce234a5eb1386a32a7bba0d64ccac0c44fc83c02`. It checks exact server-compatible canonical request bytes for Unicode/RFC3986 query values, UTF-8 byte-length-prefixed challenge payloads and unique 128-bit lowercase-hex nonces.
+- Added `app/src/test/java/com/example/security/SecureBindingStorePersistenceTest.kt` in commit `64589b485d58b149f27db5f546d2f9b6b1ab26fb`. It checks encrypted grant metadata persistence without plaintext titles/tokens in Preferences DataStore, RAM-only Owner/Recipient session tokens, fail-closed handling of an unreadable encrypted record, and replacement/removal of an independent document grant. The test cipher is JVM-local AES-GCM and does not touch Android Keystore aliases.
+- Existing `SecureBindingStoreRecoveryTest` remains the six-case Robolectric API 36 suite for global-ban marker recreation, best-effort metadata failure, atomic recovery-save failure, old-grant tombstones, malformed marker and identity mismatch.
+
+### Validation state at this checkpoint
+- Live branch head: `64589b485d58b149f27db5f546d2f9b6b1ab26fb`.
+- PR #8 remains open/draft/unmerged. Latest fetched mergeability was false during this snapshot; no merge action was attempted.
+- Workflow #757 (run ID `48990346297`) was triggered on the earlier head `69c3c3b133fe73f7e9fcbd1bee1e6ec96142a859`, before the three regression test files above were added. Its SQLite backend compile/tests/Alembic and PostgreSQL 18 compile/API/security/concurrency/Alembic jobs passed. Its Android lint/Robolectric/debug-APK step was still in progress at the time of inspection. It is not current-head evidence for the newly added tests.
+- The three regression test files above are source additions only at this checkpoint; they have not yet been compiled or executed. A new tagged Gate 3 run on the combined head is required before acceptance. Do not claim the Android build, Robolectric tests, Keystore instrumentation, APK, emulator run or screenshot artifact passed from the prior run.
+- No Render workspace/service was selected, no Neon SQL operation was attempted, and no production resources were changed.
+- The next task is to run the complete tagged Gate 3/5 validation on this combined source, inspect Android compiler/test/lint/APK/emulator output and artifacts, fix any failures, and update this record from the observed result.
