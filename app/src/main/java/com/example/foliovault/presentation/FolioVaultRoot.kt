@@ -1015,6 +1015,13 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
             }
         }
         item {
+            OwnerFolderInventory(
+                state = state,
+                onRefresh = vm::refreshFolders,
+                onManageFolders = { onTab("Library") },
+            )
+        }
+        item {
             StableSurface(Modifier.fillMaxWidth()) {
                 Text("Recent documents", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 when {
@@ -1029,6 +1036,99 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
         item {
             state.errorBanner?.let { InlineNotice(it, true) }
             state.statusBanner?.let { InlineNotice(it, false) }
+        }
+    }
+}
+
+@Composable
+private fun OwnerFolderInventory(
+    state: OwnerUiState,
+    onRefresh: () -> Unit,
+    onManageFolders: () -> Unit,
+) {
+    StableSurface(Modifier.fillMaxWidth(), PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Folder inventory", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text("Each PDF remains separately assigned to its intended Recipient.", color = MutedInk, fontSize = 11.sp)
+            }
+            TextButton(onClick = onRefresh, enabled = !state.isFoldersBusy) {
+                if (state.isFoldersBusy) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Rounded.Refresh, "Refresh folder inventory")
+            }
+        }
+        when {
+            state.folders.isEmpty() && state.isFoldersBusy -> LoadingState("Loading folder inventory")
+            state.folders.isEmpty() && state.foldersLoadError != null -> InlineNotice(state.foldersLoadError, true)
+            state.folders.isEmpty() -> EmptyState("No folders yet", "Create a folder in the document library to organize separately assigned PDFs.")
+            else -> {
+                state.foldersLoadError?.let { InlineNotice("Folder refresh failed. Showing the last available folder inventory. $it", true) }
+                state.folders.forEach { folder ->
+                    Column(
+                        Modifier.fillMaxWidth().padding(top = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(folder.name, color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                                Text("${folder.documentCount} PDFs · Updated ${folder.updatedAt}", color = MutedInk, fontSize = 10.sp)
+                            }
+                            Icon(Icons.Rounded.Folder, null, tint = DeepBlue)
+                        }
+                        if (folder.documents.isEmpty()) {
+                            Text(
+                                if (folder.documentCount == 0) "No PDFs in this folder yet."
+                                else "The server reports PDFs in this folder, but no document detail rows were returned.",
+                                color = MutedInk,
+                                fontSize = 11.sp,
+                            )
+                        } else {
+                            folder.documents.forEach { document ->
+                                val ownerRecord = state.documents.firstOrNull { it.documentId == document.documentId }
+                                val activeDevices = ownerRecord?.boundDevices.orEmpty().filter {
+                                    document.isEnabled && !it.isRevoked && !it.isDocumentBanned && !it.isGlobalDeviceBanned
+                                }
+                                Row(
+                                    Modifier.fillMaxWidth().padding(start = 8.dp),
+                                    verticalAlignment = Alignment.Top,
+                                ) {
+                                    Icon(Icons.Rounded.PictureAsPdf, null, tint = DeepBlue, modifier = Modifier.padding(top = 2.dp).size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(document.title, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                        Text("Recipient: ${document.recipientLabel}", color = MutedInk, fontSize = 11.sp)
+                                        Text(
+                                            if (document.isEnabled) "PDF access enabled" else "PDF access disabled",
+                                            color = if (document.isEnabled) Color(0xFF367C69) else Color(0xFF9B5D52),
+                                            fontSize = 10.sp,
+                                        )
+                                        Text(
+                                            "Server-reported active devices: ${document.activeDeviceCount}",
+                                            color = MutedInk,
+                                            fontSize = 10.sp,
+                                        )
+                                        if (activeDevices.isNotEmpty()) {
+                                            Text(
+                                                "Approved device(s): " + activeDevices.joinToString { it.deviceLabel },
+                                                color = MutedInk,
+                                                fontSize = 10.sp,
+                                            )
+                                        } else if (document.activeDeviceCount == 0) {
+                                            Text("No currently active approved device.", color = MutedInk, fontSize = 10.sp)
+                                        } else {
+                                            Text("Device labels are not present in the latest document record.", color = MutedInk, fontSize = 10.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (folder != state.folders.last()) Divider(color = Color(0x5582A9B8))
+                }
+            }
+        }
+        TextButton(onClick = onManageFolders, modifier = Modifier.fillMaxWidth()) {
+            Text("Manage folders and PDFs")
         }
     }
 }
