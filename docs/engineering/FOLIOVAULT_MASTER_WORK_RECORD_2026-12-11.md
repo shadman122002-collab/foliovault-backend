@@ -2259,3 +2259,27 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - The candidate includes the earlier three restored test files (`FolioVaultCryptographyInstrumentedTest`, `RequestProofSignerTest`, `SecureBindingStorePersistenceTest`), the corrected URL/Recovery test harnesses, and the API 24 system-motion integration/test.
 - A complete tagged Gate 3/5 workflow is required on the final combined head. Inspect all three backend/Android jobs, Robolectric and instrumentation reports, debug APK, rendered Welcome screenshot, and emulator logs/artifacts. Do not count successful backend lanes from #762 as current-head proof for the combined candidate.
 - No Render workspace selection, staging deployment, Neon SQL operation, production migration, production secret change, PR merge, release signing or destructive storage operation was performed.
+
+
+## 12 December 2026 — Gate 3 run #798 and instrumentation test compile correction
+
+### Run #798 on commit c974e493bbca79f0c597dd38d770abace9ee824a
+- Workflow run ID: 48999289572; result: failure because the Android 16 instrumented test task did not compile.
+- Backend SQLite lane: passed module compilation, complete API/security suite and Alembic upgrade.
+- Backend PostgreSQL 18 lane: passed module compilation, complete API/security suite, Global Device Ban/same-key activation concurrency regression and Alembic upgrade.
+- Android lint + testDebugUnitTest + assembleDebug: passed. The diagnostics index reports 25 unit/Robolectric tests, zero failures and zero skips. This includes 2 API 24 system-motion tests; 6 installation-ban recovery tests; 3 encrypted binding persistence/fail-closed tests; 5 server URL validation tests; 3 RequestProofSigner canonicalization/nonce tests; and remaining persistence/standard unit checks.
+- Lint emitted warnings, not errors: default-locale formatting in Owner document size text; targetSdk 36 advisory; manifest attributes (forceDarkAllowed and redundant activity label); Gradle wrapper and dependency update advisories. No dependency upgrades were applied merely to silence advisory warnings.
+- Debug APK was assembled and uploaded as artifact 16627382436 (archive size 41,472,859 bytes; extracted app-debug.apk size 58,006,312 bytes; local verification SHA-256 b8bb6c86a7eee1848936434a673b09a94ef02361ba69ef5a5452fd5b3de2b36f). This is a CI debug-signed APK, not a production/release-signed package.
+- Android 16 instrumented stage failed before app installation/test execution. Exact Kotlin test-compile diagnostics in the workflow log: FolioVaultWelcomeInstrumentedTest.kt line 4 unresolved assertDoesNotExist; line 5 unresolved assertExists; line 46 assertTextContains receiver type mismatch after chaining from performTextReplacement.
+- The subsequent diagnostic run-as unknown package: com.aistudio.foliovault.x7m4k9 and the 56-byte PNG were downstream effects: no app was installed because instrumentation did not compile. Emulator logcat also contained system process ANRs while the emulator runner was active, but these were not the primary cause established by the Gradle output. No valid Welcome screenshot was captured; Gate 3 rendered-screen acceptance remains open.
+- Diagnostic artifact 16627692378 was downloaded and inspected. It contained emulator logcat.txt, activity snapshot, connected device list and screenshot pull output. Device was connected; activity remained on launcher; screenshot was the run-as error string rather than a PNG.
+
+### Source correction after #798
+- Commit eb8b0835a784732e325357299f4689427b4ef663 rewrote app/src/androidTest/java/com/example/FolioVaultWelcomeInstrumentedTest.kt to use the Compose test assertions available in this project: visible nodes use assertIsDisplayed; pre-confirmation absence checks use onAllNodesWithText(...).fetchSemanticsNodes().isEmpty(); text-field click, replacement and assertion are separate calls, avoiding the unsupported chained receiver.
+- The screenshot capture still writes the display-level UI PNG to the app-private files/ui-acceptance/welcome-api36.png; the existing script validates actual PNG structure and minimum size. No success is assumed until the next instrumented run installs the app, executes the test and uploads a valid screenshot.
+- Fresh full validation is required on the combined branch after this correction. Run #798's successful SQLite/PostgreSQL/Robolectric results are evidence for its exact head only, not a pass for the revised instrumentation test.
+
+### Current status and constraints
+- PR #8 remains open, draft and unmerged. No merge was attempted.
+- No Render workspace/service selection, deployment, Neon SQL write, production migration, production secret edit, release signer change or destructive storage action was performed.
+- Next: run tagged Gate 3 validation on the combined head; inspect Android lint/unit/Robolectric/APK and emulator results, then examine the uploaded screenshot and instrumentation XML before any visual acceptance claim.
