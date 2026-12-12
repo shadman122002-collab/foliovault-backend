@@ -204,3 +204,12 @@ Until explicit Gate 3 authorization, do not run build, lint, tests, CI, APK, emu
 - Haze GitHub repository and Apache-2.0 license: https://github.com/chrisbanes/haze
 
 Research date: 12 December 2026. Platform documents and library behavior can change; re-check before dependency upgrades. This research is design/engineering evidence, not a substitute for the frozen build/runtime acceptance gate.
+
+
+## 12 December 2026 — authorization and live implementation reconciliation
+
+The original Gate 3 criteria in section 8 were written before the user's explicit 12 December 2026 authorization. That authorization has now been given; Gate 3 and Gate 5 execution is active. The earlier "Until explicit Gate 3 authorization" sentence is historical and superseded.
+
+Source read-back confirms the active app uses Haze 2.2.0 `hazeGlass` with `HazeInput.Sources` from an atmosphere-only Haze source, `HazeSourceRetention.ClearWhenUnavailable`, and a translucent semantic-surface fallback when no source is available. Protected PDF pages, message bodies and document content remain outside the Haze source. Thus backdrop sampling/blur is implemented for the bounded navigation/control layer; physical optical refraction, depth-dependent lensing/distortion, rendered fidelity and GPU/thermal performance are not claimed.
+
+The Mother Theme remains Liquid Glass and is independent of the current semantic colour scheme. Milky Opal, FAV Natural-Scene Gradient, natural scenery and Blue System Core remain distinct. The next acceptance must visually verify compact/medium/expanded windows, vertical and tabletop folds, source ordering/fallback, stale-photo clearing, protected-content exclusion, reduced-transparency/contrast, font scaling, TalkBack, keyboard focus and GPU/memory performance. No source-only claim replaces those runtime checks.
