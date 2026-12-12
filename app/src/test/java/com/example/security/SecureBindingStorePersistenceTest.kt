@@ -130,13 +130,15 @@ class SecureBindingStorePersistenceTest {
     }
 
     @Test
-    fun corruptedEncryptedGrantFailsClosedRatherThanReturningAnEmptyVault() = runBlocking {
-        val writer = SecureBindingStore(context, JvmTestBindingCipher())
-        writer.saveBinding(binding("device-corrupt", "document-corrupt", "Protected record"))
+    fun corruptedEncryptedGrantFailsClosedRatherThanReturningAnEmptyVault() {
+        runBlocking {
+            val writer = SecureBindingStore(context, JvmTestBindingCipher())
+            writer.saveBinding(binding("device-corrupt", "document-corrupt", "Protected record"))
 
-        val reader = SecureBindingStore(context, RejectingBindingCipher())
-        assertThrows(LocalBindingDataUnavailableException::class.java) {
-            runBlocking { reader.loadBindings() }
+            val reader = SecureBindingStore(context, RejectingBindingCipher())
+            assertThrows(LocalBindingDataUnavailableException::class.java) {
+                runBlocking { reader.loadBindings() }
+            }
         }
     }
 
