@@ -868,7 +868,7 @@ The user clarified that **Liquid Glass is the Mother Theme**. Do not treat Light
 
 - Renamed the active navigation primitives to `LiquidGlassNavigationSurface` and `LiquidGlassNavigationItem` in `FolioVaultRoot.kt`.
 - `FolioVaultTheme.kt` now documents Liquid Glass as the Mother Theme and describes its current light-toned semantic palette as a palette choice, not the material identity.
-- Current implementation uses tinted translucent fills, gradients, edge highlights and stylized droplet-like highlights. It does **not** yet implement verified live backdrop blur, optical refraction/distortion or physically accurate water droplets. These remain material implementation and rendered-acceptance gaps.
+- At the pre-Haze checkpoint, the navigation surface used translucent fills and stylized highlights only. This is superseded by the Haze 2.2.0 source-backed Glass implementation in the 12 December section below. Rendered appearance, fallback behavior and performance remain unverified; physical water-droplet simulation and Apple pixel parity are not claimed.
 - Milky Opal vault shell, FAV natural-scene gradient and Blue System Core remain separate visual systems.
 
 
