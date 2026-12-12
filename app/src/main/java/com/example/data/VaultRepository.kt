@@ -368,14 +368,6 @@ class VaultRepository(
                         "The server activation identity does not match this installation's Android Keystore key. No local grant was saved.",
                     )
                 }
-                if (banMarker != null && !body.globalBanRecoveryPending) {
-                    tokenVault.clearRecipientTokens()
-                    return@withContext VaultResult.Failure(
-                        "GLOBAL_BAN_RECOVERY_NOT_CONFIRMED",
-                        "The server did not identify this as a key-bound recovery activation. The installation restriction remains active.",
-                    )
-                }
-
                 try {
                     body.document.serverEpochSeconds?.let { syncClockOffset(it) }
                     existingBindings
@@ -408,7 +400,15 @@ class VaultRepository(
                     }
 
                     val expEpoch = parseIsoEpochSeconds(body.tokenExpiresAt)
-                    bindingStore.saveBinding(binding)
+                    if (banMarker != null) {
+                        // The Owner may have unbanned this key after every old recovery-
+                        // locked document was removed or reassigned. A successful ordinary
+                        // activation is a fresh server policy check; atomically save that
+                        // new grant and clear the stale installation marker only afterwards.
+                        bindingStore.saveBindingAfterGlobalBanRecovery(binding, banMarker)
+                    } else {
+                        bindingStore.saveBinding(binding)
+                    }
                     tokenVault.setRecipientToken(body.deviceId, body.accessToken, expEpoch)
                     VaultResult.Success(binding)
                 } catch (cancelled: CancellationException) {
