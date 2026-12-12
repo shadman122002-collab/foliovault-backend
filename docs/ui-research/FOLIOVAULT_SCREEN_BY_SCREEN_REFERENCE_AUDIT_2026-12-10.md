@@ -529,3 +529,18 @@ After global-ban recovery, a prior local grant may remain in encrypted DataStore
 - This is separate from `isGlobalBanRecoveryPending`, which continues to mean a server-confirmed same-key recovery flow is not yet complete.
 
 This corrects the previous mismatch between “installation ban cleared” and “old document grants remain revoked.” No runtime tests or device acceptance were run.
+
+
+## 12 December 2026 — user authorization supersedes the historical verification freeze
+
+The "Verification freeze" section above records the original UI-first staging decision and remains historical governance evidence. It is **superseded for the current continuation** by the user's explicit 12 December 2026 instruction to resume and complete the remaining work, including Gate 3 UI acceptance and Gate 5 build/test/CI/APK validation. The freeze is no longer active.
+
+Current work must continue from the live PR #8 head and the Master Work Record. Android/backend verification is authorized; no test result is accepted until the run for the exact current head has completed and logs/artifacts are inspected.
+
+**Active composition correction:** the running Android app is hosted by `MainActivity`, which instantiates the real repository, Android Keystore manager, encrypted binding store, ViewModels, RAM-only token vault and privacy lifecycle handling, then renders `com.example.foliovault.presentation.FolioVaultRoot`. That root directly composes Welcome, Owner and Recipient routes, the 3D SceneView vault, Haze-backed Liquid Glass navigation, natural atmosphere and protected Reader. The deleted/retired `com.example.ui.experience` presentation package is not the active root; do not restore its old UI tests or use it as the visual acceptance target.
+
+**Material correction:** Liquid Glass is the Mother Theme; Haze 2.2.0 backdrop sampling/blur is implemented on bounded navigation chrome. Optical refraction/depth-dependent lensing and rendered fidelity remain to be assessed. Milky Opal, FAV Natural-Scene Gradient, natural photography and Blue System Core remain separate systems. A semantic light color scheme is not the Mother Theme.
+
+Current outstanding screen acceptance remains: rendered reference comparison across the 29-image map; exact FAV crop/gradient/contrast; Owner/Recipient routes and interaction states; fold/book/tabletop/landscape/split-screen; 1.5×/2× typography; TalkBack, keyboard/focus and touch targets; reduced motion/transparency; Reader privacy/matte page fidelity; 3D frame pacing/memory; lower-end hardware. CI source screenshots alone do not replace this acceptance.
+
+PR #8 must remain open/draft/unmerged. Production deployment, database migration, secret edits, destructive storage changes and paid resources remain unauthorized. Gate 4 staging evidence, Gate 6 independent security assessment, release-signing identity and physical-device acceptance remain separate follow-on gates.
