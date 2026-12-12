@@ -1464,4 +1464,52 @@ A push-triggered Gate 3 workflow for this head, run **#625** (`48917814476`), co
 - Screen audit update: 72a8120aac98f29ba18e50d7297968947ea2eb22.
 - Latest branch/PR head after this audit: 72a8120aac98f29ba18e50d7297968947ea2eb22. PR #8 remains open/draft/unmerged on main at 0a725c339863fe0894871da14d546380b64aba87; GitHub reports mergeable=false at this checkpoint.
 - Automatic push workflows #631 (48918132108) and #638 (48918325675) both completed **skipped**. They are not passing tests. Combined commit statuses have been empty. No manual build, lint, test, CI, APK, emulator, screenshot, TalkBack, migration, staging, deployment or physical-device acceptance was run.
-- Gate 2 source work remains in progress. The next unresolved design-engineering item is material fidelity: the navigation currently uses translucent fills, gradients, edge highlights and stylized droplet-like highlights, but true live backdrop blur/refraction has not been implemented or visually accepted. The governing research/source files must be re-read before deciding whether a bounded Android backdrop effect or a more performant fallback is appropriate.
+- Gate 2 source work remains in progress. The next design-engineering step is rendered material acceptance: Haze 2.2.0 source-backed Glass has now been wired to navigation/control chrome, but build, rendered appearance, API fallback and performance are unverified. The governing research/source files must be re-read before deciding whether a bounded Android backdrop effect or a more performant fallback is appropriate.
+
+
+## 12 December 2026 — Haze-backed Liquid Glass Mother Theme implementation
+
+### Research decision
+- Confirmed from Android's Compose documentation that Modifier.blur blurs a composable's own content, not the backdrop. A gradient plus Modifier.blur would not satisfy the requested Liquid Glass effect.
+- Researched Haze 2.2.0, whose Glass module provides source-backed blur/refraction, tint, Fresnel/ambient lift, specular lighting and platform fallbacks. Haze Glass became stable in 2.1.0; 2.2.0 was released 2 December 2026.
+- The app's current declared Android platform bounds are minSdk 24 and compileSdk 37.2. Haze 2.2.0 documents Android 7/API 24+ and compile SDK 37.1+; declared platform bounds meet those minimums. Current Kotlin is 2.4.21 and Compose BOM 2026.09.00. Exact dependency/BOM binary compatibility remains unverified until the authorized build gate.
+- Selected source-backed HazeInput.Sources, not HazeInput.Backdrop: the latter's Android 17 native path is documented as experimental and remains disabled. Use HazePerformanceMode.Default (Balanced), not Quality, until profiling.
+- Full cross-OS research, material boundaries, Haze fallbacks, performance/accessibility criteria and future acceptance matrix are recorded in docs/ui-research/FOLIOVAULT_LIQUID_GLASS_CROSS_OS_MATERIAL_RESEARCH_2026-12-12.md.
+
+### Source implementation
+- Added Haze 2.2.0 core and Glass dependencies to gradle/libs.versions.toml and app/build.gradle.kts. Commits: b65af822fdacdd0b776c8fd3314e638631f8584c and 9f4bc49ae2d9a89fd3d7ee8f6a84e6d58b88933a.
+- FolioVaultRoot now creates one remembered HazeState. The only Haze source is the combined atmosphere + licensed photo + route-gradient background. Protected PDF pages, document content, chat bodies, reports and content cards are not sources.
+- LiquidGlassNavigationSurface uses HazeInput.Sources with ClearWhenUnavailable, GlassStyle.regular, a neutral tint/rounded shape and HazePerformanceMode.Default. The Android 17 native Backdrop flag is not enabled.
+- Content cards were separated from the Liquid Glass functional layer: Messenger bubbles, Owner report/conversation/status cards, Recipient grant selector/request/status surfaces use StableSurface. Liquid Glass remains on adaptive navigation and functional Owner/Recipient Messenger headers.
+- The navigation material retains restrained neutral reflections and small stylized droplet-like specular accents. These are not described as physically simulated water droplets or Apple pixel parity.
+- The source uses Haze Glass only on bounded navigation/header surfaces; no Glass effect is applied per row in dense scrolling lists.
+- Haze 2.2.0 source integration commit: 241d335d8d1c6b540b0bb314df14b49d839d1d1f. Recipient grant list stable-surface correction: e67faaebe0434f206b9a506db481c560486a5163.
+- Research and source traceability docs: 73bd10177e297f3b5fed48318beff3c3d48aa629 (new cross-OS/Haze research); 792cef929353e737d9c651e37f33eb79ed96e1ee (legacy research path updated); d5205f4c6093f48352b2e18c1c70304360dbe316 (current source audit); 51c40ad4be3cc4a0c24190e00461d8d5574ea400 (reference image analysis); 3c1c9c216f95306dd23b42b5e6bb1f9c31146c78 (screen audit); 345b2724fecd0b74c9f3c95efbc6a3c7134eb276 (photo manifest).
+
+### Material boundaries reaffirmed
+1. Liquid Glass = functional navigation/control layer.
+2. Milky Opal = separate vault enclosure.
+3. FAV Natural-Scene Gradient = photo + localized gradient composition; ZIP member RefImg/fav.jpeg remains reference only.
+4. Blue System Core = separate computational focal point.
+5. StableSurface / protected Reader = readable opaque content; Reader remains matte and photo-free.
+
+### Platform fallback and privacy
+- Haze documents API 24–30 scrim fallback; API 31–32 hardware blur approximation; API 33+ full Glass path. Refraction/chromatic effects can be omitted by fallback, so labels and selected states never depend on them.
+- Haze source retention is ClearWhenUnavailable to avoid retaining removed route imagery.
+- No PDF, message, report or document pixels are Haze sources.
+- The licensed Unsplash photos and their credits remain in NATURAL_PHOTO_ASSET_MANIFEST.md. FAVIMG is a visual reference only; no AI-generated final photograph is used.
+
+### Current repository checkpoint
+- Canonical repo: shadman122007/foliovault-backend.
+- Working branch: work/folio-ui-source-completion-20261209.
+- Latest observed PR #8 head after the photo-manifest update: 345b2724fecd0b74c9f3c95efbc6a3c7134eb276.
+- PR #8 remains open, draft, unmerged; base main remains 0a725c339863fe0894871da14d546380b64aba87. GitHub reports mergeable=false. No merge, deployment or production mutation occurred.
+- Current-head push workflow list and combined commit statuses were empty at the time of inspection. This is not a passing build or test.
+- No Gradle build/compile, dependency resolution, lint, unit/Robolectric/UI/instrumentation test, CI job, APK, emulator, screenshot, GPU/frame-time profile, migration, deployment or physical-device test was run. A push-triggered workflow on the earlier screen-audit commit #648 completed skipped; it is not a passing check.
+
+### Remaining Gate 2 source work
+1. Perform final source read-back of the Haze integration and all updated dependencies; verify exact imports/call sites by source inspection only.
+2. Remove stale statements in all remaining docs/PR metadata that say live blur/refraction is unimplemented; synchronize this Master record and PR body to the latest commit.
+3. Recheck no old UI presentation package or old glass component names remain; preserve ViewModels/API/security contracts only.
+4. Confirm final source/document index, image mapping and Master record checkpoint.
+5. Gate 2 remains source-only. Gate 3 (dependency resolution/build, tests, CI, APK, emulator, rendered screenshots, performance and device acceptance) remains frozen until explicit user approval.
