@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.window.layout.FoldingFeature
 import com.example.foliovault.navigation.rememberFolioWindowPosture
 import androidx.compose.ui.graphics.Brush
@@ -64,6 +65,8 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
             if (next != containerPositionInWindow) containerPositionInWindow = next
         },
     ) {
+        val readerMaxWidth = maxWidth
+        val readerMaxHeight = maxHeight
         val containerOffsetX = with(density) { containerPositionInWindow.x.toDp() }
         val containerOffsetY = with(density) { containerPositionInWindow.y.toDp() }
         val hingeStart = posture.hingeStartDp.dp - containerOffsetX
@@ -75,14 +78,14 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
             ProtectedReaderContent(state, viewModel)
         } else if (posture.orientation == FoldingFeature.Orientation.VERTICAL) {
             val leftPaneWidth = (hingeStart - 8.dp).coerceAtLeast(0.dp)
-            val rightPaneStart = (hingeEnd + 12.dp).coerceIn(0.dp, maxWidth)
-            val rightPaneWidth = (maxWidth - rightPaneStart - 8.dp).coerceAtLeast(0.dp)
+            val rightPaneStart = (hingeEnd + 12.dp).coerceIn(0.dp, readerMaxWidth)
+            val rightPaneWidth = (readerMaxWidth - rightPaneStart - 8.dp).coerceAtLeast(0.dp)
             val useRightPane = rightPaneWidth >= leftPaneWidth
             Row(Modifier.fillMaxSize()) {
                 if (useRightPane) {
                     Spacer(Modifier.width(rightPaneStart))
                     Box(Modifier.width(rightPaneWidth).fillMaxHeight()) {
-                        if (rightPaneWidth >= 240.dp && maxHeight >= 360.dp) {
+                        if (rightPaneWidth >= 240.dp && readerMaxHeight >= 360.dp) {
                             ProtectedReaderContent(state, viewModel)
                         } else {
                             FoldedReaderUnavailable(Modifier.fillMaxSize(), viewModel::closeProtectedViewer)
@@ -90,7 +93,7 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                     }
                 } else {
                     Box(Modifier.width(leftPaneWidth).fillMaxHeight()) {
-                        if (leftPaneWidth >= 240.dp && maxHeight >= 360.dp) {
+                        if (leftPaneWidth >= 240.dp && readerMaxHeight >= 360.dp) {
                             ProtectedReaderContent(state, viewModel)
                         } else {
                             FoldedReaderUnavailable(Modifier.fillMaxSize(), viewModel::closeProtectedViewer)
@@ -100,10 +103,10 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
                 }
             }
         } else if (posture.orientation == FoldingFeature.Orientation.HORIZONTAL) {
-            val upperPaneHeight = (hingeTop - 8.dp).coerceIn(0.dp, maxHeight)
-            val lowerStart = (hingeBottom + 8.dp).coerceIn(0.dp, maxHeight)
+            val upperPaneHeight = (hingeTop - 8.dp).coerceIn(0.dp, readerMaxHeight)
+            val lowerStart = (hingeBottom + 8.dp).coerceIn(0.dp, readerMaxHeight)
             val hingeGutter = (lowerStart - upperPaneHeight).coerceAtLeast(0.dp)
-            val lowerPaneHeight = (maxHeight - lowerStart).coerceAtLeast(0.dp)
+            val lowerPaneHeight = (readerMaxHeight - lowerStart).coerceAtLeast(0.dp)
 
             when {
                 upperPaneHeight >= lowerPaneHeight && upperPaneHeight >= 360.dp -> {
@@ -199,7 +202,8 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
         BoxWithConstraints(
             Modifier.fillMaxWidth().background(Color(0xEAF8FBFC)).padding(horizontal = 8.dp, vertical = 5.dp),
         ) {
-            val compactReaderToolbar = maxWidth < 600.dp
+            val toolbarMaxWidth = maxWidth
+            val compactReaderToolbar = toolbarMaxWidth < 600.dp
             if (compactReaderToolbar) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -211,7 +215,7 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
                             Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF526B78), fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         }
                     }
-                    if (maxWidth >= 264.dp) {
+                    if (toolbarMaxWidth >= 264.dp) {
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceEvenly,
