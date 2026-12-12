@@ -35,10 +35,14 @@ def upgrade() -> None:
                 server_default=sa.false(),
             )
         )
+        batch_op.add_column(
+            sa.Column("global_ban_recovery_confirmed_at", sa.DateTime(timezone=True), nullable=True)
+        )
 
 
 def downgrade() -> None:
     with op.batch_alter_table("device_bindings") as batch_op:
+        batch_op.drop_column("global_ban_recovery_confirmed_at")
         batch_op.drop_column("is_global_ban_recovery_pending")
 
     with op.batch_alter_table("activation_codes") as batch_op:
