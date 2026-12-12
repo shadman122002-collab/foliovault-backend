@@ -2236,9 +2236,19 @@ private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: Reci
                     }
                 }
                 accessIssues[binding.deviceId]?.let { issue -> InlineNotice(issue, true) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { vm.openProtectedDocument(binding) }, enabled = !state.isBusy && accessIssues[binding.deviceId] == null, modifier = Modifier.weight(1f)) { Text("Open protected PDF") }
-                    OutlinedButton(onClick = { vm.renewTokenManually(binding) }, enabled = !state.isBusy && accessIssues[binding.deviceId] == null) { Text("Renew") }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val stackActions = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.5f
+                    if (stackActions) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Button(onClick = { vm.openProtectedDocument(binding) }, enabled = !state.isBusy && accessIssues[binding.deviceId] == null, modifier = Modifier.fillMaxWidth()) { Text("Open protected PDF") }
+                            OutlinedButton(onClick = { vm.renewTokenManually(binding) }, enabled = !state.isBusy && accessIssues[binding.deviceId] == null, modifier = Modifier.fillMaxWidth()) { Text("Renew") }
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { vm.openProtectedDocument(binding) }, enabled = !state.isBusy && accessIssues[binding.deviceId] == null, modifier = Modifier.weight(1f)) { Text("Open protected PDF") }
+                            OutlinedButton(onClick = { vm.renewTokenManually(binding) }, enabled = !state.isBusy && accessIssues[binding.deviceId] == null) { Text("Renew") }
+                        }
+                    }
                 }
                 TextButton(onClick = {
                     expandedDeviceId = if (expandedDeviceId == binding.deviceId) null else binding.deviceId
