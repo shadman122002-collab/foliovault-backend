@@ -2166,3 +2166,25 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - Required follow-up: design an idempotent durable cleanup/outbox mechanism that preserves the current folder/document row-lock contract, add failure-injection tests for storage-write success followed by DB commit failure and cleanup failure, verify retry and inventory behaviour, then run SQLite/PostgreSQL 18 migration/test lanes. Do not delete unknown bucket objects or use broad prefix sweeps as a workaround.
 - Staging storage permissions still require provider-side confirmation: `put_object`, `get_object`, `delete_object` and `list_objects_v2` (ListBucket for the two managed prefixes). The Owner storage-check proves only round-trip/delete on the backend actually selected; inventory additionally depends on list permissions. No Render service was selected and no live provider call was made.
 - This is a post-source Gate 4 reliability follow-up. It does not invalidate the passing SQLite/PostgreSQL test results from run #775, but it remains a release-readiness blocker until implemented and verified.
+
+## 12 December 2026 — Run #775 Android persistence-test finding and correction
+
+### Run #775 (ID `48992872788`, checkout `8ae336185550d374256e0d4a3f410a46f84a4918`)
+- Backend SQLite lane passed: `49 passed, 1 skipped, 1 warning`; the full Alembic chain reached `0012_global_ban_recovery_identity`.
+- Backend PostgreSQL 18 lane passed: `50 passed, 1 warning`; API/security suite, PostgreSQL Global Device Ban/activation concurrency test and full Alembic chain all succeeded.
+- Android Kotlin/Java compilation passed; `:app:lintAnalyzeDebug`, `:app:lintAnalyzeDebugAndroidTest`, `:app:lintAnalyzeDebugUnitTest` and `:app:assembleDebug` succeeded. The app debug package task itself assembled successfully.
+- Android unit suite ran 23 tests: 22 passed, 1 failed. The sole failure was `SecureBindingStorePersistenceTest.encryptedGrantMetadataPersistsWhileSessionTokensRemainMemoryOnly`.
+- The failure came from a test assumption about the physical file path `files/datastore/foliovault_encrypted_prefs.preferences_pb`. The in-memory grant save/load assertions, RAM-only Owner/Recipient token assertions, encrypted corruption fail-closed test and independent grant replace/remove test passed. This is a Robolectric file-layout assumption in the test, not evidence that grant persistence failed.
+- Because `:app:testDebugUnitTest` failed, the aggregate Android job failed and the APK-upload and Android 16 emulator/instrumentation steps were skipped. The `:app:assembleDebug` success is not accepted as an APK handoff; no downloadable APK artifact or Welcome screenshot came from this run.
+- Android diagnostics archive: artifact ID `16625275655` (`android-validation-diagnostics`). Instrumented diagnostics artifact ID `16624557355`; emulator stage was skipped. The XML report confirms the single failure and the other 22 successes.
+
+### Current-source correction
+- Commit `afabaaedbb831b347c82e333bae7ba0e82fdc753` updates `SecureBindingStorePersistenceTest` to use the DataStore public `Flow` (`context.folioVaultDataStore.data.first()`) and inspect the actual persisted preference key/value payload for plaintext document title and in-memory session tokens. The test no longer assumes a filesystem path or tries to read a Robolectric-specific file.
+- Current test blob SHA: `9d00ddb288884a9b9ad6768a23d4994b97dabab4`. Re-read confirmed the Flow assertion is present and the hard-coded `.preferences_pb` path is absent.
+- This correction is source-only until the next full current-head Gate 3/5 run completes. It must compile and execute in Robolectric before acceptance.
+
+### Next validation
+- The current head was `afabaaedbb831b347c82e333bae7ba0e82fdc753` immediately before this record update. PR #8 remains open/draft/unmerged; the latest observed mergeability flag was true, but no merge was requested or attempted.
+- This record update is committed with a `[gate3]` marker to trigger the next full validation against the corrected persistence test. Inspect both backend lanes, Android compile/lint/Robolectric/assemble, APK upload, Android 16 instrumentation and screenshot diagnostics for that exact head.
+- If the Robolectric suite passes, proceed through the rest of Android validation; do not mark Gate 3 complete until the emulator/instrumentation and rendered evidence are reviewed. The old failed run is not an accepted APK build.
+- The backend storage review above remains open: source-PDF object writes can orphan an encrypted blob if the SQL commit fails; production storage must fail closed on local/ephemeral configuration; deployed S3 put/get/delete/ListBucket permissions and object-storage pricing still require staging verification.
