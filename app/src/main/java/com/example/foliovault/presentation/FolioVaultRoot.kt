@@ -1,6 +1,5 @@
 package com.example.foliovault.presentation
 
-import android.animation.ValueAnimator
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ClipDescription
@@ -100,6 +99,7 @@ import com.example.foliovault.components.FolioNaturalPhotoBackground
 import com.example.foliovault.components.FolioVaultAuthorizedReveal
 import com.example.foliovault.design.FolioVaultTheme
 import com.example.foliovault.design.FolioVaultTokens
+import com.example.foliovault.design.areSystemAnimationsEnabled
 import com.example.foliovault.navigation.rememberFolioWindowPosture
 import com.example.foliovault.owner.OwnerProfileScreen
 import com.example.foliovault.owner.OwnerSecurityScreen
@@ -144,6 +144,8 @@ fun FolioVaultRoot(
     ownerState: OwnerUiState,
     recipientState: RecipientUiState,
 ) {
+    val context = LocalContext.current
+    val systemAnimationsEnabled = remember(context) { areSystemAnimationsEnabled(context) }
     var role by remember { mutableStateOf("welcome") }
     var ownerTab by remember { mutableStateOf("Overview") }
     var recipientTab by remember { mutableStateOf("Library") }
@@ -202,7 +204,7 @@ fun FolioVaultRoot(
                 targetState = role,
                 label = "folio-role-transition",
                 transitionSpec = {
-                    if (ValueAnimator.areAnimatorsEnabled()) {
+                    if (systemAnimationsEnabled) {
                         fadeIn(animationSpec = tween(FolioVaultTokens.Motion.routeEnterMillis, easing = FastOutSlowInEasing)) togetherWith
                             fadeOut(animationSpec = tween(420))
                     } else {
@@ -332,12 +334,14 @@ private fun WelcomeVault(
     onOwner: () -> Unit,
     onRecipient: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val systemAnimationsEnabled = remember(context) { areSystemAnimationsEnabled(context) }
     val connected = ownerState.serviceHealth != null
     var approachStarted by remember { mutableStateOf(false) }
     val cameraApproach by animateFloatAsState(
         targetValue = when {
             !connected -> 0.08f
-            !ValueAnimator.areAnimatorsEnabled() -> 1f
+            !systemAnimationsEnabled -> 1f
             approachStarted -> 1f
             else -> 0.08f
         },
@@ -1831,6 +1835,8 @@ private fun MessengerMessageBubble(
 
 @Composable
 private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String, onDraft: (String) -> Unit) {
+    val context = LocalContext.current
+    val systemAnimationsEnabled = remember(context) { areSystemAnimationsEnabled(context) }
     val messageListState = rememberLazyListState()
     var reportNote by remember { mutableStateOf("") }
     var selectedReport by remember { mutableStateOf<String?>(null) }
@@ -1916,7 +1922,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
             val timeline = state.selectedChatTimeline!!
             LaunchedEffect(timeline.messages.size, state.selectedChatConversationId) {
                 if (timeline.messages.isNotEmpty()) {
-                    if (ValueAnimator.areAnimatorsEnabled()) messageListState.animateScrollToItem(timeline.messages.lastIndex)
+                    if (systemAnimationsEnabled) messageListState.animateScrollToItem(timeline.messages.lastIndex)
                     else messageListState.scrollToItem(timeline.messages.lastIndex)
                 }
             }
