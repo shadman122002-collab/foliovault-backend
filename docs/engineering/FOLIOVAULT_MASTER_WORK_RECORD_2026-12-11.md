@@ -1743,3 +1743,38 @@ This is research and source inspection only. No attestation implementation, key 
 - Source commit: `90de3be3e717db90e877420ec2fcaca47d8e051b`.
 - Source/UI audit update: `docs/ui-research/FOLIOVAULT_SCREEN_BY_SCREEN_REFERENCE_AUDIT_2026-12-10.md`.
 - No Kotlin compilation, UI rendering, TalkBack, API or renewal runtime test was run.
+
+
+## 12 December 2026 — local tombstones for grants revoked by Global Device Ban
+
+### Problem
+After the Owner cleared the installation-wide ban and a fresh activation succeeded, the Recipient could still have older encrypted local grant records in DataStore. Those server grants were revoked during the ban, but without a local status bit the old records could appear active in the library and be offered to chat/notification flows. Unban must not make those grants look usable again.
+
+### Source changes
+- Added default-false `PersistedDeviceBinding.isGlobalBanRevoked`, separate from `isGlobalBanRecoveryPending`. Older encrypted JSON records decode with the new field defaulting to false; serialized backwards compatibility still needs Gate 3 verification.
+- `SecureBindingStore.markGlobalDeviceBan` writes the durable installation marker first in a dedicated DataStore edit. It then attempts a second edit to relabel matching existing bindings (same normalized server origin and signing-key fingerprint) as globally revoked.
+- If old encrypted binding data cannot be decrypted, or the optional metadata relabel fails, the already committed installation marker remains authoritative. The relabel step cannot roll back the installation-wide block or allow a replacement key to be generated.
+- `saveBindingAfterGlobalBanRecovery` clears the global-ban-revoked flag only on the newly saved/recovered binding, while preserving tombstones on other pre-ban grant rows.
+- Recipient Library keeps old grants visible for traceability and local-only unlink, displays that unban does not restore the document, and disables Open Protected PDF and Renew for globally revoked rows in both compact and expanded layouts.
+- Recipient Messages excludes globally revoked rows from the document selector and the expanded list/detail pane. Recipient Notifications refresh/read calls receive only active local bindings.
+- A newly issued activation code replaces only the corresponding local document row with a new active grant. Existing pre-ban rows remain revoked. This does not restore old server grants or access tokens.
+
+### Source commits
+- `a9604bdd7a45934173acab2e9c14c9c04e91a829` — marker-first local revoked tombstone.
+- `d95a97c0f60bd28189d78a6e2881e14f84facf0b` — Recipient Library and chat/notification filtering.
+- `2060912f2f261d22bbbb9617e981b6c89b4ead22` — expanded Reader action and chat pane list use only active bindings.
+- `468182173f2f44821071659f438d91c4a58c81af` — Global Device Ban recovery design update.
+- `f800c95041933a045a1170ffc846aac75ed6be7c` — screen audit update.
+- `495c7211fcc630c7f94c610d4b1637ec7fe0f444` — security requirements update.
+- `6a691bb8467b2e343fa38ae7c3863b0afc5932b5` — source continuation audit update.
+
+### Static read-back performed
+The latest fetched sources were checked for balanced delimiters (comments and strings excluded), new tombstone field and marker-first ordering, plus the explicit UI/filter paths:
+- SecureBindingStore.kt: local flag present, marker first, matching records relabelled, newly persisted binding clears only its own revoked flag.
+- FolioVaultRoot.kt: prior-ban notice present, Open/Renew disabled for revoked rows, chat and notification inputs filter active bindings.
+- Backend security/ban/renewal/preparation/document-deletion files and Owner/Recipient ViewModels were also fetched and lexically delimiter-checked in this pass.
+
+This is source text inspection only, not Kotlin/Python compilation or serialization proof.
+
+### Remaining verification boundary
+No Android build, Kotlin compiler, Python import/type/lint, DataStore serialization migration test, DataStore failure injection, API request, backend DB/concurrency test, screenshot, TalkBack session, APK, CI job, deployment or physical-device test was run. Gate 3 remains frozen until explicit user approval.
