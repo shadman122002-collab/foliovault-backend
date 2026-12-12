@@ -18,6 +18,7 @@ import com.example.data.OwnerFolderDto
 import com.example.data.OwnerStorageInventoryDto
 import com.example.data.HealthDto
 import com.example.data.OwnerDocumentItemDto
+import com.example.data.GlobalDeviceBanDto
 import com.example.data.RenewalRequestDto
 import com.example.data.VaultNotificationDto
 import com.example.data.VaultRepository
@@ -49,6 +50,9 @@ data class OwnerUiState(
     val storageInventory: OwnerStorageInventoryDto? = null,
     val isStorageInventoryBusy: Boolean = false,
     val storageInventoryError: String? = null,
+    val globalDeviceBans: List<GlobalDeviceBanDto> = emptyList(),
+    val isGlobalDeviceBansBusy: Boolean = false,
+    val globalDeviceBansError: String? = null,
     val latestFolderAssignment: FolderAssignmentResponseDto? = null,
     val serviceHealth: HealthDto? = null,
     val isHealthBusy: Boolean = false,
@@ -1013,6 +1017,7 @@ class OwnerViewModel(
                             )
                         }
                         refreshDocuments()
+                        refreshGlobalDeviceBans()
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -1020,6 +1025,70 @@ class OwnerViewModel(
             } catch (error: Exception) {
                 _uiState.update {
                     it.copy(isBusy = false, errorBanner = error.message ?: "Global device security change could not be confirmed.")
+                }
+            }
+        }
+    }
+
+    fun refreshGlobalDeviceBans() {
+        val current = _uiState.value
+        if (!current.isAuthenticated || current.isGlobalDeviceBansBusy) return
+        val serverUrl = current.serverUrl
+        _uiState.update { it.copy(isGlobalDeviceBansBusy = true, globalDeviceBansError = null) }
+        ownerOperationsScope.launch {
+            when (val result = repository.ownerListGlobalDeviceBans(serverUrl)) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isGlobalDeviceBansBusy = false, globalDeviceBansError = result.message)
+                }
+                is VaultResult.Success -> _uiState.update {
+                    it.copy(
+                        isGlobalDeviceBansBusy = false,
+                        globalDeviceBans = result.data,
+                        globalDeviceBansError = null,
+                    )
+                }
+            }
+        }
+    }
+
+    fun unbanGlobalDeviceKey(fingerprint: String) {
+        if (_uiState.value.isBusy) return
+        val serverUrl = _uiState.value.serverUrl
+        val normalizedFingerprint = fingerprint.trim().uppercase()
+        ownerOperationsScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            try {
+                when (val result = repository.ownerUnbanGlobalDeviceKey(serverUrl, normalizedFingerprint)) {
+                    is VaultResult.Failure -> handleOwnerFailure(result)
+                    is VaultResult.Success -> {
+                        _uiState.update { state ->
+                            state.copy(
+                                isBusy = false,
+                                globalDeviceBans = state.globalDeviceBans.filterNot {
+                                    it.keyFingerprint.equals(normalizedFingerprint, ignoreCase = true)
+                                },
+                                documents = state.documents.map { document ->
+                                    document.copy(
+                                        boundDevices = document.boundDevices.map { device ->
+                                            if (device.keyFingerprint.equals(normalizedFingerprint, ignoreCase = true)) {
+                                                device.copy(isGlobalDeviceBanned = false)
+                                            } else device
+                                        },
+                                    )
+                                },
+                                statusBanner = "The installation-wide ban was cleared. Previously revoked document grants remain revoked; issue fresh activation codes where access is still needed.",
+                                globalDeviceBansError = null,
+                            )
+                        }
+                        refreshGlobalDeviceBans()
+                        refreshDocuments()
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(isBusy = false, errorBanner = error.message ?: "Global device-key unban could not be confirmed.")
                 }
             }
         }
