@@ -23,14 +23,17 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.example.data.DeviceSummaryDto
+import com.example.data.GlobalDeviceBanDto
 import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.OwnerViewModel
 
 @Composable
 fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
     var selectedAction by remember { mutableStateOf<Pair<String, DeviceSummaryDto>?>(null) }
+    var selectedGlobalBan by remember { mutableStateOf<GlobalDeviceBanDto?>(null) }
     var sessionAction by remember { mutableStateOf<String?>(null) }
     val newPassphraseFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { vm.refreshGlobalDeviceBans() }
     DisposableEffect(Unit) { onDispose { vm.clearCredentialRotationInputs() } }
     val devices = state.documents.flatMap { it.boundDevices }.distinctBy { it.deviceId }
 
@@ -45,6 +48,42 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
             SecuritySurface {
                 Text("Bound Recipient devices", color = SecurityInk, fontWeight = FontWeight.SemiBold)
                 if (devices.isEmpty()) Text("No bound devices are currently listed.", color = SecurityMuted, fontSize = 12.sp)
+            }
+        }
+        item {
+            SecuritySurface {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Installation-wide bans", color = SecurityInk, fontWeight = FontWeight.SemiBold)
+                    TextButton(
+                        onClick = vm::refreshGlobalDeviceBans,
+                        enabled = !state.isGlobalDeviceBansBusy && !state.isBusy,
+                    ) { Text("Refresh") }
+                }
+                Text(
+                    "These records remain available even when the original PDF or device binding has been deleted. Unbanning clears the installation-wide policy only; previously revoked document grants stay revoked.",
+                    color = SecurityMuted,
+                    fontSize = 11.sp,
+                )
+                if (state.isGlobalDeviceBansBusy && state.globalDeviceBans.isEmpty()) {
+                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                }
+                state.globalDeviceBansError?.let {
+                    Text(it, color = SecurityDanger, fontSize = 11.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
+                if (!state.isGlobalDeviceBansBusy && state.globalDeviceBans.isEmpty() && state.globalDeviceBansError == null) {
+                    Text("No active installation-wide device bans.", color = SecurityMuted, fontSize = 12.sp)
+                }
+                state.globalDeviceBans.forEach { ban ->
+                    Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    Text(ban.keyFingerprint, color = SecurityInk, fontWeight = FontWeight.Medium, fontSize = 12.sp)
+                    Text("Banned: ${ban.bannedAt}", color = SecurityMuted, fontSize = 10.sp)
+                    Text("Recovery-locked documents: ${ban.recoveryDocumentCount}", color = SecurityMuted, fontSize = 11.sp)
+                    TextButton(
+                        onClick = { selectedGlobalBan = ban },
+                        enabled = !state.isBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Unban this device key") }
+                }
             }
         }
         items(devices, key = { it.deviceId }) { device ->
@@ -126,6 +165,29 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
         state.statusBanner?.let { item { Text(it, color = SecuritySuccess, fontSize = 12.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } }
     }
 
+    selectedGlobalBan?.let { ban ->
+        AlertDialog(
+            onDismissRequest = { if (!state.isBusy) selectedGlobalBan = null },
+            title = { Text("Clear installation-wide ban?", modifier = Modifier.semantics { heading() }) },
+            text = {
+                Text(
+                    "Clear the block for signing-key fingerprint ${ban.keyFingerprint}? This does not restore any previous document grant. The Owner must issue new activation codes for documents that should be shared again."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.unbanGlobalDeviceKey(ban.keyFingerprint)
+                        selectedGlobalBan = null
+                    },
+                    enabled = !state.isBusy,
+                ) { Text("Unban device key") }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedGlobalBan = null }, enabled = !state.isBusy) { Text("Cancel") }
+            },
+        )
+    }
     selectedAction?.let { pair ->
         val action = pair.first
         val device = pair.second
