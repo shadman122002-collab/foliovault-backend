@@ -1692,7 +1692,20 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
                     Text(req.recipientLabel + " · " + req.deviceLabel, color = MutedInk, fontSize = 12.sp)
                     Text("Requested: " + req.requestedAt, color = MutedInk, fontSize = 10.sp)
                     Text("Decision deadline: " + req.decisionDeadline, color = MutedInk, fontSize = 10.sp)
-                    Text("Status: " + req.status, color = if (req.status.equals("pending", true)) DeepBlue else MutedInk, fontSize = 11.sp)
+                    val renewalStatusLabel = when (req.status.lowercase()) {
+                        "pending" -> "Pending Owner decision"
+                        "approved" -> "Approved"
+                        "denied" -> "Declined by Owner"
+                        "expired" -> "Expired before Owner decision"
+                        "cancelled" -> "Cancelled because the device was globally blocked"
+                        else -> req.status
+                    }
+                    Text(
+                        "Status: " + renewalStatusLabel,
+                        color = if (req.status.equals("pending", true)) DeepBlue else MutedInk,
+                        fontSize = 11.sp,
+                        modifier = Modifier.semantics { stateDescription = renewalStatusLabel },
+                    )
                     if (req.status.equals("pending", true)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
