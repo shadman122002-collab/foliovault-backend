@@ -477,3 +477,26 @@ No build, preview, screenshot, 1.5×/2× font rendering, accessibility test, Tal
 ## 12 December 2026 — Liquid Glass material implementation status
 
 Haze 2.2.0 core and Glass dependencies are now declared. The Root's HazeState captures only the atmosphere/photo/route-gradient background. LiquidGlassNavigationSurface consumes HazeInput.Sources with ClearWhenUnavailable, GlassStyle.regular and HazePerformanceMode.Default. The Android 17 native Backdrop path remains disabled because Haze documents it as experimental. Content cards, message bodies, report rows and Recipient grant rows use StableSurface; the protected Reader remains photo-free and matte. API 24–30 may use scrim fallback; API 31–32 may use approximate blur; API 33+ supports the full Glass path. These are documented library fallbacks, not verified device results. No compile, screenshot, GPU or frame-time check was run.
+
+
+## 12 December 2026 — Owner Security persistent global-ban inventory
+
+Owner Security now includes two distinct sources of global-ban information:
+
+1. **Bound-device actions** — revoke a grant, ban/unban one document, or set/clear a global signing-key ban using a currently listed DeviceBinding.
+2. **Installation-wide ban inventory** — a separate authenticated endpoint lists active GlobalDeviceBan rows by fingerprint, reason, timestamp and count of documents still locked to that fingerprint. The Owner can clear the policy by fingerprint even when the original document and binding rows have been deleted.
+
+The new UI path is:
+- OwnerSecurityScreen entry refreshes the global-ban inventory.
+- The inventory has independent loading, empty, error and manual-refresh states.
+- Each active fingerprint opens a confirmation dialog that explains old grants remain revoked and fresh activation codes are required for future sharing.
+- The fingerprint-level unban result refreshes the inventory and document/device summaries.
+- Owner ViewModel clears this inventory on sign-out, all-session revocation, session expiry and server-origin change. Late responses are ignored when the Owner session/server snapshot no longer matches.
+
+Source contract:
+- `GET /api/v1/owner/device-key-bans` — Owner-authenticated active ban inventory (bounded to the newest 200 records).
+- `POST /api/v1/owner/device-key-bans/{fingerprint}/unban` — validates a 16-character hexadecimal SPKI fingerprint, serializes with same-key activation/auth through the PostgreSQL advisory lock and clears only the active ban row. It does not reactivate old grants or clear document recovery locks.
+
+The Recipient local marker can now also be reconciled by a fresh ordinary activation after Owner unban: the original Keystore key remains mandatory while the marker exists, the server must accept the new activation after its ban check, and encrypted binding persistence + marker removal occur atomically. Key-bound recovery flows remain unchanged.
+
+This is a source-level screen/API reconciliation only. No API call, build, screenshot, runtime session test, DB or concurrency test was run.
