@@ -1363,9 +1363,19 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                 state.statusBanner?.let { InlineNotice(it, false) }
                 state.chatError?.let { InlineNotice(it, true) }
                 state.chatStatus?.let { InlineNotice(it, false) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = vm::refreshDocuments) { Icon(Icons.Rounded.Refresh, null); Text("Refresh") }
-                    OutlinedButton(onClick = vm::refreshFolders) { Icon(Icons.Rounded.Folder, null); Text("Folders") }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val stackActions = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.5f
+                    if (stackActions) {
+                        Column(Modifier.fillMaxWidth()) {
+                            OutlinedButton(onClick = vm::refreshDocuments, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Rounded.Refresh, null); Text("Refresh") }
+                            OutlinedButton(onClick = vm::refreshFolders, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Rounded.Folder, null); Text("Folders") }
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = vm::refreshDocuments) { Icon(Icons.Rounded.Refresh, null); Text("Refresh") }
+                            OutlinedButton(onClick = vm::refreshFolders) { Icon(Icons.Rounded.Folder, null); Text("Folders") }
+                        }
+                    }
                 }
             }
         }
@@ -1783,9 +1793,19 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
                 IconButton(onClick = vm::refreshChatInbox) { Icon(Icons.Rounded.Refresh, "Refresh inbox") }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { vm.refreshChatReports("open") }, enabled = !state.isChatReportsBusy) { Text("Open reports (${state.chatReports.size})") }
-                TextButton(onClick = vm::clearSelectedChat) { Text("Back to inbox") }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val stackActions = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.5f
+                if (stackActions) {
+                    Column(Modifier.fillMaxWidth()) {
+                        TextButton(onClick = { vm.refreshChatReports("open") }, enabled = !state.isChatReportsBusy, modifier = Modifier.fillMaxWidth()) { Text("Open reports (${state.chatReports.size})") }
+                        TextButton(onClick = vm::clearSelectedChat, modifier = Modifier.fillMaxWidth()) { Text("Back to inbox") }
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { vm.refreshChatReports("open") }, enabled = !state.isChatReportsBusy) { Text("Open reports (${state.chatReports.size})") }
+                        TextButton(onClick = vm::clearSelectedChat) { Text("Back to inbox") }
+                    }
+                }
             }
         }
 
