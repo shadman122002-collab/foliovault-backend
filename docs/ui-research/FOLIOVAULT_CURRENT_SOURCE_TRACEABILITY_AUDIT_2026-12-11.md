@@ -13,7 +13,7 @@ The audit re-opened the user-authored `Pasted text(2).txt` in the Library and re
 
 - The visible zero-reuse, research-first, Light Glass × Natural Atmosphere, cross-OS research, motion and adaptive requirements are authoritative.
 - The missing remainder of the file is not available and must not be invented as source-confirmed requirements.
-- The 8 December `FolioVault_Final_Completion_Gates_and_Latest_Discussion` record governs the seven-gate order, UI-first testing freeze, security preservation, and evidence-based reporting.
+- The 8 December `FolioVault_Final_Completion_Gates_and_Latest_Discussion` record governs the seven-gate order, UI-first testing freeze, security preservation, and evidence-based reporting. A later direct user clarification on 12 December establishes Liquid Glass as the Mother Theme; older Light-Mode-only wording is superseded on this point.
 - The 29-image reference archive has a separate per-image analysis/mapping in `FOLIOVAULT_REFERENCE_IMAGE_ANALYSIS_2026-12-11.md`. That mapping is design traceability, not visual acceptance or production-asset licensing approval.
 - The 5 December research addendum distinguishes platform guidance, FolioVault decisions and unresolved runtime acceptance.
 
@@ -38,7 +38,7 @@ The PR diff removes the rejected `app/src/main/java/com/example/ui/experience/` 
 
 | User requirement / approved direction | Current source evidence | Source status |
 |---|---|---|
-| Light Mode only | `FolioVaultTheme.kt` uses a light color scheme; no dark theme branch in the root | Implemented in source |
+| Liquid Glass Mother Theme | `FolioVaultRoot.kt` exposes bounded `LiquidGlassNavigationSurface` / `LiquidGlassNavigationItem`; `FolioVaultTheme.kt` supplies semantic palette and tokens | Navigation naming/functional layer present; true backdrop blur/refraction and rendered material acceptance remain open |
 | One role workspace at a time | `FolioVaultRoot.kt` routes the selected `welcome`, `owner`, or `recipient` role through one AnimatedContent branch | Implemented in source |
 | Premium light glass and stable content separation | New theme, root atmosphere, `StableSurface` G3 content surfaces, bounded G1 navigation glass and matte reader canvas | Present; visual calibration pending |
 | Distinct outer pearl vault and blue technical core | `FolioDigitalVault3D.kt` and authorization reveal | Present in source; visual fidelity pending |
@@ -861,3 +861,12 @@ Current source blobs: `FolioVaultRoot.kt` `8e182b4ae597fff18274c4d0f1f37f84489d2
 Current source blobs: `OwnerViewModel.kt` `8fe06db45b225472e89e4898fa43e65cbf3e108d`; `FolioVaultRoot.kt` `dec49dee4d9d6e7e1b0f5f77c0a2fa0de60e1e81`. Source commits: `6b92c6d5a5b196467a3966b1ac8ea82368f7b4f0`, `65fe287fd756a603c5da869bcd710bda4715094e`, `d2f8b7e13fe071ac9cf2a198c4176c3386060b86`. Screen-audit table repair: `0d800ac3c6e2c2f680440e6c2dc86f06d35caca0`.
 
 Manual source review only. No server response, parallel request, logout race, failed-upload retry or device behavior was executed.
+
+## 12 December 2026 — Mother Theme correction and source naming
+
+The user clarified that **Liquid Glass is the Mother Theme**. Do not treat Light Mode as the Mother Theme or a separate priority. Colour mode and material identity are separate concerns; this correction does not silently select a new colour-mode implementation.
+
+- Renamed the active navigation primitives to `LiquidGlassNavigationSurface` and `LiquidGlassNavigationItem` in `FolioVaultRoot.kt`.
+- `FolioVaultTheme.kt` now documents Liquid Glass as the Mother Theme and describes its current light-toned semantic palette as a palette choice, not the material identity.
+- Current implementation uses tinted translucent fills, gradients, edge highlights and stylized droplet-like highlights. It does **not** yet implement verified live backdrop blur, optical refraction/distortion or physically accurate water droplets. These remain material implementation and rendered-acceptance gaps.
+- Milky Opal vault shell, FAV natural-scene gradient and Blue System Core remain separate visual systems.
