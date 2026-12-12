@@ -287,3 +287,16 @@ The page retry is bounded to one renewal/retry cycle; this is not a loop or a ba
 Exact source blobs: RecipientViewModel.kt `203a36bbbca10bf9d2993d537f9434b9284515d9`; VaultRepository.kt `3d1257cfbc1ff1426f84229b0c87fb1e131bd96d`.
 
 No runtime proof is claimed. All new expiry/race routing remains untested under the current Gate 3 freeze.
+---
+
+## 20. 12 December 2026 — Owner Overview folder inventory
+
+The Owner UI action count remains **41 Owner actions / 26 Recipient actions**; no new ViewModel action was added for this presentation feature.
+
+| Screen | Source component | Data source | Displayed result/state |
+|---|---|---|---|
+| Owner Overview → Folder inventory | `OwnerFolderInventory()` at `FolioVaultRoot.kt:1044-1134` | Existing `OwnerUiState.folders: List<OwnerFolderDto>` with nested `FolderDocumentDto`; matching `OwnerUiState.documents` by document ID for device labels. | All returned folders and child PDFs; folder count/update time; PDF title/Recipient label/enabled state; server-reported active-device count; actual non-revoked/non-document-banned/non-global-banned device labels where available. |
+| Folder refresh | Existing `OwnerViewModel.refreshFolders()` | Existing `GET api/v1/owner/folders` repository method | Busy, empty, error and last-available-data states; no invented fallback records. |
+| Manage action | Existing tab callback to `Library` | Existing OwnerLibrary folder/doc actions | Reuses current create/rename/delete/move/code issue workflows; the dashboard inventory itself is read-only. |
+
+Hydration dependency: OwnerWorkspace calls `refreshDocuments()` for first entry; successful document refresh chains folder and storage inventory refresh. This card adds no new API endpoint, state mutation or public action. Static UI mapping only; the full-list performance/font-scale/interaction/accessibility acceptance remains open.
