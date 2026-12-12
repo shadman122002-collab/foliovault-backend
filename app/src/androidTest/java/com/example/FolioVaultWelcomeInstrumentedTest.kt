@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextReplacement
@@ -35,6 +36,9 @@ class FolioVaultWelcomeInstrumentedTest {
         }
 
         composeRule.onNodeWithTag("welcome-stage-scroll").assertExists()
+        composeRule.onNodeWithContentDescription(
+            "FolioVault digital vault illustration. Decorative animation only; authorization is controlled by the verified access flow."
+        ).assertExists()
         composeRule.onNodeWithText("HTTPS server URL").assertExists()
         composeRule.onNodeWithTag("welcome-server-url")
             .performClick()
