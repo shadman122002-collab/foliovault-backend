@@ -184,13 +184,13 @@ class NeonObjectBlobStore(EncryptedBlobStore):
 
 
 def get_blob_store(settings: Settings) -> EncryptedBlobStore:
-    backend = settings.STORAGE_BACKEND.lower()
+    backend = settings.validated_storage_backend()
     if backend in {"neon", "neon_object_storage", "object-storage"}:
         return NeonObjectBlobStore(settings)
     if backend == "r2":
         return CloudflareR2BlobStore(settings)
     if backend == "local":
         return LocalEncryptedBlobStore(settings.LOCAL_STORAGE_DIR)
-    raise ValueError(
-        "Unsupported STORAGE_BACKEND. Use 'neon', 'r2', or 'local'."
-    )
+    # validated_storage_backend() rejects unknown values; retain an explicit
+    # defensive branch in case the supported backend list changes independently.
+    raise ValueError("Unsupported STORAGE_BACKEND.")
