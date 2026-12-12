@@ -1827,3 +1827,43 @@ No Android build, Kotlin compiler, Python import/type/lint, DataStore serializat
 ### Acceptance language
 - Do not use “app-ready”, “release-ready”, “tested”, “secure”, “passed”, or “complete” for a gate until its defined evidence exists.
 - Do not treat skipped CI as a pass, static code inspection as runtime validation, a debug APK as a signed release, or source-level ban enforcement as proof of permanent physical-device identity.
+
+
+## 12 December 2026 — Gate 3/5 first-run findings and remediation
+
+### First authorised validation run #714 (baseline commit f7f7fff6e10e7d48da93f0a1e8bc5144cf55257c)
+- Python backend module compilation passed.
+- Backend test lane: 45 passed, 3 failed. All three were stale chat tests:
+  1. Old Owner-first request endpoint expected 201 although the removed route correctly returns 404.
+  2. Chat moderation ban expected the installation-wide DEVICE_POLICY_BANNED code instead of scoped CHAT_POLICY_BANNED.
+  3. Chat report lifecycle test still opened an Owner-first request.
+- The tests were corrected to assert Recipient-first initiation, Owner review/acceptance, and the separation between chat-only moderation and protected-PDF grant access. The backend route/security behavior was not weakened.
+- Android toolchain setup passed (JDK 21, Gradle wrapper, Android 17 SDK 37.2 components).
+- Android compilation failed before lint/unit/instrumentation/APK stages. Diagnostics identified:
+  - missing Compose keyboard, semantics-role, background/shape and window-position imports;
+  - use of nested BoxWithConstraints maxWidth/maxHeight without capturing the outer constraints;
+  - stale preparation UI property names;
+  - an explicit lambda parameter referenced as implicit it;
+  - missing Recipient-side Repository wrappers for existing report and conversation-lifecycle Retrofit routes;
+  - generic VaultResult.Success branches requiring star projections.
+- No APK artifact was produced by run #714. Emulator/instrumented tests and UI capture were skipped because Kotlin compilation failed. This run is a failed baseline, not an acceptance pass.
+
+### Source and CI remediation commits
+- 1505857df4a603fc21ba2bb1d2f8bbe756e056d9: Recipient-first chat tests and distinct chat-policy ban expectations.
+- 3b891d9190341e38e2c73270258fa4a1e88ec4df: PostgreSQL-only global-ban/activation concurrency regression test using a barrier; SQLite explicitly skips this test.
+- f3e062ed9e6c5916581a65998974a33cd0bf240d: separate PostgreSQL 18 service-backed backend validation and Alembic migration job; the original SQLite validation remains.
+- 2bc9c79ef43832b68585d56695d1e182e1d2edf2: Liquid Glass Root import/constraint-scope fixes and correct Recipient preparation counters.
+- f5d28a36bd68ffd2cd72c7d3b995d868539cee91: protected Reader window-coordinate and constraint-scope fixes.
+- 8dd6b98a88d89003447a1cb40a86921533bf9fb6: Owner profile semantics-role import.
+- ce562e2e2d0b53f312815e9313568e2896cf8e6d: Owner Security keyboard/background/shape imports.
+- 7d6d167d91793ee0936e0248ea396ce65ec89c9c: explicit coroutine cancellation import for safe DataStore error propagation.
+- f34e5ca9d3b4d2849e8ab01038db854a43040fab: Recipient ViewModel lambda and generic-result fixes.
+- 6e0b3d5f85ec4c32a4e623ee309096968e5d2554: Recipient Repository wrappers for the already-defined chat report and lifecycle API operations.
+- A fresh full validation run is now required on the combined branch head. Do not mark any remediation validated until the new run finishes and its logs/artifacts have been inspected.
+
+### Additional validation status and operational boundary
+- The new PostgreSQL lane must run the complete backend suite against PostgreSQL 18 and apply the full Alembic chain to a separate ephemeral database. This is CI infrastructure, not a migration of either connected Neon project.
+- Neon staging's read-only branch description was reachable, but SQL queries were rejected with HTTP 401. No Neon SQL write or migration was attempted.
+- Render tooling has one available workspace but none selected. Do not list service variables, inspect deployment secrets, edit service configuration or deploy until the user explicitly chooses the workspace.
+- PR #8 remains open, draft and unmerged. A current mergeable=false result is under review; no merge attempt will be made.
+- All Gate 3/5 remediation remains pending rerun and review. No APK, tests, emulator acceptance, PostgreSQL pass, production deployment, release signature or physical-device acceptance is yet established.
