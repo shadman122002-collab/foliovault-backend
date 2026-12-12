@@ -245,3 +245,27 @@ Current exact source blobs:
 - DeviceKeyManager: `bb3543b02c3073d518a8a73683a2d67f678ad89e`.
 
 Active PR #8: open, draft, unmerged; exact branch HEAD `ced0e4da7675a881c489c44fdc7d64b1520d3e0a`; base `main` = `0a725c339863fe0894871da14d546380b64aba87`. These are source-level read-backs only; the additional cancellation/reset and unlink races have not been compiled or executed. No build/lint/test/CI/APK command has been run under the Gate 3 freeze.
+
+---
+
+## 18. 12 December 2026 — server-success/local-reload result semantics
+
+The public ViewModel action inventory remains **41 Owner actions / 26 Recipient actions**. This section clarifies the outcomes of existing actions; it does not introduce new public ViewModel actions.
+
+| Public action | Success path | Follow-up local reload failure |
+|---|---|---|
+| `renewTokenManually(binding)` | Repository completes challenge/proof/token exchange, updates the RAM token and persists the exact existing encrypted binding before returning Success. | The ViewModel separately catches the later list-read error. For a transient error it updates only the exact matching entry in the last verified BoundVault snapshot and reports that renewal/save succeeded but the vault list needs reopening. It does not clear the fresh token or insert an absent grant. |
+| `openProtectedDocument(binding)` | The metadata refresh is saved against an existing grant; the preparation endpoint reports all required pages ready; only then is the continuous protected Reader opened. | If the final local-list read fails transiently, the Reader may open only when the last verified snapshot contains the same exact grant identity. The returned, already-persisted metadata replaces that entry. If there is no matching verified entry, Reader entry is denied and the screen requests a vault reload. |
+| `unlinkDevice(binding)` | Repository clears the matching RAM token, removes the local encrypted grant, and retires the shared device signing key only when the remaining grant list is readable and empty. | If the count/read is unknown, Repository preserves the shared signing key. If ViewModel's subsequent list reload fails, it removes only the exact unlinked identity from the last verified UI snapshot, clears related chat/notifications, and explicitly says Owner/server-side authorization is unchanged. The normal reload-success path also clears those presentation records and updates the notification binding-set identity. |
+| Internal `handleVaultFailure(binding, LOCAL_BINDING_RECORD_REMOVED)` | A late renewal/metadata write is refused by guarded update because the matching grant was already removed. The handler normally reloads the remaining local grants. | On transient reload failure, it removes that exact identity from the previous verified snapshot, closes only the associated Reader/chat/notification surface and does not overwrite either local-recovery state or the installation-wide device-ban state. |
+
+The fallback identity comparison requires server URL, device ID, document ID, Keystore key alias and public-key fingerprint to match. It is a no-resurrection/read-model correction, not an alternate grant-creation path. Activation remains the only flow that may add a grant.
+
+### Owner session action reconciliation
+
+- Owner sign-in/restoration and credential rotation use the server-returned session expiry epoch. Rotation installs the replacement session and restarts the expiry job.
+- Expiry and server-side authentication failure synchronously clear the private Owner workspace, cancel the active Owner operations scope, clear the in-memory session in non-cancellable cleanup and only then re-enable sign-in.
+- `signOut()` clears local/private state before best-effort remote logout; `revokeAllSessions()` clears the session and workspace after server success.
+- Owner's current contract is expiry followed by re-authentication, not automatic session renewal. Recipient grant-token renewal is a separate device proof-of-possession workflow.
+
+This is static source-call-site/action-state reconciliation only. It does not establish runtime concurrency, exact expiry timing, process-death or server integration correctness. Gate 2 remains in progress; Gate 3 remains frozen.
