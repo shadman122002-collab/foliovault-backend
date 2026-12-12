@@ -1,5 +1,6 @@
 import base64
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 import os
@@ -35,6 +36,7 @@ from app.storage import get_blob_store as build_blob_store  # noqa: E402
 from app.models import (  # noqa: E402
     ActivationCode,
     DeviceBinding,
+    GlobalDeviceBan,
     DocumentPreparation,
     OwnerCredential,
     PreparedPage,
@@ -1470,6 +1472,77 @@ def test_global_device_ban_blocks_other_document_grants_and_activation_until_unb
             assert first_binding.access_expires_at is not None
             assert second_binding.access_expires_at is not None
 
+
+
+def test_postgres_global_device_ban_serializes_concurrent_same_key_activation():
+    # SQLite's locking model does not implement PostgreSQL advisory locks or
+    # SELECT FOR UPDATE. This test is meaningful only in the PostgreSQL CI lane.
+    if engine.dialect.name != "postgresql":
+        pytest.skip("PostgreSQL advisory-lock race test")
+
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        _, first_device, _ = _activate_document_with_key(
+            client, owner_token, _generate_ec_keypair()[1], "Existing installation grant"
+        )
+        with SessionLocal() as db:
+            original = db.get(DeviceBinding, first_device)
+            assert original is not None
+            fingerprint = original.key_fingerprint
+            public_key_spki_b64 = original.public_key_spki_b64
+
+        _, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        barrier = Barrier(3)
+
+        def apply_global_ban():
+            barrier.wait(timeout=20)
+            return client.post(
+                f"/api/v1/owner/devices/{first_device}/global-ban",
+                headers=owner_headers,
+            )
+
+        def activate_same_key():
+            barrier.wait(timeout=20)
+            return client.post(
+                "/api/v1/activate",
+                json={
+                    "activation_code": activation_code,
+                    "public_key_spki_b64": public_key_spki_b64,
+                    "key_algorithm": "EC_P256_SHA256",
+                    "key_security_level": "TEE",
+                    "device_label": "Concurrent same-key activation",
+                },
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            ban_future = pool.submit(apply_global_ban)
+            activation_future = pool.submit(activate_same_key)
+            barrier.wait(timeout=20)
+            banned = ban_future.result(timeout=45)
+            activated = activation_future.result(timeout=45)
+
+        assert banned.status_code == 200, banned.text
+        assert banned.json()["status"] == "global_device_banned"
+        assert activated.status_code in {200, 403}, activated.text
+        if activated.status_code == 403:
+            assert activated.json()["detail"]["code"] == "DEVICE_POLICY_BANNED"
+
+        with SessionLocal() as db:
+            active_ban = db.scalar(
+                select(GlobalDeviceBan).where(
+                    GlobalDeviceBan.key_fingerprint == fingerprint,
+                    GlobalDeviceBan.unbanned_at.is_(None),
+                )
+            )
+            assert active_ban is not None
+            all_key_bindings = db.scalars(
+                select(DeviceBinding).where(DeviceBinding.key_fingerprint == fingerprint)
+            ).all()
+            assert all_key_bindings
+            assert all(binding.is_revoked for binding in all_key_bindings), (
+                "A same-key activation must not survive a completed global-ban transaction."
+            )
 
 def test_chat_report_review_block_close_and_reopen_lifecycle():
     with TestClient(app) as client:
