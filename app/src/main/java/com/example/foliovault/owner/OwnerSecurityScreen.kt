@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -60,10 +61,21 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
                     color = if (device.isGlobalDeviceBanned || device.isDocumentBanned || device.isRevoked) SecurityDanger else SecuritySuccess,
                     fontSize = 11.sp,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { selectedAction = "revoke" to device }, enabled = !device.isRevoked && !state.isBusy) { Text("Revoke access") }
-                    TextButton(onClick = { selectedAction = "document-ban" to device }, enabled = !device.isRevoked && !state.isBusy) { Text(if (device.isDocumentBanned) "Unblock document" else "Block document") }
-                    TextButton(onClick = { selectedAction = "global-ban" to device }, enabled = !state.isBusy) { Text(if (device.isGlobalDeviceBanned) "Unban device" else "Block device") }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val stackActions = maxWidth < 480.dp || LocalDensity.current.fontScale >= 1.5f
+                    if (stackActions) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            TextButton(onClick = { selectedAction = "revoke" to device }, enabled = !device.isRevoked && !state.isBusy, modifier = Modifier.fillMaxWidth()) { Text("Revoke access") }
+                            TextButton(onClick = { selectedAction = "document-ban" to device }, enabled = !device.isRevoked && !state.isBusy, modifier = Modifier.fillMaxWidth()) { Text(if (device.isDocumentBanned) "Unblock document" else "Block document") }
+                            TextButton(onClick = { selectedAction = "global-ban" to device }, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth()) { Text(if (device.isGlobalDeviceBanned) "Unban device" else "Block device") }
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextButton(onClick = { selectedAction = "revoke" to device }, enabled = !device.isRevoked && !state.isBusy) { Text("Revoke access") }
+                            TextButton(onClick = { selectedAction = "document-ban" to device }, enabled = !device.isRevoked && !state.isBusy) { Text(if (device.isDocumentBanned) "Unblock document" else "Block document") }
+                            TextButton(onClick = { selectedAction = "global-ban" to device }, enabled = !state.isBusy) { Text(if (device.isGlobalDeviceBanned) "Unban device" else "Block device") }
+                        }
+                    }
                 }
                 TextButton(onClick = { selectedAction = "chat-reset" to device }, enabled = !state.isBusy) { Text("Reset messaging policy") }
             }
