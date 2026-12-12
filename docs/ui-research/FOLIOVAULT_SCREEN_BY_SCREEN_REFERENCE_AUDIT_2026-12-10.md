@@ -351,3 +351,102 @@ This is a source/read-back trace, not final security acceptance. No build, compi
 ## 12 December 2026 — Mother Theme correction
 
 The user clarified that Liquid Glass is the Mother Theme. The former Light-Mode-only heading is superseded: do not use Light Mode as the visual identity or primary design priority. The active navigation code has been renamed to `LiquidGlassNavigationSurface` / `LiquidGlassNavigationItem`. Current source has stylized neutral reflections and droplet-like highlights but no verified live backdrop blur or optical refraction. Keep Milky Opal, FAV Natural-Scene Gradient and Blue System Core distinct. The separate colour-mode choice is not resolved by this material-system correction.
+
+
+---
+
+## 12 December 2026 — final source-level route/state/action, adaptive and reference reconciliation
+
+### Authority correction
+Liquid Glass is the Mother Theme. The earlier Light-Mode-only heading is superseded and must not be used as the product's material identity. Colour mode is separate. The separate source-board filename/numbering remains provenance only; it does not override the Liquid Glass Mother Theme. FAV, Milky Opal and Blue System Core remain separate.
+
+### Route × state × action closure (source observation)
+
+| Role / route | States represented in active source | User actions and recovery paths | Source location |
+|---|---|---|---|
+| Welcome / server connection | URL draft, disconnected, health check busy, invalid HTTPS/health error, connected/role choice | Edit server URL, Connect only after health confirmation, change server, enter Owner or Recipient role | FolioVaultRoot.kt — WelcomeVault; OwnerViewModel server settings |
+| Owner session / sign-in | Session restoration busy, unauthenticated form, busy sign-in, auth error/status, authenticated document hydration, document-load error | Restore session, sign in, retry document hydration, back to Welcome | FolioVaultRoot.kt — OwnerWorkspace / OwnerSignIn; OwnerViewModel |
+| Owner Overview | Document loading/empty/error; folder loading/empty/error; storage busy/error; live folder/document/device inventory | Refresh documents/activity/folders/storage; navigate to Library; inspect actual assignment/device restriction data | OwnerOverview / OwnerFolderInventory; OwnerViewModel; API DTOs |
+| Owner Library | PDF picker idle/validation error; sequential upload current-file and batch progress; partial success/failure; reselect failed file; folder loading/empty/error; document loading/empty; activation code reveal/expiry; mutation busy/error/status | Select multiple PDFs, upload sequentially as independent Recipient grants, reselect only failed PDF, clear upload summary, create/rename/delete/move folders, issue folder/document activation codes, enable/disable/delete document, refresh | OwnerLibrary; OwnerViewModel; VaultRepository; folder/document API DTOs |
+| Owner Activity | Renewal requests loading/empty/error; notifications loading/empty/error; pending/decided request status | Refresh, approve/decline through confirmation dialog, mark notification read | OwnerActivity; OwnerViewModel |
+| Owner Messages | Inbox loading/empty/error; selected timeline; request pending/accepted/rejected; closed/open; blocked/unblocked; busy/error/status; moderation report list/review | Refresh inbox/reports, open/back to conversation, accept/reject Recipient-originated request, send only when accepted and unblocked, close/reopen, block/unblock, dismiss/hide/block report decision with confirmation/review note | OwnerMessages; OwnerViewModel; chat DTOs |
+| Owner Security | No bound devices/list; active/revoked/document-banned/global-device-banned states; credential-rotation validation/busy/error; session actions | Revoke binding, separately ban/unban one document, separately ban/unban installation-wide device, reset messaging policy, rotate Owner credential, revoke all sessions/sign out; destructive actions require confirmation | OwnerSecurityScreen; OwnerViewModel |
+| Owner Profile | Local-only portrait/default identity, crop zoom/horizontal/vertical state, save/error/status, server session expiry | Pick/crop/save portrait, navigate to Security, sign out; portrait never changes authorization identity | OwnerProfileScreen; OwnerViewModel |
+| Recipient bootstrap / recovery | Bootstrapping, BootstrapFailed, NeedsActivation, BoundVault, Revoked, Disabled, GlobalDeviceBanned, LocalRecoveryRequired, LocalGrantDataUnavailable | Header Refresh retries initialization; activate with one-time code; recover local state only through explicit recovery; globally banned device can attempt same-key recovery only when original key/marker is verifiable; no new-key bypass | RecipientWorkspace / RecipientActivation / RecipientLocalRecovery; RecipientViewModel; SecureBindingStore |
+| Recipient Library / add grant | Grouped local grant list by returned folderName; empty; per-grant access issue; adding document; expanded details; unlink confirmation | Add another document, open protected PDF, renew device-bound token, expand details, unlink only local encrypted binding after confirmation | RecipientLibrary; RecipientViewModel; VaultRepository |
+| Recipient preparation | Server preparation busy with real percent/page counts/stage; preparation error; retry; stop waiting | Stop waiting without claiming to cancel server work; retry preparation; open Reader only after prepared state | RecipientPreparation; RecipientViewModel; preparation DTO |
+| Protected Reader | Continuous vertical protected page stream; page loading; page-specific error/retry; global error; zoom; privacy veil/paused state; Lamp state; fold posture prompt | Retry individual page, zoom/reset, privacy veil close/return, close Reader, Lamp on/off; no Previous/Next or page-jump navigation | FolioProtectedReader; RecipientViewModel; protected-page DTOs |
+| Recipient Notifications | Loading/empty/error/list/read/unread | Refresh and mark read | RecipientNotifications; RecipientViewModel |
+| Recipient Messages | No grant; loading; no timeline/start request; pending/accepted/rejected request; closed/open; blocked/unblocked; send disabled/enabled; error/status | Select grant, load conversation, create initial request, send only after Owner acceptance and while open/unblocked, close/reopen, block/unblock, report message | RecipientMessages / RecipientChatConversationPane; RecipientViewModel |
+
+This is a source route/state/action reconciliation. It does not establish that remote API responses, races, retries, or accessibility announcements work at runtime. Owner/Recipient public ViewModel inventory remains 41/26; the two lifecycle onCleared overrides are not user actions. The action matrix remains the canonical per-action call-site map.
+
+### Responsive/adaptive source rules
+
+| Available app window / posture | Active source behavior | Qualification |
+|---|---|---|
+| Compact width <600 dp | Bottom Liquid Glass navigation; content occupies remaining height | Source branch only |
+| Medium width 600–839 dp | 132 dp navigation rail | Source branch only |
+| Expanded width >=840 dp | 220 dp navigation rail with labels | Source branch only |
+| Messaging split pane | Requires width >=700 dp and height >=480 dp; otherwise one-pane list/detail progression | Corrected 12 Dec to avoid cramped short-height landscape/split-screen layouts |
+| Vertical separating/book fold | Requires width >=600 dp and height >=520 dp, plus left pane >=160 dp and right pane >=240 dp; navigation and content stay on separate sides | Source geometry only; hinge coordinates not device-verified |
+| Horizontal/tabletop fold | Requires width >=480 dp and height >=600 dp, upper task area >=220 dp and lower navigation area >=64 dp; unusual geometry uses a reversed safe-pane fallback | Source geometry only |
+| Separating hinge with unusable segments | Explicit Adjust the foldable posture state; no interactive content intentionally drawn through the hinge | Source geometry only |
+| Short-height / IME | Welcome pairs weighted vertical scroll with imePadding/adjustResize; auth/activation/preparation use ScrollableCenteredColumn; profile scrolls; main information lists use LazyColumn | Runtime reachability still unverified |
+
+The compact/medium/expanded thresholds align with Android's current app-window width classes (<600, 600–839, >=840 dp). The implementation also considers app-window height and fold posture rather than device-name checks. This is not a claim that every large/desktop class (1200/1600 dp) has a separate composition; expanded navigation remains the current branch for >=840 dp.
+
+### Accessibility and motion source review
+
+- Most content typography uses Compose sp units, so it inherits system font scaling; no custom fontScale clamp or override was found in the audited Root, Reader, Profile and Security files. This is a source fact only. No 1.5×/2× rendering or clipping check has been performed.
+- Navigation items have an explicit 48 dp minimum height; profile Security row has a 48 dp minimum; custom conversation rows use at least 56 dp; standard Material buttons/IconButtons retain framework minimum interactive sizing. No full pointer/keyboard target audit is claimed.
+- Owner Security credential rotation has an explicit IME Next focus handoff to the new passphrase. Owner Library has a focus handoff from Recipient label to Private note; the note remains multiline. Global hardware-keyboard traversal and focus restoration remain unverified.
+- Root, Profile, Security and Reader expose headings, named controls and polite live-region status/error announcements at key state boundaries. This does not establish complete TalkBack traversal or that every dynamic label is announced correctly.
+- Existing source-token contrast calculations apply to declared solid semantic surfaces only. They do not measure the actual FAV photograph + gradient + Liquid Glass composite; composite contrast remains unaccepted.
+- Route transition, vault camera/door and Reader Lamp source paths check Android's animator-enabled state. The vault reveal now skips its fixed pre/post waits when system animations are disabled. Owner/Recipient chat auto-scroll now uses immediate scrollToItem when animations are disabled. This is system-animation handling, not proof of a complete accessibility motion preference or runtime reduced-motion acceptance.
+
+### 29-image ZIP reference → active source mapping
+
+The table below uses the canonical ZIP member order from refimg.zip. It is distinct from the separate user-supplied board's numbering.
+
+| ZIP image | Active FolioVault source mapping | Application boundary |
+|---|---|---|
+| 01 | FolioDigitalVault3D.kt | Separate Milky Opal vault shell |
+| 02 | FolioDigitalVault3D.kt | Cyber-forensic chamber depth, not copied dark palette |
+| 03 | FolioDigitalVault3D.kt | Bright circular chamber / portal geometry |
+| 04 | FolioDigitalVault3D.kt | Blue System Core only |
+| 05 | WelcomeVault + FolioDigitalVault3D.kt | Distant-to-near vault approach |
+| 06 | FolioDigitalVault3D.kt | Camera corridor / vanishing-point depth |
+| 07 | OwnerSecurityScreen.kt + security iconography | Security motif, not a repeated decorative badge |
+| 08 | FolioDigitalVault3D.kt | Server/data-centre geometry around the core |
+| 09 — RefImg/fav.jpeg | FolioNaturalAtmosphere.kt + PageThemeAtmosphere in FolioVaultRoot.kt | FAV rainforest + localized scene-matched gradient; not Milky Opal and not a production asset |
+| 10 | FolioDigitalVault3D.kt | Radial iris/aperture door |
+| 11 | FolioDigitalVault3D.kt + FolioNaturalAtmosphere.kt | Airy transition/corridor material cues |
+| 12 | OwnerOverview() | Dashboard information hierarchy |
+| 13 | OwnerOverview(), OwnerActivity(), OwnerMessages() | Separate overview/activity/message groups; no fabricated analytics |
+| 14 | OwnerLibrary(), OwnerFolderInventory(), RecipientLibrary() | Document rows, folders and actual grant metadata |
+| 15 | FolioProtectedReader.kt | Only supported zoom/Lamp/break controls; no unsupported Night/Parchment modes |
+| 16 | OwnerProfileScreen.kt | Local identity/profile/crop; no social metrics/share feature |
+| 17 | WelcomeVault() + AdaptiveWorkspaceNavigation() + LiquidGlassNavigationSurface() | Nature-backed functional navigation |
+| 18 | AdaptiveWorkspaceNavigation(), OwnerMessages(), RecipientMessages() | Expanded/tablet pane organization |
+| 19 | LiquidGlassNavigationSurface() + LiquidGlassNavigationItem() | Contextual floating navigation/control composition |
+| 20 | OwnerSignIn() + RecipientActivation() | Authentication form composition; no unrelated fields |
+| 21 | WelcomeVault() + FolioVaultAuthorizedReveal() | Identity reveal/action composition; not ZIP image 16 |
+| 22 | OwnerActivity() | Renewal timeline grouping from real timestamps |
+| 23 | OwnerSignIn() + RecipientActivation() | Alternate forest-auth reference |
+| 24 | WelcomeVault() | Calm hero/action composition |
+| 25 | FolioProtectedReader.kt | Supported quick controls only; Reader remains matte/photo-free |
+| 26 | AdaptiveWorkspaceNavigation() + FolioProtectedReader.kt | Compact/contextual controls; no unrelated system actions |
+| 27 | OwnerLibrary() + OwnerFolderInventory() | Document/detail hierarchy; no travel site or photo-backed PDF |
+| 28 | OwnerMessages(), RecipientMessages(), OwnerActivity() | Server-backed conversation/report/notification states |
+| 29 | RecipientPreparation() + FolioProtectedReader.kt | Real preparation/page status only; no music/audio feature |
+
+The separate user board's authentication IDs remain board-scoped and must not be interpreted as ZIP indexes. The canonical FAV identity is the exact member path RefImg/fav.jpeg; older numeric references that call it 19 are superseded by the actual ZIP-order reconciliation. The ZIP contains design references only; source mapping is not rendered visual acceptance or production-image licensing approval.
+
+### Zero-reuse boundary
+
+A current recursive branch-tree query confirms the rejected legacy presentation package app/src/main/java/com/example/ui/experience/ is absent. The new presentation path is under app/src/main/java/com/example/foliovault/ (Root, Theme, Liquid Glass navigation, vault, atmosphere, posture, Profile, Security and Reader). Existing com.example.ui.viewmodel, repository/API contracts, data models, Keystore/device-binding, encryption and security code are retained only as functional/backend contracts. This is a source-tree observation, not a proof of every visual pixel's origin; final zero-reuse acceptance still requires rendered comparison against the actual user references.
+
+### Verification boundary
+
+Everything in this 12 December section is source/tree/document inspection. No Gradle build/compile, lint, unit/Robolectric/UI/instrumentation test, CI job, APK, emulator screenshot, TalkBack session, 1.5×/2× font rendering, GPU/frame-time profile, migration, deployment or physical-device test was run. Gate 2 source completion is still in progress until the final source audit and record synchronization are closed; Gate 3 remains frozen pending the user's explicit approval.
