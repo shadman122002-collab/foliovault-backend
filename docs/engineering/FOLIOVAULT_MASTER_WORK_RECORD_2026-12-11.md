@@ -2283,3 +2283,38 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - PR #8 remains open, draft and unmerged. No merge was attempted.
 - No Render workspace/service selection, deployment, Neon SQL write, production migration, production secret edit, release signer change or destructive storage action was performed.
 - Next: run tagged Gate 3 validation on the combined head; inspect Android lint/unit/Robolectric/APK and emulator results, then examine the uploaded screenshot and instrumentation XML before any visual acceptance claim.
+
+
+## 12 December 2026 — Gate 3 run #800: full Android unit pass, Keystore pass, Welcome UI idle failure
+
+### Exact run evidence
+- Workflow run ID: `49000924607`; checked-out head: `feef99e2ec0110b7fa796078119877e7310d8e2b`. PR #8 remained open/draft/unmerged. No merge or production action was attempted.
+- Backend SQLite lane: passed module compilation, complete API/security tests and Alembic migration upgrade.
+- Backend PostgreSQL 18 lane: passed module compilation, complete API/security/concurrency tests and Alembic migration upgrade.
+- Android lint, unit/Robolectric and debug APK assembly: passed. XML report totals: **25 tests, 0 failures, 0 errors, 0 skipped**. This includes 5 server URL validation tests, 6 Global Device Ban/recovery tests, 3 encrypted binding persistence tests, 3 RequestProofSigner canonicalization/nonce tests, 2 API 24 motion tests and remaining baseline/persistence checks.
+- Android lint completed with **41 warnings and no lint errors**. Main categories: 23 dependency/new-version advisories, 11 newer-version advisories, plus DefaultLocale, OldTargetApi, UnusedAttribute, RedundantLabel, AndroidGradlePluginVersion, ModifierParameter and UseKtx. These were recorded rather than bulk-changing dependencies or target SDK without compatibility review.
+- `:app:assembleDebug` succeeded and the CI debug APK was uploaded as artifact `16628775202` (ZIP size 41,472,856 bytes). This is an ephemeral CI debug-signed package, not a production/release-signed APK or final user handoff.
+- Android 16 emulator instrumentation ran. Both `FolioVaultCryptographyInstrumentedTest` cases passed:
+  - Android Keystore P-256 ECDSA: signing, public-key verification, changed-payload rejection and existing-key identity readback.
+  - Android Keystore AES-GCM: round-trip, fresh ciphertext/nonce and tamper rejection.
+- `FolioVaultWelcomeInstrumentedTest` failed after 63.669 seconds with `ComposeNotIdleException` / Espresso idling timeout at the first semantics query. ActivityTaskManager nevertheless logged that `MainActivity` was displayed; the emulator log shows heavy global frame skipping and the Compose idling link never became idle. The failure is therefore a UI-test synchronization/runtime-load blocker, not proof that the Welcome route or text is absent.
+- The Welcome test did not reach screenshot capture. The exported `welcome-api36.png` diagnostic was only 56 bytes and is invalid; no rendered screenshot is accepted. Instrumentation report totals: 3 tests, 1 failure, 0 errors, 0 skipped.
+- Artifacts inspected: `16628775108` (Android lint/unit diagnostics), `16627544761` (Android 16 instrumentation report, logcat and screenshot diagnostics). The two Keystore tests are confirmed from the XML results, not inferred from the aggregate workflow state.
+
+### Source remediation after #800
+- Replaced the Compose/Espresso idling-dependent Welcome instrumentation probe with Android `UiAutomation` accessibility-tree polling. This keeps the production 3D vault and photo composition enabled; it does not bypass or disable the actual Welcome UI. The check waits for the visible “Connect to vault” action, verifies the HTTPS field label is accessible, verifies Owner/Recipient workspaces are absent before server confirmation, and captures a display-level PNG with a PNG signature/size check.
+- Source update commits:
+  - `4918cad1cee8d35ac0029ea42ac127c391494626`: switch Welcome test from Compose/Espresso idling to UiAutomation accessibility-tree checks.
+  - `1389577a668fe44af3de8176e0db9cb7620e92ba`: explicitly recycle accessibility-node snapshots after each probe.
+- This remediation is source-only at the time of this record update; it has not yet been compiled or run. The next tagged full Gate 3/5 run is required on the combined source. A valid PNG and passing Welcome instrumentation XML must be inspected before rendered acceptance.
+
+### Current status
+- Combined branch head immediately before this record update: `1389577a668fe44af3de8176e0db9cb7620e92ba`.
+- PR #8 remains open/draft/unmerged. The latest fetched mergeability flag was false; no merge was attempted.
+- The active UI composition continues to use `MainActivity` → `FolioVaultRoot`; the active Welcome includes the procedural SceneView vault and natural-photo/gradient atmosphere. The four systems remain distinct: Liquid Glass navigation/control layer, Milky Opal vault shell, FAV natural-scene gradient/photo, and Blue System Core.
+- Haze 2.2.0 `hazeGlass` is source-wired to the atmosphere-only Haze source for bounded navigation surfaces. Source-backed blur/material is implemented; visually measured refraction/distortion, crop/contrast calibration, lower-end-device performance and adaptive/accessibility acceptance remain open.
+- No Render workspace was selected; no deployment, Neon SQL write, production migration, production secret edit, release-signing operation or destructive storage action was performed.
+
+### Next validation
+- This Master Work Record update uses the `[gate3]` marker to trigger a fresh complete validation against the UiAutomation Welcome-test correction and the current backend source.
+- Require all three CI lanes, 25+ Robolectric/unit tests, lint, debug APK artifact, both Keystore instrumentation cases, Welcome accessibility checks and a valid screenshot for acceptance. Do not promote the ephemeral debug artifact as the final APK.
