@@ -778,3 +778,39 @@ Static GitHub read-back only; no build, compile, lint, tests, CI, emulator, APK 
 The current Recipient ViewModel's `activeLocalMutationJobs` tracks activation, manual renewal and local unlink; reset cancels and joins that set together with page-fetch, preparation wait/retry, notification refresh/read-mutation and chat jobs before persistent cleanup. The recovery reset marker is already durable before the Store/Repository cleanup begins. Action Traceability Matrix commit `9fef5a6b302ec768233c01ee383b01a35a77da0d` now describes that marker ordering and cold-start fail-closed path.
 
 Latest Recipient ViewModel blob: `8d0cc3b2dd88e31700f7b1ff67369986424c92a0`. This is a code inspection of tracked job registration and reset ordering, not an executed concurrency or process-death test.
+
+---
+
+## 14. 12 December 2026 — server-success/local-reload reconciliation and session lifecycle delta
+
+### Recipient mutation outcome matrix
+
+| Operation | Server/persistent mutation boundary | Follow-up local-read failure behavior |
+|---|---|---|
+| Activation | Server accepts one-time activation; Repository must persist encrypted binding before returning Success. | Already distinguished: if post-activation binding-list reload fails, do not reuse the one-time code; show BootstrapFailed/recovery rather than claiming the activation was rejected. |
+| Manual token renewal | Challenge/token exchange succeeds; new RAM token is set; `updateExistingBinding()` must persist the exact pre-existing encrypted grant before Repository returns Success. | Now caught separately. For transient list read failure, update only the exact matching entry in the last verified BoundVault snapshot with the returned persisted binding; preserve the fresh token and report reload required. Do not re-add an absent grant. |
+| Metadata refresh + PDF preparation | Metadata response is saved through guarded existing-binding update; server preparation must reach `ready` with all pages prepared. | Now caught separately. If the exact grant is still in the last verified snapshot, replace its metadata and permit Reader entry using the persisted updated binding; otherwise do not open the Reader and explicitly require a vault reload. Typed integrity/key failures still use recovery. |
+| Local unlink | Repository clears the associated RAM token and removes the encrypted local binding. Signing-key deletion is attempted only when the remaining grant list can be read and is empty. | If the post-removal count read fails, preserve the shared key; unknown count is not evidence that the key is unused. ViewModel filters only the exact removed binding from its last verified snapshot, clears associated chat/notification state, and does not claim that server authorization was revoked. |
+| Late renewal/metadata response after unlink | Guarded update refuses to create a record that is no longer present and returns `LOCAL_BINDING_RECORD_REMOVED`. | If the follow-up list read fails, remove the exact known-removed grant from the previous snapshot, close only its Reader/chat/notification state, and preserve recovery/global-ban states. No resurrection path is introduced. |
+
+Exact identity for the view-model fallback is the conjunction of server origin, device ID, document ID, local Keystore alias and public-key fingerprint. These fallback paths use a previously verified in-memory complete grant snapshot; they never invent or upsert a grant.
+
+### Owner 24-hour session lifecycle source audit
+
+- Session restoration requires a present in-memory Owner token plus a positive expiry epoch; an expired/incomplete pair is not restored as authenticated.
+- The expiry job is keyed by the server-returned expiry timestamp, cancels its predecessor, and re-checks both authenticated state and unchanged expiry before applying expiration.
+- Credential rotation stores the server-returned replacement session/expiry and restarts the expiry timer.
+- Sign-out clears private Owner screen state and cancels in-flight Owner work before Repository clears the local in-memory token and attempts remote logout.
+- Revoke-all clears the Repository token, Owner private state and operation scope after server success.
+- Expiry/auth failure clears private workspace state, cancels the Owner operation scope and clears the old in-memory token in a non-cancellable cleanup block before re-enabling sign-in.
+- No Owner auto-renewal is claimed; the inspected design expires/re-authenticates. Recipient token renewal is a separate device-proof challenge/token-exchange flow.
+
+### Source commits/read-back
+
+- `bc4a5538dcff8a7110496a59eff0eb94689aa776` — manual renewal/unlink reload reconciliation.
+- `a142fbea072b2f2cb1c42e12ea03ad0a9022ab0a` — preserve shared signing key when remaining-grant count is unreadable.
+- `ff2e8d3aac44dd6b670f5b07ae6e1b8538a4d1f8` — Reader preparation reload and unlink presentation cleanup.
+- `d3c652ef601ab17312bf3ac18f93097b021a78c6` — removed-grant failure fallback without stale Reader state.
+- Latest RecipientViewModel blob at this audit: `8db9687a9457e97c241296b0fe24c12f8416bcd3`; VaultRepository blob: `f5245e0b184bdce3e259a041ffc64a460af8d5ea`; OwnerViewModel re-read at `0f6528833d71eb7daccdeed0c416a797fc7938aa`.
+
+Static read-back only. None of these failure interleavings or session timing boundaries has been executed. Build/lint/tests/CI/emulator/screenshots/TalkBack/APK/staging/production/device/security testing remain unrun under the current Gate 2 freeze.
