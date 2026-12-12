@@ -1545,3 +1545,120 @@ The source-level UI/research/reconciliation tasks in this gate are complete. Thi
 - Latest observed source/document head before this Master checkpoint commit: 9530bbef564741252184b65e54134cef9a961f5f.
 - GitHub reported mergeable=true after the PR description was synchronized. No merge was attempted.
 - The PR description now records Liquid Glass Mother Theme, Haze 2.2.0 source-backed implementation, Gate 2 source-only completion, Gate 3 freeze and current verification limitations.
+
+
+---
+
+## 12 December 2026 — resumed Global Device Ban, recovery lifecycle and Owner security inventory
+
+### Scope of this continuation
+
+The user asked to resume all remaining work and reaffirmed the existing rules:
+- Liquid Glass remains the Mother Theme; do not reframe Light Mode as the Mother Theme.
+- Update this Master Work Record after meaningful changes.
+- Continue source/research/integration work only. Gate 3 is not approved; no build, compile, dependency resolution, lint, tests, CI job, APK, emulator, screenshot, migration execution, deployment, physical-device acceptance or merge is permitted until the user explicitly authorizes it.
+
+This continuation concentrated on Global Device Ban correctness, its interaction with activation, renewal, preparation and document deletion, and an Owner recovery path that survives deletion of the final document/binding.
+
+### Source issues found and addressed
+
+1. **Same-key ban/activation/authentication race**
+   - Added PostgreSQL transaction-scoped advisory lock `lock_device_key_policy(db, fingerprint)` keyed from normalized 16-character SHA-256 SPKI fingerprint.
+   - Applied it to activation, proof-of-possession middleware, challenge issuance, signed token exchange and post-auth renewal mutation. The renewal helper must reacquire it because the auth dependency commits its nonce/last-seen transaction before the route handler executes.
+   - Same-key operations now serialize around the GlobalDeviceBan policy transition. A request whose authorization transaction committed before the ban may finish in flight; post-commit requests are denied. This is not retroactive cancellation of already-authorized HTTP responses.
+   - SQLite does not emulate PostgreSQL advisory-lock semantics. Production concurrency behavior is intended for PostgreSQL/Neon and remains untested.
+
+2. **Different-key activation racing a ban on the same document**
+   - Global ban obtains the key policy lock, identifies affected document IDs, locks each Document in deterministic order, then re-queries all bindings for that document after the document lock is held.
+   - This catches a different-key activation that commits while the ban is waiting on the document. The ban can then revoke/contain that active grant at document scope when the old key owns the recovery lock.
+   - A document recovery lock already owned by a different fingerprint is preserved and never overwritten.
+
+3. **Historical revoked key versus document reassignment**
+   - A historical, already-revoked binding for key A must not relock a document after the Owner has reassigned it to an active key B.
+   - Recovery locking is now applied only when A has a current active grant, a pending same-key recovery, or the document already has a recovery lock owned by A.
+   - A later global ban of historical key A does not revoke key B or overwrite a recovery lock owned by another fingerprint.
+
+4. **Row-lock inversion across security and worker routes**
+   - Standardized the row-lock order to Document → DeviceBinding → DocumentPreparation / RenewalRequest across challenge/token exchange, preparation publication/cleanup, renewal, document ban/unban, global-ban processing and server-side document deletion.
+   - Owner global-unban by device ID no longer row-locks the DeviceBinding row; the fingerprint advisory lock and GlobalDeviceBan row serialize the policy transition.
+   - No deadlock-free runtime guarantee is claimed until PostgreSQL/SQLite concurrency verification.
+
+5. **Pending renewal survives a global ban**
+   - A global ban now cancels pending RenewalRequest records for affected grants, timestamps them, records the Owner decision session and appends a SecurityAuditEvent.
+   - API schema accepts renewal status `cancelled`. A cancelled request is no longer pending/approvable after the ban commits.
+
+6. **Global ban outlives all device/document rows**
+   - Added Owner-authenticated `GET /api/v1/owner/device-key-bans`, listing active GlobalDeviceBan fingerprints, reason, timestamp and the number of Documents still recovery-locked to the fingerprint (bounded to 200 newest active records).
+   - Added Owner-authenticated `POST /api/v1/owner/device-key-bans/{fingerprint}/unban`. It validates the 16-character hex fingerprint, obtains the same key advisory lock, updates the persistent GlobalDeviceBan record and writes a SecurityAuditEvent. It does not require a surviving DeviceBinding or Document.
+   - Owner Security now displays an independent active-ban inventory with refresh/loading/empty/error states and a confirmation dialog. The copy states clearly that old grants remain revoked and fresh activation codes are needed for future sharing.
+   - OwnerViewModel now exposes 43 public actions (was 41); Recipient remains 26. The new Owner methods are `refreshGlobalDeviceBans` and `unbanGlobalDeviceKey`. Inventory state is cleared on server-context change, sign-out, session revocation and session expiry; stale responses are ignored when the authenticated/server snapshot changes.
+
+7. **Local marker after unban when old documents no longer exist**
+   - If the Owner has cleared the installation-wide ban and all old recovery-locked documents were deleted/reassigned, the Recipient may need an ordinary fresh activation on a new document.
+   - While the local marker exists, the original Android Keystore signing key is still mandatory; the client never generates a replacement key.
+   - When the server accepts a fresh normal activation (after checking the current GlobalDeviceBan state), `SecureBindingStore.saveBindingAfterGlobalBanRecovery` atomically saves the encrypted binding and removes the local marker. The RAM access token is published only after that local write succeeds.
+   - The same-key, key-bound recovery activation path remains unchanged. Old pre-ban grants/tokens are not restored.
+
+### Source commit references (this continuation)
+
+- `50805f7e7c268d34fb33739102ca81036acf43d0` — shared PostgreSQL key-policy advisory lock and protected authorization.
+- `762352f128040031eb1a230233d31e98b9ba3273` — activation/global-ban/challenge/token serialization and affected-document re-query.
+- `b11d2b5fba0d53163f45044f081a97831005e947` — Document-before-binding lock order on challenge/token exchange.
+- `d3f699d99b8034e27d094b714bb86b1bccfa8159` — activation-code / global-ban row-lock inversion correction.
+- `dd485e20052be49f2575471da97b5c158f78eced` — preparation worker and cleanup lock order.
+- `5bae67ec4876d70b05d60ff6d7890406a4bbb5ac` — renewal lock order.
+- `dba386f7977a0bf6b653eac313ddecacea0bd821` — document ban/unban lock order.
+- `e629d6a25de536f14b95f275c33b75ace82af010` — document deletion lock order.
+- `a9dc81f4222e6d5dbf6f8b898150e4c38b4fd49c` — pending renewal cancellation and global-unban row-lock adjustment.
+- `65ee4b99efa07fd78ef418da72ebf29c5264651d` — renewal reacquires key-policy lock after PoP authorization.
+- `e7c8730cffc7e20a9a4ee780509b88bf7a89b1e5` — API schema admits cancelled renewal state.
+- `5b20e1daac5cc9664ec24f75a5145be5a10a9909` — historical reassigned-document/recovery-lock correction.
+- `1a93a607ad471d993f72d34417277d8acd8aef56` — GlobalDeviceBan inventory response schema.
+- `1e8b7977152475aab2dfa70b71a0b9da281b845a` — backend fingerprint inventory and orphaned-ban unban routes.
+- `0d1d998e8fe78a6f5a5699bb58a6ba999708d690` — SQLAlchemy aggregate import for recovery document count.
+- `68ed6320928204804bc85639d5f2dfe71abbcb13` — Android GlobalDeviceBan DTO.
+- `54fea4c97b2cf88ef1885b062beabb6a02f8fbb4` — Retrofit inventory/unban endpoints.
+- `43ec726caab14d78b997df41285238a48dd8a8e7` — VaultRepository inventory/unban methods.
+- `d0327077fce6e351375cce903f402ac5ce1b6bb9` — OwnerViewModel inventory/unban actions and state.
+- `373619417b88b40bbe3d4659aca0a8f2a4d9f19b` — Owner Security persistent inventory UI.
+- `e25d1ddf3c5222ee6050e3d29c2321cb4079dec5` — clear inventory state on Owner session/server reset.
+- `51d7cfc2e6552faaa2adf3d88b801ea48e1e3947` — guard global-ban inventory results against stale sessions/server origins.
+- `77e5a5566b6047aeb28ce6ce2cc3494e074b7373` — fresh same-key document activation reconciles a stale local marker after Owner unban.
+- `80027b4a7d029679d06eacffdb204ee746c7f42d` — ViewModel/action matrix updated to 43 Owner / 26 Recipient actions.
+- `6a73479906cfb313fe5be38f233c1a7a4dd7ea1c` — Owner Security screen audit updated.
+
+### Updated source/security documents
+
+- `docs/security/FOLIOVAULT_GLOBAL_DEVICE_BAN_RECOVERY_DESIGN_2026-12-12.md` — concurrency, reassignment, persistent Owner ban inventory and fresh-activation marker reconciliation.
+- `docs/security/FolioVault_Security_Requirements_Addendum_2026-12-09.md` — lock/recovery security boundaries and fingerprint-level ban handling.
+- `docs/engineering/FOLIOVAULT_SOURCE_CONTINUATION_AUDIT_2026-12-11.md` — source changes, commit map and verification boundary.
+- `docs/ui-research/FOLIOVAULT_VIEWMODEL_UI_ACTION_TRACEABILITY_MATRIX_2026-12-11.md` — Owner 43 / Recipient 26 action map.
+- `docs/ui-research/FOLIOVAULT_SCREEN_BY_SCREEN_REFERENCE_AUDIT_2026-12-10.md` — Owner Security inventory and unban screen/API states.
+
+### Residual security limits
+
+- The 16-character SPKI fingerprint is a cryptographic signing-key identity, not a proven unique physical-handset identity.
+- The Preferences DataStore global-ban marker is not hardware-tamper-resistant and cannot be guaranteed to survive app-data clearing or reinstall. Android Key Attestation/device identity is not currently submitted or server-verified. A physical handset-wide reinstall/new-key guarantee is therefore not established.
+- The backend cannot independently prove that the Android client completed local encrypted DataStore persistence before it submitted signed proof-of-possession; the official client enforces the order, but a modified client could bypass its own local checks.
+- PostgreSQL advisory locking and row-level lock ordering are source-defined only. SQLite does not share these concurrency semantics. In-flight HTTP requests whose authorization transaction committed before the ban may complete; post-commit requests are denied.
+- The new Owner inventory is capped at 200 newest active bans and has no pagination/export yet.
+
+### Verification boundary
+
+No Python compile/import/type/lint, backend test, Android compile, Gradle dependency resolution, unit/Robolectric/UI/instrumentation test, concurrent PostgreSQL/SQLite transaction simulation, migration validation/execution, CI job, APK, emulator, screenshot, TalkBack, GPU/frame-time profile, staging, deployment or physical-device test was run. The push-triggered workflow for the source-audit checkpoint `830105695fb7096ab0cbfffe5e63844dc55f38f7` was run #684 and completed **skipped**; this is not a passing check.
+
+### Live GitHub checkpoint at the time of this record
+
+- Repository: `shadman122007/foliovault-backend`.
+- Branch: `work/folio-ui-source-completion-20261209`.
+- PR #8: open, draft, unmerged; base `main` at `0a725c339863fe0894871da14d546380b64aba87`.
+- Latest observed source/document head before this Master update: `830105695fb7096ab0cbfffe5e63844dc55f38f7`.
+- GitHub reported `mergeable=true` at the preceding live read. No merge was attempted.
+- Workflow #684 concluded `skipped`; combined commit statuses were empty. Skipped/empty checks are not evidence of a passing build or test.
+
+### Next source-only priorities
+
+1. Continue security review of activation-code issuance/redemption, 24-hour TTL, owner-session expiry, renewal approval/cancellation, challenge replay and device-key attestation boundaries.
+2. Continue repository-wide API-to-screen contract review, storage/PDF preparation and server error paths without executing tests or migrations.
+3. Re-read latest source and keep this Master Work Record current after each substantial change.
+4. Gate 3 remains frozen pending explicit user approval. Do not build, test, run CI, assemble APK, deploy, migrate or merge.
