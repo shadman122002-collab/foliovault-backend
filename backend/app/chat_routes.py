@@ -69,7 +69,7 @@ def _enforce_language(db: Session, grant_id: str, sender_role: str, body: str, f
         db.add(state)
         db.flush()
     if state.permanently_banned:
-        raise HTTPException(403, detail={"code": "DEVICE_POLICY_BANNED", "message": "Messaging is blocked by Owner policy."})
+        raise HTTPException(403, detail={"code": "CHAT_POLICY_BANNED", "message": "Messaging is blocked by Owner policy."})
     state.violation_count = (state.violation_count or 0) + 1
     state.updated_at = now
     if sender_role == "recipient" and fingerprint:
@@ -77,7 +77,7 @@ def _enforce_language(db: Session, grant_id: str, sender_role: str, body: str, f
     if state.violation_count >= 3:
         state.permanently_banned = True
         db.commit()
-        raise HTTPException(403, detail={"code": "DEVICE_POLICY_BANNED", "message": "Messaging is blocked after repeated policy violations."})
+        raise HTTPException(403, detail={"code": "CHAT_POLICY_BANNED", "message": "Messaging is blocked after repeated policy violations."})
     db.commit()
     raise HTTPException(422, detail={
         "code": "CHAT_LANGUAGE_WARNING",
