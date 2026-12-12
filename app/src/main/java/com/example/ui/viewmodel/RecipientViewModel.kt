@@ -392,8 +392,12 @@ class RecipientViewModel(
             try {
                 when (val res = repository.activateDevice(current.serverUrl, current.activationCodeInput)) {
                     is VaultResult.Failure -> {
-                        if (res.code == "DEVICE_POLICY_BANNED") {
-                            val markerSaved = repository.loadGlobalDeviceBanMarker() != null
+                        if (res.code in setOf("DEVICE_POLICY_BANNED", "GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED")) {
+                            val markerSaved = try {
+                                repository.loadGlobalDeviceBanMarker() != null
+                            } catch (_: Exception) {
+                                false
+                            }
                             repository.clearRecipientTokens()
                             _uiState.update {
                                 it.copy(
@@ -2024,43 +2028,6 @@ class RecipientViewModel(
 
         if (failure.code in setOf("LOCAL_BINDING_KEY_UNAVAILABLE", "LOCAL_DEVICE_KEY_UNAVAILABLE")) {
             enterLocalRecoveryRequired(failure.message)
-            return
-        }
-
-        if (failure.code == "DEVICE_POLICY_BANNED") {
-            // A global device-key ban blocks the entire FolioVault installation, not one PDF.
-            // Clear every RAM token sharing this key and discard any protected page state.
-            // A single installation signing key is shared across its grants.
-            repository.clearRecipientTokens()
-            cancelPageFetches()
-            preparationWaitJob?.cancel()
-            preparationRetryJob?.cancel()
-            notificationRefreshJob?.cancel()
-            notificationMutationJob?.cancel()
-            activeChatOperation?.cancel()
-            activeLocalMutationJobs.toList().forEach { it.cancel() }
-            purgeMemoryPageCache()
-            _uiState.update {
-                it.copy(
-                    isBusy = false,
-                    isPreparingDocument = false,
-                    preparingBinding = null,
-                    preparationError = null,
-                    viewer = ViewerState(),
-                    activationRevealPending = false,
-                    authorizationRevealCode = null,
-                    chatBindingDeviceId = null,
-                    chatTimeline = null,
-                    isChatBusy = false,
-                    chatError = null,
-                    notifications = emptyList(),
-                    notificationBindingKey = null,
-                    isNotificationsBusy = false,
-                    screenState = RecipientScreenState.GlobalDeviceBanned(failure.message),
-                    errorBanner = null,
-                    statusBanner = null,
-                )
-            }
             return
         }
 
