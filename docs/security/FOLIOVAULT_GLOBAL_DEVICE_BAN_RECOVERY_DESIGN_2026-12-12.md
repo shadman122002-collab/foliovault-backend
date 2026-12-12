@@ -19,28 +19,30 @@ A client-only preference is therefore insufficient. Recovery identity must be bo
 4. **Pending activation:** a matching key may redeem the recovery code, but the newly created binding remains revoked/pending. It cannot access document metadata, pages, preparation, chat, or other protected routes yet. No page-preparation job is started at this stage.
 5. **Local persistence then proof of possession:** the Android app first writes the new binding into encrypted local storage, retaining the ban marker. It then requests a server challenge and signs it with the existing Android Keystore key. The server validates the same fingerprint, pending state, document recovery fingerprint, and unbanned policy before atomically activating the new binding, clearing the document recovery fingerprint, invalidating outstanding recovery codes, issuing the normal token, and scheduling document preparation.
 6. **Marker removal:** only after the token-exchange confirmation succeeds does the client atomically update the encrypted binding record and remove the durable marker in the same DataStore edit. If the process stops before local save, the Owner can issue another code; if it stops after local save but before confirmation, startup can retry proof-of-possession from the saved binding. Any failure leaves the marker in place.
-7. **No local bypass:** unlink, per-document removal, and local encrypted-data reset must never clear the global-ban marker. While that marker exists, activation must use the existing Keystore key; it must never call the key-generation path. The server-side required fingerprint remains authoritative even if app preferences are cleared.
+7. **No in-app key-rotation bypass:** while the local marker exists, activation must use the existing Keystore key and must never call the key-generation path. Local unlink and local grant-data reset must not clear the marker or delete the signing alias. The server-side per-document recovery fingerprint remains authoritative if the client-side marker is removed. The Preferences marker is not tamper-resistant or guaranteed to survive app-data clearing/reinstall; this is a residual limitation, not a claim of physical-device identity enforcement.
 
 ## Data and API changes required
 
-- `Document.global_ban_recovery_fingerprint`: nullable 32-character recovery identity lock.
-- `ActivationCode.required_key_fingerprint`: nullable fingerprint for Owner-issued recovery codes.
+- `Document.global_ban_recovery_fingerprint`: nullable column sized to 32 characters; it stores the current 16-character uppercase hexadecimal prefix of the SHA-256 SPKI fingerprint.
+- `ActivationCode.required_key_fingerprint`: nullable fingerprint for Owner-issued recovery codes (same 16-character normalized value).
 - `DeviceBinding.is_global_ban_recovery_pending`: explicit pending state; pending rows remain revoked until proof-of-possession finalizes recovery.
 - `ActivateResponse.global_ban_recovery_pending` and `TokenExchangeResponse.global_ban_recovery_confirmed`: explicit protocol state, default false for ordinary activation/renewal.
 - Additive Alembic migration after `0011_chat_management`; migration is not executed in Gate 2.
 - Challenge/token-exchange paths must allow only a pending recovery binding whose document lock and activation-code fingerprint both match, while continuing to reject an active GlobalDeviceBan.
-- Successful confirmation must leave all pre-ban DeviceBinding rows revoked.
+- Successful confirmation activates only the newly redeemed pending binding; all pre-ban DeviceBinding rows remain revoked.
+- Migration `0012_global_ban_recovery_identity` is additive after `0011_chat_management`; it has not been applied to any database.
 
 ## Client persistence rules
 
-- The durable marker is a non-secret policy flag, not an access token or credential. It must survive ordinary app restarts and must remain independent of encrypted grant-list deletion.
+- The marker is a non-secret policy flag stored in the app's Preferences DataStore, not an access token or credential. It is separate from encrypted grant-list deletion and should survive ordinary process/app restarts when app data remains intact. It is not encrypted or hardware-tamper-resistant.
 - The device signing private key and recipient tokens are never written to preferences. Tokens remain RAM-only.
 - Marker restoration must occur before normal Recipient workspace routing. A malformed marker fails closed.
-- Atomic local completion must verify server URL and fingerprint equality before removing the marker.
+- Atomic local completion verifies server URL and fingerprint equality, encrypts the confirmed binding, and removes the marker in the same DataStore edit.
+- The official Android source orders encrypted pending-binding persistence before its signed token-exchange request. The server can verify proof of possession of the original private key, but **cannot independently prove** that the client actually completed the local encrypted write before requesting the challenge.
 
 ## Android identity limitation
 
-The current app sends the P-256 public key and uses its SHA-256 fingerprint as the device signing identity. This design binds recovery to that *same cryptographic key*. It does not, by itself, prove a unique physical handset or guarantee that a missing/unavailable Keystore key can be reconstructed.
+The current app sends the P-256 public key and uses the first 16 uppercase hexadecimal characters of its SHA-256 SPKI fingerprint as the device signing identity. This design binds recovery to that *same cryptographic key*. It does not prove a unique physical handset, guarantee that the Keystore key survives uninstall/device migration, or prevent a clean reinstall from creating a new key on the same physical handset. The server-side document lock rejects that new key for documents previously locked to the old fingerprint, but a truly installation-wide/physical-device ban across app-data reset and reinstallation remains incomplete.
 
 Android's official key-attestation guidance requires the app to send the certificate chain to a separate trusted server for verification, validate the chain/root, and check certificate revocation. That is a separate capability from merely sending the public-key SPKI. See:
 - https://developer.android.com/privacy-and-security/security-key-attestation
@@ -48,16 +50,36 @@ Android's official key-attestation guidance requires the app to send the certifi
 
 The AOSP documentation describes hardware key attestation separately from ID attestation; device identifiers are optional and should not be assumed to exist on every device. Stronger physical-device assurance would require a separately designed, server-verified attestation flow with a fresh server challenge and privacy review. It is not silently claimed by this recovery change.
 
+## Source implementation checkpoint — 12 December 2026
+
+The following source paths have been edited on the working branch; this records implementation, not runtime proof.
+
+- Android `SecureBindingStore.kt`: persistent server-origin + original key fingerprint marker; encrypted pending binding flag; atomic encrypted-binding write + marker removal after server confirmation.
+- Android `VaultRepository.kt`: marker-first activation policy; no key generation while marker exists; exact existing-key fingerprint check; pending activation save before signed challenge; no RAM token publication before local save; marker protection in unlink and reset.
+- Android `RecipientViewModel.kt` and `FolioVaultRoot.kt`: marker-first startup restoration; app-wide blocked state; Owner recovery-code entry; local-key/data errors remain blocked rather than exposing reset/key rotation.
+- Backend `models.py`, `schemas.py`, `main.py`: per-document recovery locks, key-bound one-time codes, pending revoked binding, proof-of-possession confirmation, per-document lock release and background preparation only after confirmation.
+- Migration: `backend/alembic/versions/0012_global_ban_recovery_identity.py`, down-revision `0011_chat_management`.
+- This migration is source-only and has not been applied. No build, tests, CI, APK, deployment or database operation was performed.
+
 ## Gate 3 verification matrix (not executed)
 
-- Device ban is restored after process death and full app restart.
-- App-wide ban marker survives unlink and local grant-data reset.
-- Wrong key fingerprint cannot redeem a recovery code; the code remains unconsumed after mismatch.
-- A still-banned fingerprint cannot redeem even a correctly bound recovery code.
-- Correct same-key activation creates only a pending, unusable binding until signed proof-of-possession.
-- Local-save failure leaves the marker and does not grant protected access.
-- Process interruption after local save resumes the pending confirmation without minting a new key.
-- Successful confirmation clears the local marker only after encrypted binding persistence.
+- Device ban is restored after process death and full app restart after the client has persisted the marker.
+- Marker remains after in-app unlink, local grant-data reset attempt and marker-read corruption.
+- Wrong key fingerprint cannot redeem a recovery code; mismatch does not consume the code.
+- A still-banned fingerprint cannot redeem a correctly bound recovery code.
+- Same-key activation creates only a pending, unusable binding until signed proof-of-possession.
+- Local encrypted-save failure leaves the marker and no usable token/preparation job.
+- Process interruption after pending local save retries confirmation without minting a new key.
+- Process interruption after server confirmation but before local finalization can reconcile using server's durable confirmation timestamp.
+- Successful local finalization clears the marker only in the same transaction that stores the encrypted confirmed binding.
 - Pre-ban grants remain revoked after successful recovery.
 - Chat-policy restrictions remain separate from Global Device Ban.
 - Owner recovery-code issuance is unavailable while the GlobalDeviceBan row is still active.
+- Concurrency: simultaneous first ban, activation-code issuance/redemption, challenge and token exchange cannot leave an unrevoked bypass grant.
+- Reinstall/app-data-clear and signing-key replacement: verify the residual device-identity limitation and determine whether a verified Android key/device attestation layer is required.
+
+## Verification and residual risk
+
+- GitHub source read-back only. No Kotlin compile, Python import/type/lint, backend test, Android test, migration execution, DB inspection, emulator, screenshot, APK, CI, staging, deployment or physical-device verification occurred.
+- The 16-character SPKI fingerprint is a cryptographic key identity, not a unique handset identifier. Existing code does not yet submit or server-verify an Android Key Attestation certificate chain or stable device identity.
+- Owner unban and per-document recovery-code renewal are source-defined only; their concurrent behavior and the atomicity of the real database/provider transactions remain unverified.
