@@ -1040,11 +1040,22 @@ class OwnerViewModel(
         _uiState.update { it.copy(isGlobalDeviceBansBusy = true, globalDeviceBansError = null) }
         ownerOperationsScope.launch {
             when (val result = repository.ownerListGlobalDeviceBans(serverUrl)) {
-                is VaultResult.Failure -> _uiState.update {
-                    it.copy(isGlobalDeviceBansBusy = false, globalDeviceBansError = result.message)
+                is VaultResult.Failure -> {
+                    if (result.code in OWNER_SESSION_FAILURE_CODES) {
+                        handleOwnerFailure(result)
+                    } else {
+                        _uiState.update { state ->
+                            if (!state.isAuthenticated || state.serverUrl != serverUrl) state
+                            else state.copy(
+                                isGlobalDeviceBansBusy = false,
+                                globalDeviceBansError = result.message,
+                            )
+                        }
+                    }
                 }
-                is VaultResult.Success -> _uiState.update {
-                    it.copy(
+                is VaultResult.Success -> _uiState.update { state ->
+                    if (!state.isAuthenticated || state.serverUrl != serverUrl) state
+                    else state.copy(
                         isGlobalDeviceBansBusy = false,
                         globalDeviceBans = result.data,
                         globalDeviceBansError = null,
