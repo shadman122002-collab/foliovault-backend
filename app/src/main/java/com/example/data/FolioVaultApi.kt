@@ -183,6 +183,17 @@ interface FolioVaultApi {
         @Path("deviceId") deviceId: String,
     ): Response<OwnerActionResponseDto>
 
+    @GET("api/v1/owner/device-key-bans")
+    suspend fun ownerListGlobalDeviceBans(
+        @Header("Authorization") authorization: String,
+    ): Response<List<GlobalDeviceBanDto>>
+
+    @POST("api/v1/owner/device-key-bans/{fingerprint}/unban")
+    suspend fun ownerUnbanGlobalDeviceKey(
+        @Header("Authorization") authorization: String,
+        @Path("fingerprint") fingerprint: String,
+    ): Response<OwnerActionResponseDto>
+
     // Owner renewal approval and in-app activity
     @GET("api/v1/owner/renewal-requests")
     suspend fun ownerRenewalRequests(
