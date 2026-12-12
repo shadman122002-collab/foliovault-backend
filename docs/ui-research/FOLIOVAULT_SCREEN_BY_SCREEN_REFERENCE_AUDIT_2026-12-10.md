@@ -110,9 +110,9 @@ The separate 5 December 3D/toolchain research record preserves the explicit mast
 | Owner Messages | inbox/timeline, accept/reject, report review, hide/block, close/reopen, send gating | report authorization/privacy, duplicate report/action, stale conversation state, pagination, failed send/retry and lifecycle race |
 | Owner Profile | local portrait choose/crop/save and local identity display | permission denial, decode failure, storage exhaustion, process recreation, image removal/reset, accessibility |
 | Owner Devices/Security | session/device list, revoke/ban, revoke-all, credential rotation, policy reset | stale device, concurrent revoke, re-authentication, failure recovery, step-up/MFA and audit record confirmation |
-| Recipient Library/detail | search, grouping, refresh, add-document, open, preparation retry, renewal request | revoked/expired/disabled grant, stale prepared pages, offline state, preparation conflict and server 404 |
+| Recipient Library/detail | folder grouping, add-document, open, manual token renew, grant details, local unlink | revoked/expired/disabled grant, stale prepared pages, offline state, preparation conflict and server 404 |
 | Recipient Messages | per-grant inbox/timeline, accept/reject, report, block/unblock, close/reopen, send gating | report privacy/authorization, stale timeline, duplicate request, failed send/retry, pagination and lifecycle races |
-| Reader | continuous page stream, per-page load/error/retry, zoom/pan, privacy veil, Lamp/bedtime state | process death/re-entry, offline/401/403/404/410/5xx, stale page cache, memory pressure, long PDF prefetch and screen-capture lifecycle |
+| Reader | continuous page stream, per-page load/error/retry, zoom controls/slider, privacy veil, Lamp/bedtime/break state | process death/re-entry, offline/401/403/404/410/5xx, stale page cache, memory pressure, long PDF prefetch and screen-capture lifecycle |
 | Adaptive navigation | compact bottom bar, rail, split pane, fold fallback | exact width/hinge breakpoints, 2.0 font scale, IME, keyboard focus, TalkBack traversal and reduced motion |
 
 This is a source-review checklist, not evidence that each behavior has passed runtime acceptance. For each route, continue mapping actual ViewModel state transitions and UI branches before changing implementation. Do not add speculative behavior merely to fill a matrix cell.
@@ -267,3 +267,52 @@ The route/action source mapping is now recorded across Owner Overview/Documents,
 - The recovery screen offers a user-confirmed destructive local reset. Confirmation text says it erases only local encrypted document bindings and local signing/encryption aliases; it cannot revoke server-side grants or delete PDFs. The Owner must revoke old device grants and issue a fresh activation code before reactivation.
 - Source commit for the screen: `5ccaa8639fc2eea5d17f6b4e0ee8f4b54a9ece56`; current source blob: `aef81f01184ec03eff582c5c2f9311421e57e17a`.
 - This is a recovery UI source implementation only. No rendered comparison, runtime dialog interaction, TalkBack test, build, test, emulator, screenshot, device acceptance or live-server behavior was verified. Gate 2 remains incomplete.
+
+---
+
+## 12 December 2026 — current Compose route and adaptive/accessibility source inventory
+
+### Current active screen entry points (all line numbers below were re-read from the active branch on 12 December)
+
+| Route/component | Exact current source | Source fact |
+|---|---|---|
+| Role shell, global theme, route selection | `FolioVaultRoot.kt:130-225` | One `role` state and one `AnimatedContent` branch; Welcome, Owner or Recipient route at a time. `FolioVaultTheme.kt:1-106` is a single Light Mode scheme. |
+| Atmospheric photo + gradient | `FolioVaultRoot.kt:227-309`; `FolioNaturalAtmosphere.kt:1-114` | Page-specific gradient separate from photo delivery. Reader route explicitly skips page atmosphere. Nature photos are HTTPS-only, bounded RAM decode and bitmap release; not persisted as app assets/cache. |
+| Welcome / role entry | `FolioVaultRoot.kt:310-476`; `FolioDigitalVault3D.kt:1-491` | Server origin/health gate before role selection; IME-aware scroll stage; full-screen vault scene. |
+| Signature Liquid Glass navigation | `FolioVaultRoot.kt:477-622` | Bounded translucent navigation surface with neutral sheen/reflection/droplet highlights and pressed feedback; this is a Compose material treatment, not native OS backdrop-blur Liquid Glass. |
+| Adaptive workspace navigation | `FolioVaultRoot.kt:623-820`; `FolioWindowPosture.kt:1-69` | Width-based compact bottom navigation and rail; separating vertical/horizontal fold geometry, segmented content/navigation panes and fail-clear fallback if neither pane is usable. |
+| Owner workspace/sign-in/overview/library/activity/messages | `FolioVaultRoot.kt:821-1809` | Current declarations: OwnerWorkspace 821; OwnerSignIn 937; OwnerOverview 964; OwnerLibrary 1045; OwnerActivity 1491; OwnerMessages 1631. |
+| Owner Profile | `OwnerProfileScreen.kt:1-316` | Separate composable/file; portrait is local-only with max source 8 MiB, sampled decode, circular crop/reposition/zoom, 512px saved image and local delete. Default state is a vector portrait/emblem, not a supplied production portrait. |
+| Owner Security | `OwnerSecurityScreen.kt:1-187` | Separate composable/file; device list, revoke, document-only ban, installation-wide global device ban, messaging policy reset, credential rotation, revoke-all and sign-out. |
+| Recipient workspace and all operational routes | `FolioVaultRoot.kt:1810-2362` | RecipientWorkspace 1810; preparation 1896; local recovery 1924; activation/add grant 2000; library 2030; Reader wrapper 2108; notifications 2113; messages 2136; conversation pane 2223; shared loading/empty/notice 2327–2362. |
+| Protected Reader core | `FolioProtectedReader.kt:55-426` | Continuous vertical LazyColumn; per-page loading/error/retry; zoom 1.0×–3.5×; Lamp assembly/light state; bedtime tone; break mode; privacy veil; no page-jump/Previous/Next controls. |
+
+### Current UI-source deltas and corrections
+
+- **Owner Storage:** the Owner Overview now calls the managed encrypted-storage inventory endpoint and displays total managed bytes/objects, source-vs-prepared-page breakdown, last result/error and refresh state. The old “storage inventory is a backend gap” statement is superseded. It does not represent provider billing, and raw object keys are not exposed.
+- **Recipient Library:** the current `RecipientLibrary()` source groups local grants by their saved folder name and exposes Add another document, Open protected PDF, Renew, details and local unlink. No local search `TextField` or dedicated separate detail route was found in this composable; earlier audit text claiming Recipient Library search/detail navigation is superseded. The expanded grant details are inline within the grouped card.
+- **Reader pan:** current reader code has zoom slider/buttons and image scale; no custom pan gesture/offset is visible in this source. The previous “zoom/pan” claim is removed. If the approved spec requires pan, that remains an implementation gap, not a completed feature.
+- **Reader wide-tablet:** current Reader source uses separating-fold-aware placement and one continuous vertical page list; the earlier claim of a distinct ≥840dp wide-tablet split was not present in the re-read source and is removed.
+- **Owner Profile/Security:** both are separate composables under `com.example.foliovault.owner`, not inline declarations in the Root file. The default profile emblem and the actual user-requested portrait styling need a separate visual decision/acceptance; no AI-generated face is used.
+- **Material truth:** `GlassNavigationSurface` draws its own neutral gradient/sheens/highlights. The presence of translucency does not prove genuine backdrop blur. `StableSurface` is an opaque/tinted information surface; `FolioProtectedReader` remains a matte page canvas.
+
+### Accessibility and adaptive source findings — not acceptance
+
+- Compose text uses `sp` typography tokens; important headings have `heading()` semantics; errors/status use `liveRegion`; navigation targets have minimum 48dp height and `Role.Tab`/selected semantics; profile crop sliders expose content/state descriptions; Reader pages and page-loading placeholders have page-level descriptions; the Lamp, bedtime, break and zoom controls have named descriptions.
+- The Welcome center stage is vertically scrollable and uses `imePadding()`; Owner/Recipient shells apply safe-area insets when outside the Reader; the Reader applies its own insets to avoid double application. Owner profile/security screens are scrollable/lazy lists; keyboard focus is explicitly connected between the credential-rotation fields.
+- Current theme is Light Mode only. The old checklist's generic “test Dark Theme” checkbox is not part of the user's later Light-Mode-only design decision and must not cause a second theme to be implemented.
+- The source uses system animator enablement to bypass the Welcome/reveal transition and Lamp spring when animation is disabled. System animation-scale changes while the app remains alive have not been observed.
+- Source risks still require rendered checks: small fixed metadata/status font sizes (often 10–12sp), single-line labels in constrained navigation, long folder/PDF/message names, two-row Reader controls under very narrow widths, horizontal security action buttons, IME/focus behavior, 2.0× font scale, TalkBack traversal, contrast after real photo crops, focus restoration from dialogs, and fold/unfold while a detail or Reader is open.
+- Reader zoom scales the page image inside the page container; there is no explicit custom pan control in the inspected source. Zoom behavior and page clipping must be checked on device before claiming a usable zoom-and-pan experience.
+
+### Exact source read-back
+
+- `FolioVaultRoot.kt`: `74b42b4b698902dd543acea9281b8ade3bb56f4d` (2,363 lines).
+- `FolioProtectedReader.kt`: `53845ca072b48484aa8d9035bce0d8938706c52f` (426 lines).
+- `FolioVaultTheme.kt`: `ace922e5c28454e2fc8f7fdf9994ee71a7f305bc`.
+- `FolioWindowPosture.kt`: `cd5891484a14af58c9ae06635c58a83af64846ae`.
+- `FolioNaturalAtmosphere.kt`: `1ae79b197c6134c9b67f53f042d0b03efbf4b4c4`.
+- `OwnerProfileScreen.kt`: `8124bf8c3d88c8555e0d00301ab23d454f9ca8a2`.
+- `OwnerSecurityScreen.kt`: `27f8b290642f82e52a8dda26c5b11e6a9b47911a`.
+
+Static source inspection/read-back only. No rendering, font-scale, TalkBack, keyboard, fold-device, 360dp/600dp, landscape, screenshot or performance test was run. Gate 2 remains incomplete; Gate 3 remains frozen.
