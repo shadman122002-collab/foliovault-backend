@@ -82,20 +82,6 @@ from app.schemas import (
     ChatRequestCreate,
     ChatRequestItem,
 )
-def _is_pending_global_ban_recovery(device: DeviceBinding, document: Document, activation: ActivationCode | None) -> bool:
-    fingerprint = (device.key_fingerprint or "").strip().upper()
-    return bool(
-        fingerprint
-        and device.is_revoked
-        and device.is_global_ban_recovery_pending
-        and (document.global_ban_recovery_fingerprint or "").strip().upper() == fingerprint
-        and activation is not None
-        and (activation.required_key_fingerprint or "").strip().upper() == fingerprint
-        and activation.is_consumed
-        and not activation.is_invalidated
-    )
-
-
 from app.security import (
     AuthorizedDeviceContext,
     AuthorizedOwnerContext,
@@ -106,6 +92,25 @@ from app.security import (
     ensure_document_grant_not_banned,
 )
 from app.storage import get_blob_store
+
+
+def _is_pending_global_ban_recovery(
+    device: DeviceBinding,
+    document: Document,
+    activation: ActivationCode | None,
+) -> bool:
+    fingerprint = (device.key_fingerprint or "").strip().upper()
+    return bool(
+        fingerprint
+        and device.is_revoked
+        and device.is_global_ban_recovery_pending
+        and (document.global_ban_recovery_fingerprint or "").strip().upper() == fingerprint
+        and activation is not None
+        and activation.document_id == document.id
+        and (activation.required_key_fingerprint or "").strip().upper() == fingerprint
+        and activation.is_consumed
+        and not activation.is_invalidated
+    )
 
 
 settings_init = get_settings()
@@ -1218,7 +1223,6 @@ def owner_ban_device_globally(
         .with_for_update()
     ).all()
     revoked_count = 0
-    locked_document_ids: set[str] = set()
     for bound_device in matching_devices:
         document = db.scalar(
             select(Document)
@@ -1228,7 +1232,6 @@ def owner_ban_device_globally(
         )
         if document is not None:
             document.global_ban_recovery_fingerprint = fingerprint
-            locked_document_ids.add(document.id)
         # A new ban invalidates any in-progress or previously completed recovery
         # marker on this grant. Every pre-ban grant remains revoked.
         bound_device.is_global_ban_recovery_pending = False
