@@ -2051,3 +2051,10 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - The three regression test files above are source additions only at this checkpoint; they have not yet been compiled or executed. A new tagged Gate 3 run on the combined head is required before acceptance. Do not claim the Android build, Robolectric tests, Keystore instrumentation, APK, emulator run or screenshot artifact passed from the prior run.
 - No Render workspace/service was selected, no Neon SQL operation was attempted, and no production resources were changed.
 - The next task is to run the complete tagged Gate 3/5 validation on this combined source, inspect Android compiler/test/lint/APK/emulator output and artifacts, fix any failures, and update this record from the observed result.
+
+
+### Current-head tagged verification trigger
+- Combined branch source now includes the three restored Android cryptography, proof-signing and encrypted-binding regression test files described above.
+- The prior run #757 remains in progress on commit `69c3c3b133fe73f7e9fcbd1bee1e6ec96142a859`; its backend SQLite and PostgreSQL18 test/migration jobs are successful, but its Android job is not yet complete. It predates the new test files and cannot validate them.
+- This Master Work Record update is committed with a `[gate3]` marker so the branch workflow queues a fresh complete Gate 3/5 run against the combined source after the in-flight run. The run must complete Android lint, all unit/Robolectric tests, debug APK assembly and upload, API 36 instrumentation, and artifact capture before any Android acceptance claim.
+- PR #8 remains open, draft and unmerged. No production merge/deployment, Render service selection, production migration, signing identity change or destructive operation was performed.
