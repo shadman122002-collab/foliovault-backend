@@ -176,7 +176,7 @@ The Welcome screen displays the in-app credit line: “Photography: Sergey Peste
 
 ### Current acceptance boundary
 
-The photo routes, source URLs, opacity values, bounded RAM-only delivery and native fallback are confirmed by current source read-back. Actual crop/focal-point quality, rendered photo/gradient/glass contrast, CDN behavior, lower-end memory/performance and offline user experience remain unverified under the UI-first testing freeze.
+The photo routes, source URLs, opacity values, bounded RAM-only delivery and native fallback are confirmed by current source read-back. Gate 3 is now explicitly authorized and active; actual crop/focal-point quality, rendered photo/gradient/glass contrast, CDN behavior, lower-end memory/performance and offline user experience remain pending runtime/device evidence.
 
 
 ## 12 December 2026 — Liquid Glass source capture and photo boundary
@@ -186,3 +186,12 @@ The current Root now marks the combined background stack (AtmosphericBackdrop + 
 FAV remains the design reference at ZIP member RefImg/fav.jpeg, not a production wallpaper. Production photos remain the separately recorded Unsplash assets above. The Liquid Glass effect samples the active background composition but does not merge the FAV reference image into the Milky Opal shell. The protected Reader remains photo-free and matte.
 
 The Haze source-backed implementation uses Haze 2.2.0 Glass with the balanced default performance mode, limited to navigation and functional message headers. Older Android fallbacks may use a translucent scrim or approximate blur. No build, image-crop, composite-contrast, GPU, frame-time or offline behavior check was run.
+
+
+## 12 December 2026 — active FAV and Liquid Glass boundary
+
+- FAV Natural-Scene Gradient is a separate G0 atmosphere: authentic nature photo + matching soft/localized gradient/veil. It is not the Milky Opal Vault shell and does not replace the Liquid Glass Mother Theme.
+- Liquid Glass is the Mother Theme for bounded navigation and selected controls; current Android implementation uses Haze 2.2.0 source-backed Glass over the explicit atmospheric/photo/gradient Haze source. The protected Reader and sensitive content are excluded.
+- The 29-image ZIP is reference material. `RefImg/fav.jpeg` is itself a screenshot of an interface over forest scenery and its embedded photo provenance is not established; do not ship that screenshot as a wallpaper. The current production photo assets are the separately sourced Unsplash photographs enumerated above.
+- Current delivery remains bounded HTTPS, no redirects, 12 MiB encoded cap, 1600 px maximum edge, RGB_565, RAM-only with cancellation/recycling and native gradient fallback. Network reachability, source-page attribution metadata, actual crops, visual contrast, lower-tier memory/frame performance and offline fallback remain Gate 3 acceptance items.
+- The static URLs are ordinary Unsplash CDN image URLs rather than a live Unsplash API client. Standard Unsplash License states free commercial use without mandatory attribution; third-party rights in depicted people/property/logos/artwork must still be checked, and the in-app credit line remains present. Unsplash API-specific use would additionally require hotlinking returned API URLs and photographer/Unsplash attribution.
