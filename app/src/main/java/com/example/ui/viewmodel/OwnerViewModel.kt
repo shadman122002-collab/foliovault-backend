@@ -220,7 +220,7 @@ class OwnerViewModel(
     }
 
     fun refreshDocuments() {
-        if (_uiState.value.isBusy) return
+        if (_uiState.value.let { it.isBusy || it.isFoldersBusy }) return
         val serverUrl = _uiState.value.serverUrl
 
         // Claim the shared busy state before launching work so authentication and the
@@ -684,7 +684,7 @@ class OwnerViewModel(
 
     fun refreshFolders() {
         val initial = _uiState.value
-        if (!initial.isAuthenticated || initial.isFoldersBusy) return
+        if (!initial.isAuthenticated || initial.isBusy || initial.isFoldersBusy) return
         val serverUrl = initial.serverUrl
         _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null) }
         ownerOperationsScope.launch {
@@ -741,20 +741,23 @@ class OwnerViewModel(
     }
 
     private fun canStartFolderMutation(): Boolean =
-        _uiState.value.let { it.isAuthenticated && !it.isBusy && !it.isFoldersBusy }
+        _uiState.value.let {
+            it.isAuthenticated && !it.isBusy && !it.isFoldersBusy &&
+                pendingUploadBatch == null && it.uploadProgressPercent == null
+        }
 
     fun createFolder(name: String) {
         if (name.isBlank() || !canStartFolderMutation()) return
         val serverUrl = _uiState.value.serverUrl
-        _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
+        _uiState.update { it.copy(isBusy = true, isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
         ownerOperationsScope.launch {
             when (val result = repository.ownerCreateFolder(serverUrl, name.trim())) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
-                    _uiState.update { it.copy(isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
+                    _uiState.update { it.copy(isBusy = false, isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
                 }
                 is VaultResult.Success -> {
-                    _uiState.update { it.copy(isFoldersBusy = false, statusBanner = "Created folder '${result.data.name}'.") }
+                    _uiState.update { it.copy(isBusy = false, isFoldersBusy = false, statusBanner = "Created folder '${result.data.name}'.") }
                     refreshDocuments()
                 }
             }
@@ -764,15 +767,15 @@ class OwnerViewModel(
     fun renameFolder(folderId: String, name: String) {
         if (name.isBlank() || !canStartFolderMutation()) return
         val serverUrl = _uiState.value.serverUrl
-        _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
+        _uiState.update { it.copy(isBusy = true, isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
         ownerOperationsScope.launch {
             when (val result = repository.ownerRenameFolder(serverUrl, folderId, name.trim())) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
-                    _uiState.update { it.copy(isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
+                    _uiState.update { it.copy(isBusy = false, isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
                 }
                 is VaultResult.Success -> {
-                    _uiState.update { it.copy(isFoldersBusy = false, statusBanner = "Renamed folder to '${result.data.name}'.") }
+                    _uiState.update { it.copy(isBusy = false, isFoldersBusy = false, statusBanner = "Renamed folder to '${result.data.name}'.") }
                     refreshDocuments()
                 }
             }
@@ -782,16 +785,16 @@ class OwnerViewModel(
     fun deleteFolder(folderId: String) {
         if (!canStartFolderMutation()) return
         val serverUrl = _uiState.value.serverUrl
-        _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
+        _uiState.update { it.copy(isBusy = true, isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
         ownerOperationsScope.launch {
             when (val result = repository.ownerDeleteFolder(serverUrl, folderId)) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
-                    _uiState.update { it.copy(isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
+                    _uiState.update { it.copy(isBusy = false, isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
                 }
                 is VaultResult.Success -> {
                     _uiState.update {
-                        it.copy(isFoldersBusy = false, statusBanner = "Folder deleted. Its PDFs remain in the unfiled library.")
+                        it.copy(isBusy = false, isFoldersBusy = false, statusBanner = "Folder deleted. Its PDFs remain in the unfiled library.")
                     }
                     refreshDocuments()
                 }
@@ -802,15 +805,15 @@ class OwnerViewModel(
     fun moveDocumentToFolder(documentId: String, folderId: String?) {
         if (!canStartFolderMutation()) return
         val serverUrl = _uiState.value.serverUrl
-        _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
+        _uiState.update { it.copy(isBusy = true, isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
         ownerOperationsScope.launch {
             when (val result = repository.ownerMoveDocumentToFolder(serverUrl, documentId, folderId)) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
-                    _uiState.update { it.copy(isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
+                    _uiState.update { it.copy(isBusy = false, isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
                 }
                 is VaultResult.Success -> {
-                    _uiState.update { it.copy(isFoldersBusy = false, statusBanner = "Document folder updated.") }
+                    _uiState.update { it.copy(isBusy = false, isFoldersBusy = false, statusBanner = "Document folder updated.") }
                     refreshDocuments()
                 }
             }
@@ -820,17 +823,17 @@ class OwnerViewModel(
     fun issueFolderActivationCodes(folderId: String) {
         if (!canStartFolderMutation()) return
         val serverUrl = _uiState.value.serverUrl
-        _uiState.update { it.copy(isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
+        _uiState.update { it.copy(isBusy = true, isFoldersBusy = true, foldersLoadError = null, errorBanner = null) }
         ownerOperationsScope.launch {
             when (val result = repository.ownerIssueFolderActivationCodes(serverUrl, folderId)) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
-                    _uiState.update { it.copy(isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
+                    _uiState.update { it.copy(isBusy = false, isFoldersBusy = false, foldersLoadError = result.message, errorBanner = result.message) }
                 }
                 is VaultResult.Success -> {
                     _uiState.update {
                         it.copy(
-                            isFoldersBusy = false,
+                            isBusy = false, isFoldersBusy = false,
                             latestFolderAssignment = result.data,
                             statusBanner = "Issued one private activation code for each PDF in '${result.data.folderName}'.",
                         )
