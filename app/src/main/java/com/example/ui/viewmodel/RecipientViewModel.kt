@@ -14,6 +14,7 @@ import com.example.security.LocalRecoveryPendingReason
 import com.example.security.PersistedDeviceBinding
 import com.example.security.GlobalDeviceBanMarkerUnavailableException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
@@ -1830,6 +1831,62 @@ class RecipientViewModel(
     }
 
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
+        if (failure.code == "DEVICE_POLICY_BANNED") {
+            // Persist the installation-level restriction before any coroutine or
+            // UI cleanup can be interrupted by process death.
+            val markerResult = repository.persistGlobalDeviceBan(binding)
+            val callerJob = currentCoroutineContext()[kotlinx.coroutines.Job]
+            val pendingJobs = (
+                activeFetchJobs.values.toList() +
+                    listOfNotNull(
+                        preparationWaitJob,
+                        preparationRetryJob,
+                        notificationRefreshJob,
+                        notificationMutationJob,
+                        activeChatOperation,
+                    ) +
+                    activeLocalMutationJobs.toList()
+                ).distinct().filterNot { it === callerJob }
+            pendingJobs.forEach { it.cancel() }
+            pendingJobs.joinAll()
+            activeLocalMutationJobs.removeAll(pendingJobs.toSet())
+            preparationWaitJob = null
+            preparationRetryJob = null
+            notificationRefreshJob = null
+            notificationMutationJob = null
+            activeChatOperation = null
+            cancelPageFetches()
+            purgeMemoryPageCache()
+            repository.clearRecipientTokens()
+
+            val markerSaved = markerResult is VaultResult.Success
+            _uiState.update {
+                it.copy(
+                    isBusy = false,
+                    isPreparingDocument = false,
+                    preparingBinding = null,
+                    preparationError = null,
+                    viewer = ViewerState(),
+                    activationRevealPending = false,
+                    authorizationRevealCode = null,
+                    chatBindingDeviceId = null,
+                    chatTimeline = null,
+                    isChatBusy = false,
+                    chatError = null,
+                    notifications = emptyList(),
+                    notificationBindingKey = null,
+                    isNotificationsBusy = false,
+                    screenState = RecipientScreenState.GlobalDeviceBanned(
+                        failure.message,
+                        canAttemptRecovery = markerSaved,
+                    ),
+                    errorBanner = (markerResult as? VaultResult.Failure)?.message,
+                    statusBanner = null,
+                )
+            }
+            return
+        }
+
         if (failure.code == "LOCAL_BINDING_RECORD_REMOVED") {
             repository.clearRecipientToken(binding)
             val before = _uiState.value
