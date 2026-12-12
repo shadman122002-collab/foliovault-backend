@@ -1017,7 +1017,7 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
         item {
             OwnerFolderInventory(
                 state = state,
-                onRefresh = vm::refreshFolders,
+                onRefresh = vm::refreshDocuments,
                 onManageFolders = { onTab("Library") },
             )
         }
@@ -1052,7 +1052,7 @@ private fun OwnerFolderInventory(
                 Text("Folder inventory", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Text("Each PDF remains separately assigned to its intended Recipient.", color = MutedInk, fontSize = 11.sp)
             }
-            TextButton(onClick = onRefresh, enabled = !state.isFoldersBusy) {
+            TextButton(onClick = onRefresh, enabled = !state.isFoldersBusy && !state.isBusy) {
                 if (state.isFoldersBusy) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
                 else Icon(Icons.Rounded.Refresh, "Refresh folder inventory")
             }
@@ -1103,20 +1103,20 @@ private fun OwnerFolderInventory(
                                             fontSize = 10.sp,
                                         )
                                         Text(
-                                            "Server-reported active devices: ${document.activeDeviceCount}",
+                                            "Non-revoked device records (server count): ${document.activeDeviceCount}",
                                             color = MutedInk,
                                             fontSize = 10.sp,
                                         )
                                         if (activeDevices.isNotEmpty()) {
                                             Text(
-                                                "Approved device(s): " + activeDevices.joinToString { it.deviceLabel },
+                                                "Not revoked or banned: " + activeDevices.joinToString { it.deviceLabel },
                                                 color = MutedInk,
                                                 fontSize = 10.sp,
                                             )
-                                        } else if (document.activeDeviceCount == 0) {
-                                            Text("No currently active approved device.", color = MutedInk, fontSize = 10.sp)
+                                        } else if (ownerRecord == null) {
+                                            Text("Current device restrictions are unavailable until document details refresh.", color = MutedInk, fontSize = 10.sp)
                                         } else {
-                                            Text("Device labels are not present in the latest document record.", color = MutedInk, fontSize = 10.sp)
+                                            Text("No device grant is currently enabled and free of recorded revocation/ban flags.", color = MutedInk, fontSize = 10.sp)
                                         }
                                     }
                                 }
