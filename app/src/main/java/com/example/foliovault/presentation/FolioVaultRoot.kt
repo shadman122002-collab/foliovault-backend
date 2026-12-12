@@ -623,7 +623,7 @@ private fun LiquidGlassNavigationItem(
             }
         }
         .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
-        .semantics { selected = selected; role = Role.Tab }
+        .semantics { this.selected = selected; role = Role.Tab }
         .heightIn(min = 48.dp)
         .padding(contentPadding)
 
@@ -1921,7 +1921,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
             }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (messagesMaxWidth >= 700.dp && messagesMaxHeight >= 480.dp) {
+                if (maxWidth >= 700.dp && maxHeight >= 480.dp) {
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(state.chatConversations, key = { it.id }) { conversation ->
                             val selected = conversation.id == state.selectedChatConversationId
@@ -1931,7 +1931,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                                     .clickable { vm.openChatConversation(conversation.id) }
                                     .semantics {
                                         role = Role.Button
-                                        selected = selected
+                                        this.selected = selected
                                         stateDescription = if (selected) "Selected conversation" else "Open conversation"
                                     },
                                 PaddingValues(12.dp),
