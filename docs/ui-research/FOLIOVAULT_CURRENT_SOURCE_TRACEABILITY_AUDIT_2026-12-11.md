@@ -879,3 +879,12 @@ The user clarified that **Liquid Glass is the Mother Theme**. Do not treat Light
 - The experimental Android 17 HazeInput.Backdrop path is not enabled. This avoids relying on a native path documented as experimental.
 - Message bubbles, reports, conversation rows/status, Recipient grant selector and request/status forms use StableSurface, not Liquid Glass. Functional navigation and messaging headers retain Liquid Glass.
 - Current Haze API behavior and fallback policy are documented in FOLIOVAULT_LIQUID_GLASS_CROSS_OS_MATERIAL_RESEARCH_2026-12-12.md. No build, screenshot or performance check has been run.
+
+
+## 12 December 2026 — Haze 2.2.0 Glass optics re-verification
+
+The active `LiquidGlassNavigationSurface` uses `GlassStyle.regular.then { ... }`; this preserves the built-in Regular optical model while applying the route's neutral tint and shape. Haze 2.2.0 documents Regular as a size-responsive built-in Glass material: full Glass renderers combine source-backed blur, responsive depth, edge refraction, ambient/Fresnel lift and specular lighting. This means refraction/depth treatment is configured in the active source and must not be described as wholly unimplemented.
+
+The implementation still uses explicit `HazeInput.Sources` from the atmosphere/photo/route-gradient layer with `ClearWhenUnavailable`. This is the cross-version source-capture path. The experimental Android 17 `HazeInput.Backdrop` native-window path is not enabled. Haze fallback renderers simplify advanced optics and may omit refraction/chromatic aberration, so the effective visual response differs by renderer/platform. No native Apple/Windows effect, Apple pixel parity or physical water-droplet simulation is claimed.
+
+Primary implementation and fallback evidence: Haze 2.2.0 Core Concepts, Glass effect overview and Performance guide (official library documentation; reviewed 12 December 2026). Runtime acceptance remains open: identify actual fallback/renderer behavior on API 24, API 31/32 and API 33+ devices; capture rendered navigation surfaces; compare refraction/blur/contrast/readability; inspect source-retention clearing; profile frame time, GPU memory, scrolling and thermal behavior on representative hardware.
