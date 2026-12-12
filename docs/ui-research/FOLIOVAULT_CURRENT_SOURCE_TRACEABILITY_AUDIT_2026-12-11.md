@@ -38,7 +38,7 @@ The PR diff removes the rejected `app/src/main/java/com/example/ui/experience/` 
 
 | User requirement / approved direction | Current source evidence | Source status |
 |---|---|---|
-| Liquid Glass Mother Theme | `FolioVaultRoot.kt` exposes bounded `LiquidGlassNavigationSurface` / `LiquidGlassNavigationItem`; `FolioVaultTheme.kt` supplies semantic palette and tokens | Navigation naming/functional layer present; true backdrop blur/refraction and rendered material acceptance remain open |
+| Liquid Glass Mother Theme | `FolioVaultRoot.kt` uses Haze 2.2.0 source-backed Glass in bounded `LiquidGlassNavigationSurface` / `LiquidGlassNavigationItem`; content uses StableSurface | Source-backed blur/refraction wired for navigation only; build, rendered appearance and performance acceptance remain open |
 | One role workspace at a time | `FolioVaultRoot.kt` routes the selected `welcome`, `owner`, or `recipient` role through one AnimatedContent branch | Implemented in source |
 | Premium light glass and stable content separation | New theme, root atmosphere, `StableSurface` G3 content surfaces, bounded G1 navigation glass and matte reader canvas | Present; visual calibration pending |
 | Distinct outer pearl vault and blue technical core | `FolioDigitalVault3D.kt` and authorization reveal | Present in source; visual fidelity pending |
@@ -870,3 +870,12 @@ The user clarified that **Liquid Glass is the Mother Theme**. Do not treat Light
 - `FolioVaultTheme.kt` now documents Liquid Glass as the Mother Theme and describes its current light-toned semantic palette as a palette choice, not the material identity.
 - Current implementation uses tinted translucent fills, gradients, edge highlights and stylized droplet-like highlights. It does **not** yet implement verified live backdrop blur, optical refraction/distortion or physically accurate water droplets. These remain material implementation and rendered-acceptance gaps.
 - Milky Opal vault shell, FAV natural-scene gradient and Blue System Core remain separate visual systems.
+
+
+## 12 December 2026 — Haze-backed material source update
+
+- Haze 2.2.0 core + Glass artifacts are declared in the version catalog and app module.
+- FolioVaultRoot owns a remembered HazeState and marks only the combined atmospheric/photo/route-gradient background as a source. LiquidGlassNavigationSurface consumes HazeInput.Sources with ClearWhenUnavailable and GlassStyle.regular at HazePerformanceMode.Default.
+- The experimental Android 17 HazeInput.Backdrop path is not enabled. This avoids relying on a native path documented as experimental.
+- Message bubbles, reports, conversation rows/status, Recipient grant selector and request/status forms use StableSurface, not Liquid Glass. Functional navigation and messaging headers retain Liquid Glass.
+- Current Haze API behavior and fallback policy are documented in FOLIOVAULT_LIQUID_GLASS_CROSS_OS_MATERIAL_RESEARCH_2026-12-12.md. No build, screenshot or performance check has been run.
