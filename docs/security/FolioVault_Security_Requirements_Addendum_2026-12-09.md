@@ -2,7 +2,7 @@
 **Date:** 2026-12-09  
 **Repository:** shadman122007/foliovault-backend  
 **Target branch:** work/folio-ui-source-completion-20261209  
-**Status:** Requirements recorded; implementation and verification pending.
+**Status:** Requirements recorded; partial source implementation exists on the isolated Gate 2 branch; platform/device identity assurance and all verification remain pending.
 
 ## 1. Separate ban scopes
 
@@ -65,7 +65,24 @@ The following backend enforcement is now present on the isolated working branch 
 
 - Activation-code issuance now hard-codes the product's 24-hour expiry window so an environment override cannot extend it. Codes remain HMAC-hashed at rest and redemption uses a conditional atomic consume update.
 - A global device-key ban now revokes every existing device binding registered with that exact cryptographic key fingerprint across documents, expires each binding's server-owned access window, consumes outstanding authentication challenges, cancels pending/processing PDF preparation, and sends a recipient notification. The action remains audited.
-- Removing the global ban removes the policy block only; previously revoked bindings remain revoked and require a fresh Owner-issued one-time activation code and a newly registered device key. It does not revive old access tokens.
+- Removing the global ban removes the policy block only; previously revoked bindings remain revoked. Recovery for each document previously assigned to the banned signing key requires a fresh Owner-issued one-time code bound to that same original signing-key fingerprint. Recovery never revives pre-ban grants or tokens.
 - Challenge and token-exchange paths check the active global-ban record before the per-binding revoked state so the ban reason remains explicit while the policy ban is active.
 
 Still outstanding: managed server-verified bot/challenge integration for Owner login and Recipient activation (requires provider configuration and Android client integration); privileged-action step-up/MFA; full audit coverage for issue/redeem/expiry/revocation/renewal; runtime tests, concurrency tests, migration validation, security review and deployment verification. A client-only CAPTCHA or a server-generated nonce alone is not accepted as bot protection.
+
+## 8. Global Device Ban persistence and same-key recovery — 12 December 2026
+
+Partial Gate 2 source implementation has now been added on `work/folio-ui-source-completion-20261209`:
+
+- Android persists a non-secret installation restriction marker (server origin + 16-character SPKI SHA-256 fingerprint prefix) in Preferences DataStore and restores the blocked state before Recipient workspace routing.
+- While that marker exists, the Android activation path uses only the existing Keystore signing key. It does not generate a replacement key. In-app unlink/local grant-data reset must preserve both marker and signing alias.
+- Global ban now stamps every affected document with the original key fingerprint, revokes all matching device grants, invalidates outstanding unused activation codes/challenges and cancels pending preparation.
+- After Owner unban, a recovery activation code is issued only for a document whose GlobalDeviceBan record is confirmed unbanned; the code is bound to the document's prior key fingerprint.
+- A different key is rejected before the activation code is consumed. A matching code creates a revoked/pending DeviceBinding with no access token and no page-preparation task.
+- The Android client persists that pending binding in encrypted local storage before requesting a fresh server challenge. The existing Keystore key signs the challenge. Server confirmation then activates only the pending binding, clears that document's recovery lock and schedules preparation. The Android client subsequently stores the confirmed binding and removes its local marker in one DataStore edit; the RAM access token is published only after that local edit succeeds.
+- A durable server confirmation timestamp allows a same-key client retry to finish local finalization if the process stopped after server confirmation. Pre-ban device grants remain revoked.
+- Additive migration source: `backend/alembic/versions/0012_global_ban_recovery_identity.py` (down-revision `0011_chat_management`); not executed.
+
+**Important scope limitation:** this uses a signing-key identity, not a verified physical-handset identity. The Android marker is not hardware-tamper-resistant and may not survive app-data clearing/reinstall. Existing document locks reject a replacement key for previously affected documents, but preventing the same handset from reinstalling with a new key and using unrelated/new grants requires a separately designed, server-verified Android key/device attestation and identity policy. No attestation chain is currently submitted or verified. The client orders local persistence before proof-of-possession, but the backend cannot independently prove that local encrypted storage actually completed.
+
+**Verification boundary:** source fetch/read-back only. No compile, lint, test, CI, migration validation/execution, DB operation, emulator, APK, deployment or physical-device acceptance was performed. Gate 2 remains open and Gate 3 remains frozen. Required later tests include process-death restoration, wrong-key non-consumption, active-ban rejection, same-key recovery, interrupted local save/finalization, old-grant non-restoration, cross-document isolation, concurrency and reinstall/key-replacement attempts.
