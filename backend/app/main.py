@@ -90,6 +90,7 @@ from app.security import (
     require_owner_session,
     ensure_device_not_banned,
     ensure_document_grant_not_banned,
+    lock_device_key_policy,
 )
 from app.storage import get_blob_store
 
@@ -1190,14 +1191,29 @@ def owner_ban_device_globally(
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
-    device = db.get(DeviceBinding, device_id)
+    initial_device = db.get(DeviceBinding, device_id)
+    if initial_device is None:
+        raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
+    fingerprint = initial_device.key_fingerprint.strip().upper()
+    # Every activation and protected request for this identity takes the same
+    # transaction-scoped lock. This ensures the ban query sees activations that
+    # completed immediately before the ban, and prevents new same-key grants
+    # from slipping through while the policy change is being committed.
+    lock_device_key_policy(db, fingerprint)
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == device_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if device is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
-    fingerprint = device.key_fingerprint.upper()
+    fingerprint = device.key_fingerprint.strip().upper()
     ban = db.scalar(
         select(GlobalDeviceBan)
         .where(GlobalDeviceBan.key_fingerprint == fingerprint)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
     now = datetime.now(timezone.utc)
     if ban is None:
@@ -1220,62 +1236,103 @@ def owner_ban_device_globally(
     matching_devices = db.scalars(
         select(DeviceBinding)
         .where(DeviceBinding.key_fingerprint == fingerprint)
+        .order_by(DeviceBinding.document_id, DeviceBinding.id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     ).all()
+    affected_document_ids = sorted({binding.document_id for binding in matching_devices})
     revoked_count = 0
-    for bound_device in matching_devices:
+    for affected_document_id in affected_document_ids:
+        # The document row serializes activation-code issuance/redemption. Re-read
+        # every binding only after acquiring it: a different key may have won an
+        # activation race while this global ban was waiting for the document.
         document = db.scalar(
             select(Document)
-            .where(Document.id == bound_device.document_id)
+            .where(Document.id == affected_document_id)
             .with_for_update()
             .execution_options(populate_existing=True)
         )
-        if document is not None:
-            document.global_ban_recovery_fingerprint = fingerprint
-        # A new ban invalidates any in-progress or previously completed recovery
-        # marker on this grant. Every pre-ban grant remains revoked.
-        bound_device.is_global_ban_recovery_pending = False
-        bound_device.global_ban_recovery_confirmed_at = None
-        if not bound_device.is_revoked:
-            bound_device.is_revoked = True
-            bound_device.revoked_at = now
-            bound_device.access_expires_at = now
-            revoked_count += 1
-            db.add(VaultNotification(
-                device_id=bound_device.id,
-                audience="recipient",
-                notification_type="DEVICE_REVOKED",
-                title="Device blocked",
-                body=(
-                    f"The Owner blocked this device's access to {document.title}."
-                    if document is not None
-                    else "The Owner blocked this device's FolioVault access."
-                ),
-                related_id=bound_device.document_id,
-                created_at=now,
-            ))
-        db.execute(
-            update(AuthChallenge)
-            .where(AuthChallenge.device_id == bound_device.id, AuthChallenge.is_used.is_(False))
-            .values(is_used=True)
-        )
+        if document is None:
+            continue
+        document.global_ban_recovery_fingerprint = fingerprint
+        document_devices = db.scalars(
+            select(DeviceBinding)
+            .where(DeviceBinding.document_id == affected_document_id)
+            .order_by(DeviceBinding.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).all()
+        # Revoke the banned key on every historical grant and any active grant
+        # that was created by another identity immediately before this document
+        # lock was acquired. The latter is a document-only containment action;
+        # it does not create a global ban for the other key.
+        affected_bindings = [
+            bound for bound in document_devices
+            if bound.key_fingerprint.strip().upper() == fingerprint or not bound.is_revoked
+        ]
+        affected_device_ids = [bound.id for bound in affected_bindings]
+        for bound_device in affected_bindings:
+            is_banned_identity = bound_device.key_fingerprint.strip().upper() == fingerprint
+            if is_banned_identity:
+                bound_device.is_global_ban_recovery_pending = False
+                bound_device.global_ban_recovery_confirmed_at = None
+            if not bound_device.is_revoked:
+                bound_device.is_revoked = True
+                bound_device.revoked_at = now
+                bound_device.access_expires_at = now
+                revoked_count += 1
+                db.add(VaultNotification(
+                    device_id=bound_device.id,
+                    audience="recipient",
+                    notification_type="DEVICE_REVOKED",
+                    title="Device blocked" if is_banned_identity else "Document grant revoked",
+                    body=(
+                        f"The Owner blocked this device's access to {document.title}."
+                        if is_banned_identity
+                        else f"Access to {document.title} was revoked while its original device identity is being recovered."
+                    ),
+                    related_id=affected_document_id,
+                    created_at=now,
+                ))
+            preparation = db.scalar(
+                select(DocumentPreparation)
+                .where(DocumentPreparation.device_id == bound_device.id)
+                .with_for_update()
+            )
+            if preparation is not None and preparation.status in {"pending", "processing"}:
+                preparation.status = "cancelled"
+                preparation.worker_token = None
+                preparation.last_error = "The Owner globally banned the document's original device identity."
+                preparation.updated_at = now
+
+        if affected_device_ids:
+            db.execute(
+                update(AuthChallenge)
+                .where(AuthChallenge.device_id.in_(affected_device_ids), AuthChallenge.is_used.is_(False))
+                .values(is_used=True)
+            )
         db.execute(
             update(ActivationCode)
             .where(
-                ActivationCode.document_id == bound_device.document_id,
+                ActivationCode.document_id == affected_document_id,
                 ActivationCode.is_consumed.is_(False),
                 ActivationCode.is_invalidated.is_(False),
             )
             .values(is_invalidated=True)
         )
-        preparation = db.scalar(
-            select(DocumentPreparation).where(DocumentPreparation.device_id == bound_device.id)
-        )
-        if preparation is not None and preparation.status in {"pending", "processing"}:
-            preparation.status = "cancelled"
-            preparation.worker_token = None
-            preparation.last_error = "The Owner globally banned this device key."
-            preparation.updated_at = now
+        # Record any different-key grant that was revoked only to preserve the
+        # document's original-key recovery lock; this is not a global ban for it.
+        for bound_device in affected_bindings:
+            if bound_device.key_fingerprint.strip().upper() != fingerprint and bound_device.is_revoked:
+                db.add(SecurityAuditEvent(
+                    event_type="DOCUMENT_GRANT_REVOKED_DURING_GLOBAL_BAN",
+                    subject_type="device_binding",
+                    subject_id=bound_device.id,
+                    key_fingerprint=bound_device.key_fingerprint,
+                    reason="Active grant revoked because the document is locked to its original device identity for recovery.",
+                    owner_session_id=owner.session.id,
+                    created_at=now,
+                ))
 
     db.add(SecurityAuditEvent(
         event_type="GLOBAL_DEVICE_BANNED",
@@ -1298,13 +1355,24 @@ def owner_unban_device_globally(
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
-    device = db.get(DeviceBinding, device_id)
+    initial_device = db.get(DeviceBinding, device_id)
+    if initial_device is None:
+        raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
+    fingerprint = initial_device.key_fingerprint.strip().upper()
+    lock_device_key_policy(db, fingerprint)
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == device_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if device is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
     ban = db.scalar(
         select(GlobalDeviceBan)
-        .where(GlobalDeviceBan.key_fingerprint == device.key_fingerprint.upper())
+        .where(GlobalDeviceBan.key_fingerprint == fingerprint)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if ban is not None and ban.unbanned_at is None:
         now = datetime.now(timezone.utc)
@@ -1333,6 +1401,7 @@ def activate_device(
 ):
     try:
         _, key_fingerprint = parse_and_validate_ec_p256_public_key(body.public_key_spki_b64)
+        lock_device_key_policy(db, key_fingerprint)
         ensure_device_not_banned(db, key_fingerprint)
     except ValueError as exc:
         raise HTTPException(
@@ -1341,14 +1410,30 @@ def activate_device(
         ) from exc
 
     code_hash = hash_activation_code(body.activation_code, settings.activation_pepper_bytes)
+    # Read only the immutable parent identifier first, then lock the Document
+    # before the ActivationCode. Global ban and code-issue flows use this same
+    # document -> activation-code order, avoiding a row-lock inversion.
+    activation_hint = db.scalar(
+        select(ActivationCode).where(ActivationCode.code_hash == code_hash)
+    )
+    if activation_hint is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "INVALID_ACTIVATION_CODE", "message": "Activation code is invalid."},
+        )
+    doc = db.scalar(
+        select(Document)
+        .where(Document.id == activation_hint.document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     activation = db.scalar(
         select(ActivationCode)
         .where(ActivationCode.code_hash == code_hash)
         .with_for_update()
         .execution_options(populate_existing=True)
     )
-
-    if activation is None:
+    if activation is None or doc is None or activation.document_id != doc.id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "INVALID_ACTIVATION_CODE", "message": "Activation code is invalid."},
@@ -1388,12 +1473,6 @@ def activate_device(
             detail={"code": "CODE_EXPIRED", "message": "Activation code has expired. Request a new code from the owner."},
         )
 
-    doc = db.scalar(
-        select(Document)
-        .where(Document.id == activation.document_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
     if doc is not None and doc.is_recipient_banned:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -1567,6 +1646,24 @@ def create_auth_challenge(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
+    initial_fingerprint = db.scalar(
+        select(DeviceBinding.key_fingerprint).where(DeviceBinding.id == body.device_id)
+    )
+    if initial_fingerprint is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
+        )
+    lock_device_key_policy(db, initial_fingerprint)
+    initial_fingerprint = db.scalar(
+        select(DeviceBinding.key_fingerprint).where(DeviceBinding.id == body.device_id)
+    )
+    if initial_fingerprint is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
+        )
+    lock_device_key_policy(db, initial_fingerprint)
     device = db.scalar(
         select(DeviceBinding)
         .where(DeviceBinding.id == body.device_id)
