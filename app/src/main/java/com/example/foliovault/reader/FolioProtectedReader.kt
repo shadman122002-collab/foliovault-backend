@@ -319,16 +319,28 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
                         var pagePan by remember(viewer.documentBinding?.documentId, page) {
                             mutableStateOf(Offset.Zero)
                         }
-                        val pageTransform = rememberTransformableState { _, zoomChange, panChange, _ ->
-                            val nextZoom = (zoom * zoomChange).coerceIn(1f, 3.5f)
+                        val pageTransform = rememberTransformableState { centroid, zoomChange, panChange, _ ->
+                            val previousZoom = zoom
+                            val nextZoom = (previousZoom * zoomChange).coerceIn(1f, 3.5f)
+                            val zoomFactor = nextZoom / previousZoom
+                            val focalOffset = Offset(
+                                x = centroid.x - pageViewport.width / 2f,
+                                y = centroid.y - pageViewport.height / 2f,
+                            )
+                            val nextPan = Offset(
+                                x = pagePan.x + focalOffset.x * (1f - zoomFactor) + panChange.x,
+                                y = pagePan.y + focalOffset.y * (1f - zoomFactor) + panChange.y,
+                            )
                             zoom = nextZoom
                             if (nextZoom > 1f) {
                                 val maxX = pageViewport.width * (nextZoom - 1f) / 2f
                                 val maxY = pageViewport.height * (nextZoom - 1f) / 2f
                                 pagePan = Offset(
-                                    x = (pagePan.x + panChange.x).coerceIn(-maxX, maxX),
-                                    y = (pagePan.y + panChange.y).coerceIn(-maxY, maxY),
+                                    x = nextPan.x.coerceIn(-maxX, maxX),
+                                    y = nextPan.y.coerceIn(-maxY, maxY),
                                 )
+                            } else {
+                                pagePan = Offset.Zero
                             }
                         }
                         LaunchedEffect(zoom, pageViewport) {
