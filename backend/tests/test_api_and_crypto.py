@@ -1243,6 +1243,49 @@ def test_recipient_first_chat_request_accept_message_and_presence_flow():
         assert any(item["id"] == conversation_id for item in owner_inbox.json()["conversations"])
 
 
+
+def test_recipient_chat_requires_existing_grant_conversation_and_rejects_document_mismatch():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        document_id, device_id, recipient_token, private_key = _activate_recipient_grant(client, owner_token)
+
+        send_path = f"/api/v1/documents/{document_id}/chat/messages"
+        send = client.post(
+            send_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", send_path),
+            json={"body": "This must not create an unsolicited conversation."},
+        )
+        assert send.status_code == 404
+        assert send.json()["detail"]["code"] == "CHAT_NOT_FOUND"
+
+        report_path = f"/api/v1/documents/{document_id}/chat/reports"
+        report = client.post(
+            report_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", report_path),
+            json={"category": "other", "details": "No conversation exists yet."},
+        )
+        assert report.status_code == 404
+        assert report.json()["detail"]["code"] == "CHAT_NOT_FOUND"
+
+        close_path = f"/api/v1/documents/{document_id}/chat/close"
+        close = client.post(
+            close_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", close_path),
+        )
+        assert close.status_code == 404
+        assert close.json()["detail"]["code"] == "CHAT_NOT_FOUND"
+
+        other_document_id = str(uuid.uuid4())
+        mismatched_path = f"/api/v1/documents/{other_document_id}/chat/messages"
+        mismatched = client.post(
+            mismatched_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", mismatched_path),
+            json={"body": "A path must never move this grant to another document."},
+        )
+        assert mismatched.status_code == 403
+        assert mismatched.json()["detail"]["code"] == "FORBIDDEN_DOCUMENT"
+
+
 def test_chat_policy_ban_is_scoped_to_messaging_and_owner_can_reset_policy():
     with TestClient(app) as client:
         owner_token = _owner_login(client)
