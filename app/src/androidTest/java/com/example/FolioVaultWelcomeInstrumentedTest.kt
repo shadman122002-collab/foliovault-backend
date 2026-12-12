@@ -106,11 +106,11 @@ class FolioVaultWelcomeInstrumentedTest {
         val root: AccessibilityNodeInfo =
             InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow
                 ?: return false
+        val matches = root.findAccessibilityNodeInfosByText(expected).orEmpty()
         return try {
-            root.findAccessibilityNodeInfosByText(expected)
-                .orEmpty()
-                .any { it.isVisibleToUser }
+            matches.any { it.isVisibleToUser }
         } finally {
+            matches.forEach(AccessibilityNodeInfo::recycle)
             root.recycle()
         }
     }
