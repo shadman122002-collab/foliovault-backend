@@ -103,3 +103,11 @@ GlobalDeviceBan may outlive every DeviceBinding/Document that originally referen
 Owner Security shows that inventory separately from the current bound-device list and can clear a ban even after the last document/device record was deleted. Owner session/server reset clears the inventory state and stale list results are ignored.
 
 When the Owner has cleared the global ban and all previous recovery-locked documents have been removed/reassigned, a fresh normal activation on a new document may reconcile a local marker. The app must use the original Android Keystore key, rely on the server's current ban check, persist the new encrypted binding and remove the local marker atomically; only then may it publish the access token. Old grants remain revoked. This does not provide reinstall-safe physical handset identity; Android Key Attestation remains an independent gap.
+
+## 12 December 2026 — fixed 24-hour activation-code and Owner-session windows
+
+- Activation-code issuance in `backend/app/main.py` sets expiry to `now + timedelta(hours=24)`; it does not use an environment-configurable hours setting. The unused `ACTIVATION_CODE_TTL_HOURS` Settings field has been removed so operators are not misled into thinking the value can be extended.
+- Owner login and Owner credential rotation now both set `expires_at = now + timedelta(hours=24)` directly. The configurable `OWNER_SESSION_TTL_SECONDS` Settings field has been removed so a deployment environment variable cannot silently extend a privileged Owner session.
+- Existing Owner client auto-logout continues to use the server-provided absolute `expires_at`; it is not a client-selected lifetime.
+- `TOKEN_TTL_SECONDS` remains a separate configuration field whose current default is 86,400 seconds (24 hours). This change deliberately does not alter its deployment configurability.
+- Source-only verification confirms the old Owner-session and activation-code TTL Settings fields are no longer present and both Owner session issuance sites use a fixed 24-hour duration. No test, compile, config load, environment simulation or runtime session-expiry check was run.
