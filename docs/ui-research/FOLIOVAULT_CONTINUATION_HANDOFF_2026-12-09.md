@@ -7,6 +7,8 @@
 **Code/source checkpoint before this handoff refresh:** `0fb18b806c54a798f7b4a881670f09979ee09e16`  
 **Status:** source implementation and review in progress; not a completion or release certificate.
 
+**Supersession note — 12 December 2026:** This is a historical handoff. Newer decisions control: Liquid Glass is the Mother Theme; the earlier Light-Mode-only wording below is superseded, colour mode remains independent, and the user's explicit authorization has activated Gate 3/5 validation. Do not follow historical statements that tests remain frozen. The current Master Work Record is the authoritative live status.
+
 ## 1. Governing authority
 
 Resume using the cumulative, latest user-approved requirements in this chat, the three governing sources, and the 8 December final completion-gates record. Newer explicit user decisions supersede conflicting older preferences.
@@ -58,7 +60,7 @@ Research interpretation: platform materials and layout patterns are not transpla
 The 7 December source-review note and the later 8 December photo-manifest/traceability decision conflict. The later 8 December decision is controlling: current `FolioVaultExperienceRoot.kt` routes the misty forest to authenticated Owner Overview/Documents and Recipient Home/Library only. Recipient Home/Library use the deliberately lower 0.13f photo opacity; Owner Overview/Documents use 0.21f. Welcome uses the alpine lake at 0.28f. Connection setup, Owner/Recipient access, messaging, activity, devices, security and profiles have no scenic-photo layer. G0 gradient and the static lens-detail overlay remain available on non-Reader screens. The protected Reader is excluded from photos and lens details, retaining matte G4 and untouched PDF page pixels.
 
 
-- Light Mode only; no dark-mode palette or appearance switch.
+- Historical proposal only (superseded 12 December 2026): Light-Mode-only palette. Liquid Glass is now the Mother Theme and colour mode is independent.
 - Premium Light Glass × Natural Atmosphere.
 - The Milky Opalescent Vault is the outer material identity; the Blue System Core is the inner technology identity. Keep these visually distinct.
 - The FAV / `RefImg/fav.jpeg` reference informs the combined nature + gradient + glass composition. It is a visual direction reference, not a production wallpaper/asset.
@@ -351,7 +353,7 @@ Resume at route-by-route UI review on the same branch. Keep PR #8 draft/unmerged
 ## Final session delta — 2026-12-09
 - Current verified branch head after photo-manifest and visual-direction documentation updates: `e3961e89ea9b2007cc21d992a4fe964224783629`.
 - Photo manifest now records the Katherina Lipatnikova Costa Rica rainforest image and Unsplash License source; previous Martina Nette misty-evergreen source is historical and no longer active in the route code.
-- Vault visual-direction and 29-image traceability records now explicitly map FAVIMG to the Light Mode composition: real rainforest atmosphere + matching sage/opal gradient + bounded milky glass, not the embedded desktop screenshot as a shipped wallpaper.
+- Vault visual-direction and 29-image traceability records now explicitly map FAVIMG to the FAV composition: real rainforest atmosphere + matching sage/opal gradient + bounded Liquid Glass, not the embedded desktop screenshot as a shipped wallpaper.
 - All remaining UI acceptance and backend security gates remain open. PR #8 is still draft/open/unmerged; `main` and production remain untouched. No validation or APK run was intentionally initiated.
 
 
