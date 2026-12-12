@@ -4,7 +4,7 @@ Status: approved visual direction based on the two user-supplied reference image
 
 ## 1. Outer environment — Milky Opalescent Vault
 
-This is the preferred overall visual language for the vault environment and functional glass surfaces.
+Milky Opal is the dedicated vault-shell material, not the app-wide Mother Theme. The app-wide Mother Theme is Liquid Glass, which is a distinct translucent/refraction/backdrop-aware material system for bounded navigation and selected controls.
 
 - Softly translucent, milky/creamy pearl and opal body.
 - Frosted surfaces that gently diffuse and partially obscure the scene behind them.
@@ -49,17 +49,17 @@ A warm champagne/gold authorization cue may appear only after the existing serve
 | Role | FolioVault treatment | Appropriate use | Prohibited use |
 |---|---|---|---|
 | G0 | Authentic nature photograph or quiet pearl/opal gradient with controlled veil | Welcome/onboarding and limited peripheral workspace atmosphere | Busy imagery behind small text, animated wallpaper, information content |
-| G1 | Bounded milky signature glass with stable tint, soft edge sheen and readable content | Primary navigation, selected high-level controls, authorization layer, small Reader control group | Dense lists, full dashboard panels, nested glass-on-glass, long paragraphs |
+| G1 | Liquid Glass: source-backed background sampling/blur with stable tint, bounded reflections and readable controls | Primary navigation, selected high-level controls, small Reader control group | Dense lists, full dashboard panels, nested glass-on-glass, protected PDF pixels |
 | G2 | More opaque transient acrylic cue | Dialogs, menus, popovers and short action surfaces | Dense forms, long-lived content or inadequate contrast |
 | G3 | Stable mostly opaque porcelain/tinted content surface | Document rows, metadata, forms, messages, settings, security and status | Applying blur to every content card |
 | G4 | Matte low-distraction reading canvas | Protected PDF pages | Blur, reflections, texture, translucency, scenery or decorative overlays on page pixels |
 
-Android Compose `Modifier.blur` blurs the composable's own rendered layer; it does not automatically produce backdrop blur of the content behind a glass card. The current G1/G2 sheen and edge treatment are authored static material cues, not verified live backdrop blur or physically simulated 2D refraction. Do not describe them as such.
+Android Compose `Modifier.blur` blurs the composable's own rendered layer; it does not automatically produce backdrop blur of the content behind a glass card. Current Android G1 navigation uses Haze 2.2.0 source-backed Glass over the explicitly scoped natural-photo/gradient atmosphere. This is an Android implementation with fallbacks, not Apple-native Liquid Glass or pixel-identical cross-OS rendering. Do not claim physically simulated 2D refraction or place protected document content in the Haze source.
 
 ## 5. Current source implementation (2026-12-06)
 
 ### Procedural vault
-- `FolioExperienceVaultPortal.kt` builds a new procedural SceneView/Filament vault scene.
+- The current replacement `FolioDigitalVault3D.kt` builds the procedural SceneView/Filament vault scene; the older `FolioExperienceVaultPortal.kt` path is historical.
 - The outer structure uses milky pearl/opalescent materials and pale structural rails.
 - The inner technology object uses layered blue/cyan crystalline geometry and circuit traces.
 - The portal includes radial lock geometry, pins, hinges and a translucent hinged door.
@@ -68,7 +68,7 @@ Android Compose `Modifier.blur` blurs the composable's own rendered layer; it do
 - Reduced-motion preference snaps camera and reveal transitions to their truthful target state.
 
 ### Functional surfaces
-- `FolioVaultExperienceSurfaces.kt` defines G1 signature, G2 transient, G3 content and G4 reading roles.
+- Current material boundaries are authored in the replacement `com.example.foliovault` presentation/design sources; the old `FolioVaultExperienceSurfaces.kt` path is historical.
 - G1 uses milky translucent porcelain, directional sheen and restrained pearlescent edge treatment.
 - G2 uses a more opaque porcelain/acrylic treatment for transient dialogs, menus and popovers.
 - G3 remains stable and mostly opaque for information.
@@ -127,3 +127,14 @@ For the Light Mode-only FolioVault experience:
 - Preserve the Blue System Core as the separate technology identity; do not turn every page green or let the forest scene replace the vault/core identity.
 
 The current photo URL and provenance are recorded in `NATURAL_PHOTO_ASSET_MANIFEST.md`. Source opacity/gradient values are provisional until rendered comparison and device acceptance.
+
+
+## 12 December 2026 — controlling design hierarchy and current source
+
+1. **Mother Theme — Liquid Glass:** bounded glass navigation/control surfaces sample only the explicitly scoped atmospheric/photo/gradient background. The active Android navigation uses Haze 2.2.0 Glass; it is not a claim of native Apple/Windows rendering parity.
+2. **FAV Natural-Scene Gradient:** authentic nature photography plus a scene-matched, localized gradient/veil. `RefImg/fav.jpeg` is a reference screenshot/composition, not a production wallpaper asset. The current production background photos are separately listed in the Natural Photo Asset Manifest.
+3. **Milky Opal Vault Shell:** creamy pearl/frosted/iridescent material is reserved for the 3D vault enclosure and selected shell details; do not make this the Mother Theme.
+4. **Blue System Core:** the separate cyan/blue crystalline technology object inside the vault.
+5. **Stable information surfaces:** G3 content surfaces and the opaque G4 protected Reader remain outside Haze capture; no blur/reflection on PDF pixels.
+
+Current source paths: `app/src/main/java/com/example/foliovault/components/FolioDigitalVault3D.kt`, `components/FolioNaturalAtmosphere.kt`, `design/FolioVaultTheme.kt`, and `presentation/FolioVaultRoot.kt`. Earlier `FolioExperience*` paths in this document are historical. Gate 3 visual/runtime acceptance is active by explicit 12 December authorization; rendered colour/crop, GPU/frame-time and real-device results remain pending until evidenced in CI/device artifacts.
