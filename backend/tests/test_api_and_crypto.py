@@ -19,7 +19,7 @@ from sqlalchemy import select
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.config import get_settings  # noqa: E402
+from app.config import Settings, get_settings  # noqa: E402
 from app.crypto import (  # noqa: E402
     build_canonical_request_payload,
     build_challenge_signing_payload,
@@ -891,6 +891,77 @@ def test_upload_validation_rejects_non_pdf_oversize_and_page_limit(monkeypatch):
             data={"title": "Too Many", "recipient_label": "Test"},
         )
         assert too_many_pages.status_code == 422
+
+
+
+def test_local_blob_store_is_permitted_outside_production(tmp_path):
+    from app.storage import LocalEncryptedBlobStore
+
+    settings = Settings(
+        ENV="test",
+        STORAGE_BACKEND="local",
+        LOCAL_STORAGE_DIR=str(tmp_path / "encrypted"),
+    )
+    store = build_blob_store(settings)
+    assert isinstance(store, LocalEncryptedBlobStore)
+    assert (tmp_path / "encrypted").is_dir()
+
+
+def test_production_blob_store_rejects_ephemeral_local_backend(tmp_path):
+    settings = Settings(
+        ENV="production",
+        STORAGE_BACKEND="local",
+        LOCAL_STORAGE_DIR=str(tmp_path / "must-not-be-created"),
+    )
+
+    with pytest.raises(ValueError, match="not permitted in production"):
+        build_blob_store(settings)
+
+    assert not (tmp_path / "must-not-be-created").exists()
+
+
+def test_health_returns_503_when_production_storage_is_local(tmp_path):
+    from fastapi import HTTPException
+
+    class DatabaseStub:
+        def execute(self, statement):
+            return None
+
+    settings = Settings(
+        ENV="production",
+        STORAGE_BACKEND="local",
+        LOCAL_STORAGE_DIR=str(tmp_path / "must-not-be-created"),
+    )
+
+    with pytest.raises(HTTPException) as error:
+        main_module.health(DatabaseStub(), settings)
+
+    assert error.value.status_code == 503
+    assert error.value.detail["code"] == "STORAGE_BACKEND_NOT_CONFIGURED"
+    assert not (tmp_path / "must-not-be-created").exists()
+
+
+def test_health_returns_503_when_neon_storage_credentials_are_missing():
+    from fastapi import HTTPException
+
+    class DatabaseStub:
+        def execute(self, statement):
+            return None
+
+    settings = Settings(
+        ENV="production",
+        STORAGE_BACKEND="neon",
+        AWS_ENDPOINT_URL_S3="https://storage.example.neon.tech",
+        AWS_ACCESS_KEY_ID=None,
+        AWS_SECRET_ACCESS_KEY=None,
+        NEON_STORAGE_BUCKET="uploads",
+    )
+
+    with pytest.raises(HTTPException) as error:
+        main_module.health(DatabaseStub(), settings)
+
+    assert error.value.status_code == 503
+    assert error.value.detail["code"] == "STORAGE_BACKEND_NOT_CONFIGURED"
 
 
 def test_neon_object_storage_adapter_path_style_and_private_roundtrip(monkeypatch):
