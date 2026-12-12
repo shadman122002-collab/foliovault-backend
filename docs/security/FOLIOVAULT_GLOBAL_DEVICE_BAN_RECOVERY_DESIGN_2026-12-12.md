@@ -124,3 +124,28 @@ The following source paths have been edited on the working branch; this records 
 ### Verification status
 
 This is static source work and source read-back only. No PostgreSQL/SQLite runtime, concurrent request simulation, Python import/type/lint, backend test, database migration, build, CI, APK, deployment or device test was run. Advisory lock behavior, row-level lock order, deadlock absence, cancellation correctness and the reassignment cases remain unverified until Gate 3.
+## 12 December 2026 — persistent Owner ban inventory and orphaned-ban recovery
+
+A global ban is stored independently in GlobalDeviceBan. A later Owner delete of the last document can cascade-delete the DeviceBinding rows that were previously used to reach the device_id-based unban endpoint. The ban record remains active, while an Owner would no longer have a binding ID with which to clear it.
+
+Source correction:
+- Added Owner-authenticated GET /api/v1/owner/device-key-bans. It returns active fingerprint records, reason, ban timestamp and the count of Documents still carrying the matching recovery fingerprint. The result is bounded to 200 most recent active records; this is a small administrative inventory, not a paginated full audit export.
+- Added Owner-authenticated POST /api/v1/owner/device-key-bans/{fingerprint}/unban. It validates the exact 16-character uppercase hexadecimal SPKI fingerprint, takes the same PostgreSQL advisory lock used by activation and proof-of-possession, locks the GlobalDeviceBan row, clears unbanned_at and writes a SecurityAuditEvent. It does not need a surviving DeviceBinding or Document.
+- Owner Security now loads this independent inventory and shows separate loading/empty/error/refresh states. Each row can be unbanned through an explicit confirmation. The confirmation warns that old grants remain revoked and fresh activation codes are required.
+- OwnerViewModel exposes refreshGlobalDeviceBans and unbanGlobalDeviceKey. The inventory is cleared on sign-out, session revocation/expiry and server-origin change; stale results are ignored when the authenticated/server snapshot changes.
+- If the Owner has removed the ban but all old recovery-locked documents have been deleted/reassigned, a new ordinary same-key activation for a different document can reconcile the local marker: the current server activation check must succeed; then SecureBindingStore.saveBindingAfterGlobalBanRecovery atomically persists the encrypted new binding and removes the saved marker. The RAM access token is published only after that transaction succeeds. The original Keystore key remains mandatory while the marker exists; this does not create a replacement key or restore pre-ban grants.
+
+Relevant source commits:
+- 1a93a607ad471d993f72d34417277d8acd8aef56 — GlobalDeviceBanItem schema.
+- 1e8b7977152475aab2dfa70b71a0b9da281b845a — Owner active-ban inventory and fingerprint-unban endpoints.
+- 0d1d998e8fe78a6f5a5699bb58a6ba999708d690 — SQLAlchemy func import for recovery-document aggregation.
+- 68ed6320928204804bc85639d5f2dfe71abbcb13 — Android DTO.
+- 54fea4c97b2cf88ef1885b062beabb6a02f8fbb4 — Retrofit endpoints.
+- 43ec726caab14d78b997df41285238a48dd8a8e7 — VaultRepository methods.
+- d0327077fce6e351375cce903f402ac5ce1b6bb9 — Owner ViewModel inventory/unban actions.
+- 373619417b88b40bbe3d4659aca0a8f2a4d9f19b — Owner Security inventory and unban dialog.
+- e25d1ddf3c5222ee6050e3d29c2321cb4079dec5 — Owner session/server reset clears inventory.
+- 51d7cfc2e6552faaa2adf3d88b801ea48e1e3947 — stale result/server/session guards.
+- 77e5a5566b6047aeb28ce6ce2cc3494e074b7373 — same-key fresh-document activation atomically reconciles a stale marker after unban.
+
+Acceptance remains unverified: test global ban then delete the last document and binding, list the orphaned active ban, unban by fingerprint, issue a fresh code on another document, activate with the original key and verify local marker removal only after encrypted persistence. Also test wrong key, missing key, server mismatch, local DataStore failure, session expiry and concurrent re-ban/unban. No runtime, DB, build, test or migration was run.
