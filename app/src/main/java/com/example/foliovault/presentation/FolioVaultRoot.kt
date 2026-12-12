@@ -2354,7 +2354,7 @@ private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: Reci
                         }
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { vm.openProtectedDocument(binding) }, enabled = !state.isBusy && accessIssues[binding.deviceId] == null, modifier = Modifier.weight(1f)) { Text("Open protected PDF") }
+                            Button(onClick = { vm.openProtectedDocument(binding) }, enabled = !state.isBusy && !binding.isGlobalBanRevoked && accessIssues[binding.deviceId] == null, modifier = Modifier.weight(1f)) { Text("Open protected PDF") }
                             OutlinedButton(onClick = { vm.renewTokenManually(binding) }, enabled = !state.isBusy && !binding.isGlobalBanRevoked && accessIssues[binding.deviceId] == null) { Text("Renew") }
                         }
                     }
@@ -2470,7 +2470,7 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
             } else if (maxWidth >= 700.dp && maxHeight >= 480.dp) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-                        items(bindings, key = { it.deviceId }) { item ->
+                        items(activeBindings, key = { it.deviceId }) { item ->
                             val selected = item.deviceId == selectedDeviceId
                             StableSurface(
                                 Modifier.fillMaxWidth()
