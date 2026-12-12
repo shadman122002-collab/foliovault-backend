@@ -450,3 +450,25 @@ A current recursive branch-tree query confirms the rejected legacy presentation 
 ### Verification boundary
 
 Everything in this 12 December section is source/tree/document inspection. No Gradle build/compile, lint, unit/Robolectric/UI/instrumentation test, CI job, APK, emulator screenshot, TalkBack session, 1.5×/2× font rendering, GPU/frame-time profile, migration, deployment or physical-device test was run. Gate 2 source completion is still in progress until the final source audit and record synchronization are closed; Gate 3 remains frozen pending the user's explicit approval.
+
+
+## 12 December 2026 — large-text action-group source adaptation
+
+Following the static 1.5×/2× typography review, multi-action rows that could become horizontally cramped now switch to full-width vertical action groups when the available content width is compact or Compose fontScale is >=1.5:
+
+- Owner Library folder actions (issue codes / rename / delete), document actions (enable state / new code / details), and Library refresh controls.
+- Owner Security per-device revoke / document-ban / global-ban actions.
+- Recipient Library open-PDF / renew actions.
+- Owner Messenger moderation actions, conversation close/block actions, pending request accept/decline actions and inbox/report header actions.
+- Recipient Messenger close/block actions.
+
+The Reader already uses a compact toolbar below 600 dp and splits its five controls into two rows when width is below 264 dp. The added responsive groups preserve action labels and callbacks; they do not claim a successful 1.5×/2× render. All sizes remain Compose sp, and the source uses the current fontScale rather than clamping it.
+
+Source commits in this pass:
+- 940debdef275f6a3361c7f2d2bf2f2dfe5b4a1c1 — Owner Library folder/document action groups.
+- 6a727a279c9e9aa8314faf08278e8dafed1d765f — Owner Security per-device actions.
+- ab98d174fc63c7b00c1d880fd6621e08b5d28ad3 — Recipient Library action group.
+- b70fae2c71046824b473528f8387ab7d9409dd74 — Owner/Recipient Messenger action groups.
+- 58a78c62e258c79fc7a9f4c5c720ea2f73829614 — Owner Library refresh and Messenger header actions.
+
+No build, preview, screenshot, 1.5×/2× font rendering, accessibility test, TalkBack, keyboard traversal, lint, CI or APK was run. The responsive branches are source changes only; clipping and interaction must be checked after the authorized Gate 3.
