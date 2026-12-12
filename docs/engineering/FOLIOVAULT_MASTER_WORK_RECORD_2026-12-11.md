@@ -1948,3 +1948,30 @@ No Android build, Kotlin compiler, Python import/type/lint, DataStore serializat
   5. recovery-marker identity mismatch fails closed and preserves the marker.
 - JUnit 4.13.2 and Robolectric 4.16.1 are present in the checked-in version catalog. These new tests are source additions only until they pass in a fresh Android unit/Robolectric run.
 - CI workflow comment now records that Gate 3 is authorized on the isolated branch; only [gate3]-tagged commits or explicit workflow_dispatch launch validation. Production deployment remains separate.
+
+
+## 12 December 2026 — Liquid Glass design-history reconciliation and expanded Android recovery tests
+
+### Design-document authority correction
+The current controlling visual direction is Liquid Glass as Mother Theme; colour mode is independent. Historical notes are preserved as history but no longer direct current implementation:
+- 8f00ee540a4503e6f48741db67032891e767fd36: Liquid Glass cross-OS research status now says Gate 3 visual acceptance is active, not frozen.
+- 34937a4fd3e8f3a65704908db58acaf331ba296e: legacy Light Glass research marks the earlier Light-Mode-only proposal superseded and records active Gate 3 validation.
+- 00bbf6a015611fd39b8f83e1028d61e23807d8e6: 29-image/cross-OS matrix now declares Light-Mode-only direction superseded, keeps G0-G4 as material/information hierarchy, and records Haze 2.2.0.
+- 8b03be546c26a0d0e4021698b17548cf68fd0de9: reference-image analysis now identifies the Liquid Glass Mother Theme and treats older “Light-Mode board” wording as source-board provenance only.
+- 165e78386000046d58f76b92977042a8bded2e17: user-source vault sequence now separates Liquid Glass from colour mode.
+- 577079931a39c90ee2beb920ecd3803b55a62fd1: 9 December continuation handoff contains a clear supersession note; its older Light-Mode-only entries are explicitly historical.
+- 9b76088a5e33bbfc7cc3735feb121f011faf5abb: UI acceptance workflow comments no longer describe Gate 3 as frozen.
+- The active material boundary remains: Liquid Glass navigation/control; Milky Opal vault shell; FAV natural-scene/photo-gradient; Blue System Core; opaque stable information surfaces and matte protected PDF. Do not ship user reference screenshots/embedded photography without separate asset-rights confirmation.
+
+### Expanded Robolectric recovery/serialization tests (source only pending execution)
+- 838fa5843fc6776313d5542472f7c54a617d753c makes the Preferences DataStore delegate internal to the app module for direct, controlled recovery-marker test setup.
+- c1eed568f96cd119659760cedbefb80904f9e33d adds a malformed serialized global-ban marker test; corrupt marker data must raise GlobalDeviceBanMarkerUnavailableException rather than being interpreted as no ban.
+- f03050f7614013bbbe0138df7d683d95ab61d081 adds the Robolectric API 36 runner/config to SecureBindingStoreRecoveryTest.
+- fb05222865be6ec990a46e1322c06b3831bcf81a adds the same explicit Robolectric API 36 runner/config to the pre-existing VaultServerUrlPersistenceTest, which uses RuntimeEnvironment application context.
+- The recovery suite now contains six cases: process/store recreation persistence; best-effort relabel write failure; atomic recovery write failure; successful recovery old-grant tombstones; marker identity mismatch; malformed serialization. The fake cipher never uses or resets Android Keystore credentials.
+- These latest additions have not yet been run in the current CI snapshot. Require a new clean Android lint/unit/Robolectric/emulator/debug-APK run before accepting them.
+
+### Validation snapshot
+- Run #736 on 08900872c1a6058bc5b19f272c85fe088ac8a01a: SQLite 49 passed/1 skipped/1 warning plus full Alembic pass; PostgreSQL 18 50 passed/1 warning, including global-ban concurrency, plus full Alembic pass. Both backend job conclusions were successful.
+- Android job in #736 was still in its combined lint/Robolectric/debug-APK step when the latest source/test additions were made. It is not yet recorded as pass or failure.
+- Run #739 was cancelled/replaced before execution because GitHub Actions permits only one pending run in its branch concurrency group. The next [gate3] commit will trigger a fresh full run on the latest source.
