@@ -1646,24 +1646,25 @@ def create_auth_challenge(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
-    initial_fingerprint = db.scalar(
-        select(DeviceBinding.key_fingerprint).where(DeviceBinding.id == body.device_id)
-    )
-    if initial_fingerprint is None:
+    initial_identity = db.execute(
+        select(DeviceBinding.key_fingerprint, DeviceBinding.document_id)
+        .where(DeviceBinding.id == body.device_id)
+    ).one_or_none()
+    if initial_identity is None or initial_identity.document_id != body.document_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
         )
-    lock_device_key_policy(db, initial_fingerprint)
-    initial_fingerprint = db.scalar(
-        select(DeviceBinding.key_fingerprint).where(DeviceBinding.id == body.device_id)
+    lock_device_key_policy(db, initial_identity.key_fingerprint)
+    # Lock order is document -> binding, matching Owner global-ban processing.
+    # This avoids a row-lock cycle with a cross-key activation/recovery on the
+    # same document while same-key policy is serialized by the advisory lock.
+    doc = db.scalar(
+        select(Document)
+        .where(Document.id == body.document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
-    if initial_fingerprint is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
-        )
-    lock_device_key_policy(db, initial_fingerprint)
     device = db.scalar(
         select(DeviceBinding)
         .where(DeviceBinding.id == body.device_id)
@@ -1676,12 +1677,6 @@ def create_auth_challenge(
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
         )
     ensure_device_not_banned(db, device.key_fingerprint)
-    doc = db.scalar(
-        select(Document)
-        .where(Document.id == device.document_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
     if doc is None or not doc.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -1734,6 +1729,25 @@ def exchange_signed_challenge_for_token(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
+    initial_identity = db.execute(
+        select(DeviceBinding.key_fingerprint, DeviceBinding.document_id)
+        .where(DeviceBinding.id == body.device_id)
+    ).one_or_none()
+    if initial_identity is None or initial_identity.document_id != body.document_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
+        )
+    lock_device_key_policy(db, initial_identity.key_fingerprint)
+    # Lock order is document -> binding, matching Owner global-ban processing.
+    # This avoids a row-lock cycle with a cross-key activation/recovery on the
+    # same document while same-key policy is serialized by the advisory lock.
+    doc = db.scalar(
+        select(Document)
+        .where(Document.id == body.document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     device = db.scalar(
         select(DeviceBinding)
         .where(DeviceBinding.id == body.device_id)
@@ -1746,12 +1760,6 @@ def exchange_signed_challenge_for_token(
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
         )
     ensure_device_not_banned(db, device.key_fingerprint)
-    doc = db.scalar(
-        select(Document)
-        .where(Document.id == device.document_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
     if doc is None or not doc.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
