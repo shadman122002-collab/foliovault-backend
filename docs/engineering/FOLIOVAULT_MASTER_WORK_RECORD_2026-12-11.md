@@ -1689,3 +1689,47 @@ Source commits:
 
 ### Verification boundary
 All changes above are source edits and source/document read-back. No Python compile/import/lint, Gradle compile, tests, CI job, environment/config simulation, runtime API/session check, database migration, APK, emulator, screenshot, deployment or device verification was run.
+
+
+## 12 December 2026 — Android Key Attestation research and enrollment architecture
+
+### Current source finding
+- Current `DeviceKeyManager.kt` generates EC P-256 Android Keystore keys without `KeyGenParameterSpec.Builder.setAttestationChallenge`. It does not retrieve or transmit `KeyStore.getCertificateChain(alias)`.
+- `VaultRepository.activateDevice` submits public SPKI, algorithm, locally reported key-security-level metadata and device label. It does not submit an attestation chain.
+- The backend validates the P-256 SPKI and signed proof-of-possession, but does not validate Google's Android Key Attestation trust chain. The stored `key_security_level` is client-reported metadata, not a server-verified hardware claim.
+- Existing DeviceBinding fingerprints are 16 uppercase hexadecimal characters derived from the first 8 bytes of SHA-256 over DER SPKI. They identify a signing key, not a proven physical handset.
+
+### Official Android research findings
+- Android requires attestation chain validation on a separate trusted server, not on the device producing the evidence. The verifier must validate X.509 path/signatures, trusted root, certificate revocation, the Android attestation extension, the server challenge, and consistency of the attested public key/security claims.
+- Only the first trusted occurrence of the Android key-attestation extension in the certificate chain is acceptable; a later duplicate can be attacker-added.
+- `setAttestationChallenge` is available from API 24 and its challenge is limited to 128 bytes. A non-null challenge must be present at key generation; the public key certificate/chain is where the attestation extension is carried.
+- Google notes hardware key attestation was not mandatory until API 26, so the project's minSdk 24 needs an explicit API 24/25 and unsupported-device policy.
+- Android App ID attestation includes package names and app signing-certificate digests. The exact final package and release signer digest must be configured from the real release/Play signing setup, not inferred from the current development applicationId.
+- Attestation root certificates rotate; the Android documentation now lists a root that began signing chains on 1 February 2026. Trust anchors must come from the official current root set, and the certificate revocation status list must be refreshed according to its caching rules.
+- The Android 128-bit Unique ID is time-scoped and rotates on a 30-day boundary; it is not a permanent handset identifier. ID attestation for serial/IMEI is a separate optional, privacy-sensitive capability and is not included in the default proposal.
+
+### Verifier/runtime design decision
+- Researched the current `android/keyattestation` Kotlin verifier, which documents Google-rooted trust anchors, CRL lookup, challenge checkers, chain/extension validation and expected Attestation Application ID checks. The older `google/android-key-attestation` repository is archived and points to the newer repository.
+- The candidate current repository's README documents the verifier API but GitHub currently shows no packaged releases. Its build uses Kotlin/JVM and Java toolchain 21 and pulls CBOR, Gson, protobuf, BouncyCastle, coroutines and Guava. Do not invent/pin an undocumented Maven coordinate.
+- The existing backend image is Python 3.11-slim and installs no JRE. A direct in-process import of the Kotlin/JVM verifier is not currently available. The research record evaluates a same-container JVM child verifier, a separately deployed JVM service, and a Python port; a hand-written, unreviewed ASN.1 parser is not recommended.
+- No implementation, runtime, migration or dependency change was made for attestation in this pass.
+
+### Compatibility with the current Global Device Ban recovery path
+- Existing signing keys were generated without attestation challenges and cannot be retroactively attested to a new server nonce.
+- Do not rotate or replace existing keys automatically; this would break the same-key GlobalDeviceBan recovery contract and could strand Recipient grants.
+- Keep existing rows clearly classified as legacy/unattested in any future attestation rollout. New attested enrollment must be a separate one-time server-challenge flow.
+- Until a supported privacy-reviewed physical-device identity mechanism is separately approved, GlobalDeviceBan remains a ban of a cryptographic signing-key identity, not an absolute reinstall-proof physical-handset ban.
+
+### Deployment/product blockers before implementation
+1. Confirm the final Android applicationId; current checked-in app build config says `com.aistudio.foliovault.x7m4k9`.
+2. Obtain/verify the actual production release signer SHA-256 digest(s), including Play App Signing key lineage/rotation if applicable.
+3. Approve hardware-attestation enforcement versus a separately labelled legacy/unattested tier for devices lacking hardware attestation.
+4. Decide accepted boot policy (proposed hardware tier: `deviceLocked=true`, `verifiedBootState=Verified`).
+5. Approve a verifier runtime that fits the current Render/Python deployment and hosting budget, including process health, memory, and failure-closed behavior.
+6. Decide whether a separately privacy-reviewed device-ID attestation capability is truly necessary; do not request serial/IMEI by default.
+
+### Architecture document
+- Added `docs/security/FOLIOVAULT_ANDROID_KEY_ATTESTATION_ARCHITECTURE_2026-12-12.md` (commit `5531356ea58e63baef92ab3fc63e7b4c0896c64d`). It records the evidence, staged challenge protocol, verifier options, backward compatibility, schema proposal, privacy limits, app-ID blockers and unrun Gate 3 test matrix.
+
+### Verification boundary
+This is research and source inspection only. No attestation implementation, key regeneration, certificate issuance, Python/Gradle build, dependency resolution, tests, server integration, migration, CI, APK, deployment or physical-device attestation was run.
