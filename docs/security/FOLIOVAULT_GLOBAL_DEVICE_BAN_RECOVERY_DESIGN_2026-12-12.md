@@ -149,3 +149,7 @@ Relevant source commits:
 - 77e5a5566b6047aeb28ce6ce2cc3494e074b7373 — same-key fresh-document activation atomically reconciles a stale marker after unban.
 
 Acceptance remains unverified: test global ban then delete the last document and binding, list the orphaned active ban, unban by fingerprint, issue a fresh code on another document, activate with the original key and verify local marker removal only after encrypted persistence. Also test wrong key, missing key, server mismatch, local DataStore failure, session expiry and concurrent re-ban/unban. No runtime, DB, build, test or migration was run.
+
+## 12 December 2026 — 24-hour Owner and activation-code policy hardening
+
+The source review found that Owner session expiry used an environment-overridable `OWNER_SESSION_TTL_SECONDS` despite the product's fixed 24-hour session rule. Both Owner login and credential rotation now set exactly 24 hours in the backend; the corresponding Settings field is removed. Activation-code issuance already hard-coded 24 hours and ignored the old `ACTIVATION_CODE_TTL_HOURS` override; that unused Settings field is now removed as well. The server-provided absolute Owner `expires_at` remains the client auto-logout source. The separate `TOKEN_TTL_SECONDS` field remains configurable with a current default of 24 hours.
