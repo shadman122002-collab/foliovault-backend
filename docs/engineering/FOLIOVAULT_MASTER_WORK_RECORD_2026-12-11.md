@@ -2228,3 +2228,34 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - Run #786 (ID `48994118520`) is running on checkout `252b57003b791e294a00138afe55ee4dbb7d2b2c` before the storage guard commits above. SQLite and PostgreSQL 18 backend jobs have completed successfully; Android remains in `Android lint, Robolectric tests and debug APK` with no failure reported at the last read.
 - Run #786 does not validate the production storage guard. The next tagged full Gate 3/5 run must include both the current Android test correction and the new backend storage-configuration changes.
 - Next backend reliability task after the guard is validated: add a durable source-PDF object-cleanup outbox to cover storage-write success followed by SQL commit failure, with failure-injection tests and an idempotent exact-key cleanup route. Do not delete unknown objects or do broad prefix sweeps.
+
+
+## 12 December 2026 — Gate 3 run #762 diagnostics and Android motion compatibility
+
+### Run #762 — exact evidence
+- Run ID: `48991584313`; checked-out head: `fedabf6fc9e5dde57bdd72b97864f24b56b3cd52`.
+- Backend SQLite lane: passed, including Python module compilation, full API/security tests and Alembic migration upgrade.
+- Backend PostgreSQL 18 lane: passed, including module compilation, full API/security/concurrency regression tests and Alembic upgrade. This re-exercises the same-key Global Device Ban/activation race on real PostgreSQL semantics in CI.
+- Android: main app Kotlin compilation completed and `assembleDebug` completed. The combined Android step failed at `testDebugUnitTest`; 5 URL validation test cases failed because `VaultServerUrlValidationTest` was running under plain JUnit while using `RuntimeEnvironment.getApplication()` (application was null). Two encrypted-store test classes could not be initialized because a JUnit test method exposed a non-void method signature:
+  - `SecureBindingStoreRecoveryTest.malformedPersistedMarkerFailsClosedAsUnavailable`
+  - `SecureBindingStorePersistenceTest.corruptedEncryptedGrantFailsClosedRatherThanReturningAnEmptyVault`
+- `RequestProofSignerTest`: all 3 tests passed in #762 (canonical UTF-8/RFC3986 query bytes, UTF-8 challenge lengths and unique 128-bit nonce format).
+- The latest branch now contains the harness fixes: URL validation is annotated with `RobolectricTestRunner` and API 36 config; the Recovery malformed-marker test and Persistence corruption test now use block bodies so the generated JUnit methods return void. These fixes post-date the #762 checkout and are not yet verified.
+- The run's debug APK was assembled before the test failure, but the workflow skipped APK upload, emulator/instrumentation execution and screenshot acceptance because the unit-test stage failed. The two uploaded artifacts contain diagnostics only; no APK was uploaded. The Android Keystore P-256/AES-GCM instrumentation test remains unexecuted.
+- Diagnostics were downloaded and inspected from artifacts `16624715274` (Android validation) and `16624486231` (instrumented diagnostics).
+
+### API 24–25 reduced-motion compatibility correction
+- The branch already contained `FolioSystemMotion.areSystemAnimationsEnabled(context)`, which uses `Settings.Global.ANIMATOR_DURATION_SCALE` on API 24–25 and `ValueAnimator.areAnimatorsEnabled()` on API 26+.
+- Source reinspection found that the helper was not wired: active Root, Reader and vault-reveal call sites still directly invoked the API 26+ method despite `minSdk = 24`.
+- Integrated the helper into the four active animation paths:
+  - Root role transition: commit `5c4c6e1c44f9b279baed3f2133fe8ccd1c166b96`.
+  - Protected Reader Lamp animation: commit `bdb8ba00dc9e6d8959e8c58410948680b48f9b3c`.
+  - Vault authorization reveal: commit `2bdf07660e48dc288126f9574a1abac28dbd7e15`.
+  - Added `FolioSystemMotionTest` for API 24 zero/non-zero animator scale: commit `00cd0333e4a3af9dc7654980aa39dc47611cfa8d`.
+- Static read-back confirms no direct `ValueAnimator.areAnimatorsEnabled()` calls remain in the active `FolioVaultRoot.kt`, `FolioProtectedReader.kt` or `FolioDigitalVault3D.kt` source. This is a source check only; API 24 test and the full app compile remain pending.
+
+### Current combined candidate and next acceptance
+- PR #8 remains open/draft/unmerged. The latest observed head before this record update is `00cd0333e4a3af9dc7654980aa39dc47611cfa8d`; mergeability is not a release acceptance criterion and no merge has been attempted.
+- The candidate includes the earlier three restored test files (`FolioVaultCryptographyInstrumentedTest`, `RequestProofSignerTest`, `SecureBindingStorePersistenceTest`), the corrected URL/Recovery test harnesses, and the API 24 system-motion integration/test.
+- A complete tagged Gate 3/5 workflow is required on the final combined head. Inspect all three backend/Android jobs, Robolectric and instrumentation reports, debug APK, rendered Welcome screenshot, and emulator logs/artifacts. Do not count successful backend lanes from #762 as current-head proof for the combined candidate.
+- No Render workspace selection, staging deployment, Neon SQL operation, production migration, production secret change, PR merge, release signing or destructive storage operation was performed.
