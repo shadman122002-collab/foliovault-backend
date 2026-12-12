@@ -17,6 +17,7 @@ from app.security import (
     require_owner_session,
     ensure_device_not_banned,
     ensure_document_grant_not_banned,
+    lock_device_key_policy,
 )
 
 
@@ -31,6 +32,11 @@ def renewal_access_window_or_raise(
     ttl_seconds: int,
 ) -> datetime:
     """Return the current approved access expiry or create a server-side Owner request."""
+    # The authentication dependency commits its proof-of-possession transaction
+    # before this helper runs. Reacquire the same key-policy lock here so a ban
+    # that commits between authorization and renewal cannot leave a new request.
+    lock_device_key_policy(db, device.key_fingerprint)
+    ensure_device_not_banned(db, device.key_fingerprint)
     # Lock Document before DeviceBinding, matching global/document bans and
     # the signed token-exchange route. The device lock still serializes parallel
     # expired-token exchanges against the one-pending-request uniqueness rule.
