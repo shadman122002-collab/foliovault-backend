@@ -383,6 +383,8 @@ class RecipientViewModel(
     fun activateDevice() {
         val current = _uiState.value
         if (current.isBusy) return
+        val globalBanState = current.screenState as? RecipientScreenState.GlobalDeviceBanned
+        if (globalBanState != null && !globalBanState.canAttemptRecovery) return
         if (current.activationCodeInput.isBlank()) {
             _uiState.update { it.copy(errorBanner = "Enter the one-time activation code shared by the owner.") }
             return
