@@ -177,3 +177,10 @@ Stable image identity is the complete path below, not an index taken from anothe
 **Separate board mapping:** the user's explicit IDs 16 and 21 for both forest-auth routes belong to the separately approved Light-Mode board. They are not `RefImg/bxVdi4_...jpeg` or `RefImg/fmQr...jpeg` in this ZIP manifest. For the ZIP itself, use entries 20 and 23 as the forest login visuals. The current Owner Sign-in and Recipient Activation continue to use the separately approved forest authentication direction.
 
 **Asset rule:** no reference JPEG is copied into Android resources by this mapping. All production photos require independent provenance/licence checks; secure Reader remains photo-free.
+---
+
+## 13. 12 December 2026 — Owner Overview inventory reference mapping
+
+Owner Overview now includes the full server-backed Folder Inventory between storage footprint and recent documents. This is the implementation target for the dashboard/document-management visual hierarchy from ZIP #12/#13 and the compact folder/PDF listing from ZIP #14. It is API-driven from `OwnerFolderDto.documents`; each returned child displays assigned Recipient and active-device count, while active device labels are read only from matching Owner document records. The Owner Library remains the full management surface. The dashboard inventory itself is read-only and its Manage action routes to Owner Library.
+
+Source: `FolioVaultRoot.kt` blob `8e182b4ae597fff18274c4d0f1f37f84489d2399`; exact composable range `1044-1134`. Not screenshot/device accepted; reference images remain design guides only.
