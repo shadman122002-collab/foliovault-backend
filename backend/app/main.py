@@ -1100,16 +1100,29 @@ def owner_ban_document_grant(
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
-    device = db.scalar(
-        select(DeviceBinding).where(DeviceBinding.id == device_id).with_for_update()
+    initial_document_id = db.scalar(
+        select(DeviceBinding.document_id).where(DeviceBinding.id == device_id)
     )
-    if device is None:
+    if initial_document_id is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
+    # Keep Document -> DeviceBinding ordering consistent with global bans,
+    # preparation workers and token renewal.
     document = db.scalar(
-        select(Document).where(Document.id == device.document_id).with_for_update()
+        select(Document)
+        .where(Document.id == initial_document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if document is None:
         raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == device_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if device is None or device.document_id != document.id:
+        raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
     if not document.is_recipient_banned:
         now = datetime.now(timezone.utc)
         document.is_recipient_banned = True
@@ -1149,16 +1162,29 @@ def owner_unban_document_grant(
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
-    device = db.scalar(
-        select(DeviceBinding).where(DeviceBinding.id == device_id).with_for_update()
+    initial_document_id = db.scalar(
+        select(DeviceBinding.document_id).where(DeviceBinding.id == device_id)
     )
-    if device is None:
+    if initial_document_id is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
+    # Keep Document -> DeviceBinding ordering consistent with global bans,
+    # preparation workers and token renewal.
     document = db.scalar(
-        select(Document).where(Document.id == device.document_id).with_for_update()
+        select(Document)
+        .where(Document.id == initial_document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if document is None:
         raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == device_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if device is None or device.document_id != document.id:
+        raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
     if document.is_recipient_banned:
         now = datetime.now(timezone.utc)
         db.add(SecurityAuditEvent(
