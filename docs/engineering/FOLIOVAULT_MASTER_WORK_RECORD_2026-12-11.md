@@ -2015,3 +2015,14 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - Backend suite currently contains 24 test functions covering crypto, Owner bootstrap/session and activation, PoP/replay, prepared-page encryption/watermark, upload limits, object-storage cleanup/inventory, 24-hour renewal/activation, document/global bans, Recipient chat lifecycle/policy and folder constraints.
 - The current automated Android instrumentation test only validates the Welcome/server-confirmation boundary and captures one full-display Welcome/Filament screenshot. It does not yet certify Owner/Recipient workspaces, vault transition timing, Reader, fold/tablet/landscape, 2× font, TalkBack or reduced motion.
 - Current PR #8 remains open/draft/unmerged. As of this record update, run #750 was still in progress on an older checkout and run #754 was queued on the source containing the fake-cipher fix. A fresh run is required before accepting the latest Android tests.
+
+
+## 12 December 2026 — Run #750 failure details and Robolectric API correction
+
+- Backend and PostgreSQL18 lanes both passed; run #750 overall failed because Android.
+- Android main application Kotlin source compiled; unit-test Kotlin compilation failed for two distinct reasons:
+  1. VaultServerUrlPersistenceTest.TestBindingCipher did not implement BindingCipher.resetKey(). Corrected in commit 64a0b5b5edbe7bb0c542e26c01b7d0bc2e35f4c7.
+  2. All six calls in SecureBindingStoreRecoveryTest incorrectly supplied a type argument to non-generic RuntimeEnvironment.getApplication(). Corrected in commit 15bd22f7c851ad9f080056d65d706e5458384ef2.
+- No successful :app:testDebugUnitTest, lint completion, debug APK assembly or emulator/instrumented run is established from #750. Its artifact stages were skipped.
+- Latest source correction 15bd22f7c851ad9f080056d65d706e5458384ef2 post-dates the #755 checkout. A fresh [gate3] run on the combined latest head is mandatory.
+- Do not mark the six recovery tests, Android build, screenshot or APK as passed until CI executes the current source and all artifacts/logs are inspected.
