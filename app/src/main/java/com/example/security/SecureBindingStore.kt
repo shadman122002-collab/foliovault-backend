@@ -31,7 +31,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.concurrent.ConcurrentHashMap
 
-private val Context.folioVaultDataStore: DataStore<Preferences> by preferencesDataStore(name = "foliovault_encrypted_prefs")
+internal val Context.folioVaultDataStore: DataStore<Preferences> by preferencesDataStore(name = "foliovault_encrypted_prefs")
 
 @Serializable
 data class PersistedDeviceBinding(
