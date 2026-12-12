@@ -73,17 +73,19 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
                 if (!state.isGlobalDeviceBansBusy && state.globalDeviceBans.isEmpty() && state.globalDeviceBansError == null) {
                     Text("No active installation-wide device bans.", color = SecurityMuted, fontSize = 12.sp)
                 }
-                state.globalDeviceBans.forEach { ban ->
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                    Text(ban.keyFingerprint, color = SecurityInk, fontWeight = FontWeight.Medium, fontSize = 12.sp)
-                    Text("Banned: ${ban.bannedAt}", color = SecurityMuted, fontSize = 10.sp)
-                    Text("Recovery-locked documents: ${ban.recoveryDocumentCount}", color = SecurityMuted, fontSize = 11.sp)
-                    TextButton(
-                        onClick = { selectedGlobalBan = ban },
-                        enabled = !state.isBusy,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Unban this device key") }
-                }
+            }
+        }
+        items(state.globalDeviceBans, key = { it.keyFingerprint }) { ban ->
+            SecuritySurface {
+                Text(ban.keyFingerprint, color = SecurityInk, fontWeight = FontWeight.Medium, fontSize = 12.sp)
+                Text("Reason: ${ban.reason}", color = SecurityMuted, fontSize = 11.sp)
+                Text("Banned: ${ban.bannedAt}", color = SecurityMuted, fontSize = 10.sp)
+                Text("Recovery-locked documents: ${ban.recoveryDocumentCount}", color = SecurityMuted, fontSize = 11.sp)
+                TextButton(
+                    onClick = { selectedGlobalBan = ban },
+                    enabled = !state.isBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Unban this device key") }
             }
         }
         items(devices, key = { it.deviceId }) { device ->
