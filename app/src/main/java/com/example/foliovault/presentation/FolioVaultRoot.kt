@@ -2337,18 +2337,25 @@ private fun RecipientLibrary(bindings: List<PersistedDeviceBinding>, state: Reci
                         Text("${binding.recipientLabel} · ${binding.pageCount} pages", color = MutedInk, fontSize = 11.sp)
                     }
                 }
-                accessIssues[binding.deviceId]?.let { issue -> InlineNotice(issue, true) }
+                if (binding.isGlobalBanRevoked) {
+                    InlineNotice(
+                        "This grant was revoked by the previous installation-wide device ban. Clearing that ban does not restore this document. Ask the Owner for a fresh activation code.",
+                        true,
+                    )
+                } else {
+                    accessIssues[binding.deviceId]?.let { issue -> InlineNotice(issue, true) }
+                }
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val stackActions = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.5f
                     if (stackActions) {
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Button(onClick = { vm.openProtectedDocument(binding) }, enabled = !state.isBusy && accessIssues[binding.deviceId] == null, modifier = Modifier.fillMaxWidth()) { Text("Open protected PDF") }
-                            OutlinedButton(onClick = { vm.renewTokenManually(binding) }, enabled = !state.isBusy && accessIssues[binding.deviceId] == null, modifier = Modifier.fillMaxWidth()) { Text("Renew") }
+                            Button(onClick = { vm.openProtectedDocument(binding) }, enabled = !state.isBusy && !binding.isGlobalBanRevoked && accessIssues[binding.deviceId] == null, modifier = Modifier.fillMaxWidth()) { Text("Open protected PDF") }
+                            OutlinedButton(onClick = { vm.renewTokenManually(binding) }, enabled = !state.isBusy && !binding.isGlobalBanRevoked && accessIssues[binding.deviceId] == null, modifier = Modifier.fillMaxWidth()) { Text("Renew") }
                         }
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { vm.openProtectedDocument(binding) }, enabled = !state.isBusy && accessIssues[binding.deviceId] == null, modifier = Modifier.weight(1f)) { Text("Open protected PDF") }
-                            OutlinedButton(onClick = { vm.renewTokenManually(binding) }, enabled = !state.isBusy && accessIssues[binding.deviceId] == null) { Text("Renew") }
+                            OutlinedButton(onClick = { vm.renewTokenManually(binding) }, enabled = !state.isBusy && !binding.isGlobalBanRevoked && accessIssues[binding.deviceId] == null) { Text("Renew") }
                         }
                     }
                 }
@@ -2397,11 +2404,12 @@ private fun ProtectedReader(state: RecipientUiState, vm: RecipientViewModel) {
 
 @Composable
 private fun RecipientNotifications(state: RecipientUiState, bindings: List<PersistedDeviceBinding>, vm: RecipientViewModel) {
+    val activeBindings = bindings.filterNot { it.isGlobalBanRevoked }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
         item {
             StableSurface(Modifier.fillMaxWidth()) {
                 Text("Notifications", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-                TextButton(onClick = { vm.refreshNotifications(bindings) }, enabled = !state.isNotificationsBusy) { Text("Refresh") }
+                TextButton(onClick = { vm.refreshNotifications(activeBindings) }, enabled = !state.isNotificationsBusy && activeBindings.isNotEmpty()) { Text("Refresh") }
             }
         }
         items(state.notifications, key = { it.id }) { n ->
@@ -2409,7 +2417,7 @@ private fun RecipientNotifications(state: RecipientUiState, bindings: List<Persi
                 Text(n.title, color = Ink, fontWeight = FontWeight.SemiBold)
                 Text(n.body, color = MutedInk, fontSize = 12.sp)
                 Text(n.createdAt, color = MutedInk, fontSize = 10.sp)
-                if (!n.isRead) TextButton(onClick = { vm.markNotificationRead(bindings, n) }, enabled = !state.isNotificationsBusy) { Text("Mark as read") }
+                if (!n.isRead) TextButton(onClick = { vm.markNotificationRead(activeBindings, n) }, enabled = !state.isNotificationsBusy) { Text("Mark as read") }
             }
         }
         state.notificationsError?.let { item { InlineNotice(it, true) } }
@@ -2420,10 +2428,11 @@ private fun RecipientNotifications(state: RecipientUiState, bindings: List<Persi
 
 @Composable
 private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedDeviceBinding>, vm: RecipientViewModel) {
-    var selectedDeviceId by remember(bindings) { mutableStateOf(bindings.firstOrNull()?.deviceId) }
+    val activeBindings = bindings.filterNot { it.isGlobalBanRevoked }
+    var selectedDeviceId by remember(activeBindings) { mutableStateOf(activeBindings.firstOrNull()?.deviceId) }
     var menuOpen by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
-    val binding = bindings.firstOrNull { it.deviceId == selectedDeviceId }
+    val binding = activeBindings.firstOrNull { it.deviceId == selectedDeviceId }
     val timeline = state.chatTimeline?.takeIf { state.chatBindingDeviceId == binding?.deviceId }
 
     Column(Modifier.fillMaxSize()) {
@@ -2431,12 +2440,12 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
             Text("Secure messages", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             Text("A private conversation scoped to a device-bound document grant.", color = MutedInk, fontSize = 12.sp)
             Box {
-                OutlinedButton(onClick = { menuOpen = true }, modifier = Modifier.fillMaxWidth(), enabled = bindings.isNotEmpty()) {
-                    Text(binding?.documentTitle ?: "Choose a document")
+                OutlinedButton(onClick = { menuOpen = true }, modifier = Modifier.fillMaxWidth(), enabled = activeBindings.isNotEmpty()) {
+                    Text(binding?.documentTitle ?: "No active document grant")
                     Icon(Icons.Rounded.ExpandMore, null)
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    bindings.forEach { item ->
+                    activeBindings.forEach { item ->
                         DropdownMenuItem(
                             text = { Text(item.documentTitle) },
                             onClick = {
@@ -2453,7 +2462,12 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
         }
 
         BoxWithConstraints(Modifier.weight(1f)) {
-            if (maxWidth >= 700.dp && maxHeight >= 480.dp) {
+            if (activeBindings.isEmpty()) {
+                EmptyState(
+                    "No active document grants for messaging",
+                    "Previously revoked grants remain revoked after the installation-wide ban is cleared. Ask the Owner for a fresh activation code.",
+                )
+            } else if (maxWidth >= 700.dp && maxHeight >= 480.dp) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(bindings, key = { it.deviceId }) { item ->
