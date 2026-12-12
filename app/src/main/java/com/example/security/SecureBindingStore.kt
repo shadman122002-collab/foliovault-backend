@@ -319,7 +319,20 @@ class SecureBindingStore(
             }
 
             val existing = readBindings(prefs)
-            val updated = existing.filterNot {
+            // Re-apply the old-grant tombstones inside the same transaction that
+            // clears the installation marker. This is essential when the earlier
+            // best-effort metadata relabel failed but a later recovery save succeeds.
+            val revokedExisting = existing.map { existingBinding ->
+                if (
+                    existingBinding.serverUrl.trim().trimEnd('/') == savedMarker.serverUrl.trim().trimEnd('/') &&
+                    existingBinding.keyFingerprint.equals(fingerprint, ignoreCase = true)
+                ) {
+                    existingBinding.copy(isGlobalBanRevoked = true, isGlobalBanRecoveryPending = false)
+                } else {
+                    existingBinding
+                }
+            }
+            val updated = revokedExisting.filterNot {
                 it.serverUrl == binding.serverUrl && it.documentId == binding.documentId
             } + binding.copy(isGlobalBanRecoveryPending = false, isGlobalBanRevoked = false)
             prefs[encryptedBindingsKey] = encryptBindings(updated)
