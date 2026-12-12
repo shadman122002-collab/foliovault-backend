@@ -1789,3 +1789,41 @@ No Android build, Kotlin compiler, Python import/type/lint, DataStore serializat
 - Security design update: `dba701ce0920390c70974fc66b765a49383a8b44`.
 - Security addendum update: `010781ccde366caf8a1fd8b470a8a699f4e00955`.
 - Static source read-back only; no DataStore failure injection, serialization compatibility test, Kotlin compilation, Android test, API call or device test was run.
+
+
+## 12 December 2026 — explicit authorization to complete release-readiness work
+
+### User decision and supersession
+- The user explicitly instructed that no remaining work should be left and that FolioVault should be completed to app-ready status.
+- This instruction authorizes Gate 3 UI acceptance and Gate 5 build/test/CI/APK work, superseding the earlier Gate 3 testing freeze. Gate 4 backend integration may proceed as part of completion.
+- Gate 6 still requires an independent, professionally scoped security assessment; internal source review cannot be labelled a penetration test.
+- Gate 7 still requires release-signing identity, installation and acceptance on the user's physical Android device. These cannot be inferred from a successful debug build.
+- No PR merge, production deployment, live database migration, production secret edit, paid resource or destructive storage operation is authorized by this instruction. Keep PR #8 open/unmerged and production resources untouched unless separately approved.
+
+### Visual direction correction
+- Liquid Glass is the Mother Theme. The previous Light-Mode-only wording is superseded by the user's 12 December clarification.
+- Keep Liquid Glass, FAV Natural-Scene Gradient (including the supplied `RefImg/fav.jpeg` nature-visible composition), Milky Opalescent Vault shell and Blue System Core distinct. Do not collapse them into a generic blur or opal surface.
+- The current light semantic palette is an implementation detail; it is not the definition of the Mother Theme.
+- The supplied `Pasted text(2).txt` remains truncated at its recorded end. Do not invent requirements beyond the visible source.
+
+### Verified starting point for this continuation
+- Repository: `shadman122007/foliovault-backend`.
+- PR #8: open, draft and unmerged; branch `work/folio-ui-source-completion-20261209`.
+- Source checkpoint before this continuation's documentation updates: `5a698913c66d5a2897e686bb7b2c3c42c64ec362`.
+- At that checkpoint, push workflow #711 ended as `skipped`; no pull_request run and no combined required status were present. This is not passing build/test evidence.
+- Current source includes a new `com.example.foliovault` presentation tree, Haze-backed bounded Liquid Glass navigation, natural-photo/gradient atmosphere, procedural SceneView vault, responsive Reader, Owner/Recipient workspaces and preserved backend/security ViewModels. These are source observations only pending rendering/build/runtime verification.
+- Current app Gradle configuration: compileSdk 37.2, AGP 9.5.2 (per version catalog), JDK/JVM 21, minSdk 24, targetSdk 36, applicationId `com.aistudio.foliovault.x7m4k9`. Treat this applicationId as a development identifier until the user's production Android package and signing configuration are confirmed.
+- Release build signing references `my-upload-key.jks` and environment secrets; no release signing key or production signer identity has been verified. Do not create or commit private signing material. A CI debug APK is not a Play/release-signed APK.
+
+### Mandatory completion work now active
+1. Gate 3: execute Android lint/Robolectric/instrumentation checks, capture rendered UI evidence, inspect adaptive/foldable and reader states, typography, contrast, TalkBack semantics, focus order, touch targets, keyboard/insets, reduced motion and 3D rendering performance; remediate findings and retest.
+2. Gate 4: verify deployed API/backend alignment, storage durability, document upload/preparation/page retrieval, 404/timeout/retry behavior, notification and renewal pathways, session/activation policies and Owner/Recipient authorization. A local/CI test is not staging evidence.
+3. Gate 5: compile backend, run backend API/security/migration tests, Android lint/unit/instrumentation and full CI on the latest candidate. Add a PostgreSQL-specific integration/concurrency run because SQLite does not exercise PostgreSQL advisory locks or `SELECT FOR UPDATE` semantics.
+4. Global Device Ban: verify PostgreSQL lock ordering and activation/renewal/ban races; inject DataStore marker/write/serialization failures; verify that old grants remain tombstoned after same-key recovery.
+5. Key Attestation: remains research-only. Existing keys are legacy/unattested. Do not claim hardware attestation or permanent physical-handset identity; any new-enrollment implementation requires a real production package/signer allowlist and trusted-server verification.
+6. Operations: Render workspace selection is required by the connected service tooling before inspecting resources. No workspace is selected; available workspace is named `My Workspace` and must be explicitly confirmed by the user before using its service tools. Production secrets are not read or printed.
+7. Product boundary: FolioVault AI remains separately gated and disabled until provider age eligibility, privacy/retention, lawful account terms, zero-spend enforcement and model quality have been approved. Protected PDFs, page images, keys, codes, tokens and credentials must never be sent to external model providers.
+
+### Acceptance language
+- Do not use “app-ready”, “release-ready”, “tested”, “secure”, “passed”, or “complete” for a gate until its defined evidence exists.
+- Do not treat skipped CI as a pass, static code inspection as runtime validation, a debug APK as a signed release, or source-level ban enforcement as proof of permanent physical-device identity.
