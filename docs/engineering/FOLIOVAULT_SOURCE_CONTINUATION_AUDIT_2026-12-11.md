@@ -116,3 +116,36 @@ Continue the approved source work order. Do not declare the app ready until the 
 - `0012_global_ban_recovery_identity.py` adds the document lock, activation-code key binding, pending binding flag and durable server confirmation timestamp. It is not applied.
 - Important trust boundary: the fingerprint is a signing-key identity, not a unique physical-device identifier. The local Preferences marker is not hardware-tamper-resistant or guaranteed to survive app-data clear/reinstall. Existing documents locked to the former key reject a replacement key, but preventing reinstall/new-key use across unrelated future grants requires a server-verified Android Key Attestation/device identity design, not present in the current source. The backend also cannot prove that the official app completed the local encrypted save before it requested the signed challenge; only the client ordering is source-enforced.
 - Verification: source fetch/read-back only. No compile, tests, CI, APK, migration execution, DB operation, staging, deployment, emulator or device acceptance was performed for these new commits. Gate 2 remains in progress; Gate 3 remains frozen.
+
+## 12 December 2026 — Global Device Ban concurrency, lock order and reassignment audit
+
+Source follow-up identified and addressed:
+- Same-key activation/auth races with global-ban insertion.
+- Different-key activation races on documents being globally banned.
+- Device/document row-lock inversion across preparation, renewal, bans and deletion.
+- Re-locking a reassigned document to a historical, already-revoked device key.
+- Pending renewal requests surviving a global ban.
+
+Current source changes:
+- PostgreSQL-only transaction advisory lock keyed by normalized SHA-256 SPKI fingerprint, centralized in backend/app/security.py.
+- Applied before state changes to activation, challenge, token exchange and post-auth renewal mutation; proof-of-possession middleware also acquires it before reading/modifying protected binding state.
+- Global ban acquires key lock, then per-document row locks in deterministic order, re-queries every binding after each document lock and revokes an active cross-key grant only where necessary to preserve the original-key recovery lock.
+- Historical revoked grants that have been replaced do not trigger a new document recovery lock. Existing locks owned by another fingerprint are preserved.
+- Pending renewal requests for affected bindings are cancelled/audited.
+- Shared row lock order is Document -> DeviceBinding -> DocumentPreparation / RenewalRequest. Owner global-unban does not row-lock DeviceBinding.
+- SQLite does not provide the same transaction-scoped advisory lock semantics; the PostgreSQL production path is the intended concurrency boundary.
+
+Relevant source commits:
+- 50805f7e7c268d34fb33739102ca81036acf43d0 — central advisory lock and protected auth use.
+- 762352f128040031eb1a230233d31e98b9ba3273 — activation/global ban/challenge/token serialization and document re-query.
+- b11d2b5fba0d53163f45044f081a97831005e947 — document-before-binding locks on challenge/token exchange.
+- dd485e20052be49f2575471da97b5c158f78eced — preparation worker/cleanup lock order.
+- 5bae67ec4876d70b05d60ff6d7890406a4bbb5ac — renewal lock order.
+- dba386f7977a0bf6b653eac313ddecacea0bd821 — document ban/unban lock order.
+- e629d6a25de536f14b95f275c33b75ace82af010 — document deletion lock order.
+- a9dc81f4222e6d5dbf6f8b898150e4c38b4fd49c — global unban row-lock removal and pending renewal cancellation.
+- 65ee4b99efa07fd78ef418da72ebf29c5264651d — renewal reacquires key policy lock before its own mutation.
+- e7c8730cffc7e20a9a4ee780509b88bf7a89b1e5 — API schema admits cancelled renewal status.
+- 5b20e1daac5cc9664ec24f75a5145be5a10a9909 — preserve reassigned documents and other fingerprint recovery locks.
+
+This is a static source read-back record only. No Python compile/import/type/lint, backend tests, DB transaction/concurrency simulation, PostgreSQL or SQLite runtime, migration execution, CI, Android build/test/APK or deployment was run. In-flight requests authorized before the ban transaction commits may complete; the guarantee is that later authorization/renewal operations are blocked after the committed policy transition.
