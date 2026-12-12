@@ -1800,7 +1800,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
             }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (maxWidth >= 700.dp) {
+                if (maxWidth >= 700.dp && maxHeight >= 480.dp) {
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(state.chatConversations, key = { it.id }) { conversation ->
                             val selected = conversation.id == state.selectedChatConversationId
@@ -1824,7 +1824,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                         }
                     }
                 }
-                Column(Modifier.weight(if (maxWidth >= 700.dp) 0.66f else 1f)) {
+                Column(Modifier.weight(if (maxWidth >= 700.dp && maxHeight >= 480.dp) 0.66f else 1f)) {
                 LiquidGlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                     Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
                     Text(if (timeline.presence.recipientOnline) "Recipient online" else "Recipient offline", color = if (timeline.presence.recipientOnline) Color(0xFF236453) else MutedInk, fontSize = 10.sp)
@@ -2306,7 +2306,7 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
         }
 
         BoxWithConstraints(Modifier.weight(1f)) {
-            if (maxWidth >= 700.dp) {
+            if (maxWidth >= 700.dp && maxHeight >= 480.dp) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(bindings, key = { it.deviceId }) { item ->
