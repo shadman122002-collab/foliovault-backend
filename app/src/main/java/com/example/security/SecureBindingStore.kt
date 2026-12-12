@@ -46,6 +46,13 @@ data class PersistedDeviceBinding(
     val keyAlias: String,
     val folderId: String? = null,
     val folderName: String? = null,
+    val isGlobalBanRecoveryPending: Boolean = false,
+)
+
+@Serializable
+data class PersistedGlobalDeviceBanMarker(
+    val serverUrl: String,
+    val keyFingerprint: String,
 )
 
 class LocalBindingKeyUnavailableException(
@@ -61,6 +68,15 @@ class LocalBindingDataUnavailableException(
 class LocalBindingRecordNoLongerExistsException(
     message: String = "The local document binding was removed while the operation was in progress.",
 ) : IllegalStateException(message)
+
+class GlobalDeviceBanMarkerUnavailableException(
+    message: String = "The saved installation-wide device restriction cannot be verified. Access remains blocked.",
+    cause: Throwable? = null,
+) : GeneralSecurityException(message, cause)
+
+class GlobalDeviceBanMarkerMismatchException(
+    message: String = "The local device recovery identity does not match the saved installation restriction.",
+) : GeneralSecurityException(message)
 
 enum class LocalRecoveryPendingReason {
     KEY_UNAVAILABLE,
@@ -201,6 +217,83 @@ class SecureBindingStore(
     private val legacyEncryptedBindingKey = stringPreferencesKey("encrypted_device_binding_v1")
     private val lastServerUrlKey = stringPreferencesKey("last_server_url_v1")
     private val localRecoveryPendingKey = stringPreferencesKey("recipient_local_recovery_pending_v1")
+    private val globalDeviceBanMarkerKey = stringPreferencesKey("global_device_ban_marker_v1")
+
+    suspend fun markGlobalDeviceBan(serverUrl: String, keyFingerprint: String) {
+        val normalizedFingerprint = keyFingerprint.trim().uppercase()
+        if (serverUrl.isBlank() || !normalizedFingerprint.matches(Regex("^[0-9A-F]{32}$"))) {
+            throw GlobalDeviceBanMarkerUnavailableException("The server or device signing-key identity is invalid; recovery remains blocked.")
+        }
+        val marker = PersistedGlobalDeviceBanMarker(
+            serverUrl = serverUrl.trim().trimEnd('/'),
+            keyFingerprint = normalizedFingerprint,
+        )
+        context.folioVaultDataStore.edit { prefs ->
+            prefs[globalDeviceBanMarkerKey] = json.encodeToString(marker)
+        }
+    }
+
+    suspend fun loadGlobalDeviceBanMarker(): PersistedGlobalDeviceBanMarker? {
+        val raw = context.folioVaultDataStore.data.first()[globalDeviceBanMarkerKey] ?: return null
+        return try {
+            val marker = json.decodeFromString<PersistedGlobalDeviceBanMarker>(raw)
+            val fingerprint = marker.keyFingerprint.trim().uppercase()
+            if (
+                marker.serverUrl.isBlank() ||
+                !fingerprint.matches(Regex("^[0-9A-F]{32}$"))
+            ) {
+                throw IllegalArgumentException("Malformed global device ban marker.")
+            }
+            marker.copy(
+                serverUrl = marker.serverUrl.trim().trimEnd('/'),
+                keyFingerprint = fingerprint,
+            )
+        } catch (error: Exception) {
+            throw GlobalDeviceBanMarkerUnavailableException(cause = error)
+        }
+    }
+
+    /**
+     * Atomically persists the server-confirmed recovery binding and removes the
+     * durable ban marker. Any marker mismatch or encryption failure aborts both
+     * writes, leaving the installation in the blocked state.
+     */
+    suspend fun saveBindingAfterGlobalBanRecovery(
+        binding: PersistedDeviceBinding,
+        expectedMarker: PersistedGlobalDeviceBanMarker,
+    ) {
+        context.folioVaultDataStore.edit { prefs ->
+            val rawMarker = prefs[globalDeviceBanMarkerKey]
+                ?: throw GlobalDeviceBanMarkerUnavailableException(
+                    "The installation-wide device restriction marker is missing; recovery cannot be finalized.",
+                )
+            val savedMarker = try {
+                json.decodeFromString<PersistedGlobalDeviceBanMarker>(rawMarker)
+            } catch (error: Exception) {
+                throw GlobalDeviceBanMarkerUnavailableException(cause = error)
+            }
+            val fingerprint = savedMarker.keyFingerprint.trim().uppercase()
+            if (
+                savedMarker.serverUrl.trim().trimEnd('/') != expectedMarker.serverUrl.trim().trimEnd('/') ||
+                fingerprint != expectedMarker.keyFingerprint.trim().uppercase() ||
+                binding.serverUrl.trim().trimEnd('/') != fingerprintSafeServerUrl(savedMarker.serverUrl) ||
+                !binding.keyFingerprint.equals(fingerprint, ignoreCase = true)
+            ) {
+                throw GlobalDeviceBanMarkerMismatchException()
+            }
+
+            val existing = readBindings(prefs)
+            val updated = existing.filterNot {
+                it.serverUrl == binding.serverUrl && it.documentId == binding.documentId
+            } + binding.copy(isGlobalBanRecoveryPending = false)
+            prefs[encryptedBindingsKey] = encryptBindings(updated)
+            prefs.remove(legacyEncryptedBindingKey)
+            prefs[lastServerUrlKey] = binding.serverUrl
+            prefs.remove(globalDeviceBanMarkerKey)
+        }
+    }
+
+    private fun fingerprintSafeServerUrl(raw: String): String = raw.trim().trimEnd('/')
 
     suspend fun markUnrecoverableLocalRecoveryPending(reason: LocalRecoveryPendingReason) {
         context.folioVaultDataStore.edit { prefs ->
