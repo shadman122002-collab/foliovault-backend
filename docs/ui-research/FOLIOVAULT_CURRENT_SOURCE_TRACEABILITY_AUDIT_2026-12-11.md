@@ -848,3 +848,16 @@ The Owner Overview source did not previously meet the checklist's full inventory
 Backend model evidence: `FolderDocumentDto` and `OwnerFolderDto` in `ApiModels.kt:113-133`; folder-list endpoint returns the `OwnerFolderItem` records with nested documents. Owner initial workspace hydration calls `refreshDocuments()` and on success chains `refreshFolders()` and `refreshStorageInventory()`; no new public ViewModel action or API route is introduced. Existing UI action inventory remains 41 Owner / 26 Recipient methods.
 
 Current source blobs: `FolioVaultRoot.kt` `8e182b4ae597fff18274c4d0f1f37f84489d2399`; `OwnerViewModel.kt` `0f6528833d71eb7daccdeed0c416a797fc7938aa`; `ApiModels.kt` `b0c802a7f222623448068663a3c812c47d87d18c`. No visual acceptance or performance claim. Long folder/PDF/device names, 2× font, large inventory and TalkBack traversal still need later rendering/device checks.
+---
+
+## 17. 12 December 2026 — Owner folder refresh/mutation concurrency and device-count semantics
+
+**Folder device-count contract:** the backend folder route counts bindings where `is_revoked == false`; it does not incorporate either document-level or global-device bans into this count. The Owner Overview label is therefore `Non-revoked device records (server count)`, not “active devices”. In parallel, the UI joins by exact document ID to the Owner document list and displays only actual device labels whose revocation, document-ban and global-device-ban flags are all false. The Owner Overview's top metric is named `Eligible device grants` and is calculated over enabled documents after those three flags are checked; it does not purport to count unexpired bearer tokens.
+
+**Refresh consistency:** the Folder Inventory Refresh invokes `OwnerViewModel.refreshDocuments()`, which updates the authenticated document/device list and then triggers the existing folder and storage inventory refresh chain. It is not a folder-only refresh that could leave stale bound-device flags beside a newer folder count.
+
+**Concurrency/session boundary:** `refreshFolders()` now requires an authenticated Owner and no competing shared document/folder operation. The success and failure callbacks verify both current authentication and unchanged server URL before mutating state. `refreshDocuments()` rejects overlap while a folder operation is active. `canStartFolderMutation()` also rejects unauthenticated, busy, folder-busy, upload-active or retained-failed-upload states. Folder create/rename/delete/move/issue-code set both the common `isBusy` and `isFoldersBusy` flags, release them on success/failure, and only then trigger the normal full refresh. UI buttons for these operations and document enable/disable mirror the same lock state.
+
+Current source blobs: `OwnerViewModel.kt` `8fe06db45b225472e89e4898fa43e65cbf3e108d`; `FolioVaultRoot.kt` `dec49dee4d9d6e7e1b0f5f77c0a2fa0de60e1e81`. Source commits: `6b92c6d5a5b196467a3966b1ac8ea82368f7b4f0`, `65fe287fd756a603c5da869bcd710bda4715094e`, `d2f8b7e13fe071ac9cf2a198c4176c3386060b86`. Screen-audit table repair: `0d800ac3c6e2c2f680440e6c2dc86f06d35caca0`.
+
+Manual source review only. No server response, parallel request, logout race, failed-upload retry or device behavior was executed.
