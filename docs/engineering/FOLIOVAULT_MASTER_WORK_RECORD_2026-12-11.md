@@ -1733,3 +1733,13 @@ All changes above are source edits and source/document read-back. No Python comp
 
 ### Verification boundary
 This is research and source inspection only. No attestation implementation, key regeneration, certificate issuance, Python/Gradle build, dependency resolution, tests, server integration, migration, CI, APK, deployment or physical-device attestation was run.
+
+
+## 12 December 2026 — Owner Activity renewal status explanation
+
+- Added explicit Owner Activity labels for renewal-request states: Pending Owner decision, Approved, Declined by Owner, Expired before Owner decision, and Cancelled because the device was globally blocked.
+- Only pending requests render approval/decline actions. The mapped status is also used as the semantics state description.
+- This prevents a security-policy cancellation from appearing as an ordinary Owner decline or an unexplained raw enum.
+- Source commit: `90de3be3e717db90e877420ec2fcaca47d8e051b`.
+- Source/UI audit update: `docs/ui-research/FOLIOVAULT_SCREEN_BY_SCREEN_REFERENCE_AUDIT_2026-12-10.md`.
+- No Kotlin compilation, UI rendering, TalkBack, API or renewal runtime test was run.
