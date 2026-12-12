@@ -48,6 +48,7 @@ data class PersistedDeviceBinding(
     val folderId: String? = null,
     val folderName: String? = null,
     val isGlobalBanRecoveryPending: Boolean = false,
+    val isGlobalBanRevoked: Boolean = false,
 )
 
 @Serializable
@@ -229,8 +230,42 @@ class SecureBindingStore(
             serverUrl = serverUrl.trim().trimEnd('/'),
             keyFingerprint = normalizedFingerprint,
         )
+        // Commit the installation-wide marker first. Even if encrypted grant
+        // metadata is unreadable or a later re-encryption fails, startup remains
+        // blocked and cannot silently discard the original device identity.
         context.folioVaultDataStore.edit { prefs ->
             prefs[globalDeviceBanMarkerKey] = json.encodeToString(marker)
+        }
+        try {
+            context.folioVaultDataStore.edit { prefs ->
+                val existing = try {
+                    readBindings(prefs)
+                } catch (_: LocalBindingKeyUnavailableException) {
+                    return@edit
+                } catch (_: LocalBindingDataUnavailableException) {
+                    return@edit
+                }
+                val updated = existing.map { binding ->
+                    if (
+                        binding.serverUrl.trim().trimEnd('/') == marker.serverUrl &&
+                        binding.keyFingerprint.equals(normalizedFingerprint, ignoreCase = true)
+                    ) {
+                        binding.copy(isGlobalBanRevoked = true)
+                    } else {
+                        binding
+                    }
+                }
+                if (updated != existing) {
+                    prefs[encryptedBindingsKey] = encryptBindings(updated)
+                    prefs.remove(legacyEncryptedBindingKey)
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            // The first transaction already durably wrote the marker.
+            throw cancelled
+        } catch (_: Exception) {
+            // The marker is authoritative. A metadata-labeling failure must not
+            // undo or clear it; the UI still blocks the entire installation.
         }
     }
 
@@ -286,7 +321,7 @@ class SecureBindingStore(
             val existing = readBindings(prefs)
             val updated = existing.filterNot {
                 it.serverUrl == binding.serverUrl && it.documentId == binding.documentId
-            } + binding.copy(isGlobalBanRecoveryPending = false)
+            } + binding.copy(isGlobalBanRecoveryPending = false, isGlobalBanRevoked = false)
             prefs[encryptedBindingsKey] = encryptBindings(updated)
             prefs.remove(legacyEncryptedBindingKey)
             prefs[lastServerUrlKey] = binding.serverUrl
