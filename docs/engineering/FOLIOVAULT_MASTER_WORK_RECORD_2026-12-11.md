@@ -1244,3 +1244,33 @@ Latest ViewModel static read-back for this inventory: `RecipientViewModel.kt` bl
 - Current source blobs: RecipientViewModel.kt `203a36bbbca10bf9d2993d537f9434b9284515d9`; VaultRepository.kt `3d1257cfbc1ff1426f84229b0c87fb1e131bd96d`.
 
 Static read-back only. The token-expired mid-flight retry, per-grant/global-ban propagation and notification recovery race are not executed. This remains part of Gate 2 source review; Gate 3 stays frozen.
+---
+
+## 12 December 2026 — Owner Overview folder/PDF inventory added
+
+### Requirement/source reconciliation
+
+Re-read the governing Owner Overview checklist and current API DTO before changing the screen. The checklist requires the Owner dashboard to expose the folder inventory and each folder's assigned PDFs/Recipient/device state, not only a numeric folder count. The current authenticated `OwnerFolderDto` already contains folder ID/name/document_count/updated timestamp and child `FolderDocumentDto` rows. Each child row contains PDF ID/title/Recipient label/folder/is_enabled/active_device_count. The current `OwnerDocumentItemDto` supplies the matching bound-device labels and separate revoked/document-ban/global-device-ban flags. No new endpoint, mock model or server schema change was needed.
+
+### Source implementation
+
+- Added `OwnerFolderInventory()` to `app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt` and rendered it in `OwnerOverview()` directly under Storage Footprint and before Recent Documents.
+- The card displays every folder from the server response and every returned document row, including folder count/update time, PDF title, assigned Recipient label, enabled/disabled state, API-reported active-device count and any matching device labels still active after all three ban/revoke flags are checked.
+- Missing device detail is labelled as unavailable; no device name, binding or assignment is invented. Empty/failure/refresh states are explicit, and Manage Folders routes to the existing Library tab.
+- OwnerWorkspace's existing initial `refreshDocuments()` success already chains `refreshFolders()` and `refreshStorageInventory()`, so the added dashboard card uses the current authenticated data hydration and introduces no duplicate action or new public ViewModel method.
+
+### Exact change and source read-back
+
+- Code commit: `b6d5d233adaabb66ed1020369707402126bfdeb5` — `Add live folder and PDF assignment inventory to Owner Overview`.
+- Follow-up source audit correction commit: `aa3795802e74c44302a73153008a09dae945ef8b`.
+- `FolioVaultRoot.kt` current blob: `8e182b4ae597fff18274c4d0f1f37f84489d2399` (2,463 lines); `OwnerFolderInventory()` starts at line 1044; `OwnerLibrary()` now starts at line 1145; `OwnerActivity()` at 1591; `OwnerMessages()` at 1731; `RecipientWorkspace()` at 1910; shared state surfaces at 2427.
+- `OwnerViewModel.kt`: `0f6528833d71eb7daccdeed0c416a797fc7938aa`; `ApiModels.kt`: `b0c802a7f222623448068663a3c812c47d87d18c`.
+- Screen/source audit commit: `aa3795802e74c44302a73153008a09dae945ef8b` updated the active route line references, removed unsupported Recipient Library local-search and Reader pan claims, and preserved exact source-only boundaries.
+
+### Verification boundary
+
+GitHub fetch/read-back only. No Compose compilation, Gradle build, rendering, device screenshot, large-folder performance, 2× font-scale, accessibility/TalkBack, test, CI or APK was run. This feature is source-implemented but not rendered or accepted. Gate 2 remains incomplete; Gate 3 remains frozen.
+
+### Next incomplete task
+
+Continue the feature checklist in order: reconcile Owner Overview and Library folder/PDF list consistency after folder create/rename/delete/move and activation-code issuance; then complete the route × state × action coverage and compact/landscape/fold/large-text/accessibility source audit. Afterwards complete final source-to-reference traceability and zero-reuse review. No builds/tests/CI/APK until the full UI milestone and required user gate.
