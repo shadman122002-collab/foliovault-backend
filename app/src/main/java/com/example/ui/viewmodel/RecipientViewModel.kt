@@ -12,6 +12,7 @@ import com.example.security.LocalBindingKeyUnavailableException
 import com.example.security.LocalBindingDataUnavailableException
 import com.example.security.LocalRecoveryPendingReason
 import com.example.security.PersistedDeviceBinding
+import com.example.security.GlobalDeviceBanMarkerUnavailableException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
@@ -35,7 +36,10 @@ sealed class RecipientScreenState {
     data class BootstrapFailed(val reason: String) : RecipientScreenState()
     data object NeedsActivation : RecipientScreenState()
     data class BoundVault(val grants: BoundGrantState) : RecipientScreenState()
-    data class GlobalDeviceBanned(val reason: String) : RecipientScreenState()
+    data class GlobalDeviceBanned(
+        val reason: String,
+        val canAttemptRecovery: Boolean = true,
+    ) : RecipientScreenState()
     data class LocalRecoveryRequired(val reason: String) : RecipientScreenState()
     data class LocalGrantDataUnavailable(val reason: String) : RecipientScreenState()
 
@@ -130,6 +134,7 @@ class RecipientViewModel(
     }
 
     fun updateServerUrl(url: String) {
+        if (_uiState.value.screenState is RecipientScreenState.GlobalDeviceBanned) return
         _uiState.update { it.copy(serverUrl = url) }
     }
 
@@ -149,6 +154,112 @@ class RecipientViewModel(
         }
         viewModelScope.launch {
             try {
+                val globalBanMarker = try {
+                    repository.loadGlobalDeviceBanMarker()
+                } catch (error: GlobalDeviceBanMarkerUnavailableException) {
+                    repository.clearRecipientTokens()
+                    val message = error.message
+                        ?: "The saved installation-wide device restriction cannot be verified. Access remains blocked."
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            screenState = RecipientScreenState.GlobalDeviceBanned(
+                                reason = message,
+                                canAttemptRecovery = false,
+                            ),
+                            errorBanner = message,
+                            statusBanner = null,
+                        )
+                    }
+                    return@launch
+                }
+
+                if (globalBanMarker != null) {
+                    repository.clearRecipientTokens()
+                    val bindings = try {
+                        repository.loadBindings()
+                    } catch (error: Exception) {
+                        val message = when (error) {
+                            is LocalBindingKeyUnavailableException,
+                            is LocalBindingDataUnavailableException ->
+                                "The installation-wide device ban is still active locally, but its encrypted pending recovery record cannot be read. Do not reset the local vault or create a new signing key. Restore the original local Keystore and encrypted data first."
+                            else ->
+                                "The installation-wide device ban is still active locally, but saved device grants could not be read. Access remains blocked."
+                        }
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                serverUrl = globalBanMarker.serverUrl,
+                                screenState = RecipientScreenState.GlobalDeviceBanned(
+                                    reason = message,
+                                    canAttemptRecovery = false,
+                                ),
+                                errorBanner = message,
+                                statusBanner = null,
+                            )
+                        }
+                        return@launch
+                    }
+
+                    val pendingRecovery = bindings.lastOrNull {
+                        it.serverUrl == globalBanMarker.serverUrl &&
+                            it.keyFingerprint.equals(globalBanMarker.keyFingerprint, ignoreCase = true) &&
+                            it.isGlobalBanRecoveryPending
+                    }
+                    if (pendingRecovery != null) {
+                        when (val result = repository.completeGlobalBanRecovery(pendingRecovery)) {
+                            is VaultResult.Success -> {
+                                val refreshed = repository.loadBindings()
+                                _uiState.update {
+                                    it.copy(
+                                        isBusy = false,
+                                        serverUrl = globalBanMarker.serverUrl,
+                                        screenState = screenStateFor(refreshed),
+                                        isAddingDocument = false,
+                                        errorBanner = null,
+                                        statusBanner = "Original device identity verified. Encrypted local recovery completed.",
+                                    )
+                                }
+                            }
+                            is VaultResult.Failure -> {
+                                repository.clearRecipientTokens()
+                                _uiState.update {
+                                    it.copy(
+                                        isBusy = false,
+                                        serverUrl = globalBanMarker.serverUrl,
+                                        screenState = RecipientScreenState.GlobalDeviceBanned(
+                                            reason = "This installation remains blocked. Complete the Owner's unban and key-bound recovery process using the original Android Keystore identity.",
+                                            canAttemptRecovery = result.code !in setOf(
+                                                "GLOBAL_DEVICE_BAN_MARKER_UNAVAILABLE",
+                                                "GLOBAL_DEVICE_BAN_IDENTITY_MISMATCH",
+                                                "LOCAL_BINDING_DATA_UNAVAILABLE",
+                                                "LOCAL_BINDING_KEY_UNAVAILABLE",
+                                            ),
+                                        ),
+                                        errorBanner = result.message,
+                                        statusBanner = null,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                serverUrl = globalBanMarker.serverUrl,
+                                screenState = RecipientScreenState.GlobalDeviceBanned(
+                                    reason = "This device is blocked from all FolioVault features. After the Owner removes the global device ban, enter a new activation code issued for this same device signing key. Previously revoked grants are not restored.",
+                                    canAttemptRecovery = true,
+                                ),
+                                isAddingDocument = false,
+                                errorBanner = null,
+                                statusBanner = null,
+                            )
+                        }
+                    }
+                    return@launch
+                }
+
                 when (repository.pendingLocalRecoveryReason()) {
                     LocalRecoveryPendingReason.KEY_UNAVAILABLE -> {
                         enterLocalRecoveryRequired(
@@ -168,10 +279,20 @@ class RecipientViewModel(
 
                 val savedUrl = repository.loadSavedServerUrl()
                 val bindings = repository.loadBindings()
+                if (bindings.any { it.isGlobalBanRecoveryPending }) {
+                    repository.clearRecipientTokens()
+                    val message = "A pending global-device recovery record exists without its durable installation marker. Access remains blocked; no replacement signing key will be created."
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            screenState = RecipientScreenState.GlobalDeviceBanned(message, canAttemptRecovery = false),
+                            errorBanner = message,
+                        )
+                    }
+                    return@launch
+                }
                 _uiState.update {
                     it.copy(
-                        // Existing grants retain their own persisted serverUrl; this
-                        // selection is only the endpoint used for a new activation.
                         serverUrl = savedUrl,
                         screenState = screenStateFor(bindings),
                         isBusy = false,
@@ -206,6 +327,12 @@ class RecipientViewModel(
         bindings: List<PersistedDeviceBinding>,
         accessIssues: Map<String, String> = emptyMap(),
     ): RecipientScreenState {
+        if (bindings.any { it.isGlobalBanRecoveryPending }) {
+            return RecipientScreenState.GlobalDeviceBanned(
+                "A pending global-device recovery record is present. Restore the durable installation marker before continuing.",
+                canAttemptRecovery = false,
+            )
+        }
         if (bindings.isEmpty()) return RecipientScreenState.NeedsActivation
         val activeTokens = bindings.filter(repository::hasValidRecipientTokenInMemory)
             .map { it.deviceId }
