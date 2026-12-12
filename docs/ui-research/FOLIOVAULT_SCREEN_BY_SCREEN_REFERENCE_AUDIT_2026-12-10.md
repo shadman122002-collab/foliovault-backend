@@ -6,7 +6,7 @@
 - Branch: `work/folio-ui-source-completion-20261209`
 - Audited source branch: `work/folio-ui-source-completion-20261209`; PR #8 current head at this checkpoint: `0127770413fc7ed6550a61f171c070694ba3229d`
 - Sources inspected: 29-image reference implementation matrix, natural-photo asset manifest, replacement Compose root and Reader, Owner/Recipient ViewModels, chat API routes/models/schemas, Android API/Repository contracts, and the active incomplete-task checklist.
-- Approved theme: **Light Mode only**. Dark Mode is not part of the current product direction.
+- Mother Theme: **Liquid Glass**. The previous Light-Mode-only direction is superseded by the user's 12 December clarification; colour scheme is distinct from material identity.
 - This is a preliminary source/reference pass, not the final complete screen-by-screen acceptance audit. It does not establish rendered fidelity, compilation, runtime behavior, accessibility acceptance, network performance, device acceptance or deployment.
 - The saved `Pasted text(2).txt` source is visibly truncated at “Context window full”. Requirements absent beyond that marker must not be invented. The explicit Lamp synchronization/descent requirement is separately preserved in the 5 December 3D/toolchain research record; its numeric dimensions and timing remain unspecified by the user.
 
@@ -62,7 +62,7 @@ No Gradle/Kotlin build, lint, unit/Robolectric/UI/instrumentation test, CI, APK 
 ## Latest user-directed reference and source correction — 10 December 2026
 
 - The user's latest explicit mapping is authoritative for the **separate Light-Mode reference board**: board IDs 16 and 21 are the forest-auth references for Owner sign-in and Recipient activation. Do not transfer these IDs to `refimg.zip`: ZIP #16 is the profile/share composition and ZIP #21 is the alpine identity card. In `refimg.zip`, the two forest-login references are #20 and #23. Both authentication routes still use the separately approved forest scene at 0.46 alpha with matching bounded Light Mode form surfaces.
-- Light Mode only remains mandatory; no Dark Mode should be reintroduced.
+- Liquid Glass remains the Mother Theme; do not impose a Light-Mode-only rule from the superseded direction. Retain contrast and accessibility requirements across appearance settings.
 - Visual review of the ZIP confirms forest login references at ZIP #20 and #23; the separately numbered Light-Mode board uses its own IDs 16 and 21. The current source routes retain the user-approved forest-auth direction, but rendered crop, contrast and panel fidelity remain unverified.
 - The Owner/Recipient chat report and lifecycle source slice now exists: backend migration `0011_chat_management`, report/review and close/reopen/block/unblock routes, Android API/repository/ViewModel wiring, Owner review queue, Recipient report controls, and a backend regression test source. No test was run and no database migration was applied.
 - This audit remains preliminary. Gate 2 source completeness must still be checked screen-by-screen against the complete available user source and the 29-image board, including every state/action and the Reader/Lamp. Gate 3 rendered/accessibility/adaptive acceptance has not begun. Storage inventory, FCM delivery, Render/deployment and API failure reconciliation, migration-history reconciliation (including historical SQLite 0014), PDF preparation performance and remaining security requirements remain open. Do not treat the chat source slice as validated backend integration.
@@ -77,7 +77,7 @@ No Gradle/Kotlin build, lint, unit/Robolectric/UI/instrumentation test, CI, APK 
 
 ## Additional screen-level source observations
 
-- The current theme is implemented with `lightColorScheme` only; the approved product remains Light Mode only.
+- The current source uses a light semantic `lightColorScheme`; this is an implementation detail, not the Mother Theme or a verified appearance-setting policy. Liquid Glass is the Mother Theme.
 - `FolioAtmosphere` uses three bounded scene routes: Banff Welcome, the dedicated authentication forest, and the Costa Rica workspace scene. Owner Overview/Documents and Recipient Library receive the workspace photograph; other workspace areas use gradients; the Reader calls `FolioAtmosphere(scene = null)`.
 - Owner and Recipient workspaces are mutually exclusive at the root. Compact layouts use horizontal bottom navigation; medium/expanded layouts use a glass navigation rail; wide layouts can use split panes; the Reader separately handles vertical/horizontal fold posture and wide tablets.
 - Owner Profile currently has a crowned vector silhouette as the default emblem (not a generated/photographic default face), plus optional local portrait crop and compressed storage. This is source evidence; user visual acceptance is still needed.
@@ -301,7 +301,7 @@ The route/action source mapping is now recorded across Owner Overview/Documents,
 
 - Compose text uses `sp` typography tokens; important headings have `heading()` semantics; errors/status use `liveRegion`; navigation targets have minimum 48dp height and `Role.Tab`/selected semantics; profile crop sliders expose content/state descriptions; Reader pages and page-loading placeholders have page-level descriptions; the Lamp, bedtime, break and zoom controls have named descriptions.
 - The Welcome center stage is vertically scrollable and uses `imePadding()`; Owner/Recipient shells apply safe-area insets when outside the Reader; the Reader applies its own insets to avoid double application. Owner profile/security screens are scrollable/lazy lists; keyboard focus is explicitly connected between the credential-rotation fields.
-- Current theme is Light Mode only. The old checklist's generic “test Dark Theme” checkbox is not part of the user's later Light-Mode-only design decision and must not cause a second theme to be implemented.
+- Current `FolioVaultTheme` uses a light semantic palette, while Liquid Glass is the Mother Theme. The older Light-Mode-only rule is superseded; do not mistake semantic colour tokens for the visual material system. Appearance-setting coverage remains part of Gate 3.
 - The source uses system animator enablement to bypass the Welcome/reveal transition and Lamp spring when animation is disabled. System animation-scale changes while the app remains alive have not been observed.
 - Source risks still require rendered checks: small fixed metadata/status font sizes (often 10–12sp), single-line labels in constrained navigation, long folder/PDF/message names, two-row Reader controls under very narrow widths, horizontal security action buttons, IME/focus behavior, 2.0× font scale, TalkBack traversal, contrast after real photo crops, focus restoration from dialogs, and fold/unfold while a detail or Reader is open.
 - Reader zoom scales the page image inside the page container; there is no explicit custom pan control in the inspected source. Zoom behavior and page clipping must be checked on device before claiming a usable zoom-and-pan experience.
@@ -317,7 +317,7 @@ The route/action source mapping is now recorded across Owner Overview/Documents,
 - `OwnerViewModel.kt`: `8fe06db45b225472e89e4898fa43e65cbf3e108d` (1,911 lines).
 - `OwnerSecurityScreen.kt`: `27f8b290642f82e52a8dda26c5b11e6a9b47911a`.
 
-Static source inspection/read-back only. No rendering, font-scale, TalkBack, keyboard, fold-device, 360dp/600dp, landscape, screenshot or performance test was run. Gate 2 remains incomplete; Gate 3 remains frozen.
+Static source inspection/read-back only. No rendering, font-scale, TalkBack, keyboard, fold-device, 360dp/600dp, landscape, screenshot or performance test was run. At this historical snapshot Gate 2 was incomplete and Gate 3 was frozen. This gate status is superseded by the user's 12 December authorization recorded in the latest Master Work Record.
 ### 12 December — Owner Overview folder-inventory implementation
 
 The source gap identified against Master Incomplete Task Checklist Sections 2 and 4 is now addressed on the active branch. `OwnerFolderInventory()` is rendered directly below Owner Overview storage metrics and before Recent Documents. It consumes the existing authenticated `OwnerFolderDto` response (each row includes `document_count` and a list of `FolderDocumentDto` records), and joins each folder PDF to the existing Owner document DTO only to show actual active device labels. It shows all returned folders and all returned PDFs, not a hard-coded sample or truncated preview.
@@ -346,7 +346,7 @@ The latest Global Device Ban source correction is now mapped across the active O
 
 **Identity/security limitation:** the 16-character SPKI fingerprint identifies the original cryptographic key, not a unique physical handset. Existing document recovery locks reject a replacement key for previously affected documents, but the Preferences marker does not survive guaranteed app-data clearing/reinstall and the current app does not send a server-verified Android Key Attestation chain. A physical-device-wide guarantee across reinstall/new key creation therefore remains a release security gap. The backend also cannot independently prove the Android client completed its local encrypted save before asking for the signed challenge; source enforces the ordering in the official client only.
 
-This is a source/read-back trace, not final security acceptance. No build, compile, lint, tests, CI, migration execution, emulator, APK, staging, deployment or physical-device acceptance was performed. Gate 2 remains in progress and Gate 3 remains frozen.
+This is a source/read-back trace, not final security acceptance. No build, compile, lint, tests, CI, migration execution, emulator, APK, staging, deployment or physical-device acceptance was performed. At this historical snapshot Gate 2 was in progress and Gate 3 was frozen. This gate status is superseded by the user's 12 December authorization recorded in the latest Master Work Record.
 
 ## 12 December 2026 — Mother Theme correction
 
@@ -449,7 +449,7 @@ A current recursive branch-tree query confirms the rejected legacy presentation 
 
 ### Verification boundary
 
-Everything in this 12 December section is source/tree/document inspection. No Gradle build/compile, lint, unit/Robolectric/UI/instrumentation test, CI job, APK, emulator screenshot, TalkBack session, 1.5×/2× font rendering, GPU/frame-time profile, migration, deployment or physical-device test was run. Gate 2 source completion is still in progress until the final source audit and record synchronization are closed; Gate 3 remains frozen pending the user's explicit approval.
+Everything in this 12 December section is source/tree/document inspection. No Gradle build/compile, lint, unit/Robolectric/UI/instrumentation test, CI job, APK, emulator screenshot, TalkBack session, 1.5×/2× font rendering, GPU/frame-time profile, migration, deployment or physical-device test was run. At this historical snapshot Gate 2 source completion was still in progress and Gate 3 awaited user approval. The user's explicit 12 December authorization supersedes that freeze; the remaining acceptance work is now active.
 
 
 ## 12 December 2026 — large-text action-group source adaptation
