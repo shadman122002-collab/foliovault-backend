@@ -770,7 +770,6 @@ def generate_document_activation_code(
         ban = db.scalar(
             select(GlobalDeviceBan)
             .where(GlobalDeviceBan.key_fingerprint == recovery_fingerprint)
-            .with_for_update()
         )
         if ban is None:
             raise HTTPException(
@@ -1203,7 +1202,6 @@ def owner_ban_device_globally(
     device = db.scalar(
         select(DeviceBinding)
         .where(DeviceBinding.id == device_id)
-        .with_for_update()
         .execution_options(populate_existing=True)
     )
     if device is None:
@@ -1237,8 +1235,6 @@ def owner_ban_device_globally(
         select(DeviceBinding)
         .where(DeviceBinding.key_fingerprint == fingerprint)
         .order_by(DeviceBinding.document_id, DeviceBinding.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
     ).all()
     affected_document_ids = sorted({binding.document_id for binding in matching_devices})
     revoked_count = 0
