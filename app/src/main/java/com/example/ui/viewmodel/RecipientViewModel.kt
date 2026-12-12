@@ -705,7 +705,62 @@ class RecipientViewModel(
                             }
                         }
 
-                        val bindings = repository.loadBindings()
+                        val bindings = try {
+                            repository.loadBindings()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            if (handleLocalStorageException(error)) return@launch
+
+                            // Metadata refresh succeeded only after its encrypted local
+                            // grant update. Preparation is also server-confirmed ready;
+                            // a transient list read failure must not be described as a
+                            // failed PDF preparation.
+                            val current = _uiState.value.screenState as? RecipientScreenState.BoundVault
+                            val items = current?.grants?.bindings.orEmpty()
+                            val index = items.indexOfFirst { sameBindingIdentity(it, updatedBinding) }
+                            if (current == null || index < 0) {
+                                _uiState.update {
+                                    it.copy(
+                                        isBusy = false,
+                                        isPreparingDocument = false,
+                                        preparingBinding = null,
+                                        preparationError = "The server prepared the protected pages, but the local grant list could not be refreshed. Reopen the vault before opening this document.",
+                                    )
+                                }
+                                return@launch
+                            }
+                            val updatedItems = items.toMutableList().also {
+                                it[index] = updatedBinding
+                            }
+                            _uiState.update {
+                                it.copy(
+                                    isBusy = false,
+                                    isPreparingDocument = false,
+                                    preparingBinding = null,
+                                    preparationPercent = 100,
+                                    preparationPreparedPages = updatedBinding.pageCount,
+                                    preparationTotalPages = updatedBinding.pageCount,
+                                    preparationError = null,
+                                    isAddingDocument = false,
+                                    statusBanner = "Protected pages are ready and the encrypted grant was saved. The local grant list could not be refreshed.",
+                                    screenState = screenStateFor(
+                                        updatedItems,
+                                        current.grants.accessIssues - updatedBinding.deviceId,
+                                    ),
+                                    viewer = ViewerState(
+                                        isOpen = true,
+                                        isPrivacyVeilActive = false,
+                                        currentPage = 1,
+                                        totalPages = updatedBinding.pageCount.coerceAtLeast(1),
+                                        isLoadingPage = true,
+                                        documentBinding = updatedBinding,
+                                    ),
+                                )
+                            }
+                            requestViewerPage(1)
+                            return@launch
+                        }
                         _uiState.update {
                             it.copy(
                                 isBusy = false,
@@ -1096,12 +1151,22 @@ class RecipientViewModel(
                     }
                     return@launch
                 }
-                _uiState.update {
-                    it.copy(
+                _uiState.update { state ->
+                    val chatWasRemoved = state.chatBindingDeviceId == binding.deviceId
+                    state.copy(
                         isBusy = false,
                         errorBanner = null,
                         statusBanner = "Removed from this app. The owner’s server-side authorization is unchanged; ask the owner to revoke it if access should end.",
                         screenState = screenStateFor(bindings, currentAccessIssues() - binding.deviceId),
+                        chatBindingDeviceId = if (chatWasRemoved) null else state.chatBindingDeviceId,
+                        chatTimeline = if (chatWasRemoved) null else state.chatTimeline,
+                        isChatBusy = if (chatWasRemoved) false else state.isChatBusy,
+                        chatError = if (chatWasRemoved) null else state.chatError,
+                        chatStatus = if (chatWasRemoved) null else state.chatStatus,
+                        notifications = state.notifications.filterNot { it.deviceId == binding.deviceId },
+                        notificationBindingKey = notificationBindingSetKey(bindings),
+                        isNotificationsBusy = false,
+                        notificationsError = null,
                         isAddingDocument = false,
                     )
                 }
