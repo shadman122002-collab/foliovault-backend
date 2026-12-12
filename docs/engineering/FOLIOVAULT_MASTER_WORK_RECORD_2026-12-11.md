@@ -1867,3 +1867,25 @@ No Android build, Kotlin compiler, Python import/type/lint, DataStore serializat
 - Render tooling has one available workspace but none selected. Do not list service variables, inspect deployment secrets, edit service configuration or deploy until the user explicitly chooses the workspace.
 - PR #8 remains open, draft and unmerged. A current mergeable=false result is under review; no merge attempt will be made.
 - All Gate 3/5 remediation remains pending rerun and review. No APK, tests, emulator acceptance, PostgreSQL pass, production deployment, release signature or physical-device acceptance is yet established.
+
+
+## 12 December 2026 — Gate 3/5 second-run findings and Recipient chat repair
+
+### Validation run #725 on commit d2fa889782166ee416bcdf7b6b8eb1668614ad4a
+- Backend module compilation passed on both SQLite and PostgreSQL 18.
+- SQLite lane: 46 passed, 2 failed, 1 skipped. PostgreSQL 18 lane: 47 passed, 2 failed. Both failures were the same actual source defect: Recipient message and report routes called a missing _recipient_conversation helper. PostgreSQL-specific concurrency regression did not fail independently in the available failure summary; the two shared failures prevented migration validation from running.
+- The root cause was the missing Recipient conversation lookup in backend/app/chat_routes.py, not obsolete test expectations.
+- Android toolchain setup passed. Android lint/Robolectric/debug APK step was still running when this record was updated; artifact and log evidence pending.
+- Run #725 remains a failed backend baseline and is not an acceptance pass.
+
+### Recipient chat source correction
+- 52aa069af75d25ee384dc36bccc3cae69edc7559: restored _recipient_conversation(db, auth, document_id). The helper checks the authorized Document ID and DeviceBinding.document_id against the request path, selects only the conversation attached to the current DeviceBinding, and returns CHAT_NOT_FOUND if no conversation has been initiated. It does not create a conversation on send/report/lifecycle operations.
+- 711382b9621e9fc7a4c0bbb41517cbd6944b9a56: added regression coverage for missing conversation send/report/close and path/document mismatch.
+- The separate Recipient request endpoint remains the only creation path; Owner acceptance remains required before ordinary messages can be sent.
+- Fresh run required on the combined head. PostgreSQL concurrency and migration results must be reviewed separately; no passed state is inferred from a partial suite.
+
+### Current unresolved acceptance
+- Awaiting latest Android lint/unit/Robolectric/emulator/debug APK evidence from run #725.
+- Awaiting next complete backend SQLite + PostgreSQL 18 + Alembic run after the chat helper fix.
+- UI image composition, FAV scene visibility, all 29 reference mappings, foldable Reader, accessibility and 3D vault performance still need runtime review, not source-only sign-off.
+- PR #8 is to remain open/draft/unmerged; production service, signing identity, physical-device acceptance and external security assessment remain independent release blockers.
