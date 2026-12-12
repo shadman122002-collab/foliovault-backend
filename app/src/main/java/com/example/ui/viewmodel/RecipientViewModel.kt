@@ -459,7 +459,7 @@ class RecipientViewModel(
                                 null
                             }
                             _uiState.update { state ->
-                                it.copy(
+                                state.copy(
                                     isBusy = false,
                                     activationCodeInput = "",
                                     isAddingDocument = false,
@@ -1727,7 +1727,7 @@ class RecipientViewModel(
                             else state.copy(isChatBusy = false, chatError = result.message)
                         }
                     }
-                    is VaultResult.Success -> _uiState.update { state ->
+                    is VaultResult.Success<*> -> _uiState.update { state ->
                         if (state.chatBindingDeviceId != binding.deviceId) state
                         else state.copy(isChatBusy = false, chatStatus = "Report submitted privately to the Owner for review.")
                     }
@@ -1760,7 +1760,7 @@ class RecipientViewModel(
                             else state.copy(isChatBusy = false, chatError = result.message)
                         }
                     }
-                    is VaultResult.Success -> when (val timeline = repository.recipientChatTimeline(binding)) {
+                    is VaultResult.Success<*> -> when (val timeline = repository.recipientChatTimeline(binding)) {
                         is VaultResult.Failure -> {
                             if (isVaultBoundaryFailure(timeline.code)) handleVaultFailure(binding, timeline)
                             _uiState.update { state ->
