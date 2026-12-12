@@ -269,3 +269,21 @@ The fallback identity comparison requires server URL, device ID, document ID, Ke
 - Owner's current contract is expiry followed by re-authentication, not automatic session renewal. Recipient grant-token renewal is a separate device proof-of-possession workflow.
 
 This is static source-call-site/action-state reconciliation only. It does not establish runtime concurrency, exact expiry timing, process-death or server integration correctness. Gate 2 remains in progress; Gate 3 remains frozen.
+
+---
+
+## 19. 12 December 2026 — page-fetch renewal and notification terminal-state mapping
+
+The existing 41 Owner / 26 Recipient public action inventory is unchanged. The following private repository/refresh paths are now included in the action result map:
+
+| Request path | Expiry/renewal contract | Error-state routing |
+|---|---|---|
+| Protected page fetch | A valid token is ensured before request signing. If the in-flight page response indicates token/timestamp expiry, server time is synchronized and a device-proof renewal is attempted once; successful renewal retries the same page once. | The actual renewal failure is now returned rather than being replaced with the original expired-token response. The Reader ViewModel can therefore close/deny the Reader and route global device ban, document ban/revocation, local recovery and removed-binding outcomes through the existing boundary handler. |
+| Chat, preparation, notification reads and notification mutations | These use the shared Recipient proof builder, which ensures a valid in-memory token and invokes device-proof renewal when needed. | Renewal failures are preserved to the caller. Existing action handlers either route vault-boundary failures or show an operation-specific non-boundary error. |
+| Notification fan-out | Each grant is queried; results are keyed by the complete binding-set identity and checked before mutation. | The loop now treats `LocalGrantDataUnavailable` as terminal, together with missing-key recovery and global device ban, so later responses cannot repopulate notifications after entering corrupt-data recovery. |
+
+The page retry is bounded to one renewal/retry cycle; this is not a loop or a background auto-renew scheduler. Recipient token renewal remains on demand and is distinct from Owner's 24-hour expiry/re-authentication contract.
+
+Exact source blobs: RecipientViewModel.kt `203a36bbbca10bf9d2993d537f9434b9284515d9`; VaultRepository.kt `3d1257cfbc1ff1426f84229b0c87fb1e131bd96d`.
+
+No runtime proof is claimed. All new expiry/race routing remains untested under the current Gate 3 freeze.
