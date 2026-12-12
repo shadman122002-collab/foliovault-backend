@@ -8,6 +8,9 @@ import com.example.security.LocalBindingKeyUnavailableException
 import com.example.security.LocalBindingDataUnavailableException
 import com.example.security.LocalBindingRecordNoLongerExistsException
 import com.example.security.LocalRecoveryPendingReason
+import com.example.security.PersistedGlobalDeviceBanMarker
+import com.example.security.GlobalDeviceBanMarkerUnavailableException
+import com.example.security.GlobalDeviceBanMarkerMismatchException
 import com.example.security.DeviceSigningBackend
 import com.example.security.InMemoryTokenVault
 import com.example.security.PersistedDeviceBinding
@@ -207,6 +210,25 @@ class VaultRepository(
             }
         }
 
+    suspend fun loadGlobalDeviceBanMarker(): PersistedGlobalDeviceBanMarker? =
+        bindingStore.loadGlobalDeviceBanMarker()
+
+    suspend fun persistGlobalDeviceBan(binding: PersistedDeviceBinding): VaultResult<Unit> =
+        withContext(Dispatchers.IO) {
+            try {
+                bindingStore.markGlobalDeviceBan(binding.serverUrl, binding.keyFingerprint)
+                tokenVault.clearRecipientTokens()
+                VaultResult.Success(Unit)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                VaultResult.Failure(
+                    "GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED",
+                    error.message ?: "The installation-wide restriction could not be persisted. Keep access blocked and retry local storage.",
+                )
+            }
+        }
+
     suspend fun activateDevice(
         serverUrl: String,
         activationCode: String,
@@ -214,6 +236,25 @@ class VaultRepository(
         val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
             return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
         }
+
+        val banMarker = try {
+            bindingStore.loadGlobalDeviceBanMarker()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: GlobalDeviceBanMarkerUnavailableException) {
+            return@withContext VaultResult.Failure(
+                "GLOBAL_DEVICE_BAN_MARKER_UNAVAILABLE",
+                error.message ?: "The saved installation restriction cannot be verified. Recovery remains blocked.",
+            )
+        }
+
+        if (banMarker != null && banMarker.serverUrl != normalizedUrl) {
+            return@withContext VaultResult.Failure(
+                "GLOBAL_DEVICE_BAN_SERVER_MISMATCH",
+                "This installation is restricted to its previously saved FolioVault server. Restore access using the same server origin.",
+            )
+        }
+
         try {
             bindingStore.saveServerUrl(normalizedUrl)
         } catch (cancelled: CancellationException) {
@@ -246,24 +287,30 @@ class VaultRepository(
             )
         }
 
-        // Every local document grant on this installation is bound to the same
-        // signing-key alias. Never generate a replacement key while any old grant
-        // remains, or those existing grants would silently become unusable.
+        // An installation ban marker always disables key generation. The existing
+        // Android Keystore identity must be recovered, never silently replaced.
         val keyMeta = try {
-            if (existingBindings.isEmpty()) {
-                keyManager.getOrCreateDeviceKey()
-            } else {
+            if (banMarker != null || existingBindings.isNotEmpty()) {
                 keyManager.getExistingDeviceKey()
+            } else {
+                keyManager.getOrCreateDeviceKey()
             }
         } catch (_: DeviceKeyUnavailableException) {
             return@withContext VaultResult.Failure(
                 "LOCAL_DEVICE_KEY_UNAVAILABLE",
-                "The saved device signing key is unavailable. Recover the local vault before reactivation.",
+                "The original Android Keystore signing key is missing or unavailable. A replacement key cannot recover this globally banned installation.",
             )
         } catch (_: Exception) {
             return@withContext VaultResult.Failure(
                 "KEYSTORE_ERROR",
-                "Unable to initialize Android Keystore device key.",
+                "Unable to access the original Android Keystore device signing key.",
+            )
+        }
+
+        if (banMarker != null && !keyMeta.fingerprint.equals(banMarker.keyFingerprint, ignoreCase = true)) {
+            return@withContext VaultResult.Failure(
+                "LOCAL_DEVICE_IDENTITY_MISMATCH",
+                "The available Android Keystore key does not match this installation's saved global-ban identity. No activation request was sent.",
             )
         }
 
@@ -282,19 +329,43 @@ class VaultRepository(
             )
         }
 
-        return@withContext when (response) {
-            is VaultResult.Failure -> response
+        when (response) {
+            is VaultResult.Failure -> {
+                if (response.code == "DEVICE_POLICY_BANNED") {
+                    try {
+                        bindingStore.markGlobalDeviceBan(normalizedUrl, keyMeta.fingerprint)
+                        tokenVault.clearRecipientTokens()
+                    } catch (error: Exception) {
+                        return@withContext VaultResult.Failure(
+                            "GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED",
+                            error.message ?: "The server blocked this device, but the restriction could not be saved locally. Keep the app blocked.",
+                        )
+                    }
+                }
+                response
+            }
             is VaultResult.Success -> {
                 val body = response.data
+                if (!body.keyFingerprint.equals(keyMeta.fingerprint, ignoreCase = true)) {
+                    tokenVault.clearRecipientTokens()
+                    return@withContext VaultResult.Failure(
+                        "ACTIVATION_KEY_IDENTITY_MISMATCH",
+                        "The server activation identity does not match this installation's Android Keystore key. No local grant was saved.",
+                    )
+                }
+                if (banMarker != null && !body.globalBanRecoveryPending) {
+                    tokenVault.clearRecipientTokens()
+                    return@withContext VaultResult.Failure(
+                        "GLOBAL_BAN_RECOVERY_NOT_CONFIRMED",
+                        "The server did not identify this as a key-bound recovery activation. The installation restriction remains active.",
+                    )
+                }
+
                 try {
                     body.document.serverEpochSeconds?.let { syncClockOffset(it) }
-                    // If this is a replacement grant for a document already listed locally,
-                    // discard the old device token before replacing the encrypted record.
                     existingBindings
                         .filter { it.serverUrl == normalizedUrl && it.documentId == body.document.documentId }
                         .forEach { tokenVault.clearRecipientToken(it.deviceId) }
-                    val expEpoch = parseIsoEpochSeconds(body.tokenExpiresAt)
-                    tokenVault.setRecipientToken(body.deviceId, body.accessToken, expEpoch)
 
                     val binding = PersistedDeviceBinding(
                         serverUrl = normalizedUrl,
@@ -310,8 +381,20 @@ class VaultRepository(
                         keyFingerprint = body.keyFingerprint,
                         keySecurityLevel = body.keySecurityLevel,
                         keyAlias = keyMeta.alias,
+                        isGlobalBanRecoveryPending = body.globalBanRecoveryPending,
                     )
+
+                    if (body.globalBanRecoveryPending) {
+                        // Make the restriction durable before saving the pending
+                        // grant. No token from the activation response is retained.
+                        bindingStore.markGlobalDeviceBan(normalizedUrl, body.keyFingerprint)
+                        bindingStore.saveBinding(binding)
+                        return@withContext completeGlobalBanRecovery(binding)
+                    }
+
+                    val expEpoch = parseIsoEpochSeconds(body.tokenExpiresAt)
                     bindingStore.saveBinding(binding)
+                    tokenVault.setRecipientToken(body.deviceId, body.accessToken, expEpoch)
                     VaultResult.Success(binding)
                 } catch (cancelled: CancellationException) {
                     tokenVault.clearRecipientToken(body.deviceId)
@@ -329,8 +412,6 @@ class VaultRepository(
                         "The server accepted activation, but existing encrypted local grants could not be verified. Do not reuse this one-time code; recover the local grant data first.",
                     )
                 } catch (_: Exception) {
-                    // The one-time activation was accepted by the server, but without an
-                    // encrypted local binding this device must not retain the new token.
                     tokenVault.clearRecipientToken(body.deviceId)
                     VaultResult.Failure(
                         "LOCAL_BINDING_SAVE_FAILED",
@@ -341,108 +422,170 @@ class VaultRepository(
         }
     }
 
-    suspend fun renewAccessToken(binding: PersistedDeviceBinding): VaultResult<PersistedDeviceBinding> =
-        withContext(Dispatchers.IO) {
-            val api = buildApi(binding.serverUrl)
-            val challengeResult = safeApiCall {
-                api.createChallenge(
-                    ChallengeRequestDto(
-                        deviceId = binding.deviceId,
-                        documentId = binding.documentId,
-                    ),
-                )
-            }
-            val challenge = when (challengeResult) {
-                is VaultResult.Failure -> return@withContext challengeResult
-                is VaultResult.Success -> challengeResult.data
-            }
+    suspend fun completeGlobalBanRecovery(
+        binding: PersistedDeviceBinding,
+    ): VaultResult<PersistedDeviceBinding> =
+        renewAccessToken(binding, completeGlobalBanRecovery = true)
 
-            val timestampIso = Instant.ofEpochSecond(adjustedEpochSeconds()).toString()
-            val payload = RequestProofSigner.buildChallengePayload(
-                nonceB64 = challenge.nonceB64,
-                deviceId = binding.deviceId,
-                documentId = binding.documentId,
-                timestampIso = timestampIso,
+    suspend fun renewAccessToken(
+        binding: PersistedDeviceBinding,
+        completeGlobalBanRecovery: Boolean = false,
+    ): VaultResult<PersistedDeviceBinding> = withContext(Dispatchers.IO) {
+        val api = buildApi(binding.serverUrl)
+        val challengeResult = safeApiCall {
+            api.createChallenge(
+                ChallengeRequestDto(
+                    deviceId = binding.deviceId,
+                    documentId = binding.documentId,
+                ),
             )
-            val signatureB64 = try {
-                keyManager.signPayload(payload, binding.keyAlias)
-            } catch (_: DeviceKeyUnavailableException) {
-                return@withContext VaultResult.Failure(
-                    "LOCAL_DEVICE_KEY_UNAVAILABLE",
-                    "The saved device signing key is missing or permanently unavailable. Ask the Owner to revoke the old device grants before reactivation.",
-                )
-            } catch (_: Exception) {
-                return@withContext VaultResult.Failure(
-                    "KEYSTORE_SIGN_ERROR",
-                    "Failed to sign challenge with Android Keystore key.",
-                )
+        }
+        val challenge = when (challengeResult) {
+            is VaultResult.Failure -> {
+                if (challengeResult.code == "DEVICE_POLICY_BANNED") {
+                    val markerResult = persistGlobalDeviceBan(binding)
+                    if (markerResult is VaultResult.Failure) return@withContext markerResult
+                }
+                return@withContext challengeResult
             }
+            is VaultResult.Success -> challengeResult.data
+        }
 
-            val exchangeResult = safeApiCall {
-                api.exchangeToken(
-                    TokenExchangeRequestDto(
-                        deviceId = binding.deviceId,
-                        documentId = binding.documentId,
-                        nonceId = challenge.nonceId,
-                        timestampIso = timestampIso,
-                        signatureB64 = signatureB64,
-                    ),
-                )
+        val timestampIso = Instant.ofEpochSecond(adjustedEpochSeconds()).toString()
+        val payload = RequestProofSigner.buildChallengePayload(
+            nonceB64 = challenge.nonceB64,
+            deviceId = binding.deviceId,
+            documentId = binding.documentId,
+            timestampIso = timestampIso,
+        )
+        val signatureB64 = try {
+            keyManager.signPayload(payload, binding.keyAlias)
+        } catch (_: DeviceKeyUnavailableException) {
+            return@withContext VaultResult.Failure(
+                "LOCAL_DEVICE_KEY_UNAVAILABLE",
+                "The saved device signing key is missing or permanently unavailable. A replacement key cannot complete global-ban recovery.",
+            )
+        } catch (_: Exception) {
+            return@withContext VaultResult.Failure(
+                "KEYSTORE_SIGN_ERROR",
+                "Failed to sign challenge with the saved Android Keystore key.",
+            )
+        }
+
+        val exchangeResult = safeApiCall {
+            api.exchangeToken(
+                TokenExchangeRequestDto(
+                    deviceId = binding.deviceId,
+                    documentId = binding.documentId,
+                    nonceId = challenge.nonceId,
+                    timestampIso = timestampIso,
+                    signatureB64 = signatureB64,
+                ),
+            )
+        }
+
+        when (exchangeResult) {
+            is VaultResult.Failure -> {
+                if (exchangeResult.code == "DEVICE_POLICY_BANNED") {
+                    val markerResult = persistGlobalDeviceBan(binding)
+                    if (markerResult is VaultResult.Failure) return@withContext markerResult
+                }
+                exchangeResult
             }
+            is VaultResult.Success -> {
+                val data = exchangeResult.data
+                if (completeGlobalBanRecovery && !data.globalBanRecoveryConfirmed) {
+                    tokenVault.clearRecipientToken(binding.deviceId)
+                    return@withContext VaultResult.Failure(
+                        "GLOBAL_BAN_RECOVERY_NOT_CONFIRMED",
+                        "The server did not confirm recovery for this signing key. The local installation restriction remains in place.",
+                    )
+                }
+                try {
+                    data.document.serverEpochSeconds?.let { syncClockOffset(it) }
+                    val updated = binding.copy(
+                        documentTitle = data.document.title,
+                        recipientLabel = data.document.recipientLabel,
+                        ownerNote = data.document.ownerNote,
+                        pageCount = data.document.pageCount,
+                        folderId = data.document.folderId,
+                        folderName = data.document.folderName,
+                        isGlobalBanRecoveryPending = if (completeGlobalBanRecovery) false else binding.isGlobalBanRecoveryPending,
+                    )
 
-            return@withContext when (exchangeResult) {
-                is VaultResult.Failure -> exchangeResult
-                is VaultResult.Success -> {
-                    val data = exchangeResult.data
-                    try {
-                        data.document.serverEpochSeconds?.let { syncClockOffset(it) }
-                        tokenVault.setRecipientToken(
-                            binding.deviceId,
-                            data.accessToken,
-                            parseIsoEpochSeconds(data.tokenExpiresAt),
-                        )
-                        val updated = binding.copy(
-                            documentTitle = data.document.title,
-                            recipientLabel = data.document.recipientLabel,
-                            ownerNote = data.document.ownerNote,
-                            pageCount = data.document.pageCount,
-                            folderId = data.document.folderId,
-                            folderName = data.document.folderName,
-                        )
+                    if (completeGlobalBanRecovery) {
+                        val marker = bindingStore.loadGlobalDeviceBanMarker()
+                            ?: throw GlobalDeviceBanMarkerUnavailableException(
+                                "The installation restriction marker is missing; recovery cannot be finalized locally.",
+                            )
+                        if (
+                            marker.serverUrl != binding.serverUrl ||
+                            !marker.keyFingerprint.equals(binding.keyFingerprint, ignoreCase = true)
+                        ) {
+                            throw GlobalDeviceBanMarkerMismatchException()
+                        }
+                        // This single DataStore edit persists the encrypted,
+                        // server-confirmed binding and only then removes the marker.
+                        bindingStore.saveBindingAfterGlobalBanRecovery(updated, marker)
+                    } else {
                         bindingStore.updateExistingBinding(updated)
-                        VaultResult.Success(updated)
-                    } catch (cancelled: CancellationException) {
-                        tokenVault.clearRecipientToken(binding.deviceId)
-                        throw cancelled
-                    } catch (_: LocalBindingRecordNoLongerExistsException) {
-                        tokenVault.clearRecipientToken(binding.deviceId)
-                        VaultResult.Failure(
-                            "LOCAL_BINDING_RECORD_REMOVED",
-                            "This document binding was removed while renewal was in progress. Refresh the local vault before continuing.",
-                        )
-                    } catch (_: LocalBindingKeyUnavailableException) {
-                        tokenVault.clearRecipientToken(binding.deviceId)
-                        VaultResult.Failure(
-                            "LOCAL_BINDING_KEY_UNAVAILABLE",
-                            "The local encryption key is unavailable. Recover the local vault before renewing access.",
-                        )
-                    } catch (_: LocalBindingDataUnavailableException) {
-                        tokenVault.clearRecipientToken(binding.deviceId)
-                        VaultResult.Failure(
-                            "LOCAL_BINDING_DATA_UNAVAILABLE",
-                            "The encrypted local grant list could not be verified after renewal. Recover the local grant data before continuing.",
-                        )
-                    } catch (_: Exception) {
-                        // Do not leave a fresh RAM token attached to an unpersisted binding state.
-                        tokenVault.clearRecipientToken(binding.deviceId)
-                        VaultResult.Failure(
-                            "LOCAL_BINDING_SAVE_FAILED",
-                            "The server renewed access, but this device could not update the encrypted grant. Check local storage and retry renewal.",
-                        )
                     }
+
+                    // Never publish the returned token to RAM before the encrypted
+                    // binding is safely saved (and, during recovery, the marker cleared).
+                    tokenVault.setRecipientToken(
+                        binding.deviceId,
+                        data.accessToken,
+                        parseIsoEpochSeconds(data.tokenExpiresAt),
+                    )
+                    VaultResult.Success(updated)
+                } catch (cancelled: CancellationException) {
+                    tokenVault.clearRecipientToken(binding.deviceId)
+                    throw cancelled
+                } catch (_: LocalBindingRecordNoLongerExistsException) {
+                    tokenVault.clearRecipientToken(binding.deviceId)
+                    VaultResult.Failure(
+                        "LOCAL_BINDING_RECORD_REMOVED",
+                        "This document binding was removed while renewal was in progress. Refresh the local vault before continuing.",
+                    )
+                } catch (_: LocalBindingKeyUnavailableException) {
+                    tokenVault.clearRecipientToken(binding.deviceId)
+                    VaultResult.Failure(
+                        "LOCAL_BINDING_KEY_UNAVAILABLE",
+                        "The local encryption key is unavailable. Recover the local vault before renewing access.",
+                    )
+                } catch (_: LocalBindingDataUnavailableException) {
+                    tokenVault.clearRecipientToken(binding.deviceId)
+                    VaultResult.Failure(
+                        "LOCAL_BINDING_DATA_UNAVAILABLE",
+                        "The encrypted local grant list could not be verified after renewal. Recover the local grant data before continuing.",
+                    )
+                } catch (error: GlobalDeviceBanMarkerUnavailableException) {
+                    tokenVault.clearRecipientToken(binding.deviceId)
+                    VaultResult.Failure(
+                        "GLOBAL_DEVICE_BAN_MARKER_UNAVAILABLE",
+                        error.message ?: "The global device restriction marker cannot be verified. Access remains blocked.",
+                    )
+                } catch (error: GlobalDeviceBanMarkerMismatchException) {
+                    tokenVault.clearRecipientToken(binding.deviceId)
+                    VaultResult.Failure(
+                        "GLOBAL_DEVICE_BAN_IDENTITY_MISMATCH",
+                        error.message ?: "The recovery identity does not match this installation.",
+                    )
+                } catch (_: Exception) {
+                    tokenVault.clearRecipientToken(binding.deviceId)
+                    VaultResult.Failure(
+                        if (completeGlobalBanRecovery) "GLOBAL_BAN_RECOVERY_LOCAL_FINALIZE_FAILED" else "LOCAL_BINDING_SAVE_FAILED",
+                        if (completeGlobalBanRecovery) {
+                            "The server confirmed the original signing key, but local encrypted recovery could not be finalized. The restriction marker remains for retry."
+                        } else {
+                            "The server renewed access, but this device could not update the encrypted grant. Check local storage and retry renewal."
+                        },
+                    )
                 }
             }
         }
+    }
 
     suspend fun refreshDocumentMeta(binding: PersistedDeviceBinding): VaultResult<PersistedDeviceBinding> =
         withContext(Dispatchers.IO) {
