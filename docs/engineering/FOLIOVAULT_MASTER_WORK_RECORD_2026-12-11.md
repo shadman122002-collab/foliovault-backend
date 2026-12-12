@@ -1889,3 +1889,20 @@ No Android build, Kotlin compiler, Python import/type/lint, DataStore serializat
 - Awaiting next complete backend SQLite + PostgreSQL 18 + Alembic run after the chat helper fix.
 - UI image composition, FAV scene visibility, all 29 reference mappings, foldable Reader, accessibility and 3D vault performance still need runtime review, not source-only sign-off.
 - PR #8 is to remain open/draft/unmerged; production service, signing identity, physical-device acceptance and external security assessment remain independent release blockers.
+
+
+## 12 December 2026 — Android Gate 3 compiler follow-up
+
+### Run #725 Android outcome
+- Android toolchain and SDK 37.2 installation succeeded, including JDK 21, Gradle wrapper and temporary CI-only debug signing identity.
+- Kotlin compilation reached :app:compileDebugKotlin and failed with four remaining Compose receiver errors:
+  - FolioVaultRoot.kt line 626: semantics selected property collided with the selected parameter.
+  - FolioVaultRoot.kt line 1934: the same selected-property/parameter name collision.
+  - FolioVaultRoot.kt line 2475: OwnerMessages captured constraints were mistakenly referenced from the independent RecipientMessages BoxWithConstraints scope.
+  - FolioVaultRoot.kt line 2491: the same semantics selected-property collision.
+- No lint, Robolectric, emulator test, APK assembly or APK upload ran after Kotlin compilation failed. Diagnostics artifact did not contain a built APK.
+
+### Compose follow-up fixes
+- 5f5e88832036f3636c61ddf404f6845e45c342eb: semantics state now explicitly writes to this.selected where the outer selection variable has the same name.
+- 80d7a99143255d5fec6a69ce6925d1876def71a9: OwnerMessages continues to use its captured messagesMaxWidth/Height, while RecipientMessages now uses the local maxWidth/maxHeight from its own BoxWithConstraints scope.
+- These are source corrections only until a fresh Kotlin build and full UI lane succeed.
