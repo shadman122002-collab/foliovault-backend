@@ -82,6 +82,20 @@ from app.schemas import (
     ChatRequestCreate,
     ChatRequestItem,
 )
+def _is_pending_global_ban_recovery(device: DeviceBinding, document: Document, activation: ActivationCode | None) -> bool:
+    fingerprint = (device.key_fingerprint or "").strip().upper()
+    return bool(
+        fingerprint
+        and device.is_revoked
+        and device.is_global_ban_recovery_pending
+        and (document.global_ban_recovery_fingerprint or "").strip().upper() == fingerprint
+        and activation is not None
+        and (activation.required_key_fingerprint or "").strip().upper() == fingerprint
+        and activation.is_consumed
+        and not activation.is_invalidated
+    )
+
+
 from app.security import (
     AuthorizedDeviceContext,
     AuthorizedOwnerContext,
@@ -723,7 +737,12 @@ def generate_document_activation_code(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
-    doc = db.get(Document, document_id)
+    doc = db.scalar(
+        select(Document)
+        .where(Document.id == document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if doc is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -739,6 +758,30 @@ def generate_document_activation_code(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DOCUMENT_DISABLED", "message": "Enable this document before issuing an activation code."},
         )
+
+    recovery_fingerprint = (doc.global_ban_recovery_fingerprint or "").strip().upper() or None
+    if recovery_fingerprint:
+        ban = db.scalar(
+            select(GlobalDeviceBan)
+            .where(GlobalDeviceBan.key_fingerprint == recovery_fingerprint)
+            .with_for_update()
+        )
+        if ban is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "GLOBAL_BAN_RECOVERY_STATE_INVALID",
+                    "message": "This document is locked to a prior device identity, but its global-ban record is missing. Contact the Owner before issuing another code.",
+                },
+            )
+        if ban.unbanned_at is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "code": "DEVICE_POLICY_BANNED",
+                    "message": "The Owner must remove the installation-wide device ban before issuing a recovery code.",
+                },
+            )
 
     active_device_id = db.scalar(
         select(DeviceBinding.id).where(
@@ -784,6 +827,7 @@ def generate_document_activation_code(
         document_id=document_id,
         code_hash=code_hash,
         activation_ref=activation_ref,
+        required_key_fingerprint=recovery_fingerprint,
         expires_at=expires_at,
     )
     db.add(entry)
@@ -1174,13 +1218,26 @@ def owner_ban_device_globally(
         .with_for_update()
     ).all()
     revoked_count = 0
+    locked_document_ids: set[str] = set()
     for bound_device in matching_devices:
+        document = db.scalar(
+            select(Document)
+            .where(Document.id == bound_device.document_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if document is not None:
+            document.global_ban_recovery_fingerprint = fingerprint
+            locked_document_ids.add(document.id)
+        # A new ban invalidates any in-progress or previously completed recovery
+        # marker on this grant. Every pre-ban grant remains revoked.
+        bound_device.is_global_ban_recovery_pending = False
+        bound_device.global_ban_recovery_confirmed_at = None
         if not bound_device.is_revoked:
             bound_device.is_revoked = True
             bound_device.revoked_at = now
             bound_device.access_expires_at = now
             revoked_count += 1
-            document = db.get(Document, bound_device.document_id)
             db.add(VaultNotification(
                 device_id=bound_device.id,
                 audience="recipient",
@@ -1198,6 +1255,15 @@ def owner_ban_device_globally(
             update(AuthChallenge)
             .where(AuthChallenge.device_id == bound_device.id, AuthChallenge.is_used.is_(False))
             .values(is_used=True)
+        )
+        db.execute(
+            update(ActivationCode)
+            .where(
+                ActivationCode.document_id == bound_device.document_id,
+                ActivationCode.is_consumed.is_(False),
+                ActivationCode.is_invalidated.is_(False),
+            )
+            .values(is_invalidated=True)
         )
         preparation = db.scalar(
             select(DocumentPreparation).where(DocumentPreparation.device_id == bound_device.id)
@@ -1272,7 +1338,12 @@ def activate_device(
         ) from exc
 
     code_hash = hash_activation_code(body.activation_code, settings.activation_pepper_bytes)
-    activation = db.scalar(select(ActivationCode).where(ActivationCode.code_hash == code_hash))
+    activation = db.scalar(
+        select(ActivationCode)
+        .where(ActivationCode.code_hash == code_hash)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
 
     if activation is None:
         raise HTTPException(
@@ -1314,7 +1385,12 @@ def activate_device(
             detail={"code": "CODE_EXPIRED", "message": "Activation code has expired. Request a new code from the owner."},
         )
 
-    doc = db.get(Document, activation.document_id)
+    doc = db.scalar(
+        select(Document)
+        .where(Document.id == activation.document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if doc is not None and doc.is_recipient_banned:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -1325,6 +1401,32 @@ def activate_device(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DOCUMENT_DISABLED", "message": "Document access is currently disabled by the owner."},
         )
+
+    document_recovery_fingerprint = (doc.global_ban_recovery_fingerprint or "").strip().upper() or None
+    required_fingerprint = (activation.required_key_fingerprint or "").strip().upper() or None
+    if document_recovery_fingerprint:
+        if (
+            required_fingerprint != document_recovery_fingerprint
+            or key_fingerprint.strip().upper() != document_recovery_fingerprint
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "code": "DEVICE_IDENTITY_MISMATCH",
+                    "message": "This recovery code is restricted to the original device signing key. Activation was not consumed.",
+                },
+            )
+        recovery_pending = True
+    elif required_fingerprint:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "CODE_SUPERSEDED",
+                "message": "This recovery code is no longer valid for the document's current recovery state.",
+            },
+        )
+    else:
+        recovery_pending = False
 
     active_device_id = db.scalar(
         select(DeviceBinding.id).where(
@@ -1366,6 +1468,9 @@ def activate_device(
         key_algorithm=body.key_algorithm.strip(),
         key_security_level=body.key_security_level,
         device_label=body.device_label.strip(),
+        is_revoked=recovery_pending,
+        is_global_ban_recovery_pending=recovery_pending,
+        revoked_at=now if recovery_pending else None,
         last_seen_at=now,
     )
     db.add(device)
@@ -1374,7 +1479,11 @@ def activate_device(
         subject_type="activation_code",
         subject_id=activation.id,
         key_fingerprint=key_fingerprint,
-        reason="Activation code atomically consumed for a new device grant.",
+        reason=(
+            "Original signing-key recovery code consumed; binding remains revoked pending local encrypted save and signed confirmation."
+            if recovery_pending
+            else "Activation code atomically consumed for a new device grant."
+        ),
         created_at=now,
     ))
     try:
@@ -1389,29 +1498,38 @@ def activate_device(
             },
         ) from exc
 
-    token, token_expires_at = issue_access_token(
-        device_id=device.id,
-        document_id=doc.id,
-        activation_ref=device.activation_ref,
-        signing_secret=settings.token_signing_secret,
-        ttl_seconds=settings.TOKEN_TTL_SECONDS,
-        now=now,
-    )
-    device.access_expires_at = token_expires_at
-    db.add(
-        DocumentPreparation(
+    if recovery_pending:
+        # A pending binding has no usable token or preparation job. A signed
+        # proof-of-possession exchange after the client durably saves this grant
+        # is the only transition that activates it.
+        token = ""
+        token_expires_at = now
+        device.access_expires_at = now
+    else:
+        token, token_expires_at = issue_access_token(
             device_id=device.id,
             document_id=doc.id,
-            status="pending",
-            total_pages=doc.page_count,
-            prepared_pages=0,
-            attempt_count=0,
-            created_at=now,
-            updated_at=now,
+            activation_ref=device.activation_ref,
+            signing_secret=settings.token_signing_secret,
+            ttl_seconds=settings.TOKEN_TTL_SECONDS,
+            now=now,
         )
-    )
+        device.access_expires_at = token_expires_at
+        db.add(
+            DocumentPreparation(
+                device_id=device.id,
+                document_id=doc.id,
+                status="pending",
+                total_pages=doc.page_count,
+                prepared_pages=0,
+                attempt_count=0,
+                created_at=now,
+                updated_at=now,
+            )
+        )
     db.commit()
-    background_tasks.add_task(prepare_document_pages, device.id, doc.id)
+    if not recovery_pending:
+        background_tasks.add_task(prepare_document_pages, device.id, doc.id)
 
     return ActivateResponse(
         device_id=device.id,
@@ -1420,6 +1538,7 @@ def activate_device(
         key_security_level=device.key_security_level,  # type: ignore[arg-type]
         access_token=token,
         token_expires_at=token_expires_at,
+        global_ban_recovery_pending=recovery_pending,
         document=DocumentMetaResponse(
             document_id=doc.id,
             title=doc.title,
