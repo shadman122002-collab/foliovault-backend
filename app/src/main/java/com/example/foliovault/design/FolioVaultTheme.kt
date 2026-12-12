@@ -93,7 +93,7 @@ object FolioVaultTokens {
     }
 }
 
-/** FolioVault's approved release theme is Light Glass only. */
+/** Liquid Glass is FolioVault's mother visual system; this semantic palette is currently light-toned and does not define the material identity. */
 @Composable
 fun FolioVaultTheme(content: @Composable () -> Unit) {
     MaterialTheme(
