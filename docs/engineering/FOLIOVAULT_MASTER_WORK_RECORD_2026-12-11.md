@@ -1662,3 +1662,30 @@ No Python compile/import/type/lint, backend test, Android compile, Gradle depend
 2. Continue repository-wide API-to-screen contract review, storage/PDF preparation and server error paths without executing tests or migrations.
 3. Re-read latest source and keep this Master Work Record current after each substantial change.
 4. Gate 3 remains frozen pending explicit user approval. Do not build, test, run CI, assemble APK, deploy, migrate or merge.
+
+
+## 12 December 2026 — TTL policy hardening and Owner ban-inventory rendering follow-up
+
+### Fixed 24-hour policy windows
+- Source audit confirmed activation-code issuance already uses a hard-coded `timedelta(hours=24)`; the old `ACTIVATION_CODE_TTL_HOURS` Settings field was unused and misleading. Removed the unused field.
+- Owner login and credential rotation previously used environment-overridable `OWNER_SESSION_TTL_SECONDS`. Both now issue sessions expiring exactly 24 hours after issuance; removed that Settings field so an environment variable cannot silently extend a privileged Owner session.
+- Owner Android auto-logout continues to follow the absolute server-returned `expires_at`.
+- `TOKEN_TTL_SECONDS` remains a separate setting with a current default of 86,400 seconds (24 hours); it was not changed in this pass.
+
+Source commits:
+- `db3d0446069d79bbc81f22cd221db111b091fb86` — fixed 24-hour Owner session expiry at login/credential rotation.
+- `a6e47a441056260df8b51617f19a933ae5228c61` — removed Owner session TTL override setting.
+- `a8181a7e78eca92076ebd7523642896cc90e062f` — removed unused activation-code TTL override setting.
+
+### Owner global-ban list performance/usability
+- The independent GlobalDeviceBan inventory now renders each ban as a separate LazyColumn item keyed by fingerprint rather than composing up to 200 ban rows inside one parent card. This preserves virtualization on the Owner Security screen.
+- Each row now shows the stored reason in addition to key fingerprint, ban timestamp and recovery-locked document count.
+- Source commit: `9414b1c0a125c88b411df6a78ecc2663e35a77c0`.
+
+### Documentation synchronization
+- ViewModel/action matrix historical count corrected: prior 11 Dec checkpoint was 41 Owner / 26 Recipient; current source count is 43 / 26 after the two global-ban inventory/unban actions. Commit: `86f01dc87d589a121752ea9fd449dbaa9f9adb22`.
+- Screen audit, security recovery design, requirements addendum and source continuation audit now describe fingerprint-level inventory/unban, fresh same-key activation after unban, and 24-hour TTL enforcement.
+- Latest doc commits: `80027b4a7d029679d06eacffdb204ee746c7f42d` (action matrix); `6a73479906cfb313fe5be38f233c1a7a4dd7ea1c` (screen audit); `42ee5bcc5af3fe548a10a183a35613dcbb742176` (recovery design); `33e0393edeec5841a7438aedb07c0e8c0007641a` (security addendum); `830105695fb7096ab0cbfffe5e63844dc55f38f7` (source audit); `e996e5869da39cbdd148102fed7092e531dc0e0f`, `99644bbc545cb90a6eb97f13e42cb9f0db185e2f`, `d61b0713240d787d7e3f962ea928d2255049f9cc` (TTL documentation).
+
+### Verification boundary
+All changes above are source edits and source/document read-back. No Python compile/import/lint, Gradle compile, tests, CI job, environment/config simulation, runtime API/session check, database migration, APK, emulator, screenshot, deployment or device verification was run.
