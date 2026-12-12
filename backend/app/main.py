@@ -1564,23 +1564,43 @@ def create_auth_challenge(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
-    device = db.get(DeviceBinding, body.device_id)
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == body.device_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if device is None or device.document_id != body.document_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
         )
     ensure_device_not_banned(db, device.key_fingerprint)
-    if device.is_revoked:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
-        )
-    doc = db.get(Document, device.document_id)
+    doc = db.scalar(
+        select(Document)
+        .where(Document.id == device.document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if doc is None or not doc.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DOCUMENT_DISABLED", "message": "Document access is disabled by the owner."},
+        )
+    activation = db.get(ActivationCode, device.activation_code_id)
+    recovery_pending = _is_pending_global_ban_recovery(device, doc, activation)
+    if device.is_global_ban_recovery_pending and not recovery_pending:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "GLOBAL_BAN_RECOVERY_STATE_INVALID",
+                "message": "The pending device recovery does not match the server's saved signing-key identity.",
+            },
+        )
+    if device.is_revoked and not recovery_pending:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
         )
 
     ensure_document_grant_not_banned(device, doc)
@@ -1610,26 +1630,65 @@ def create_auth_challenge(
 def exchange_signed_challenge_for_token(
     request: Request,
     body: TokenExchangeRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
-    device = db.get(DeviceBinding, body.device_id)
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == body.device_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if device is None or device.document_id != body.document_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
         )
     ensure_device_not_banned(db, device.key_fingerprint)
-    if device.is_revoked:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
-        )
-    doc = db.get(Document, device.document_id)
+    doc = db.scalar(
+        select(Document)
+        .where(Document.id == device.document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if doc is None or not doc.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "DOCUMENT_DISABLED", "message": "Document access is disabled by the owner."},
+        )
+
+    activation = db.get(ActivationCode, device.activation_code_id)
+    recovery_pending = _is_pending_global_ban_recovery(device, doc, activation)
+    recovery_was_confirmed = bool(
+        not device.is_revoked
+        and device.global_ban_recovery_confirmed_at is not None
+        and activation is not None
+        and activation.is_consumed
+        and not activation.is_invalidated
+        and (activation.required_key_fingerprint or "").strip().upper()
+        == (device.key_fingerprint or "").strip().upper()
+    )
+    if device.is_global_ban_recovery_pending and not recovery_pending:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "GLOBAL_BAN_RECOVERY_STATE_INVALID",
+                "message": "The pending device recovery does not match the server's saved signing-key identity.",
+            },
+        )
+    if device.is_revoked and not recovery_pending:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "DEVICE_REVOKED", "message": "Device authorization has been revoked by the owner."},
+        )
+    if doc.global_ban_recovery_fingerprint and not recovery_pending:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "GLOBAL_BAN_RECOVERY_REQUIRED",
+                "message": "This document still requires recovery by its original device signing key.",
+            },
         )
 
     ensure_document_grant_not_banned(device, doc)
@@ -1705,15 +1764,61 @@ def exchange_signed_challenge_for_token(
             detail={"code": "INVALID_SIGNATURE", "message": "Device private key proof-of-possession failed."},
         )
 
-    # Device-key proof is valid. Refreshing a lost in-memory token cannot extend
-    # the server-owned 24-hour access window.
-    approved_until = renewal_access_window_or_raise(
-        db=db,
-        device=device,
-        document=doc,
-        now=now,
-        ttl_seconds=settings.TOKEN_TTL_SECONDS,
-    )
+    # The recovery binding was persisted by the client before this signed
+    # exchange. Activate it only after the original private key proves possession.
+    if recovery_pending:
+        fingerprint = device.key_fingerprint.strip().upper()
+        device.is_revoked = False
+        device.revoked_at = None
+        device.is_global_ban_recovery_pending = False
+        device.global_ban_recovery_confirmed_at = now
+        doc.global_ban_recovery_fingerprint = None
+        approved_until = now + timedelta(seconds=settings.TOKEN_TTL_SECONDS)
+        device.access_expires_at = approved_until
+        db.execute(
+            update(ActivationCode)
+            .where(
+                ActivationCode.document_id == doc.id,
+                ActivationCode.required_key_fingerprint == fingerprint,
+                ActivationCode.is_consumed.is_(False),
+                ActivationCode.is_invalidated.is_(False),
+            )
+            .values(is_invalidated=True)
+        )
+        db.add(SecurityAuditEvent(
+            event_type="GLOBAL_DEVICE_RECOVERY_CONFIRMED",
+            subject_type="device_key",
+            subject_id=device.id,
+            key_fingerprint=fingerprint,
+            reason="The original device signing key completed proof-of-possession after encrypted local binding persistence.",
+            created_at=now,
+        ))
+        db.add(DocumentPreparation(
+            device_id=device.id,
+            document_id=doc.id,
+            status="pending",
+            total_pages=doc.page_count,
+            prepared_pages=0,
+            attempt_count=0,
+            created_at=now,
+            updated_at=now,
+        ))
+        recovery_confirmed = True
+        start_preparation = True
+    else:
+        # A prior confirmation may have reached the server immediately before
+        # the app stopped. Echo its durable state so the client can atomically
+        # finish the encrypted local write and clear its persistent marker.
+        approved_until = renewal_access_window_or_raise(
+            db=db,
+            device=device,
+            document=doc,
+            now=now,
+            ttl_seconds=settings.TOKEN_TTL_SECONDS,
+        )
+        recovery_confirmed = recovery_was_confirmed
+        start_preparation = False
+
     remaining_ttl = max(1, int(approved_until.timestamp()) - int(now.timestamp()))
     device.last_seen_at = now
     token, token_expires_at = issue_access_token(
@@ -1725,11 +1830,14 @@ def exchange_signed_challenge_for_token(
         now=now,
     )
     db.commit()
+    if start_preparation:
+        background_tasks.add_task(prepare_document_pages, device.id, doc.id)
 
     return TokenExchangeResponse(
         access_token=token,
         token_expires_at=token_expires_at,
         activation_ref=device.activation_ref,
+        global_ban_recovery_confirmed=recovery_confirmed,
         document=DocumentMetaResponse(
             document_id=doc.id,
             title=doc.title,
