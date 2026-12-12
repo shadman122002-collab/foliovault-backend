@@ -197,7 +197,7 @@ Current source blobs used for this re-check:
 
 ## 16. Exact current action inventory — 11 December 2026 (after local recovery source work)
 
-The active declarations were re-fetched from the live working branch and counted by public ViewModel method name. The exact current source inventory is **41 OwnerViewModel actions and 26 RecipientViewModel actions**. This supersedes Section 15's earlier 39/24 checkpoint count.
+Historical checkpoint count on 11 December was 41 OwnerViewModel actions and 26 RecipientViewModel actions. The current 12 December source count is **43 OwnerViewModel actions and 26 RecipientViewModel actions**, following the addition of refreshGlobalDeviceBans and unbanGlobalDeviceKey in the Owner security inventory. The new rows are recorded in Section 22.
 
 New/previously unmapped Recipient actions now represented in the active presentation:
 
