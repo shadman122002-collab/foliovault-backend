@@ -1,8 +1,8 @@
 name: Android UI acceptance (Gate 3)
 
-# Keep the pre-Gate-3 freeze: normal source/documentation pushes must not run
-# Android/backend validation. Start Gate 3 only by manual dispatch or by a
-# deliberately tagged commit on the isolated work branch. Never run from main.
+# Gate 3 has been explicitly authorised for the isolated work branch.
+# Only commits tagged [gate3] or an explicit workflow_dispatch run launch the
+# validation lanes. Never run from main; keep production deployment separate.
 on:
   push:
     branches:
