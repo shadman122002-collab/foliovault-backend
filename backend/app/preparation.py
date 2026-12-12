@@ -22,14 +22,19 @@ def _delete_or_track_orphan(
 ) -> None:
     """Delete a stale worker's object or persist its key for a later cleanup retry."""
     db.rollback()
-    # Serialize with Owner revocation and other cleanup workers.
+    # Use Document -> DeviceBinding ordering, matching Owner revocation.
+    document = db.scalar(
+        select(Document)
+        .where(Document.id == document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     device = db.scalar(
         select(DeviceBinding)
         .where(DeviceBinding.id == device_id)
         .with_for_update()
         .execution_options(populate_existing=True)
     )
-    document = db.get(Document, document_id)
     try:
         store.delete_encrypted_blob(blob_key)
     except Exception:
@@ -62,15 +67,16 @@ def _retry_orphan_cleanup(
     worker_token: str,
 ) -> bool:
     """Clean stale object keys while holding the same locks as upload and revocation."""
-    device = db.scalar(
-        select(DeviceBinding)
-        .where(DeviceBinding.id == device_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
+    # Keep the same lock order as Owner global/document bans: Document -> DeviceBinding.
     document = db.scalar(
         select(Document)
         .where(Document.id == document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == device_id)
         .with_for_update()
         .execution_options(populate_existing=True)
     )
@@ -246,18 +252,18 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             )
             db.commit()
 
-            # Hold the same Device -> Document -> Preparation locks used by Owner
-            # revoke/disable while the object and its database record are committed.
+            # Hold the same Document -> DeviceBinding -> Preparation locks
+            # used by Owner revoke/disable while object and database state commit.
             db.expire_all()
-            device = db.scalar(
-                select(DeviceBinding)
-                .where(DeviceBinding.id == device_id)
-                .with_for_update()
-                .execution_options(populate_existing=True)
-            )
             document = db.scalar(
                 select(Document)
                 .where(Document.id == document_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            device = db.scalar(
+                select(DeviceBinding)
+                .where(DeviceBinding.id == device_id)
                 .with_for_update()
                 .execution_options(populate_existing=True)
             )
