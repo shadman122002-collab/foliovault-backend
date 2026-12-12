@@ -286,3 +286,13 @@ The approved product direction remains **Light Mode only**. Do not reintroduce D
 - Owner sign-in and Recipient activation now use the same `FolioGlassSurface` form foreground over the dedicated forest authentication scene at 0.46 alpha. This is the latest source-level alignment with the user's image 16 and image 21 mapping.
 - The previous statement that Gate 2 was complete at source level is superseded by the 10 December continuation: the complete screen-by-screen/per-reference audit and action/state coverage remain in progress. Do not mark Gate 2 finally closed or begin Gate 3 without the user's required authorization.
 - The product is Light Mode only. The current authentication photo/card mapping is not rendered acceptance; crop, contrast, typography, focus, TalkBack, motion and device behavior remain unverified.
+
+---
+
+## 12 December 2026 — legacy board-ID namespace note
+
+This 6 December document preserves the earlier reference-board index used during cross-OS research. Its table numbering is **not the current ZIP member order**. The separate Light-Mode board's explicit image IDs 16 and 21 are the user-approved forest-auth references for Owner sign-in and Recipient activation; keep that route instruction as a board-qualified mapping.
+
+For exact ZIP member identity use the 12 December canonical manifest in `FOLIOVAULT_29_REFERENCE_TO_ACTIVE_SOURCE_MAPPING_2026-12-11.md`, backed by individual archive entry paths. In the ZIP namespace FAV is #09 (`RefImg/fav.jpeg`), profile/share is #16, forest login references are #20 and #23, and alpine identity card is #21. Do not transfer these numbers between reference boards.
+
+The current source mapping document supersedes any contradictory unqualified number. No reference screenshot is approved as a production asset.
