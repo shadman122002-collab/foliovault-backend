@@ -418,7 +418,9 @@ def owner_login(
         )
 
     now = datetime.now(timezone.utc)
-    expires_at = now + timedelta(seconds=settings.OWNER_SESSION_TTL_SECONDS)
+    # Product invariant: Owner sessions expire after exactly 24 hours; do not allow
+    # deployment environment overrides to extend this privileged session window.
+    expires_at = now + timedelta(hours=24)
     raw_token = secrets.token_urlsafe(32)
     session = OwnerSession(
         credential_id=cred.id,
@@ -509,7 +511,9 @@ def owner_rotate_credential(
     new_hash = hash_owner_secret(body.new_passphrase)
     new_version = owner.credential.version + 1
     raw_token = secrets.token_urlsafe(32)
-    expires_at = now + timedelta(seconds=settings.OWNER_SESSION_TTL_SECONDS)
+    # Product invariant: Owner sessions expire after exactly 24 hours; do not allow
+    # deployment environment overrides to extend this privileged session window.
+    expires_at = now + timedelta(hours=24)
 
     # Atomic single transaction: deactivate old credential, revoke all prior sessions, insert new credential & session
     db.execute(
