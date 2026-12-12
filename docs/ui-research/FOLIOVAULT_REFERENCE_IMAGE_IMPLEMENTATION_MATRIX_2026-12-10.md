@@ -1,8 +1,8 @@
 # FolioVault reference-image traceability — 2026-12-10
 
-Source: `/FolioVault/Source Materials/refimg.zip`. ZIP integrity verified; 29 JPEG images extracted and individually inspected. These are design references, not a request to ship screenshots as UI assets. Recreate their materials and compositions with native Compose/SceneView components and appropriately licensed natural photography.
+Historical source note: this 10 December table retains the then-current **reference-board ID ordering**, not the member order of `refimg.zip`. Its row labels are not canonical ZIP indexes. The 12 December canonical archive-index map, exact filenames and dimensions are in `FOLIOVAULT_29_REFERENCE_TO_ACTIVE_SOURCE_MAPPING_2026-12-11.md` and `FOLIOVAULT_REFERENCE_IMAGE_ANALYSIS_2026-12-11.md`. These are visual references, not production assets.
 
-| ZIP image | Observed visual language | FolioVault application target |
+| Historical reference-board ID (not ZIP order) | Observed visual language | FolioVault application target |
 |---|---|---|
 | 01 | Premium dashboard with compact metrics and glass panels | Owner Overview metrics and dashboard card hierarchy |
 | 02 | Luminous white futuristic corridor | Vault environment lighting, transitions and spacious background architecture |
@@ -57,3 +57,11 @@ The active component mapping is detailed in `FOLIOVAULT_29_REFERENCE_TO_ACTIVE_S
 
 Current source paths: `FolioDigitalVault3D.kt` implements the opal enclosure and separate Blue System Core; `FolioVaultRoot.kt` implements neutral Liquid Glass-inspired navigation and the photo-plus-gradient route composition; `FolioNaturalAtmosphere.kt` provides bounded RAM-only nature-photo loading. Actual optical refraction/backdrop blur, exact FAV crop/gradient calibration and rendered Opal fidelity are not accepted as complete.
 
+
+## 12 December 2026 — reference index namespace clarification
+
+This file is retained as a historical board-ID mapping because the user's separately supplied Light-Mode board has its own numbering. In that board, the user explicitly assigns board IDs 16 and 21 to the forest-auth visual direction for Owner sign-in and Recipient activation. Preserve that user-directed route mapping.
+
+Do not read this table's row 16/21/19 as ZIP entries 16/21/19. In the actual `refimg.zip` member order, ZIP #09 is `RefImg/fav.jpeg`; ZIP #16 is the two-screen profile/share reference; ZIP #20 and #23 are the forest login references; ZIP #21 is the alpine identity-card reference. The canonical exact filename manifest lives in the 12 December mapping document.
+
+This correction prevents a board-number collision; it does not alter the approved Owner/Recipient authentication scene implementation or imply rendered acceptance.
