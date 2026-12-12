@@ -350,7 +350,7 @@ This is a source/read-back trace, not final security acceptance. No build, compi
 
 ## 12 December 2026 — Mother Theme correction
 
-The user clarified that Liquid Glass is the Mother Theme. The former Light-Mode-only heading is superseded: do not use Light Mode as the visual identity or primary design priority. The active navigation code has been renamed to `LiquidGlassNavigationSurface` / `LiquidGlassNavigationItem`. Current source has stylized neutral reflections and droplet-like highlights but no verified live backdrop blur or optical refraction. Keep Milky Opal, FAV Natural-Scene Gradient and Blue System Core distinct. The separate colour-mode choice is not resolved by this material-system correction.
+The user clarified that Liquid Glass is the Mother Theme. The former Light-Mode-only heading is superseded: do not use Light Mode as the visual identity or primary design priority. The active navigation code has been renamed to `LiquidGlassNavigationSurface` / `LiquidGlassNavigationItem`. Current source uses Haze 2.2.0 source-backed Glass for navigation, with neutral reflections and stylized droplet-like specular accents; build/render/performance acceptance remains unverified. Keep Milky Opal, FAV Natural-Scene Gradient and Blue System Core distinct. The separate colour-mode choice is not resolved by this material-system correction.
 
 
 ---
@@ -472,3 +472,8 @@ Source commits in this pass:
 - 58a78c62e258c79fc7a9f4c5c720ea2f73829614 — Owner Library refresh and Messenger header actions.
 
 No build, preview, screenshot, 1.5×/2× font rendering, accessibility test, TalkBack, keyboard traversal, lint, CI or APK was run. The responsive branches are source changes only; clipping and interaction must be checked after the authorized Gate 3.
+
+
+## 12 December 2026 — Liquid Glass material implementation status
+
+Haze 2.2.0 core and Glass dependencies are now declared. The Root's HazeState captures only the atmosphere/photo/route-gradient background. LiquidGlassNavigationSurface consumes HazeInput.Sources with ClearWhenUnavailable, GlassStyle.regular and HazePerformanceMode.Default. The Android 17 native Backdrop path remains disabled because Haze documents it as experimental. Content cards, message bodies, report rows and Recipient grant rows use StableSurface; the protected Reader remains photo-free and matte. API 24–30 may use scrim fallback; API 31–32 may use approximate blur; API 33+ supports the full Glass path. These are documented library fallbacks, not verified device results. No compile, screenshot, GPU or frame-time check was run.
