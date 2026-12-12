@@ -631,11 +631,21 @@ class VaultRepository(
         tokenVault.clearRecipientToken(binding.deviceId)
         bindingStore.removeBinding(binding.deviceId)
         // All document grants on this install share one hardware-backed signing key.
-        // Keep it until the last local grant is removed.
-        if (bindingStore.loadBindings().isEmpty()) {
+        // Keep it until the last local grant is removed. If the post-removal read fails,
+        // retain the key: preserving a possibly still-needed shared identity is safer
+        // than deleting it based on an unreadable/unknown grant count.
+        val remainingBindings = try {
+            bindingStore.loadBindings()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return
+        }
+        if (remainingBindings.isEmpty()) {
             try {
                 keyManager.deleteDeviceKey(binding.keyAlias)
             } catch (_: Exception) {
+                // A retained unused alias is non-authorizing; never undo local unlink.
             }
         }
     }
