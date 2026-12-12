@@ -2116,3 +2116,37 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - The last Android validation (run #762) failed for the seven unit-test harness defects above; its diagnostics archive is retained by GitHub Actions but no accepted APK or emulator result exists.
 - Current source head before this record update is `7e1ebc301aa3f945c16acbfa56df91aacf5a89e4`.
 - The following tagged commit triggers a fresh full Gate 3/5 run on the combined current source. Inspect every Android lint/unit/Robolectric/debug-APK/instrumented step and both backend lanes; do not infer success from intermediate tasks. Continue until the current-head run provides passing evidence or another exact failure is diagnosed.
+
+
+## 12 December 2026 — Run #775 backend pass, active Android validation and theme/source reconciliation
+
+### Live branch and authority
+- Canonical repo: `shadman122007/foliovault-backend`; branch: `work/folio-ui-source-completion-20261209`; PR #8 remains open, draft and unmerged.
+- Latest observed source head before this Master-record update: `f7f15512f0c04fc148eaa7ad3a050984ef8ffdf8`. Latest observed PR mergeability flag: `true`; no merge attempt was made.
+- The user's 12 December authorization remains active. The historical Gate 3 testing freeze is superseded by the dated addenda in the screen audit, cross-OS research and execution protocol. The protocol now says to continue tagged verification without another approval, while retaining the production/service/secret/storage/signing restrictions.
+
+### Gate 3/5 run #775 (ID `48992872788`)
+- Checkout head was `8ae336185550d374256e0d4a3f410a46f84a4918`, containing the post-#762 Reader gesture and 3D vault accessibility source plus corrected Robolectric/JUnit tests.
+- **SQLite backend job — passed:** Python module compilation, test suite (`49 passed, 1 skipped, 1 warning`), and complete Alembic chain to `0012_global_ban_recovery_identity`.
+- **PostgreSQL 18 backend job — passed:** Python module compilation, test suite (`50 passed, 1 warning`), same-key Global Device Ban/activation concurrency regression and complete Alembic chain to `0012_global_ban_recovery_identity`. The SQLite skip is the PostgreSQL-specific concurrency test and is intentional.
+- **Android job — still in progress at the time of this update:** JDK 21, Gradle wrapper, ephemeral CI debug key, Android SDK 37.2 components and toolchain checks succeeded. The combined lint/Robolectric/debug-APK step had not yet reported completion; no Android pass/failure/APK upload/instrumented result is inferred.
+- Run #775 uses the source code at `8ae3361`; later documentation-only Haze/protocol changes do not alter that Android code checkout. The current branch includes those documentation updates and the same source.
+
+### Source and research changes since the #762 checkpoint
+- `f7f15512f0c04fc148eaa7ad3a050984ef8ffdf8`: execution protocol addendum explicitly supersedes the old Gate 3 freeze and records current sequence/restrictions.
+- Haze implementation/documentation reconciliation:
+  - `a738743698e23063614aaffeab78f9621f87a868` — 29-image map distinguishes Haze Glass Regular optics from fallback and runtime evidence.
+  - `2419397abcb0e8219c4db82b87086667be7ce072` — screen audit material boundary reconciled.
+  - `d441d861e3ef6af29d296776c15fd23f4d679077` — current-source audit records Haze 2.2.0 source-backed Glass.
+  - `6454c5bf55badb4237ad51f391644ad90040823a` — reference implementation matrix reconciled.
+  - `7bc241e1cbd7ea0795b834fa42ef1dbe6c8be090` — vault visual direction reconciled.
+  - `57efe82b94dfbb0cbf9feaaa7cb5de7cb2abe942` — Haze 2.2.0 Regular optics/fallback/performance research evidence appended.
+- Active source evidence: `LiquidGlassNavigationSurface` preserves `GlassStyle.regular` while applying tint/shape, and uses `HazeInput.Sources` with `ClearWhenUnavailable` from only the atmospheric/photo/route-gradient source. Full Glass renderers configure adaptive blur/depth and edge refraction; fallback renderers may simplify/omit advanced optics. Experimental Android 17 `HazeInput.Backdrop` remains disabled. No Apple pixel parity or physical water simulation is claimed.
+- Haze runtime evidence still needed: actual renderer/fallback on API 24–30, API 31/32 and API 33+; screenshots; optical contrast; source retention clearing; CPU/GPU frame time, memory and thermal behaviour.
+- Reader pinch/pan implementation and screen-reader labels are documented above. Exact current touch-transform source SHA is `7e1ebc301aa3f945c16acbfa56df91aacf5a89e4`; vault semantics source SHA is `3f7f96caff37ea7b74162c4d970b398e456f9101`; active Welcome assertion source SHA is `92e8354d80cee4380b94173beb4d249c0fc2f138`.
+- Reader gesture and 3D label are source changes only until the current-head Android build/emulator tests and physical-device acceptance verify them. The audit specifically requires testing pinch centroid, bounded pan, vertical list scrolling at 1×, pan at >1×, privacy-veil gesture disablement, TalkBack and fold/narrow-pane layouts.
+
+### Current boundary / next action
+- PR #8 remains open/draft/unmerged. No Render workspace selection or service inspection, Neon SQL access, production migration/deployment, secret edit, storage deletion or release-signing operation was performed.
+- Gate 4 staging/API/storage/latency verification, multi-screen screenshot and accessibility review, production signing identity, user's physical-device acceptance and Gate 6 independent professional security assessment remain open.
+- Next exact action: allow run #775's Android job to finish; inspect task output and reports/artifacts. If it passes unit/lint/assemble, inspect uploaded debug APK metadata and emulator/instrumentation/screenshot evidence. If it fails, fix the exact current-head error and trigger another complete tagged run. Do not mark Gate 3/5 passed from the backend success alone.
