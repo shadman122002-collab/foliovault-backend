@@ -1994,3 +1994,24 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 ### Latest UI/asset direction record
 - Current source UI direction remains Liquid Glass Mother Theme, separate FAV nature/gradient, separate Milky Opal Vault shell and Blue System Core, plus opaque G3/G4 content.
 - The latest source-of-truth asset manifest and Vault visual-direction research were updated to match that separation and active Gate3 status. Runtime crop/composite/performance acceptance remains pending.
+
+
+## 12 December 2026 — API contract and Render blueprint source cross-check
+
+### Android Retrofit ↔ FastAPI route contract
+- Compared the active Android `FolioVaultApi.kt` method/path declarations with the registered FastAPI routers in `backend/app/main.py`.
+- Confirmed `chat_router`, `renewal_router`, `preparation_router` and `folder_router` are mounted.
+- The inspected Owner folder endpoints match on both sides: list/create/rename/delete, move a document, and issue folder activation-code batches. The current backend enforces same-Recipient folder membership; folder deletion unfiles documents rather than deleting their PDFs.
+- Existing tests cover mixed-Recipient upload/move rejection, case-insensitive same-Recipient membership, moving into an empty folder, blank Recipient rejection and document preservation on folder deletion.
+- Recipient chat creation and Owner accept/reject/report/lifecycle operations now use the explicit route contract; the Recipient-only conversation helper validates the bound Document/DeviceBinding IDs.
+- No additional path/method mismatch was found in this source comparison. It is not a deployed API reachability check and does not rule out a live service running an older revision.
+
+### Render configuration clarification (source-only)
+- Checked `backend/render.yaml`: the service uses `rootDir: backend`, `dockerfilePath: ./Dockerfile`, and no explicit `dockerContext`. The Dockerfile is actually `backend/Dockerfile`, and its COPY inputs (`requirements.txt`, `app`, `alembic`, `alembic.ini`) are all within the backend directory.
+- Render's current Blueprint reference states `dockerfilePath` and `dockerContext` are relative to `rootDir`; the default Docker context is `rootDir`. Therefore the earlier claim of an inherent Dockerfile/root-context mismatch is superseded and is not supported by this repository configuration. Official reference: https://render.com/docs/blueprint-spec and https://render.com/docs/monorepo-support.
+- `backend/render.yaml` is nested under the backend directory, so the exact Blueprint file path configured in the live workspace matters. No Render workspace/service selection or service inspection was performed; no deployment, setting, secret or environment-variable change was made. Live service branch, Blueprint path, build/deploy health, actual environment and free-plan operation remain unverified.
+
+### Coverage boundary
+- Backend suite currently contains 24 test functions covering crypto, Owner bootstrap/session and activation, PoP/replay, prepared-page encryption/watermark, upload limits, object-storage cleanup/inventory, 24-hour renewal/activation, document/global bans, Recipient chat lifecycle/policy and folder constraints.
+- The current automated Android instrumentation test only validates the Welcome/server-confirmation boundary and captures one full-display Welcome/Filament screenshot. It does not yet certify Owner/Recipient workspaces, vault transition timing, Reader, fold/tablet/landscape, 2× font, TalkBack or reduced motion.
+- Current PR #8 remains open/draft/unmerged. As of this record update, run #750 was still in progress on an older checkout and run #754 was queued on the source containing the fake-cipher fix. A fresh run is required before accepting the latest Android tests.
