@@ -1050,7 +1050,7 @@ private fun OwnerFolderInventory(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Folder inventory", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                Text("Each PDF remains separately assigned to its intended Recipient.", color = MutedInk, fontSize = 11.sp)
+                Text("Each PDF remains separately assigned to its intended Recipient.", color = MutedInk, fontSize = 12.sp)
             }
             TextButton(onClick = onRefresh, enabled = !state.isFoldersBusy && !state.isBusy) {
                 if (state.isFoldersBusy) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
@@ -1071,7 +1071,7 @@ private fun OwnerFolderInventory(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(folder.name, color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-                                Text("${folder.documentCount} PDFs · Updated ${folder.updatedAt}", color = MutedInk, fontSize = 10.sp)
+                                Text("${folder.documentCount} PDFs · Updated ${folder.updatedAt}", color = MutedInk, fontSize = 12.sp)
                             }
                             Icon(Icons.Rounded.Folder, null, tint = DeepBlue)
                         }
@@ -1095,23 +1095,23 @@ private fun OwnerFolderInventory(
                                     Icon(Icons.Rounded.PictureAsPdf, null, tint = DeepBlue, modifier = Modifier.padding(top = 2.dp).size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(document.title, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                                        Text("Recipient: ${document.recipientLabel}", color = MutedInk, fontSize = 11.sp)
+                                        Text(document.title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                        Text("Recipient: ${document.recipientLabel}", color = MutedInk, fontSize = 12.sp)
                                         Text(
                                             if (document.isEnabled) "PDF access enabled" else "PDF access disabled",
                                             color = if (document.isEnabled) Color(0xFF367C69) else Color(0xFF9B5D52),
-                                            fontSize = 10.sp,
+                                            fontSize = 12.sp,
                                         )
                                         Text(
                                             "Non-revoked device records (server count): ${document.activeDeviceCount}",
                                             color = MutedInk,
-                                            fontSize = 10.sp,
+                                            fontSize = 12.sp,
                                         )
                                         if (activeDevices.isNotEmpty()) {
                                             Text(
                                                 "Not revoked or banned: " + activeDevices.joinToString { it.deviceLabel },
                                                 color = MutedInk,
-                                                fontSize = 10.sp,
+                                                fontSize = 12.sp,
                                             )
                                         } else if (ownerRecord == null) {
                                             Text("Current device restrictions are unavailable until document details refresh.", color = MutedInk, fontSize = 10.sp)
@@ -1383,10 +1383,11 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                         onValueChange = { newFolderName = it },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("New folder name") },
+                        enabled = !state.isFoldersBusy && !state.isBusy,
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = {
-                            if (newFolderName.isNotBlank() && !state.isFoldersBusy) {
+                            if (newFolderName.isNotBlank() && !state.isFoldersBusy && !state.isBusy) {
                                 vm.createFolder(newFolderName.trim())
                                 newFolderName = ""
                             }
@@ -1394,7 +1395,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                     )
                     Button(
                         onClick = { vm.createFolder(newFolderName.trim()); newFolderName = "" },
-                        enabled = newFolderName.isNotBlank() && !state.isFoldersBusy,
+                        enabled = newFolderName.isNotBlank() && !state.isFoldersBusy && !state.isBusy,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Create folder") }
                     if (state.isFoldersBusy && state.folders.isEmpty()) LoadingState("Loading folders")
@@ -1407,27 +1408,28 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                                     Text(folder.name, color = Ink, fontWeight = FontWeight.SemiBold)
                                     Text("${folder.documentCount} documents · updated ${folder.updatedAt}", color = MutedInk, fontSize = 10.sp)
                                 }
-                                TextButton(onClick = { vm.issueFolderActivationCodes(folder.folderId) }, enabled = !state.isFoldersBusy) { Text("Issue codes") }
-                                TextButton(onClick = { renameFolderId = folder.folderId; renameFolderName = folder.name }) { Text("Rename") }
-                                TextButton(onClick = { deleteFolderId = folder.folderId }) { Text("Delete") }
+                                TextButton(onClick = { vm.issueFolderActivationCodes(folder.folderId) }, enabled = !state.isFoldersBusy && !state.isBusy) { Text("Issue codes") }
+                                TextButton(onClick = { renameFolderId = folder.folderId; renameFolderName = folder.name }, enabled = !state.isFoldersBusy && !state.isBusy) { Text("Rename") }
+                                TextButton(onClick = { deleteFolderId = folder.folderId }, enabled = !state.isFoldersBusy && !state.isBusy) { Text("Delete") }
                             }
                             if (renameFolderId == folder.folderId) {
                                 OutlinedTextField(
                                     value = renameFolderName,
                                     onValueChange = { renameFolderName = it },
                                     label = { Text("Folder name") },
+                                    enabled = !state.isFoldersBusy && !state.isBusy,
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth(),
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                     keyboardActions = KeyboardActions(onDone = {
-                                        if (renameFolderName.isNotBlank() && !state.isFoldersBusy) {
+                                        if (renameFolderName.isNotBlank() && !state.isFoldersBusy && !state.isBusy) {
                                             vm.renameFolder(folder.folderId, renameFolderName.trim())
                                             renameFolderId = null
                                         }
                                     }),
                                 )
                                 Row {
-                                    TextButton(onClick = { vm.renameFolder(folder.folderId, renameFolderName.trim()); renameFolderId = null }, enabled = renameFolderName.isNotBlank() && !state.isFoldersBusy) { Text("Save") }
+                                    TextButton(onClick = { vm.renameFolder(folder.folderId, renameFolderName.trim()); renameFolderId = null }, enabled = renameFolderName.isNotBlank() && !state.isFoldersBusy && !state.isBusy) { Text("Save") }
                                     TextButton(onClick = { renameFolderId = null }) { Text("Cancel") }
                                 }
                             }
@@ -1467,6 +1469,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                     Switch(
                         checked = doc.isEnabled,
                         onCheckedChange = { vm.toggleDocumentEnabled(doc.documentId, it) },
+                        enabled = !state.isBusy && !state.isFoldersBusy,
                         modifier = Modifier.semantics {
                             contentDescription = "Access enabled for ${doc.title}"
                             stateDescription = if (doc.isEnabled) "Enabled" else "Disabled"
@@ -1483,7 +1486,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                     Text("Owner note: " + doc.ownerNote.ifBlank { "No note" }, color = MutedInk, fontSize = 11.sp)
                     Text("Folder: " + (doc.folderName ?: "Unfiled"), color = MutedInk, fontSize = 11.sp)
                     Box {
-                        OutlinedButton(onClick = { documentFolderMenuId = doc.documentId }, modifier = Modifier.fillMaxWidth(), enabled = !state.isFoldersBusy) {
+                        OutlinedButton(onClick = { documentFolderMenuId = doc.documentId }, modifier = Modifier.fillMaxWidth(), enabled = !state.isFoldersBusy && !state.isBusy) {
                             Text("Move to folder")
                             Icon(Icons.Rounded.ExpandMore, null)
                         }
