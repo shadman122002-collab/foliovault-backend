@@ -1370,6 +1370,56 @@ class VaultRepository(
         }
     }
 
+    suspend fun recipientReportChat(
+        binding: PersistedDeviceBinding,
+        messageId: String?,
+        category: String,
+        details: String,
+    ): VaultResult<ChatReportDto> = withContext(Dispatchers.IO) {
+        val path = "/api/v1/documents/${binding.documentId}/chat/reports"
+        val proof = recipientChatProof(binding, "POST", path)
+        if (proof is VaultResult.Failure) return@withContext proof
+        proof as VaultResult.Success
+        safeApiCall {
+            buildApi(binding.serverUrl).recipientReportChat(
+                binding.documentId,
+                ChatReportCreateDto(messageId, category, details.trim()),
+                proof.data.authorization,
+                proof.data.deviceId,
+                proof.data.timestamp,
+                proof.data.nonce,
+                proof.data.signature,
+            )
+        }
+    }
+
+    suspend fun recipientChatLifecycle(
+        binding: PersistedDeviceBinding,
+        action: String,
+    ): VaultResult<ChatConversationStateDto> = withContext(Dispatchers.IO) {
+        if (action !in setOf("close", "reopen", "block", "unblock")) {
+            return@withContext VaultResult.Failure(
+                "INVALID_CHAT_ACTION",
+                "Unsupported conversation action.",
+            )
+        }
+        val path = "/api/v1/documents/${binding.documentId}/chat/$action"
+        val proof = recipientChatProof(binding, "POST", path)
+        if (proof is VaultResult.Failure) return@withContext proof
+        proof as VaultResult.Success
+        safeApiCall {
+            buildApi(binding.serverUrl).recipientChatLifecycle(
+                binding.documentId,
+                action,
+                proof.data.authorization,
+                proof.data.deviceId,
+                proof.data.timestamp,
+                proof.data.nonce,
+                proof.data.signature,
+            )
+        }
+    }
+
     suspend fun getDocumentPreparationStatus(
         binding: PersistedDeviceBinding,
     ): VaultResult<DocumentPreparationStatusDto> = withContext(Dispatchers.IO) {
