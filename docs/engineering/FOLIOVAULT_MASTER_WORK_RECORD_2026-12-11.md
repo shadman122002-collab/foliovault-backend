@@ -2082,3 +2082,37 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 ### Current boundary
 - PR #8 remains open, draft and unmerged. The latest fetched mergeability flag is false; no merge/update-to-main was attempted.
 - No Render workspace/service was selected, no Neon query/migration was attempted, and no production service, secret, data, signing key or stored object was changed.
+
+
+## 12 December 2026 — Run #762 diagnostics, Android test-harness fixes, Reader gestures and vault accessibility
+
+### Run #762 — exact result on pre-fix head `fedabf6fc9e5dde57bdd72b97864f24b56b3cd52`
+- **SQLite backend job: success.** Backend compile, full API/security tests and Alembic upgrade through the current migration head passed.
+- **PostgreSQL 18 job: success.** Backend compile, full API/security suite, same-key Global Device Ban / activation concurrency regression and full Alembic upgrade passed.
+- **Android build job: failure at Robolectric unit tests.** Main Kotlin compilation, Java compilation, Android lint analysis models, `:app:assembleDebug` and APK packaging were reached successfully. The combined step ended at `:app:testDebugUnitTest`; therefore the later APK upload and emulator/instrumented test stages were skipped.
+- The downloaded `android-validation-diagnostics` archive was unpacked and its XML reports inspected. Exactly 16 unit tests were reported: 9 passed, 7 failed, 0 skipped. The three `RequestProofSignerTest` cases passed; basic JUnit/Robolectric tests and server-URL persistence passed. The seven failures were pre-fix test-harness defects:
+  1. Five `VaultServerUrlValidationTest` cases failed because the checkout used `RuntimeEnvironment.getApplication()` without a configured Robolectric runner.
+  2. `SecureBindingStoreRecoveryTest` was rejected by JUnit because `malformedPersistedMarkerFailsClosedAsUnavailable()` was expression-bodied and returned the `Throwable` from `assertThrows`.
+  3. `SecureBindingStorePersistenceTest` had the same JUnit non-void test method defect in `corruptedEncryptedGrantFailsClosedRatherThanReturningAnEmptyVault()`.
+- No emulator test executed and no uploaded debug APK was produced by run #762. The successful `:app:assembleDebug` task is not accepted as an APK handoff because the workflow failed before the upload step. The Welcome screenshot was not captured in this run.
+
+### Current-branch test-harness corrections (after the #762 checkout)
+- `1a5e2e70981d9d9fccd1ef1b6e5c20fc97419847`: add `RobolectricTestRunner` and API 36 configuration to `VaultServerUrlValidationTest`.
+- `578e64b3cdfffef57b46e9617a7dbeed96b4f064`: convert the malformed global-ban marker test to a block-bodied JUnit `void` method.
+- `65f27b0c38acebd7956d83728e19309648cf798c`: convert the encrypted-grant corruption regression to a block-bodied JUnit `void` method.
+- These corrections were confirmed by re-reading the current branch files after the #762 run. They have not yet been compiled/executed together on a current-head workflow.
+
+### Reader touch interaction and accessibility correction
+- `a5738b1e26b752de953fd6824a7ba502f48e67e6`: add Compose transform gestures to the active `FolioProtectedReader`. The existing 1.0×–3.5× slider/buttons remain; pinch zoom uses a per-document scale; pan offset is per page and clamped to the scaled viewport; the `canPan` gate is false at 1× so ordinary vertical drags can scroll the continuous LazyColumn; page descriptions state the supported gestures.
+- `7e1ebc301aa3f945c16acbfa56df91aacf5a89e4`: preserve the pinch focal point while scaling by compensating page translation around the gesture centroid, then clamp it to page bounds. This avoids always zooming about the page centre.
+- `3f7f96caff37ea7b74162c4d970b398e456f9101`: add a screen-reader description to the SceneView 3D vault, explicitly identifying it as decorative and stating that authorization is controlled by the verified access flow.
+- `92e8354d80cee4380b94173beb4d249c0fc2f138`: add an active Welcome instrumentation assertion for that vault description.
+- `a6d48299830e9df84e362a6bdf6746475b79989a`: update the screen-by-screen audit and Reader route/action matrix to describe the source implementation and the remaining device-acceptance checks.
+- These Reader gesture and accessibility changes are source-only until current-head lint/build/unit/instrumented verification and rendered-device checks pass. Specifically verify pinch-centroid behavior, translation bounds, scrolling at 1×, one-finger pan above 1×, reduced-motion/privacy-veil behavior, narrow/folded Reader layouts and TalkBack output.
+
+### Current continuation state and next acceptance
+- PR #8 remains open, draft and unmerged; no merge attempt. No production deployment, Render service selection, Neon SQL migration, secret edit, signing-key change or destructive storage action was performed.
+- The last completed backend validation (run #762) passed on SQLite and PostgreSQL 18, including the PostgreSQL concurrency and migration checks. It predates the latest Reader/accessibility code and test-harness fixes.
+- The last Android validation (run #762) failed for the seven unit-test harness defects above; its diagnostics archive is retained by GitHub Actions but no accepted APK or emulator result exists.
+- Current source head before this record update is `7e1ebc301aa3f945c16acbfa56df91aacf5a89e4`.
+- The following tagged commit triggers a fresh full Gate 3/5 run on the combined current source. Inspect every Android lint/unit/Robolectric/debug-APK/instrumented step and both backend lanes; do not infer success from intermediate tasks. Continue until the current-head run provides passing evidence or another exact failure is diagnosed.
