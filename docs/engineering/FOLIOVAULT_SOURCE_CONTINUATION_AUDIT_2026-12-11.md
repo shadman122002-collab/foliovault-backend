@@ -165,3 +165,17 @@ Static source review only; no API, Compose, DB, concurrency, session or device t
 ## 12 December 2026 — Owner session and activation-code TTL environment override audit
 
 Source review confirmed the activation-code endpoint hard-codes a 24-hour expiry and does not consume the old `ACTIVATION_CODE_TTL_HOURS` field. The unused Settings field was removed. Owner login and credential rotation previously read environment-overridable `OWNER_SESSION_TTL_SECONDS`; both now issue a fixed 24-hour session, and the unused Settings field was removed. Client auto-logout still follows the server-returned absolute expiry. The separate Recipient access/renewal `TOKEN_TTL_SECONDS` remains a setting with a 24-hour default. No compile/config test/runtime expiry test was run.
+
+
+## 12 December 2026 — Recipient local-grant status after unban
+
+Added a separate `isGlobalBanRevoked` persisted-binding flag so older local grants do not appear active after an installation-wide ban has been removed:
+- Marker-first write: commit the GlobalDeviceBan marker, then best-effort re-encrypt matching local binding records with the revoked tombstone.
+- The new field defaults to false so existing encrypted record JSON remains readable.
+- The optional metadata write catches key/data-unavailable and other storage failures without undoing the durable installation marker.
+- Fresh same-key activation/recovery clears the tombstone only on that newly persisted document binding; other old records remain revoked.
+- Recipient Library displays the explicit prior-global-ban revocation and disables Open/Renew. Recipient Messages and Notifications use only active local grants. Local unlink remains local-only.
+
+Commits: `a9604bdd7a45934173acab2e9c14c9c04e91a829`, `d95a97c0f60bd28189d78a6e2881e14f84facf0b`, `2060912f2f261d22bbbb9617e981b6c89b4ead22`.
+
+No source compile, serialization compatibility test, DataStore failure injection, UI render, API or device test was run.
