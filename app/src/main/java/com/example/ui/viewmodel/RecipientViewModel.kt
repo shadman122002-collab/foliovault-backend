@@ -1236,6 +1236,7 @@ class RecipientViewModel(
                         handleVaultFailure(binding, result)
                         val screen = _uiState.value.screenState
                         if (screen is RecipientScreenState.LocalRecoveryRequired ||
+                            screen is RecipientScreenState.LocalGrantDataUnavailable ||
                             screen is RecipientScreenState.GlobalDeviceBanned
                         ) return@launch
                     }
