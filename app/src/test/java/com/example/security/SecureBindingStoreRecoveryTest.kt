@@ -76,7 +76,7 @@ class SecureBindingStoreRecoveryTest {
 
     @Test
     fun globalBanMarkerSurvivesStoreRecreationAndRevokesAllMatchingGrants() = runBlocking {
-        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val context = RuntimeEnvironment.getApplication()
         val cipher = ToggleBindingCipher()
         val store = SecureBindingStore(context, cipher)
         clearPreviousState(store, cipher)
@@ -104,7 +104,7 @@ class SecureBindingStoreRecoveryTest {
 
     @Test
     fun markerRemainsDurableWhenBestEffortGrantRelabelWriteFails() = runBlocking {
-        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val context = RuntimeEnvironment.getApplication()
         val cipher = ToggleBindingCipher()
         val store = SecureBindingStore(context, cipher)
         clearPreviousState(store, cipher)
@@ -129,7 +129,7 @@ class SecureBindingStoreRecoveryTest {
 
     @Test
     fun failedAtomicRecoverySaveLeavesMarkerAndOldGrantTombstoneIntact() = runBlocking {
-        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val context = RuntimeEnvironment.getApplication()
         val cipher = ToggleBindingCipher()
         val store = SecureBindingStore(context, cipher)
         clearPreviousState(store, cipher)
@@ -169,7 +169,7 @@ class SecureBindingStoreRecoveryTest {
 
     @Test
     fun successfulRecoveryTombstonesEveryOldGrantAndActivatesOnlyNewGrant() = runBlocking {
-        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val context = RuntimeEnvironment.getApplication()
         val cipher = ToggleBindingCipher()
         val store = SecureBindingStore(context, cipher)
         clearPreviousState(store, cipher)
@@ -200,7 +200,7 @@ class SecureBindingStoreRecoveryTest {
 
     @Test
     fun malformedPersistedMarkerFailsClosedAsUnavailable() = runBlocking {
-        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val context = RuntimeEnvironment.getApplication()
         val cipher = ToggleBindingCipher()
         val store = SecureBindingStore(context, cipher)
         val markerKey = stringPreferencesKey("global_device_ban_marker_v1")
@@ -219,7 +219,7 @@ class SecureBindingStoreRecoveryTest {
 
     @Test
     fun recoveryMarkerMismatchFailsClosedAndPreservesMarker() = runBlocking {
-        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val context = RuntimeEnvironment.getApplication()
         val cipher = ToggleBindingCipher()
         val store = SecureBindingStore(context, cipher)
         clearPreviousState(store, cipher)
