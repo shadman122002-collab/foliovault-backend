@@ -1906,3 +1906,8 @@ No Android build, Kotlin compiler, Python import/type/lint, DataStore serializat
 - 5f5e88832036f3636c61ddf404f6845e45c342eb: semantics state now explicitly writes to this.selected where the outer selection variable has the same name.
 - 80d7a99143255d5fec6a69ce6925d1876def71a9: OwnerMessages continues to use its captured messagesMaxWidth/Height, while RecipientMessages now uses the local maxWidth/maxHeight from its own BoxWithConstraints scope.
 - These are source corrections only until a fresh Kotlin build and full UI lane succeed.
+
+
+### Final source correction for the #725 semantics diagnostic
+-  d36a33e975be33adc197900d445f56bae7f69728: corrected the remaining RecipientMessages semantics assignment to use this.selected. All three reported semantics collisions (navigation tab, Owner conversation list, Recipient grant list) now explicitly target the Compose SemanticsPropertyReceiver; RecipientMessages uses its own local constraints and OwnerMessages retains its captured outer constraints.
+- Latest code remains pending a clean compile and full revalidation.
