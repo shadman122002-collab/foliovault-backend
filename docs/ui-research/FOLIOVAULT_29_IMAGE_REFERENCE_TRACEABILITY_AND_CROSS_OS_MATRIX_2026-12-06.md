@@ -12,7 +12,7 @@ Two distinct approved identities govern the work:
 - **Outer environment — Milky Opalescent Vault:** creamy/milky frosted translucent acrylic, soft diffusion, restrained rose/pink, lavender, cyan and subtle spectral reflections, pale ceramic/satin structural details.
 - **Inner technology — Blue System Core:** transparent blue crystalline geometry, layered electronic structures, illuminated circuit traces and controlled electric-blue/cyan light.
 
-The redesign is **Light Mode only**. Use G0 atmospheric base, G1 bounded signature glass, G2 transient acrylic, G3 stable information surfaces and G4 matte PDF reading canvas. Do not claim native Liquid Glass/Mica/Acrylic or live Android backdrop blur. Do not put scenery, blur or reflections over PDF pages.
+Historical direction note (superseded 12 December 2026): this matrix originally recorded a Light-Mode-only proposal and pre-Haze material limitations. The controlling Mother Theme is now **Liquid Glass**, with colour mode independent of material identity. Current Android navigation uses Haze 2.2.0 source-backed Glass; do not claim Apple-native pixel parity or place scenery/blur/reflections over protected PDF pages. G0–G4 remains the information/material hierarchy, not a colour-mode rule.
 
 ## Per-image traceability
 
@@ -41,7 +41,7 @@ The redesign is **Light Mode only**. Use G0 atmospheric base, G1 bounded signatu
 | 21 | Misty mountain/forest login panel with centered translucent form | Quiet natural authentication atmosphere and readable controls | Current user direction: dedicated forest authentication scene on both Owner sign-in and Recipient activation; rendered fidelity pending |
 | 22 | Outdoor calendar/control panel | Compact bounded controls | Calendar feature intentionally not adopted; no product requirement/API |
 | 23 | Misty mountain login panel | Atmospheric depth and readable form | Principles applied through G0 separation and focused access screens |
-| 24 | Dark forest/cabin landing page | Editorial atmosphere | Dark palette rejected by Light Mode-only rule; restraint/depth only |
+| 24 | Dark forest/cabin landing page | Editorial atmosphere | Dark palette is a localized reference idea; retain the user's separate cinematic vault contrast without treating it as an application colour-mode policy |
 | 25 | Nature macro with circular controls | Compact, reachable control affordances | Principles applied to Lamp/control target sizing; no macro photo behind Reader |
 | 26 | Mountain scene with floating control bar | Functional floating controls | Partially applied in G1/G2; no live-backdrop-blur claim |
 | 27 | Nordic travel website | Typography and editorial spacing | Principles only; travel content/navigation not copied |
@@ -296,3 +296,8 @@ This 6 December document preserves the earlier reference-board index used during
 For exact ZIP member identity use the 12 December canonical manifest in `FOLIOVAULT_29_REFERENCE_TO_ACTIVE_SOURCE_MAPPING_2026-12-11.md`, backed by individual archive entry paths. In the ZIP namespace FAV is #09 (`RefImg/fav.jpeg`), profile/share is #16, forest login references are #20 and #23, and alpine identity card is #21. Do not transfer these numbers between reference boards.
 
 The current source mapping document supersedes any contradictory unqualified number. No reference screenshot is approved as a production asset.
+
+## 12 December 2026 — controlling design decision supersession
+- The earlier Light-Mode-only proposal in this historical matrix is superseded. Liquid Glass is the Mother Theme; colour mode is independent and is not redefined by this material research.
+- The current implementation is the replacement com.example.foliovault presentation tree, not the historical ui/experience/ paths listed in older rows.
+- Gate 3 visual/runtime validation is active by explicit user authorization. Do not retain any historical wording that implies testing remains frozen. “Applied” still means source mapping unless a rendered/device evidence item is explicitly recorded.
