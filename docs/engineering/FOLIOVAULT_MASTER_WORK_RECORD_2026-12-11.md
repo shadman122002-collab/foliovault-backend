@@ -1412,3 +1412,15 @@ A push-triggered Gate 3 workflow for this head, run **#625** (`48917814476`), co
 7. After each substantial task block, update this Master Work Record before moving to the next independent task.
 
 **Next task:** start the full Owner/Recipient route × state × action reconciliation against the current `FolioVaultRoot.kt`, `OwnerViewModel.kt`, `RecipientViewModel.kt`, API DTOs and repository contracts. Keep Gate 2 source-only. No build, test, CI, APK, migration, deployment, merge or production mutation without the user's later explicit Gate 3 authorization.
+
+
+## 12 December 2026 — Recipient route-state and reduced-motion follow-up
+
+- Re-inspected current Owner and Recipient state models, API DTOs, and active root routes. Owner state exposes separate document/folder/storage/health/chat/report/renewal/notification error and busy fields. Recipient state distinguishes bootstrapping, bootstrap failure, activation, bound vault, revoked/disabled grants, global device ban, local recovery, and unavailable encrypted grant data; protected-page and preparation errors remain separate.
+- Screen review confirms Owner Activity renders independent renewal-request and notification loading/empty/error states; Owner Messages renders chat and moderation errors; Recipient Notifications renders loading/empty/error; Recipient chat renders chatError/chatStatus in both pre-timeline and active-timeline branches; protected Reader renders page-specific and global errors with retry surfaces. These are static source observations, not API/runtime validation.
+- Found and corrected a reduced-motion gap in the active Root: automatic scroll-to-latest in Owner and Recipient chat now uses scrollToItem when Android system animations are disabled, rather than always requesting animated scrolling. Commit: 0e1e11b1d792ca2848e0b96c3bf88015fe9ecb80.
+- Clarified Recipient bootstrap-failure recovery copy: the error state now tells the user to use the visible header Refresh action to retry local initialization.
+- Re-read the current Root after the edit: both chat auto-scroll sites contain the reduced-motion branch; the navigation surface and item names are present at all call sites. This is text/source read-back only.
+- Latest observed PR #8 head: 0e1e11b1d792ca2848e0b96c3bf88015fe9ecb80; PR remains open/draft/unmerged on main at 0a725c339863fe0894871da14d546380b64aba87.
+- Push-triggered Gate 3 workflow #627 (48917909464) completed **skipped**; combined commit statuses are empty. This is not a passing check. No build, lint, tests, CI job, APK, emulator, migration, deployment or device acceptance was run.
+- Remaining source review: complete compact/medium/expanded and short-height/landscape/fold/hinge cases; confirm font scaling/focus/touch semantics and reduced-motion coverage across all UI animations; reconcile all screen-state/action cases with ViewModel and API contract; complete final 29-reference mapping and zero-reuse evidence. Gate 2 remains in progress and Gate 3 remains frozen.
