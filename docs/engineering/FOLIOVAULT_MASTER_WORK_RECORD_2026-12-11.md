@@ -1358,3 +1358,57 @@ The active branch now has a source-level client/server recovery sequence:
 - Remaining Gate 2 tasks: complete Owner/Recipient every-screen Loading/Empty/Success/Error/Expired/Revoked/Recovery state and action reconciliation; finish mobile/tablet/landscape/foldable/large-text/keyboard/TalkBack/contrast/reduced-motion source review; complete final 29-reference-to-active-composable mapping and zero-reuse audit; refresh all traceability/work records at the final source checkpoint.
 - Do not treat Global Device Ban as fully security-accepted until physical-device identity/reinstall requirements are resolved and source/runtime/concurrency verification passes.
 - The PDF AI Assistant remains the final workstream after the core app. It has not been implemented in this continuation.
+
+
+---
+
+## 12 December 2026 — Liquid Glass Mother Theme correction, cross-OS research and reduced-motion source fix
+
+### Live repository checkpoint
+- Canonical repository: `shadman122007/foliovault-backend`.
+- Working branch: `work/folio-ui-source-completion-20261209`.
+- PR #8: open, draft, unmerged; base `main` at `0a725c339863fe0894871da14d546380b64aba87`.
+- Latest observed branch/PR head after this task block: `bf37a716da308760e93d6e2fecb9922675608781`.
+- PR remains unmerged; no merge, deploy or production mutation was performed.
+
+### User clarification — design authority
+The user explicitly corrected the design direction: **Liquid Glass is the Mother Theme**. Do not frame Light Mode as the Mother Theme, main design priority or design-system name. Colour mode is a separate concern; this correction does not silently select a new colour-mode implementation. Current Compose theme still supplies a light-toned semantic palette, but that palette does not define the Mother Theme.
+
+Keep the visual systems separate:
+1. **Liquid Glass** — application-wide interaction/material language, especially navigation, floating controls, selected states and bounded transient controls; neutral/cool optical character.
+2. **Milky Opal** — separate creamy/pearlescent vault-shell material; never blend into Messenger Liquid Glass.
+3. **FAV Natural-Scene Gradient** — separate nature/photo composition from `RefImg/fav.jpeg`; scene remains perceptible while a localized, scene-matched gradient fades into it.
+4. **Blue System Core** — separate crystalline computational identity.
+5. **Content / protected Reader** — stable readable surfaces; protected PDF page pixels remain matte and unmodified.
+
+### Source and research work completed in this block
+- Renamed navigation composables in `app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt` to `LiquidGlassNavigationSurface` and `LiquidGlassNavigationItem`. Commit: `5c218b6f826345afba1fc0dd2e1e78fd13c19541`.
+- Updated `FolioVaultTheme.kt` documentation so Liquid Glass is identified as the Mother Theme and the existing light-toned semantic palette is explicitly a palette choice. Commit: `d819e587265c54ac19ca87fe2fe1298363bcbae9`.
+- Corrected the vault reveal's reduced-animation path in `FolioDigitalVault3D.kt`: when system animations are disabled, it now snaps open and completes without retaining the fixed 1050 ms + 420 ms cinematic waits. Commit: `a7a36927ee882761460ae519f48042151690a1dd`.
+- Updated `docs/ui-research/FOLIOVAULT_LIGHT_GLASS_UI_RESEARCH.md` with the Liquid Glass Mother Theme and a cross-OS synthesis for Apple, Fluent 2, KDE Plasma, COSMIC/Pop!_OS, GNOME and Android. Commit: `737b110aabb0602f62b7d907ed3a30d61ac31c1c`.
+- Updated the current-source traceability audit and screen-by-screen reference audit to replace the stale Light-Mode-as-theme wording and record the true current material limitations. Commits: `7df6a62d56d261349e917bed64b5798a4f95a0bc` and `bf37a716da308760e93d6e2fecb9922675608781`.
+
+### Research synthesis and evidence
+- Apple: Liquid Glass is a functional navigation/control layer; keep content distinct and do not apply glass indiscriminately. Official sources: `https://developer.apple.com/documentation/TechnologyOverviews/liquid-glass`, `https://developer.apple.com/design/human-interface-guidelines/materials`.
+- Microsoft Fluent 2: Solid, Acrylic, Mica and Smoke have distinct semantic roles; Acrylic is suited to transient surfaces, Mica to durable base layers and Smoke to blocking overlays. `https://fluent2.microsoft.design/material`.
+- KDE HIG: simple by default, powerful when needed, with task-focused workflows and clear organization. `https://develop.kde.org/hig/`.
+- GNOME: constrained-first adaptive design, progressive disclosure and layouts that scale from narrow to large windows. `https://developer.gnome.org/hig/`, `https://developer.gnome.org/hig/guidelines/adaptive.html`.
+- Android: use dynamic app-window width/height classes and posture, not physical-device labels; compact height can make multi-pane layouts impractical. `https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes`, `https://developer.android.com/develop/adaptive-apps/guides/adaptive-dos-and-donts`.
+- COSMIC research remains tied to System76's official overview: `https://system76.com/cosmic`. Apply modular workspace and keyboard-productivity ideas only where useful; do not reproduce a desktop environment.
+
+### Material fidelity — honest current state
+The current navigation surface uses tinted translucent fills, gradients, edge highlights and stylized droplet-like highlights. It is not yet evidence of true live backdrop blur, optical refraction/distortion or physically accurate water droplets. Those remain source/visual implementation gaps and need later rendered comparison. Do not report the current gradients as a complete Liquid Glass optical material.
+
+### Automatic workflow observation
+A push-triggered Gate 3 workflow for this head, run **#625** (`48917814476`), completed with conclusion **skipped**. This is not a passing build or test. Combined commit statuses returned empty. No manual or intended build, lint, test, CI, APK, emulator, migration, staging, deployment or device verification was run. The testing freeze remains in force.
+
+### Remaining Gate 2 source work
+1. Finish Owner and Recipient route × state × action reconciliation, including initial/restored loading, empty, refresh, stale response, network failure, retry, expired, revoked, banned, recovery and confirmation states.
+2. Complete the compact/medium/expanded, short-height, landscape, fold/hinge and resizable-window source review. Check 360 dp, 600 dp and 840+ dp cases as source scenarios; do not claim rendered acceptance.
+3. Complete large text/font scaling, keyboard/IME, pointer/keyboard focus traversal, TalkBack semantics, touch-target and photo/glass composite-contrast source review.
+4. Close reduced-motion source coverage for all custom transitions, not only the vault reveal; ensure no fixed delays remain when animations are disabled.
+5. Finish the 29-reference-to-active-composable mapping and zero-reuse review against the actual current tree and all user source files. Existing per-image mapping remains design traceability, not visual acceptance.
+6. Reconcile current PR description and any remaining stale Light-Mode-only documentation if the GitHub action supports a safe metadata-only update.
+7. After each substantial task block, update this Master Work Record before moving to the next independent task.
+
+**Next task:** start the full Owner/Recipient route × state × action reconciliation against the current `FolioVaultRoot.kt`, `OwnerViewModel.kt`, `RecipientViewModel.kt`, API DTOs and repository contracts. Keep Gate 2 source-only. No build, test, CI, APK, migration, deployment, merge or production mutation without the user's later explicit Gate 3 authorization.
