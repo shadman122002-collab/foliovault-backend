@@ -1778,3 +1778,14 @@ This is source text inspection only, not Kotlin/Python compilation or serializat
 
 ### Remaining verification boundary
 No Android build, Kotlin compiler, Python import/type/lint, DataStore serialization migration test, DataStore failure injection, API request, backend DB/concurrency test, screenshot, TalkBack session, APK, CI job, deployment or physical-device test was run. Gate 3 remains frozen until explicit user approval.
+
+
+## 12 December 2026 — atomic finalization of prior-grant revocation tombstones
+
+- A final failure-path review found that the first best-effort tombstone transaction could fail after the installation-wide marker had been durably written. If a later fresh activation succeeded, the atomic recovery save needed to re-apply the old-grant tombstones before clearing the marker.
+- `SecureBindingStore.saveBindingAfterGlobalBanRecovery` now decrypts the current list, marks every existing binding matching the same normalized server origin and SPKI fingerprint as `isGlobalBanRevoked=true` and `isGlobalBanRecoveryPending=false`, replaces only the newly activated document row with a non-revoked/non-pending binding, encrypts the updated list, and removes the marker in the same DataStore edit.
+- If marker validation, decryption or encryption fails, the DataStore transaction aborts and the global-ban marker remains. Thus a metadata relabel failure cannot be followed by a successful fresh activation that silently exposes old revoked rows as active.
+- Source commit: `226e52154c715dd8532af4209f63c4c6a5fd79f2`.
+- Security design update: `dba701ce0920390c70974fc66b765a49383a8b44`.
+- Security addendum update: `010781ccde366caf8a1fd8b470a8a699f4e00955`.
+- Static source read-back only; no DataStore failure injection, serialization compatibility test, Kotlin compilation, Android test, API call or device test was run.
