@@ -100,7 +100,7 @@ Do not blend or rename the following as one generic “glass” treatment:
 
 Active source reconciliation:
 - Milky Opal enclosure and separate Blue System Core: `app/src/main/java/com/example/foliovault/components/FolioDigitalVault3D.kt`.
-- Liquid Glass-inspired neutral navigation surfaces/selected state/press sheen: `app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt` (`GlassNavigationSurface`, `GlassNavigationItem`). This uses Compose translucency/highlights; live backdrop blur, refraction and distortion are not established.
+- Liquid Glass navigation/selected state/press sheen: `app/src/main/java/com/example/foliovault/presentation/FolioVaultRoot.kt` (`LiquidGlassNavigationSurface`, `LiquidGlassNavigationItem`) now uses Haze 2.2.0 source-backed Glass with refraction/depth blur on supported Android paths. The Haze source is restricted to the atmosphere/photo/gradient layer; content cards and the protected Reader remain stable/matte. Fallback and rendered acceptance remain pending.
 - FAV composition: `FolioNaturalPhotoBackground` in `app/src/main/java/com/example/foliovault/components/FolioNaturalAtmosphere.kt` plus route-based `PageThemeAtmosphere` and selected photo URL in `FolioVaultRoot.kt`. Current route gradient is an approximation; image crop, localized fade, contrast and rendered material fidelity remain open.
 - Protected Reader remains a matte document canvas and must not receive the FAV photo behind PDF page content.
 
@@ -121,3 +121,7 @@ This distinction resolves a historical index collision:
 The ZIP entries were enumerated in archive order and visually checked in the resulting 29-image contact sheet. Representative individual checks included the PDF reading-mode screenshot at ZIP 15, the profile/share screens at ZIP 16, the document table at ZIP 14, and the two forest login designs at ZIP 20 and ZIP 23. The original ZIP images remain design references only; production photography licensing is separate.
 
 No implementation or rendered-acceptance claim is created by this index correction.
+
+## 12 December 2026 — active material implementation correction
+
+The prior note that live backdrop blur/refraction were not established is superseded. The active navigation source now uses Haze 2.2.0 Glass over the explicitly captured atmospheric/photo/route-gradient background. Content surfaces remain StableSurface; the Haze source never includes PDF pages, message bodies, reports or document content. Haze Glass is limited to navigation and functional headers. The 29 reference mapping remains unchanged. The implementation has not been compiled, rendered or profiled under the Gate 3 freeze.
