@@ -1,7 +1,7 @@
 """Persist access expiry, 24-hour renewal approvals and in-app activity.
 
 Revision ID: 0004_renewal_approval_notifications
-Revises: 0003_chat
+Revises: 0003a_version_width
 """
 from typing import Sequence, Union
 
@@ -9,7 +9,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = "0004_renewal_approval_notifications"
-down_revision: Union[str, None] = "0003_chat"
+down_revision: Union[str, None] = "0003a_version_width"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
