@@ -136,6 +136,7 @@ class ActivateResponse(BaseModel):
     key_security_level: KeySecurityLevel
     access_token: str
     token_expires_at: datetime
+    global_ban_recovery_pending: bool = False
     document: DocumentMetaResponse
 
 
@@ -162,6 +163,7 @@ class TokenExchangeResponse(BaseModel):
     access_token: str
     token_expires_at: datetime
     activation_ref: str
+    global_ban_recovery_confirmed: bool = False
     document: DocumentMetaResponse
 
 
