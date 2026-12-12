@@ -1794,7 +1794,10 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
         } else {
             val timeline = state.selectedChatTimeline!!
             LaunchedEffect(timeline.messages.size, state.selectedChatConversationId) {
-                if (timeline.messages.isNotEmpty()) messageListState.animateScrollToItem(timeline.messages.lastIndex)
+                if (timeline.messages.isNotEmpty()) {
+                    if (ValueAnimator.areAnimatorsEnabled()) messageListState.animateScrollToItem(timeline.messages.lastIndex)
+                    else messageListState.scrollToItem(timeline.messages.lastIndex)
+                }
             }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (maxWidth >= 700.dp) {
@@ -1947,7 +1950,7 @@ private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientView
             }
             when (val screen = state.screenState) {
                 RecipientScreenState.Bootstrapping -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                is RecipientScreenState.BootstrapFailed -> EmptyState(screen.reason, "Retry local vault initialization.")
+                is RecipientScreenState.BootstrapFailed -> EmptyState(screen.reason, "Use Refresh in the header to retry local vault initialization.")
                 RecipientScreenState.NeedsActivation -> RecipientActivation(state, viewModel)
                 is RecipientScreenState.Revoked -> EmptyState(screen.reason, "This local grant is revoked.")
                 is RecipientScreenState.Disabled -> EmptyState(screen.reason, "This document is disabled by its Owner.")
