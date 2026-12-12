@@ -1,4 +1,4 @@
-# FolioVault — Selective Deep Research & UI Design Decisions
+# FolioVault — Liquid Glass Mother Theme & Cross-OS Material Research (legacy continuity path)
 
 **Document type:** Research-to-decision brief  
 **Research date:** 2026-12-04  
@@ -709,7 +709,7 @@ The user explicitly clarified that **Liquid Glass is the Mother Theme**. Do not 
 
 ### Implementation honesty
 
-The active navigation primitives are now named `LiquidGlassNavigationSurface` and `LiquidGlassNavigationItem`. Their current implementation uses tinted translucent fills, gradients, edge highlights and stylized droplet-like highlights. It does **not** yet establish true live backdrop blur, optical refraction/distortion or physically accurate water droplets. Those remain implementation and rendered-acceptance gaps; do not call the current gradients a complete Liquid Glass material.
+The active navigation primitives are `LiquidGlassNavigationSurface` and `LiquidGlassNavigationItem`. The navigation surface now uses Haze 2.2.0 source-backed Glass (`haze` + `haze-glass`), with `HazeInput.Sources`, `ClearWhenUnavailable`, `GlassStyle.regular`, and the balanced default performance mode. The root Haze source captures only the atmospheric/photo/route-gradient background; PDF pages, document text, message bodies and report content are not sources. The material also has restrained neutral reflections and small stylized droplet-like specular accents. This provides source-backed blur/refraction on supported Android paths, with documented fallbacks; it does not claim pixel parity with Apple or physically simulated water droplets. Build, rendered appearance, API fallback and performance remain unverified under the Gate 3 freeze.
 
 ### Additional research sources
 
@@ -721,3 +721,12 @@ The active navigation primitives are now named `LiquidGlassNavigationSurface` an
 - System76 COSMIC overview: https://system76.com/cosmic
 
 Research distinction: the platform principles above are documented guidance; the FolioVault applications are design interpretations, not claims that FolioVault is a native implementation of any referenced OS.
+
+
+## 12 December 2026 — Haze-backed Liquid Glass source implementation
+
+The project now declares Haze 2.2.0 core and Glass artifacts in the version catalog and app dependencies. This is the selected implementation for the Liquid Glass Mother Theme, because Android Compose Modifier.blur is an own-content layer blur rather than backdrop blur. Haze's source-backed input was chosen instead of its experimental Android 17 native window-backdrop path.
+
+The active Root marks only the background atmosphere/photo/route-gradient layer as a Haze source. Navigation and functional message headers consume that source with ClearWhenUnavailable retention; content cards and message bubbles use StableSurface. Do not mark protected PDF pages, messages or document content as Haze sources. Glass remains limited to navigation/control chrome, not dense lists.
+
+Haze 2.2.0 is stable, supports the project's minSdk 24 floor, and documents a 37.1+ compile SDK requirement; current project declarations are minSdk 24 and compileSdk 37.2. The project currently uses Kotlin 2.4.21 and Compose BOM 2026.09.00. Exact Haze/Compose BOM binary compatibility is not confirmed until the authorized build gate. Use HazePerformanceMode.Default (Balanced) until later performance measurements. Haze Glass is not an Apple pixel-parity guarantee; older Android paths may use scrim or approximate blur and can omit refraction. See docs/ui-research/FOLIOVAULT_LIQUID_GLASS_CROSS_OS_MATERIAL_RESEARCH_2026-12-12.md for the full source matrix and acceptance plan.
