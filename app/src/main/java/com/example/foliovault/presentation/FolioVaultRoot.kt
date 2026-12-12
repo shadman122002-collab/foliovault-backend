@@ -65,9 +65,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import android.provider.OpenableColumns
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardActions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,6 +82,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -672,6 +674,8 @@ private fun AdaptiveWorkspaceNavigation(
             if (next != containerPositionInWindow) containerPositionInWindow = next
         },
     ) {
+        val workspaceMaxWidth = maxWidth
+        val workspaceMaxHeight = maxHeight
         // FoldingFeature bounds are window-relative. Convert them into this
         // workspace's local coordinate space after the header and safe-area insets.
         val containerOffsetX = with(density) { containerPositionInWindow.x.toDp() }
@@ -683,18 +687,18 @@ private fun AdaptiveWorkspaceNavigation(
 
         val verticalBook = posture.isSeparating &&
             posture.orientation == androidx.window.layout.FoldingFeature.Orientation.VERTICAL &&
-            maxWidth >= 600.dp && maxHeight >= 520.dp
+            workspaceMaxWidth >= 600.dp && workspaceMaxHeight >= 520.dp
         val horizontalTabletop = posture.isSeparating &&
             posture.orientation == androidx.window.layout.FoldingFeature.Orientation.HORIZONTAL &&
-            maxWidth >= 480.dp && maxHeight >= 600.dp
+            workspaceMaxWidth >= 480.dp && workspaceMaxHeight >= 600.dp
 
         val leftPaneWidth = (hingeStart - 16.dp).coerceAtLeast(0.dp)
         val verticalHingeGutter = (hingeEnd - hingeStart).coerceAtLeast(12.dp)
-        val rightPaneWidth = maxWidth - hingeEnd - 16.dp
+        val rightPaneWidth = workspaceMaxWidth - hingeEnd - 16.dp
 
         val upperPaneHeight = (hingeTop - 12.dp).coerceAtLeast(0.dp)
         val horizontalHingeGutter = (hingeBottom - hingeTop).coerceAtLeast(12.dp)
-        val lowerPaneHeight = maxHeight - hingeBottom - 12.dp
+        val lowerPaneHeight = workspaceMaxHeight - hingeBottom - 12.dp
 
         if (verticalBook && leftPaneWidth >= 160.dp && rightPaneWidth >= 240.dp) {
             // Book posture: navigation occupies the left display and the selected
@@ -789,7 +793,7 @@ private fun AdaptiveWorkspaceNavigation(
                 Spacer(Modifier.height(horizontalHingeGutter))
                 Box(Modifier.fillMaxWidth().height(lowerPaneHeight)) { content() }
             }
-        } else if (maxWidth < 600.dp && !posture.isSeparating) {
+        } else if (workspaceMaxWidth < 600.dp && !posture.isSeparating) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
                 LiquidGlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(horizontal = 6.dp, vertical = 5.dp)) {
@@ -828,7 +832,7 @@ private fun AdaptiveWorkspaceNavigation(
         } else {
             Row(Modifier.fillMaxSize()) {
                 LiquidGlassNavigationSurface(
-                    Modifier.width(if (maxWidth < 840.dp) 132.dp else 220.dp).fillMaxHeight(),
+                    Modifier.width(if (workspaceMaxWidth < 840.dp) 132.dp else 220.dp).fillMaxHeight(),
                     PaddingValues(10.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -839,7 +843,7 @@ private fun AdaptiveWorkspaceNavigation(
                                 label = destination.label,
                                 icon = destination.icon,
                                 vertical = false,
-                                showLabel = maxWidth >= 840.dp,
+                                showLabel = workspaceMaxWidth >= 840.dp,
                                 fontSize = 12.sp,
                                 iconSize = 20.dp,
                                 contentPadding = PaddingValues(horizontal = 9.dp, vertical = 12.dp),
@@ -1833,6 +1837,8 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
     var reportDecision by remember { mutableStateOf("dismiss") }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val messagesMaxWidth = maxWidth
+        val messagesMaxHeight = maxHeight
       Column(Modifier.fillMaxSize()) {
         LiquidGlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1915,7 +1921,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
             }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (maxWidth >= 700.dp && maxHeight >= 480.dp) {
+                if (messagesMaxWidth >= 700.dp && messagesMaxHeight >= 480.dp) {
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(state.chatConversations, key = { it.id }) { conversation ->
                             val selected = conversation.id == state.selectedChatConversationId
@@ -1939,7 +1945,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                         }
                     }
                 }
-                Column(Modifier.weight(if (maxWidth >= 700.dp && maxHeight >= 480.dp) 0.66f else 1f)) {
+                Column(Modifier.weight(if (messagesMaxWidth >= 700.dp && messagesMaxHeight >= 480.dp) 0.66f else 1f)) {
                 StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                     Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
                     Text(if (timeline.presence.recipientOnline) "Recipient online" else "Recipient offline", color = if (timeline.presence.recipientOnline) Color(0xFF236453) else MutedInk, fontSize = 10.sp)
@@ -2160,8 +2166,7 @@ private fun RecipientPreparation(state: RecipientUiState, vm: RecipientViewModel
                 fontSize = 12.sp,
             )
             LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
-            Text("$percent% · ${state.preparedPages} of ${state.totalPages} pages prepared", color = DeepBlue, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            state.preparationStage?.let { Text(it, color = MutedInk, fontSize = 11.sp) }
+            Text("$percent% · ${state.preparationPreparedPages} of ${state.preparationTotalPages} pages prepared", color = DeepBlue, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             state.preparationError?.let { InlineNotice(it, true) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = vm::cancelPreparationWait, enabled = state.isPreparingDocument) { Text("Stop waiting") }
@@ -2467,7 +2472,7 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
                     "No active document grants for messaging",
                     "Previously revoked grants remain revoked after the installation-wide ban is cleared. Ask the Owner for a fresh activation code.",
                 )
-            } else if (maxWidth >= 700.dp && maxHeight >= 480.dp) {
+            } else if (messagesMaxWidth >= 700.dp && messagesMaxHeight >= 480.dp) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(activeBindings, key = { it.deviceId }) { item ->
