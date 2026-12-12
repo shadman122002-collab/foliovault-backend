@@ -25,6 +25,8 @@ class VaultServerUrlPersistenceTest {
 
         override fun decrypt(encodedPayload: String): ByteArray =
             Base64.decode(encodedPayload, Base64.NO_WRAP)
+
+        override fun resetKey() = Unit
     }
 
     @Test
