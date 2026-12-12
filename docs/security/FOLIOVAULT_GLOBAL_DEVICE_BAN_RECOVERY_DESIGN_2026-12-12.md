@@ -174,3 +174,14 @@ Source commits:
 - `2060912f2f261d22bbbb9617e981b6c89b4ead22` — corrected expanded Reader action and chat pane list to use active grants only.
 
 This remains source-level behavior. No DataStore migration/runtime test, Android compile, UI render, API, backend, device or accessibility test was run.
+
+
+## 12 December 2026 — finalization re-applies old-grant tombstones atomically
+
+A final failure-path review found that the initial best-effort tombstone pass could fail after the durable ban marker was committed. A later fresh activation/recovery might then successfully write the new grant and remove the marker while leaving some old local bindings' revoked flags false.
+
+The atomic `saveBindingAfterGlobalBanRecovery` transaction now re-reads the encrypted list and, before adding the new active binding and removing the installation marker, marks **every existing binding with the same normalized server origin and key fingerprint** as globally revoked. It then replaces only the newly activated document row with `isGlobalBanRevoked=false` and `isGlobalBanRecoveryPending=false`. All of this happens in the same DataStore edit that encrypts the updated list and removes the marker. If decryption/encryption or marker validation fails, the whole transaction aborts and the marker remains.
+
+Source commit: `226e52154c715dd8532af4209f63c4c6a5fd79f2`.
+
+No DataStore fault-injection or serialization test was run; this is source-only hardening.
