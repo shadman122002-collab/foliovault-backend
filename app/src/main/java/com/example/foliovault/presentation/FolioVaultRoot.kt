@@ -85,6 +85,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazePerformanceMode
+import dev.chrisbanes.haze.HazeSourceRetention
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.hazeGlass
 import com.example.foliovault.components.FolioDigitalVault3D
 import com.example.foliovault.components.FolioNaturalPhotoBackground
 import com.example.foliovault.components.FolioVaultAuthorizedReveal
@@ -112,6 +120,7 @@ private const val WELCOME_NATURE_PHOTO = "https://images.unsplash.com/photo-1510
 private const val AUTH_NATURE_PHOTO = "https://images.unsplash.com/photo-1768210837703-6fe5f5afbaa9?auto=format&fit=crop&w=1800&q=82"
 private const val RAINFOREST_NATURE_PHOTO = "https://images.unsplash.com/photo-1750209297509-fac28ff65d02?auto=format&fit=crop&w=1800&q=82"
 private val Mint = Color(0xFF76B8A5)
+private val LocalFolioHazeState = staticCompositionLocalOf<HazeState?> { null }
 
 private fun copyActivationCodeToClipboard(context: Context, code: String): Boolean {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
@@ -140,6 +149,7 @@ fun FolioVaultRoot(
 
 
     FolioVaultTheme {
+        val hazeState = rememberHazeState()
         val isOwnerNatureRoute = role == "owner" && ownerState.isAuthenticated && ownerTab in setOf("Overview", "Library", "Messages")
         val isRecipientNatureRoute = role == "recipient" && recipientTab in setOf("Library", "Messages") &&
             recipientState.screenState is RecipientScreenState.BoundVault &&
@@ -177,11 +187,16 @@ fun FolioVaultRoot(
             role == "recipient" && recipientTab == "Messages" -> "recipient-messages"
             else -> "recipient-library"
         }
-        Box(Modifier.fillMaxSize().imePadding().background(Pearl)) {
-            AtmosphericBackdrop()
-            if (photoUrl != null) FolioNaturalPhotoBackground(photoUrl, photoAlpha)
-            PageThemeAtmosphere(pageThemeKey)
-            AnimatedContent(
+        CompositionLocalProvider(LocalFolioHazeState provides hazeState) {
+            Box(Modifier.fillMaxSize().imePadding().background(Pearl)) {
+                // Only the atmospheric/photo background is captured. Protected PDF pages,
+                // messages and document content are deliberately not Haze sources.
+                Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
+                    AtmosphericBackdrop()
+                    if (photoUrl != null) FolioNaturalPhotoBackground(photoUrl, photoAlpha)
+                    PageThemeAtmosphere(pageThemeKey)
+                }
+                AnimatedContent(
                 targetState = role,
                 label = "folio-role-transition",
                 transitionSpec = {
@@ -217,6 +232,7 @@ fun FolioVaultRoot(
                         onTab = { recipientTab = it },
                         onBack = { role = "welcome" },
                     )
+                }
                 }
             }
         }
@@ -480,18 +496,38 @@ private fun LiquidGlassNavigationSurface(
     contentPadding: PaddingValues = PaddingValues(FolioVaultTokens.Space.sm),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier.shadow(FolioVaultTokens.Elevation.navigation, RoundedCornerShape(FolioVaultTokens.Radius.navigation), ambientColor = Color(0x223D6574), spotColor = Color(0x223D6574))
-            .clip(RoundedCornerShape(FolioVaultTokens.Radius.navigation))
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.62f),
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                    )
+    val hazeState = LocalFolioHazeState.current
+    val navigationShape = RoundedCornerShape(FolioVaultTokens.Radius.navigation)
+    val glassStyle = remember(navigationShape) {
+        GlassStyle.regular.then {
+            tint(Color.White.copy(alpha = 0.10f))
+            shape(navigationShape)
+        }
+    }
+    val glassMaterial = if (hazeState != null) {
+        Modifier.hazeGlass(
+            input = HazeInput.Sources(
+                state = hazeState,
+                retention = HazeSourceRetention.ClearWhenUnavailable,
+            ),
+            style = glassStyle,
+            performanceMode = HazePerformanceMode.Default,
+        )
+    } else {
+        Modifier.background(
+            Brush.linearGradient(
+                listOf(
+                    MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                    MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+                    MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
                 )
             )
+        )
+    }
+    Column(
+        modifier.shadow(FolioVaultTokens.Elevation.navigation, navigationShape, ambientColor = Color(0x223D6574), spotColor = Color(0x223D6574))
+            .then(glassMaterial)
+            .clip(navigationShape)
             .drawWithCache {
                 // Liquid Glass uses neutral optical highlights; pearlescent/
                 // opalescent colour-shift belongs only to the separate vault material.
@@ -510,16 +546,16 @@ private fun LiquidGlassNavigationSurface(
                     center = Offset(size.width * 0.88f, size.height * 0.10f),
                     radius = size.minDimension * 0.72f,
                 )
-                val dropletRadius = size.minDimension * 0.075f
+                val dropletRadius = size.minDimension * 0.045f
                 val dropletA = Offset(size.width * 0.12f, size.height * 0.18f)
                 val dropletB = Offset(size.width * 0.88f, size.height * 0.82f)
                 val dropletBrushA = Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.24f), Color(0xFFB9DDEC).copy(alpha = 0.09f), Color.Transparent),
+                    colors = listOf(Color.White.copy(alpha = 0.14f), Color(0xFFB9DDEC).copy(alpha = 0.05f), Color.Transparent),
                     center = dropletA,
                     radius = dropletRadius,
                 )
                 val dropletBrushB = Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.18f), Color(0xFFB9DDEC).copy(alpha = 0.07f), Color.Transparent),
+                    colors = listOf(Color.White.copy(alpha = 0.11f), Color(0xFFB9DDEC).copy(alpha = 0.04f), Color.Transparent),
                     center = dropletB,
                     radius = dropletRadius * 0.72f,
                 )
@@ -527,9 +563,9 @@ private fun LiquidGlassNavigationSurface(
                     drawRect(neutralGlassSheen)
                     drawRect(coolGlassReflection)
                     drawCircle(brush = dropletBrushA, radius = dropletRadius, center = dropletA)
-                    drawCircle(Color.White.copy(alpha = 0.42f), radius = dropletRadius * 0.13f, center = Offset(dropletA.x - dropletRadius * 0.24f, dropletA.y - dropletRadius * 0.24f))
+                    drawCircle(Color.White.copy(alpha = 0.24f), radius = dropletRadius * 0.13f, center = Offset(dropletA.x - dropletRadius * 0.24f, dropletA.y - dropletRadius * 0.24f))
                     drawCircle(brush = dropletBrushB, radius = dropletRadius * 0.72f, center = dropletB)
-                    drawCircle(Color.White.copy(alpha = 0.30f), radius = dropletRadius * 0.09f, center = Offset(dropletB.x - dropletRadius * 0.18f, dropletB.y - dropletRadius * 0.18f))
+                    drawCircle(Color.White.copy(alpha = 0.18f), radius = dropletRadius * 0.09f, center = Offset(dropletB.x - dropletRadius * 0.18f, dropletB.y - dropletRadius * 0.18f))
                     drawContent()
                 }
             }
@@ -538,7 +574,7 @@ private fun LiquidGlassNavigationSurface(
                 Brush.linearGradient(
                     listOf(Color.White.copy(alpha = 0.94f), MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), Color.White.copy(alpha = 0.86f))
                 ),
-                RoundedCornerShape(FolioVaultTokens.Radius.navigation),
+                navigationShape,
             )
             .padding(contentPadding),
         content = content,
@@ -1725,7 +1761,7 @@ private fun MessengerMessageBubble(
         horizontalArrangement = if (isOwnMessage) Arrangement.End else Arrangement.Start,
     ) {
         Column(modifier = Modifier.fillMaxWidth(0.88f).widthIn(max = 560.dp)) {
-            LiquidGlassNavigationSurface(
+            StableSurface(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(12.dp),
             ) {
@@ -1816,7 +1852,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                         Text("Moderation queue", color = Ink, fontWeight = FontWeight.SemiBold)
                     }
                     items(state.chatReports, key = { it.id }) { report ->
-                        LiquidGlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                        StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                             Text(report.documentTitle + " · " + report.recipientLabel, color = Ink, fontWeight = FontWeight.SemiBold)
                             Text(report.reporterRole + " reported " + report.category + " · " + report.createdAt, color = MutedInk, fontSize = 10.sp)
                             report.messageBody?.let { Text(it, color = Ink, fontSize = 12.sp) }
@@ -1842,7 +1878,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
                 item { Text("Conversations", color = Ink, fontWeight = FontWeight.SemiBold) }
                 items(state.chatConversations, key = { it.id }) { conversation ->
-                    LiquidGlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
+                    StableSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(conversation.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
@@ -1870,7 +1906,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                     LazyColumn(Modifier.weight(0.34f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(state.chatConversations, key = { it.id }) { conversation ->
                             val selected = conversation.id == state.selectedChatConversationId
-                            LiquidGlassNavigationSurface(
+                            StableSurface(
                                 Modifier.fillMaxWidth()
                                     .heightIn(min = 56.dp)
                                     .clickable { vm.openChatConversation(conversation.id) }
@@ -1891,7 +1927,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                     }
                 }
                 Column(Modifier.weight(if (maxWidth >= 700.dp && maxHeight >= 480.dp) 0.66f else 1f)) {
-                LiquidGlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                     Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
                     Text(if (timeline.presence.recipientOnline) "Recipient online" else "Recipient offline", color = if (timeline.presence.recipientOnline) Color(0xFF236453) else MutedInk, fontSize = 10.sp)
                     if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 10.sp)
@@ -2473,7 +2509,7 @@ private fun RecipientChatConversationPane(
         } else if (timeline == null && state.isChatBusy) {
             LoadingState("Loading secure conversation")
         } else if (timeline == null) {
-            LiquidGlassNavigationSurface(Modifier.fillMaxWidth()) {
+            StableSurface(Modifier.fillMaxWidth()) {
                 Text("Start a conversation request", color = Ink, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = draft,
@@ -2499,7 +2535,7 @@ private fun RecipientChatConversationPane(
             LaunchedEffect(timeline.messages.size, binding.deviceId) {
                 if (timeline.messages.isNotEmpty()) messageListState.animateScrollToItem(timeline.messages.lastIndex)
             }
-            LiquidGlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+            StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                 Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
                 Text(if (timeline.presence.ownerOnline) "Owner online" else "Owner offline", color = if (timeline.presence.ownerOnline) Color(0xFF236453) else MutedInk, fontSize = 10.sp)
                 if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 11.sp)
