@@ -1,6 +1,8 @@
 package com.example.security
 
 import android.util.Base64
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.security.BindingCipher
 import com.example.security.PersistedDeviceBinding
 import com.example.security.PersistedGlobalDeviceBanMarker
@@ -187,6 +189,26 @@ class SecureBindingStoreRecoveryTest {
             assertEquals(setOf("document-old-one", "document-old-two", "document-new"), grants.keys)
         } finally {
             clearPreviousState(store, cipher)
+        }
+    }
+
+
+    @Test
+    fun malformedPersistedMarkerFailsClosedAsUnavailable() = runBlocking {
+        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        val markerKey = stringPreferencesKey("global_device_ban_marker_v1")
+        val preferences = context.folioVaultDataStore
+
+        try {
+            preferences.edit { it[markerKey] = "{not-valid-json" }
+            assertThrows(GlobalDeviceBanMarkerUnavailableException::class.java) {
+                runBlocking { store.loadGlobalDeviceBanMarker() }
+            }
+        } finally {
+            preferences.edit { it.remove(markerKey) }
+            store.clearBinding()
         }
     }
 
