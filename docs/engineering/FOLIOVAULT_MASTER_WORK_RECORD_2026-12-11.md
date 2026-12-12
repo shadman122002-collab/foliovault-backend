@@ -1180,3 +1180,57 @@ Next source task: continue the full async lifecycle review, especially remaining
 The current Recipient ViewModel additionally tracks the three local grant mutation entry points with `trackLocalMutation()`: first/subsequent activation, manual access-token renewal, and local unlink. The destructive reset snapshots and cancels `activeLocalMutationJobs`, then joins the complete pending set before deleting any persisted grant data or aliases. Its joined set also includes page-fetch jobs, preparation wait/retry, notification refresh, notification-read mutation and chat work. This extends the cancellation boundary beyond the earlier notification/page/chat-only description.
 
 Latest ViewModel static read-back for this inventory: `RecipientViewModel.kt` blob `8d0cc3b2dd88e31700f7b1ff67369986424c92a0`. The action traceability matrix now also records the durable marker write/clear ordering and cold-start resumption behavior (documentation commit `9fef5a6b302ec768233c01ee383b01a35a77da0d`). This remains source-level inspection; none of the cancellation interleavings has been executed.
+
+---
+
+## 12 December 2026 — Recipient server-success/local-reload reconciliation and Owner session lifecycle source audit
+
+### Live task and source state
+
+- Canonical PR #8 remains open, Draft and unmerged on `work/folio-ui-source-completion-20261209`; base `main` remains `0a725c339863fe0894871da14d546380b64aba87`.
+- This task continued the previous Master Record instruction to reconcile server mutations whose follow-up local binding-list read fails, and to inspect Owner session expiry/rotation/revocation semantics.
+- Active source paths examined: `RecipientViewModel.kt`, `VaultRepository.kt`, `OwnerViewModel.kt`, `FolioVaultRoot.kt`, the current action matrix and traceability audit.
+
+### Defects corrected in Recipient flows
+
+1. **Manual token renewal followed by local list reload failure**
+   - Repository `renewAccessToken()` returns Success only after the challenge/token exchange, in-memory token update and guarded `updateExistingBinding()` persistence of the updated encrypted grant.
+   - Previously the ViewModel's subsequent `loadBindings()` exception fell into the generic catch and could say renewal had failed, although the server had renewed access and the local encrypted record had been saved.
+   - The ViewModel now catches the post-success reload separately. Typed key/data-integrity errors still route to their dedicated recovery states. For a generic transient reload error, it replaces only the exact matching grant in the last verified UI snapshot with the returned persisted binding; it does not add a missing grant or clear the fresh token. The status explicitly says renewal and local save succeeded but the local grant list needs a refresh/reopen.
+
+2. **Protected Reader preparation followed by local list reload failure**
+   - Metadata refresh persists the exact existing binding before the server preparation workflow is polled to its terminal ready state.
+   - Previously the final grant-list reload could fall into the outer error handler and be presented as a preparation failure.
+   - The Reader path now treats the list reload as a separate operation. After a generic read failure it opens the prepared document only when the last verified BoundVault snapshot contains the exact same grant identity; it updates that entry from the already-persisted metadata response and displays a truthful refresh warning. If the exact grant is absent from the verified snapshot, the Reader is not opened and the UI requires a vault reload. Typed key/data failures still enter recovery.
+
+3. **Local unlink followed by local list reload failure**
+   - Repository unlink removes the local grant and clears its RAM token before checking whether the shared signing-key alias can be retired. If the post-removal grant-count read fails, it now preserves the signing key and returns rather than deleting a potentially still-needed shared key or misrepresenting the already-completed unlink as a failure.
+   - The ViewModel now handles a later list reload failure separately from the unlink mutation. It removes only the exact unlinked identity from the last verified UI snapshot, clears associated chat/notification state, and explains that local unlink succeeded while server-side authorization remains unchanged. The normal successful reload path also clears grant-specific chat/notification presentation and updates the notification binding-set key.
+
+4. **Late renewal/metadata response after a grant was already unlinked**
+   - `LOCAL_BINDING_RECORD_REMOVED` is positive evidence that the exact persisted grant no longer exists. Previously, if the handler's subsequent `loadBindings()` failed generically, the old screen snapshot could continue to show a stale grant and an open Reader.
+   - The handler now compares exact grant identity (server URL, device ID, document ID, Keystore alias and key fingerprint), removes that entry from the last verified snapshot on generic reload failure, and clears associated Reader/chat/notification state. It does not overwrite a separate local-recovery or global-device-ban state, and it does not recreate the removed binding.
+
+### Owner session lifecycle source audit
+
+- Owner session restoration accepts only an in-memory token with a positive expiry timestamp; an unusable token/expiry pair triggers logout/clear instead of restoring an authenticated workspace.
+- The expiry job calculates remaining time from the server-returned epoch, is replaced on session rotation, and rechecks both authentication state and the same expiry timestamp before transitioning the workspace to expired.
+- Owner credential rotation stores the returned session token/expiry and reschedules the expiry job. Successful revoke-all clears the token and the private Owner workspace and cancels its operation scope. Sign-out clears private UI state, cancels in-flight Owner operations and clears the in-memory token before the best-effort remote logout request.
+- Session-expiry/auth failure clears private Owner data before invalidating in-flight requests, cancels the owner operation scope, and performs local token clearing in a `NonCancellable` cleanup block before re-enabling sign-in.
+- This is a source call-path audit, not execution of clock-boundary, process-death, concurrent request or server-session tests. Owner-side automated refresh is not inferred: the current design is expiry/re-authentication, while Recipient uses device proof-of-possession token renewal.
+
+### Exact source commits and read-back
+
+- `bc4a5538dcff8a7110496a59eff0eb94689aa776` — Recipient manual renewal and unlink post-success reload handling.
+- `a142fbea072b2f2cb1c42e12ea03ad0a9022ab0a` — preserve shared signing key if the post-unlink grant count cannot be read.
+- `ff2e8d3aac44dd6b670f5b07ae6e1b8538a4d1f8` — Reader preparation and successful unlink state reconciliation.
+- `d3c652ef601ab17312bf3ac18f93097b021a78c6` — stale removed-grant state cleanup when follow-up reload fails.
+- Latest Recipient ViewModel source blob: `8db9687a9457e97c241296b0fe24c12f8416bcd3`.
+- Latest VaultRepository source blob: `f5245e0b184bdce3e259a041ffc64a460af8d5ea`.
+- OwnerViewModel was re-read at blob `0f6528833d71eb7daccdeed0c416a797fc7938aa`; no source edit was needed for the inspected expiry/rotation/sign-out/revoke-all paths.
+
+### Verification boundary and remaining work
+
+- GitHub source fetch/read-back and manual source reasoning only. No Gradle/Kotlin compilation, lint, unit/Robolectric/UI/instrumentation test, backend runtime/API test, CI, emulator render, screenshot, TalkBack session, APK assembly, install, staging request, migration, deployment, physical-device test or security assessment was run. Gate 2 remains in progress and Gate 3 remains frozen.
+- No merge, production mutation, deploy, secret change or migration was performed.
+- Continue the remaining Recipient async operation inventory (especially page-fetch token auto-renewal and notification/chat operations that can overlap with a document unlink), Owner/Recipient route × state × action reconciliation, then compact/landscape/fold and large-text/accessibility source review, and the full 29-reference-to-active-screen mapping. Only after those source/design items are complete may the UI milestone be reconsidered.
