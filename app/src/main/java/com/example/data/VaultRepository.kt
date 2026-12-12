@@ -593,13 +593,15 @@ class VaultRepository(
                         (err.code == "TOKEN_EXPIRED" || err.code == "REQUEST_TIMESTAMP_EXPIRED")
                     ) {
                         syncServerTime(buildApi(binding.serverUrl))
-                        val renew = renewAccessToken(binding)
-                        if (renew is VaultResult.Success) {
-                            return@use fetchProtectedPageBitmap(
-                                binding = renew.data,
-                                pageNumber = pageNumber,
-                                retriedAfterRefresh = true,
-                            )
+                        when (val renew = renewAccessToken(binding)) {
+                            is VaultResult.Success -> {
+                                return@use fetchProtectedPageBitmap(
+                                    binding = renew.data,
+                                    pageNumber = pageNumber,
+                                    retriedAfterRefresh = true,
+                                )
+                            }
+                            is VaultResult.Failure -> renew
                         }
                     }
                     err
