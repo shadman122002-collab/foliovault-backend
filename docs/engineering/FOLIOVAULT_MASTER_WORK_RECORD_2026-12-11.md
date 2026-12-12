@@ -2209,3 +2209,22 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - Design a durable source-PDF cleanup outbox so a successful encrypted blob write followed by a failed database commit leaves a bounded, retryable, exact-key cleanup record. Add failure-injection and retry tests; no broad prefix sweep or deletion of unknown objects.
 - Add an explicit free-tier storage quota and stop-on-limit mechanism using configured maximum bytes plus an operational account-wide allowance; exact free quota and remaining headroom must be confirmed before staging use. Do not auto-select Neon or R2 or enable billing.
 - No Render workspace has been selected; no Render deployment/service changes occurred. Neon project metadata and aggregate prefix inventory only were read.
+
+## 12 December 2026 — Production storage fail-closed guard (source-only pending CI)
+
+### Source changes
+- `20105297700c7bc11d8fcd67e281724b7259d5d3`: `Settings.validated_storage_backend()` normalizes and allow-lists configured backends, and rejects `STORAGE_BACKEND=local` when `ENV=production` because the service filesystem may be ephemeral.
+- `1369163e94b47d361fa2475e8a8dde65b045d57b`: `get_blob_store()` uses the validated setting before constructing a storage adapter.
+- `2a69029bdfcaf5fe339caa4b63f55b9cfebaff8b`: `/health` and `/api/v1/health` now instantiate the selected adapter first; invalid/missing adapter configuration returns 503 `STORAGE_BACKEND_NOT_CONFIGURED` with a generic message, before reporting database health. This is configuration validation only: it does not upload, download, list or delete an object, and it does not prove the live provider is reachable.
+- `8a1e2fc3ef1506a7f5e5c498fa4af1e6b4006ac6`: add backend regressions proving local storage remains available in test/dev, production rejects local before creating its directory, and the health handler fails closed for production local storage and incomplete Neon credentials.
+- These commits are source-only and not yet executed by CI. Exact changed-file SHA references can be refreshed with GitHub before any subsequent edit.
+
+### Deployment configuration evidence
+- Re-read `backend/render.yaml`: intended service definition sets Docker runtime, `plan: free`, `ENV=production`, `STORAGE_BACKEND=neon`, `NEON_STORAGE_BUCKET=uploads`, `AWS_REGION=us-east-2`, and expects endpoint/access/secret values as unsynced environment settings. This is repository source configuration, not a live Render service inspection. The Dockerfile itself does not force the `ENV` variable; the blueprint is the source that sets it.
+- The production and staging Neon projects both report `free_v3`, object storage enabled, a single private `uploads` bucket in `us-east-2` and correct branch-level S3 endpoint. Read-only aggregate prefix inventory: staging has 0 source objects and 0 prepared-page objects; production has 14 source objects / 1,067,578 bytes and 0 prepared-page objects. No keys or filenames were exposed; no object content was read or changed.
+- Neon current plan documentation states 5 GB object storage per Free project and paid usage at $0.023/GB-month; the GA announcement says it was free during beta and refers to current pricing. Cloudflare R2 current pricing states a 10 GB-month Standard free tier and request allowances; usage above those limits is billed. Do not assume unlimited free capacity or enable any provider beyond its free allowance. Render Free service filesystem is ephemeral, cannot mount a persistent disk, and local changes are lost on redeploy/restart/spindown.
+
+### Validation in flight
+- Run #786 (ID `48994118520`) is running on checkout `252b57003b791e294a00138afe55ee4dbb7d2b2c` before the storage guard commits above. SQLite and PostgreSQL 18 backend jobs have completed successfully; Android remains in `Android lint, Robolectric tests and debug APK` with no failure reported at the last read.
+- Run #786 does not validate the production storage guard. The next tagged full Gate 3/5 run must include both the current Android test correction and the new backend storage-configuration changes.
+- Next backend reliability task after the guard is validated: add a durable source-PDF object-cleanup outbox to cover storage-write success followed by SQL commit failure, with failure-injection tests and an idempotent exact-key cleanup route. Do not delete unknown objects or do broad prefix sweeps.
