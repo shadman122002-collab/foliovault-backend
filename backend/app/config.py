@@ -75,7 +75,20 @@ class Settings(BaseSettings):
         return url
 
     def _is_production(self) -> bool:
-        return self.ENV.lower() == "production"
+        return self.ENV.strip().lower() == "production"
+
+    def validated_storage_backend(self) -> str:
+        """Return the configured storage backend or fail closed for invalid production settings."""
+        backend = self.STORAGE_BACKEND.strip().lower()
+        supported = {"local", "neon", "neon_object_storage", "object-storage", "r2"}
+        if backend not in supported:
+            raise ValueError("Unsupported STORAGE_BACKEND. Use 'neon', 'r2', or 'local'.")
+        if self._is_production() and backend == "local":
+            raise ValueError(
+                "STORAGE_BACKEND=local is not permitted in production because the service filesystem may be ephemeral. "
+                "Configure a private S3-compatible object store."
+            )
+        return backend
 
     def _require_secret(self, name: str, value: Optional[str]) -> str:
         if value and not value.startswith("replace-with-"):
