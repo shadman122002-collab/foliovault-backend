@@ -1277,7 +1277,6 @@ def owner_ban_device_globally(
         )
         if document is None:
             continue
-        document.global_ban_recovery_fingerprint = fingerprint
         document_devices = db.scalars(
             select(DeviceBinding)
             .where(DeviceBinding.document_id == affected_document_id)
@@ -1285,14 +1284,44 @@ def owner_ban_device_globally(
             .with_for_update()
             .execution_options(populate_existing=True)
         ).all()
-        # Revoke the banned key on every historical grant and any active grant
-        # that was created by another identity immediately before this document
-        # lock was acquired. The latter is a document-only containment action;
-        # it does not create a global ban for the other key.
-        affected_bindings = [
+        matching_key_bindings = [
             bound for bound in document_devices
-            if bound.key_fingerprint.strip().upper() == fingerprint or not bound.is_revoked
+            if bound.key_fingerprint.strip().upper() == fingerprint
         ]
+        existing_recovery_fingerprint = (
+            (document.global_ban_recovery_fingerprint or "").strip().upper() or None
+        )
+        has_live_key_binding = any(not bound.is_revoked for bound in matching_key_bindings)
+        has_pending_key_recovery = any(
+            bound.is_global_ban_recovery_pending for bound in matching_key_bindings
+        )
+        # Historical revoked grants that have since been replaced by another
+        # device must not be relocked to the old identity. Keep an existing
+        # different recovery lock intact; never overwrite it with this ban.
+        recovery_lock_belongs_to_other_key = (
+            existing_recovery_fingerprint is not None
+            and existing_recovery_fingerprint != fingerprint
+        )
+        should_recover_this_key = (
+            existing_recovery_fingerprint == fingerprint
+            or has_live_key_binding
+            or has_pending_key_recovery
+        )
+        if not should_recover_this_key:
+            continue
+        if not recovery_lock_belongs_to_other_key:
+            document.global_ban_recovery_fingerprint = fingerprint
+        # If a different recovery identity already owns the document lock, revoke
+        # only this banned key's own records and preserve the other recovery lock.
+        # Otherwise also revoke any anomalous active binding as a fail-closed rule.
+        affected_bindings = (
+            matching_key_bindings
+            if recovery_lock_belongs_to_other_key
+            else [
+                bound for bound in document_devices
+                if bound.key_fingerprint.strip().upper() == fingerprint or not bound.is_revoked
+            ]
+        )
         affected_device_ids = [bound.id for bound in affected_bindings]
         for bound_device in affected_bindings:
             is_banned_identity = bound_device.key_fingerprint.strip().upper() == fingerprint
