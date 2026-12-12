@@ -837,3 +837,14 @@ The notification refresh loop also now stops aggregation when `LocalGrantDataUna
 - VaultRepository.kt blob: `3d1257cfbc1ff1426f84229b0c87fb1e131bd96d`.
 
 Static source inspection only. No page-expiry simulation, token exchange, policy-ban response, notification race or device run was performed. Gate 2 remains in progress and Gate 3 remains frozen.
+---
+
+## 16. 12 December 2026 — Owner Overview folder/PDF/device inventory
+
+The Owner Overview source did not previously meet the checklist's full inventory requirement: it displayed a folder count, while folder/document detail was only available through Owner Library. This source gap is now implemented without changing the server contract.
+
+`OwnerFolderInventory()` in `FolioVaultRoot.kt:1044-1134` is inserted after Storage Footprint in Owner Overview. It renders the full existing `state.folders` response and each returned `OwnerFolderDto.documents` item. Display fields: folder name/count/updated time; each PDF's title, Recipient label, enabled/disabled state and server-reported active-device count. The composable matches each child PDF to `state.documents` by `documentId` and shows device labels only when not revoked, not document-banned and not globally device-banned. If device names are absent, it says so rather than fabricating them. Refresh, error, empty and navigation-to-Library states are present.
+
+Backend model evidence: `FolderDocumentDto` and `OwnerFolderDto` in `ApiModels.kt:113-133`; folder-list endpoint returns the `OwnerFolderItem` records with nested documents. Owner initial workspace hydration calls `refreshDocuments()` and on success chains `refreshFolders()` and `refreshStorageInventory()`; no new public ViewModel action or API route is introduced. Existing UI action inventory remains 41 Owner / 26 Recipient methods.
+
+Current source blobs: `FolioVaultRoot.kt` `8e182b4ae597fff18274c4d0f1f37f84489d2399`; `OwnerViewModel.kt` `0f6528833d71eb7daccdeed0c416a797fc7938aa`; `ApiModels.kt` `b0c802a7f222623448068663a3c812c47d87d18c`. No visual acceptance or performance claim. Long folder/PDF/device names, 2× font, large inventory and TalkBack traversal still need later rendering/device checks.
