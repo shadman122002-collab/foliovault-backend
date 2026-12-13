@@ -1599,7 +1599,11 @@ class RecipientViewModel(
                     if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
                     _uiState.update { state ->
                         if (state.chatBindingDeviceId != binding.deviceId) state
-                        else state.copy(isChatBusy = false, chatError = result.message)
+                        else state.copy(
+                            isChatBusy = false,
+                            chatNeedsRefresh = result.code in setOf("CHAT_REQUEST_PENDING", "CHAT_CONVERSATION_CLOSED", "CHAT_BLOCKED_BY_OWNER", "CHAT_BLOCKED_BY_RECIPIENT"),
+                            chatError = result.message,
+                        )
                     }
                 }
                 is VaultResult.Success -> {
