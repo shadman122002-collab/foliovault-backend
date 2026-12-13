@@ -35,7 +35,13 @@ from app.database import Base, SessionLocal, engine  # noqa: E402
 from app import main as main_module  # noqa: E402
 from app.main import app, limiter  # noqa: E402
 from app.storage import get_blob_store as build_blob_store  # noqa: E402
-from app.source_blob_cleanup import process_source_blob_cleanup  # noqa: E402
+from app.source_blob_cleanup import (  # noqa: E402
+    StorageQuotaExceeded,
+    StorageQuotaUnavailable,
+    lock_storage_capacity,
+    process_source_blob_cleanup,
+    record_managed_storage_write,
+)
 from app.models import (  # noqa: E402
     ActivationCode,
     DeviceBinding,
@@ -46,6 +52,7 @@ from app.models import (  # noqa: E402
     PreparedPage,
     PreparedPageCleanup,
     SourceBlobCleanup,
+    StorageQuotaLock,
     SecurityAuditEvent,
     VaultNotification,
 )
@@ -2150,3 +2157,63 @@ def test_owner_upload_fails_closed_when_managed_storage_quota_is_reached(monkeyp
         assert db.scalar(select(Document.id)) is None
         assert db.scalar(select(SourceBlobCleanup.id)) is None
 
+
+
+def test_storage_quota_serializes_writes_and_reconciles_stale_inventory():
+    class CountingStore(_FailingDeleteBlobStore):
+        def __init__(self):
+            super().__init__()
+            self.inventory_calls = 0
+
+        def get_inventory(self, prefixes):
+            self.inventory_calls += 1
+            return super().get_inventory(prefixes)
+
+    store = CountingStore()
+    now = datetime.now(timezone.utc)
+    first_key = f"documents/{uuid.uuid4()}.enc"
+
+    with SessionLocal() as db:
+        quota_lock = lock_storage_capacity(db, store, 8, 10, now=now)
+        store.put_encrypted_blob(first_key, b"12345678")
+        record_managed_storage_write(quota_lock, 8)
+        db.commit()
+
+        assert store.inventory_calls == 1
+        with pytest.raises(StorageQuotaExceeded):
+            lock_storage_capacity(db, store, 3, 10, now=now + timedelta(seconds=10))
+        db.rollback()
+
+        # The fresh cache must use the committed counter, not skip the write.
+        assert store.inventory_calls == 1
+
+        # After the reconciliation window, measure actual object-store bytes again.
+        second_key = f"documents/{uuid.uuid4()}.enc"
+        refreshed_at = now + timedelta(seconds=61)
+        quota_lock = lock_storage_capacity(db, store, 2, 10, now=refreshed_at)
+        assert quota_lock.managed_bytes == 8
+        store.put_encrypted_blob(second_key, b"90")
+        record_managed_storage_write(quota_lock, 2)
+        db.commit()
+        assert store.inventory_calls == 2
+
+    with SessionLocal() as db:
+        persisted = db.get(StorageQuotaLock, 1)
+        assert persisted is not None
+        assert persisted.managed_bytes == 10
+
+
+def test_storage_quota_fails_closed_when_inventory_is_unavailable():
+    class UnavailableInventoryStore(_FailingDeleteBlobStore):
+        def get_inventory(self, prefixes):
+            raise OSError("injected ListBucket permission failure")
+
+    with SessionLocal() as db:
+        with pytest.raises(StorageQuotaUnavailable):
+            lock_storage_capacity(
+                db,
+                UnavailableInventoryStore(),
+                additional_bytes=1,
+                max_managed_bytes=100,
+            )
+        db.rollback()
