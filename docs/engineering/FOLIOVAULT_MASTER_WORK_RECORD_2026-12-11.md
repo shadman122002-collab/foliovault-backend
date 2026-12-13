@@ -2423,3 +2423,55 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - The prior tagged run #832 was queued on its own exact head `ddb7fb7d68c58e84fcb5a3de6e9f18237bf65c14`, before the subsequent ambiguous-commit and shell-screencap corrections. It cannot validate those later changes.
 - Current branch head after the latest source/test correction is `46394f60104e2d49b495f21a1bf684dfce221f8b`.
 - Next: append a fresh `[gate3]` Master Work Record checkpoint to trigger complete Gate 3/5 CI on the latest combined head; inspect the complete Android XML/logcat/PNG and verify migrations through `0014_storage_quota_lock` on SQLite and PostgreSQL 18.
+
+
+## 13 December 2026 — storage cache invalidation, deletion integration and quota hardening
+
+### Object-storage quota reconciliation fixes
+- A follow-up audit covered **all object deletion call sites**, not only the Owner storage cleanup route: source cleanup, prepared-page stale-worker cleanup, Owner device revoke, and permanent Owner document deletion.
+- Added `invalidate_storage_inventory(db)`. Successful exact-key deletions mark the serialized quota inventory stale in the same SQL transaction as removal of the corresponding cleanup/metadata row. The next write reconciles provider inventory rather than continuing to count objects that have already been removed.
+- Cleanup deletion failures also invalidate the cached inventory: the remote delete may have succeeded despite a lost response, and a previous writer transaction may have rolled back its byte counter while the object itself remains. This forces the next write to re-read the provider's actual inventory instead of trusting a potentially stale counter.
+- Page-preparation write attempts now invalidate the storage cache after any later DB failure, while prepared-page cleanup/revoke retries invalidate after each attempted remote cleanup. Owner permanent document deletion invalidates after storage cleanup attempts so partially deleted source/page sets are reconciled before another write.
+- The Owner ViewModel now resets the Storage busy flag when changing server origin; a cancelled storage refresh cannot leave the new server's Storage card stuck in a busy state.
+- The storage limit is now validated by Pydantic: `MAX_MANAGED_STORAGE_BYTES` may be lowered but cannot be configured below 1 MiB or above **4,000,000,000 bytes**. The free-tier ceiling cannot be raised accidentally through an environment variable.
+- Added regression tests for:
+  - cleanup retry after a failed object-store delete invalidating quota inventory;
+  - exact-key cleanup after an orphan is removed invalidating inventory;
+  - Owner permanent document deletion and fresh zero-object inventory;
+  - rejecting environment/config overrides above the 4 GB managed-storage ceiling;
+  - a storage object whose SQL commit succeeded although the commit acknowledgement was lost, returning the existing document instead of prompting a duplicate upload.
+
+### Exact source commits after the previous storage/quota addendum
+- Ambiguous commit acknowledgement recovery: `53357da62ad21ff38d19ada1e574ffed1ee19989`.
+- Quota cache invalidation helper and cleanup worker: `0040d84bf657e1c64c2b11df8db68195eda02d81`, `e45aec57757b1ddda57b9cd4aa22c4a492072a06`.
+- Prepared-page cleanup and failed-write reconciliation: `0461f62c9ce81da53e20906b741800c71fb1ed70`, `73004fa8bad74f8a07ca137c9aabfc5ebacec427`.
+- Owner revoke cleanup invalidation: `abc95d762b863cea4849c4f51fa4b53bdb50a3aa`, `7bcc066ff271b13f43a686719da41977267670ea`.
+- Managed quota cap validation: `71a18859e3be0d0941e480688b29c38b502fcd58`.
+- Permanent document delete invalidation: `1acebe83b02fd513dde00221820aeaeedcf98822`.
+- Lost-commit acknowledgement and quota/deletion tests: `2b55b197c7c150586f3673159288e6b22e7310b5`, `734d46a7f5890c5e22e8ba1921fd1f6efd1dd54f`, `ab686ee5b7e4a4526654ebedc02af75ac0b13c61`.
+- Owner server-origin busy-state reset: `406ec9acaed3fc4322a5b35aa325a200961ad3fe`.
+
+### Verified provider limit — evidence and consequence
+- Neon official Plans documentation (reviewed 13 December 2026): <https://neon.com/docs/introduction/plans> lists **5 GB Object Storage per project** on Free; the official Free-plan FAQ (<https://neon.com/faqs/free-plan-limits-and-quotas>) separately describes the Free project's 5 GB/month public network transfer allowance shared across Postgres, Object Storage and Neon Functions. Exceeding the Free public-network transfer allowance can suspend that project's compute until the next billing period or an explicit plan upgrade.
+- The 4 GB application cap is deliberately a managed-prefix limit for `documents/` and `prepared-pages/`, not a claim about Neon account billing, all other object prefixes, or monthly network transfer. The separate 5 GB/month egress allowance remains an operational risk for large Reader workloads; this application code does not currently meter the provider's project-wide egress.
+- No paid plan, provider upgrade or external AI provider was enabled.
+
+### Current CI evidence — must be read against checkout SHA
+- Run #832 / ID `49085221422` checked out `ddb7fb7d68c58e84fcb5a3de6e9f18237bf65c14`. At the latest poll recorded here, both backend SQLite and PostgreSQL 18 lanes had passed, including API/security tests and their SQLite/PostgreSQL Alembic migration-chain validation through revision `0014_storage_quota_lock`. Its Android lane had completed lint/Robolectric/debug APK and was still executing Android 16 instrumentation.
+- Run #832 predates the later ambiguous-commit fix, inventory invalidation, cap-bound validation, delete-route reconciliation, added deletion/quota regression tests and Owner server-origin busy-state reset. It cannot validate those later commits.
+- Current branch head at this record update: `406ec9acaed3fc4322a5b35aa325a200961ad3fe`; full workflow run #851 / ID `49086015217` is pending on that exact head. No passing result is yet claimed for the post-#832 changes.
+- Older per-commit workflow runs cancelled when a newer commit superseded them; these are not failures or passes.
+
+### Gate status
+- Gate 1: research and 29-reference traceability remain documented. The user-supplied UI text is truncated at its available end; remaining content beyond that boundary is not inferred.
+- Gate 2: implementation continues. Storage cleanup, quota enforcement and Owner dashboard maintenance now have source/API/model/test coverage; full Owner/Recipient route-state-action traceability, adaptive review and material calibration remain open.
+- Gate 3: not accepted. Run #803 had a failed Welcome accessibility assertion and invalid screenshot. Run #832 instrumentation is still running on a prior source checkpoint. The current exact-head run #851 must pass and its PNG must be inspected; full screen-by-screen, tablet/fold/landscape, large-font, TalkBack, reduced-motion and performance acceptance remains.
+- Gate 4: no staging Render deployment or live Neon verification was performed. Read-only CI against temporary SQLite/PostgreSQL does not prove real Neon S3-compatible ListBucket/write/delete, Render health/404/latency, notification delivery or deployed branch consistency. The Render workspace is not selected.
+- Gate 5: backend CI passed through #832 on its earlier checkout. Current-head Android/backend checks and APK artifact must pass on #851 or a later exact-head workflow.
+- Gate 6: no independent professional security assessment or remediation retest. Key attestation trust-root/revocation, privileged MFA/step-up and comprehensive chat-abuse moderation are still open.
+- Gate 7: production package ID/signer custody, physical Android device acceptance and a production-signed release APK remain unverified. The CI artifact is only a debug build.
+- No merge, production deployment, live DB migration, secret change, paid service, signing key generation/rotation or broad storage deletion was performed.
+
+### Next required action
+- Wait for the exact-head run #851 to start/finish and inspect its backend SQLite and PostgreSQL logs, migration versions, newly added regression tests, Android lint/unit/Robolectric/instrumentation XML, screenshot PNG signature and pixels, and debug APK artifact.
+- Then continue the remaining source traceability, staging/Render/Neon, independent security and final-release prerequisites without promoting any debug result into release acceptance.
