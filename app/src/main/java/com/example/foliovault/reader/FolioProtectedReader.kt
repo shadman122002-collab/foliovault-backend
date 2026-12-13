@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -161,19 +163,25 @@ fun FolioProtectedReader(state: RecipientUiState, viewModel: RecipientViewModel)
 
 @Composable
 private fun FoldedReaderUnavailable(modifier: Modifier, onClose: () -> Unit) {
-    Column(
-        modifier.fillMaxSize().padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(Icons.Rounded.Info, null, tint = Color(0xFF1C5874), modifier = Modifier.size(32.dp))
-        Text("Adjust the foldable posture", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-        Text(
-            "The current hinge leaves too little clear space for the protected Reader. Change the posture or resize the app to continue.",
-            color = Color(0xFF526B78),
-            fontSize = 12.sp,
-        )
-        Button(onClick = onClose) { Text("Close reader") }
+    BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val compact = maxHeight < 400.dp || LocalDensity.current.fontScale >= 1.5f
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(if (compact) 8.dp else 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(Icons.Rounded.Info, null, tint = Color(0xFF1C5874), modifier = Modifier.size(32.dp))
+            Text("Adjust the foldable posture", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            Text(
+                "The current hinge leaves too little clear space for the protected Reader. Change the posture or resize the app to continue.",
+                color = Color(0xFF526B78),
+                fontSize = 12.sp,
+            )
+            Button(onClick = onClose) { Text("Close reader") }
+        }
     }
 }
 
