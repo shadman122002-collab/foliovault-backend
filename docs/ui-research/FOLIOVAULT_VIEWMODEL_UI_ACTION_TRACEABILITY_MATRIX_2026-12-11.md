@@ -367,3 +367,14 @@ Exact current source blobs:
 - Audit `reason` excludes raw object keys, bucket names, object metadata and provider exceptions. The response likewise exposes only bounded numeric counts and status.
 - Failure to persist the audit entry returns an explicit 503 `SOURCE_OBJECT_CLEANUP_AUDIT_FAILED`; retry remains safe because processing uses exact-key idempotent deletion and durable intent records.
 - Backend regression test now requires the Owner-attributed audit row and verifies that the exact blob key is not present in its reason.
+
+
+## 13 December 2026 — Owner chat refresh-boundary call-site refresh
+
+- Owner ViewModel adds `chatNeedsRefresh` and guards `decideChatRequest`, `sendChatMessage` and `manageChatConversation` while the selected timeline is stale. `openChatConversation` is the explicit refresh action; clear/reset paths clear the marker.
+- Owner Root offers a retry card if opening a selected conversation fails, and a Retry conversation button if a retained timeline is stale. Accept/decline/send/close/reopen/block/unblock controls are disabled while reconciliation is required.
+- Recipient keeps its separate `chatNeedsRefresh` state for the empty-success/request/pending/rejected/accepted lifecycle.
+- Current active blobs: Owner `0dab687c22eef612235d5f14fb6b7487899434c8`; Recipient `d531618a26962492398bf81262fd1dbfa3676182`; Root `cc68e87de446e520d7f684d6bf16005b1f054885`.
+- Fresh lexical method-callsite recount: Owner 43 methods / 0 lexical orphans; Recipient 26 methods / 0 lexical orphans.
+- Commits: Owner ViewModel `32f709b69b8252d867cd3ed2bc7a535025a60e1f`, reset cleanup `683431e705b6a9d3ddada5760d29cd3dfb831f40`, Root retry `39a4d64104bc34382848d32ca0a09bffa1162cd8`.
+- Lexical callsite coverage is not evidence of Kotlin compilation, runtime reachability, API success or concurrency correctness.
