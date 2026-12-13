@@ -9,6 +9,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -70,6 +73,8 @@ fun OwnerProfileScreen(
     var status by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
+    val securityInteractionSource = remember { MutableInteractionSource() }
+    val securityRowFocused by securityInteractionSource.collectIsFocusedAsState()
 
     LaunchedEffect(avatarFile) {
         avatar = withContext(Dispatchers.IO) {
@@ -249,7 +254,22 @@ fun OwnerProfileScreen(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)).padding(16.dp),
         ) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onSecurity).semantics { role = Role.Button }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(
+                        interactionSource = securityInteractionSource,
+                        indication = LocalIndication.current,
+                        onClick = onSecurity,
+                    )
+                    .semantics { role = Role.Button }
+                    .then(
+                        if (securityRowFocused) Modifier.border(2.dp, Color(0xFF1C506A), RoundedCornerShape(14.dp))
+                        else Modifier,
+                    )
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Icon(Icons.Rounded.Security, null, tint = Color(0xFF1C506A))
                 Spacer(Modifier.width(12.dp))
                 Text("Security & device sessions", color = ProfileInk, modifier = Modifier.weight(1f))
