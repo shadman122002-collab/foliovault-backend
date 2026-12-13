@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -212,7 +213,7 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
             Modifier.fillMaxWidth().background(Color(0xEAF8FBFC)).padding(horizontal = 8.dp, vertical = 5.dp),
         ) {
             val toolbarMaxWidth = maxWidth
-            val compactReaderToolbar = toolbarMaxWidth < 600.dp
+            val compactReaderToolbar = toolbarMaxWidth < 600.dp || density.fontScale >= 1.5f
             if (compactReaderToolbar) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -220,7 +221,7 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close protected reader", tint = Color(0xFF18384D))
                         }
                         Column(Modifier.weight(1f)) {
-                            Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.semantics { heading() })
+                            Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
                             Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF526B78), fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         }
                     }
@@ -256,7 +257,7 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close protected reader", tint = Color(0xFF18384D))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.semantics { heading() })
+                        Text(viewer.documentBinding?.documentTitle ?: "Protected document", color = Color(0xFF18384D), fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
                         Text("PAGE ${viewer.currentPage} OF ${viewer.totalPages}", color = Color(0xFF526B78), fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     }
                     ReaderZoomOutButton(zoom, viewer.isPrivacyVeilActive) { zoom = (zoom - 0.25f).coerceAtLeast(1f) }
