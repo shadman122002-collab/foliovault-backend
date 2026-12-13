@@ -1035,7 +1035,7 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
             StableSurface(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Storage footprint", color = Ink, fontWeight = FontWeight.SemiBold)
+                        Text("Storage footprint", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                         Text(state.storageInventory?.let { formatBytes(it.totalBytes) } ?: "Not measured yet", color = MutedInk, fontSize = 13.sp)
                     }
                     Icon(Icons.Rounded.Storage, null, tint = DeepBlue, modifier = Modifier.size(30.dp))
@@ -1077,7 +1077,7 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
         }
         item {
             StableSurface(Modifier.fillMaxWidth()) {
-                Text("Recent documents", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text("Recent documents", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, modifier = Modifier.semantics { heading() })
                 when {
                     state.isLoadingDocuments && state.documents.isEmpty() -> LoadingState("Loading protected documents")
                     state.documentsLoadError != null && state.documents.isEmpty() -> InlineNotice(state.documentsLoadError, true)
@@ -1103,7 +1103,7 @@ private fun OwnerFolderInventory(
     StableSurface(Modifier.fillMaxWidth(), PaddingValues(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Folder inventory", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text("Folder inventory", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, modifier = Modifier.semantics { heading() })
                 Text("Each PDF remains separately assigned to its intended Recipient.", color = MutedInk, fontSize = 12.sp)
             }
             TextButton(onClick = onRefresh, enabled = !state.isFoldersBusy && !state.isBusy) {
@@ -1191,7 +1191,7 @@ private fun OwnerFolderInventory(
 private fun MetricTile(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier.clip(RoundedCornerShape(18.dp)).background(Color(0x77FFFFFF)).padding(12.dp)) {
         Text(value, color = DeepBlue, fontWeight = FontWeight.Bold, fontSize = 23.sp)
-        Text(label, color = MutedInk, fontSize = 10.sp, maxLines = 1)
+        Text(label, color = MutedInk, fontSize = 10.sp)
     }
 }
 
