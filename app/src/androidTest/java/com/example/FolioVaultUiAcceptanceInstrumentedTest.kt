@@ -1,6 +1,7 @@
 package com.example
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -66,7 +67,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     @Test
     fun ownerWorkspaceScreensRenderAndCapture() {
         enableInteractiveWindowRetrieval()
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = launchAcceptanceActivity()
         try {
             installHarness(
                 scenario = scenario,
@@ -97,7 +98,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     @Test
     fun recipientWorkspaceScreensRenderAndCapture() {
         enableInteractiveWindowRetrieval()
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = launchAcceptanceActivity()
         try {
             installHarness(
                 scenario = scenario,
@@ -123,7 +124,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     @Test
     fun recipientActivationPreparationAndProtectedReaderRender() {
         enableInteractiveWindowRetrieval()
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = launchAcceptanceActivity()
         try {
             val ownerState = sampleOwnerState()
             val baseRecipient = sampleRecipientState()
@@ -183,7 +184,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     @Test
     fun welcomeRoleSelectionAndOwnerVaultRevealRender() {
         enableInteractiveWindowRetrieval()
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = launchAcceptanceActivity()
         try {
             val connectedOwnerState = sampleOwnerState().copy(
                 serviceHealth = HealthDto(
@@ -220,7 +221,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     @Test
     fun primaryControlsMeet48DpTouchTargetOnWelcomeAndWorkspace() {
         enableInteractiveWindowRetrieval()
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = launchAcceptanceActivity()
         try {
             installHarness(
                 scenario = scenario,
@@ -246,7 +247,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     @Test
     fun ownerWorkspaceRemainsReachableAt200PercentSystemFontScale() {
         enableInteractiveWindowRetrieval()
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = launchAcceptanceActivity()
         try {
             setSystemFontScale(2.0f)
             scenario.recreate()
@@ -277,7 +278,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     @Test
     fun landscapeOwnerWorkspaceRemainsUsable() {
         enableInteractiveWindowRetrieval()
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = launchAcceptanceActivity()
         try {
             val ownerState = sampleOwnerState()
             val recipientState = sampleRecipientState()
@@ -299,6 +300,13 @@ class FolioVaultUiAcceptanceInstrumentedTest {
             scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
             scenario.close()
         }
+    }
+
+    private fun launchAcceptanceActivity(): ActivityScenario<MainActivity> {
+        val intent = Intent(instrumentation.targetContext, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_DISABLE_VAULT_3D_FOR_UI_ACCEPTANCE, true)
+        }
+        return ActivityScenario.launch(intent)
     }
 
     private fun installHarness(
@@ -342,6 +350,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
                     initialRecipientTab = recipientTab,
                     enableWorkspaceRefreshEffects = false,
                     showOwnerAuthorizationReveal = showOwnerReveal,
+                    enableVault3D = false,
                 )
             }
         }
