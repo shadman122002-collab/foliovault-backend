@@ -2202,9 +2202,9 @@ def test_owner_document_delete_invalidates_storage_inventory_after_object_remova
 def test_owner_upload_fails_closed_when_managed_storage_quota_is_reached(monkeypatch):
     store = _FailingDeleteBlobStore()
     existing_key = f"documents/{uuid.uuid4()}.enc"
-    store.objects[existing_key] = b"already-stored"
+    store.objects[existing_key] = b"x" * 1_048_576
     monkeypatch.setattr(main_module, "get_blob_store", lambda _settings: store)
-    monkeypatch.setenv("MAX_MANAGED_STORAGE_BYTES", str(len(store.objects[existing_key])))
+    monkeypatch.setenv("MAX_MANAGED_STORAGE_BYTES", "1048576")
     get_settings.cache_clear()
 
     with TestClient(app) as client:
