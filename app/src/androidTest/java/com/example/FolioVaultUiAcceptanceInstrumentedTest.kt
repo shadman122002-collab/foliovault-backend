@@ -191,6 +191,12 @@ class FolioVaultUiAcceptanceInstrumentedTest {
                 ),
             )
             assertVisibleText("PAGE 1 OF 3")
+            assertVisibleText("Protected PDF page 1. Pinch to zoom; drag to pan when zoomed.")
+            assertVisibleText("Zoom in")
+            assertVisibleText("Zoom out")
+            assertVisibleText("Bedtime reading tone")
+            assertVisibleText("Take a reading break")
+            assertVisibleText("Lower lamp")
             scenario.onActivity { activity ->
                 val secureFlag = WindowManager.LayoutParams.FLAG_SECURE
                 assertTrue(
