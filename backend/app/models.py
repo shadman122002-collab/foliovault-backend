@@ -300,6 +300,23 @@ class PreparedPageCleanup(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
+class SourceBlobCleanup(Base):
+    """Durable exact-key intent for a source PDF written before its Document commit."""
+
+    __tablename__ = "source_blob_cleanups"
+    __table_args__ = (
+        Index("ix_source_blob_cleanups_cleanup_after", "cleanup_after"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    blob_key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    cleanup_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_error_code: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
 
 class GlobalDeviceBan(Base):
     """Owner-controlled device-key ban, independent of any single document grant."""
