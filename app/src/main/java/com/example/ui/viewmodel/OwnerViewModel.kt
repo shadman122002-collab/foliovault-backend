@@ -1645,7 +1645,6 @@ class OwnerViewModel(
                 selectedChatConversationId = null,
                 selectedChatTimeline = null,
                 chatNeedsRefresh = false,
-                    chatNeedsRefresh = false,
                 isChatBusy = if (hadActiveChatOperation) false else it.isChatBusy,
                 chatError = null,
                 chatStatus = null,
