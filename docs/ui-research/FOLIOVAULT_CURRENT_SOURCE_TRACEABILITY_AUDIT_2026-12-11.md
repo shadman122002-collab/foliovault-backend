@@ -979,3 +979,13 @@ These are source changes and read-backs only. No Gradle/Kotlin compilation, lint
 - The reveal's server-backed authorization and completion sequence, progress animation and lifecycle-aware reduced-motion handling are unchanged.
 - Source commits: `4fe96d8038e22a843c660e28e2ce17cf26e6dd75`, `8f147f62e508297a818ff60392bebf85e555becf`.
 - Read-back confirmed both branches on the active PR. No compile, runtime render, large-font session, foldable test, screenshot, TalkBack session, instrumentation, APK or device acceptance was performed. Gate 2 remains open.
+
+
+## 13 December 2026 — Owner Overview metric freshness and error visibility
+
+- Folder count now shows `—` while an initially empty folder inventory is loading or its refresh failed; a successful empty result remains `0`.
+- Pending-renewal count now shows `—` while the first activity request is busy with no returned records or when the renewal-request endpoint failed; a successful empty list remains `0`.
+- Overview now surfaces request-specific renewal and activity-notification errors.
+- Source read-back confirmed the active startup sequence: OwnerWorkspace gates Overview behind initial document hydration; a successful document response immediately starts folder/storage refresh; Overview also starts activity refresh. No additional loaded-flag field was added.
+- Source commit: `5860a4e92c30a686e81b5565e6785e2226a345e0`.
+- This is static source review only, not proof of recomposition timing or runtime request ordering. No compile/test/render was run; Gate 2 remains open.
