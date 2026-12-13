@@ -29,9 +29,18 @@ class MainActivity : ComponentActivity() {
     private var onFocusLostCallback: (() -> Unit)? = null
     private var onFocusGainedCallback: (() -> Unit)? = null
 
+    companion object {
+        const val EXTRA_DISABLE_VAULT_3D_FOR_UI_ACCEPTANCE =
+            "com.example.extra.DISABLE_VAULT_3D_FOR_UI_ACCEPTANCE"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val enableVault3D = !(
+            BuildConfig.DEBUG &&
+                intent.getBooleanExtra(EXTRA_DISABLE_VAULT_3D_FOR_UI_ACCEPTANCE, false)
+        )
 
         val repository = VaultRepository(
             bindingStore = SecureBindingStore(applicationContext),
@@ -84,6 +93,7 @@ class MainActivity : ComponentActivity() {
                 recipient = recipientViewModel,
                 ownerState = ownerState,
                 recipientState = recipientState,
+                enableVault3D = enableVault3D,
             )
         }
     }
