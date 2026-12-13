@@ -4,10 +4,16 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -544,17 +551,27 @@ fun FolioVaultAuthorizedReveal(
         }
         onComplete()
     }
-    Box(
+    BoxWithConstraints(
         Modifier.fillMaxSize().background(Color(0xFFEAF2F4)),
         contentAlignment = Alignment.Center,
     ) {
+        val compactReveal = maxHeight < 560.dp || LocalDensity.current.fontScale >= 1.5f
         FolioDigitalVault3D(
             modifier = Modifier.fillMaxSize(),
             cameraApproach = 1f,
             openingProgress = opening.value,
         )
         Column(
-            Modifier.align(Alignment.BottomCenter).padding(horizontal = 28.dp, vertical = 54.dp),
+            Modifier
+                .align(Alignment.BottomCenter)
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
+                .heightIn(max = maxHeight * if (compactReveal) 0.62f else 0.48f)
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    horizontal = if (compactReveal) 16.dp else 28.dp,
+                    vertical = if (compactReveal) 16.dp else 54.dp,
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(title, color = Color(0xFF17364B), fontSize = 23.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
