@@ -3219,3 +3219,25 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Added actual rendered artifacts `welcome-3d-vault.png` and `owner-authorized-vault-3d-reveal.png` to the mandatory screenshot manifest. Total required images: 22.
 - Added Android `Window.OnFrameMetricsAvailableListener` sampling around the Welcome 3D render. It logs sample count, p50, p95 and maximum Android window frame duration. This is a CI UI-frame diagnostic only; it is not represented as a GPU benchmark and cannot substitute for physical-handset GPU/frame-time/thermal profiling.
 - The two new real-renderer test paths and 22-image manifest await exact-head CI. A CI renderer failure will be diagnosed from the test report and emulator logcat; it will not be converted into a pass by disabling the production default renderer.
+
+
+## 2026-12-14 — Run #994 AOSP emulator and 3D lifecycle follow-up
+
+### Run #994 exact-head result
+- Run `49147351753` on `a8e60e2377472b52db914f0c5a067fe891f8665b`.
+- SQLite and PostgreSQL 18 backend lanes passed.
+- Android lint/Robolectric/debug APK assembly passed; all 25 local unit/Robolectric tests passed; lint reported 0 errors / 41 warnings; a debug-only APK artifact was uploaded.
+- Android instrumentation: 14 tests, 2 passed and 12 failed. The two passing tests were Android Keystore cryptography checks. The UI tests largely failed to read the app accessibility tree while the emulator system UI/processes were entering ANR. Global logcat shows ANRs in Google Play Services, Google app, phone, SystemUI and eventually the Android system process. This is an emulator/system-image failure cluster, not evidence of twelve independent FolioVault UI defects.
+- The post-instrumentation screenshot is only the initial server-connection form; it is not a connected Welcome 3D scene or an authorized Owner vault screenshot. The route screenshot directory was absent and the 22-image manifest did not pass.
+- In the real 3D test, Filament initialized over ANGLE/SwiftShader, but SceneView backend teardown was still pending after five seconds. The old test closed the Welcome Activity and immediately created a second Activity for Owner reveal. The later swap-chain acquisition returned `EGL_BAD_ALLOC` with a native-window already-connected message. FrameMetrics summary was not emitted because the connected Welcome accessibility assertion failed first.
+
+### Remediation applied to current branch
+- Reworked the dedicated real 3D acceptance test to keep one ActivityScenario alive. It renders the connected Welcome camera approach, captures the 3D scene, activates the Owner workspace using the actual role button, captures the authorized Owner reveal, and then verifies the Owner Overview. No second Activity/Engine is created between the Welcome and Owner stages.
+- Changed the CI emulator from Google APIs / Pixel 2 to AOSP default / Pixel 6 with four cores and 4096 MB RAM. The current Android app Gradle graph has Firebase/Google Play runtime libraries disabled; the Google APIs image was running several unrelated GMS/Google processes that independently ANR'd during UI acceptance.
+- API 36, x86_64, KVM and SwANGLE remain unchanged. The 3D acceptance path still enables the real production-default SceneView renderer; the default AOSP image is not a renderer-suppression shortcut.
+- Exact source commits: instrumentation `554de57213ee53c870d91e8f1d1b6be5c7fd23fd`; CI AVD `19a78d746a36c581dd7c49fcf8025cb633bf5bd6`.
+
+### Acceptance state
+- These changes await an exact-current-head build and instrumentation rerun.
+- The mandatory screenshot set remains 22 images. Actual 3D Window FrameMetrics, all 22 screenshot files, image integrity, and visual review are still pending.
+- Gate 3 remains OPEN. Physical TalkBack, a real foldable device, a physical handset's GPU/frame-time/thermal profile, and visual comparison against all 29 supplied references including `fav.jpeg` remain separate acceptance tasks.
