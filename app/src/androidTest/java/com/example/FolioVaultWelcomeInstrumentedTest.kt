@@ -1,7 +1,6 @@
 package com.example
 
 import android.app.Activity
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -99,21 +98,12 @@ class FolioVaultWelcomeInstrumentedTest {
             },
         )
 
-        // UiAutomation runs screencap as the Android shell user.
-        // This writes only the acceptance PNG to shared Downloads and avoids
-        // run-as/package-lifetime and app storage-permission dependencies.
-        val exportedPath = "/sdcard/Download/foliovault-welcome-api36.png"
-        val command = "mkdir -p /sdcard/Download; rm -f ${exportedPath}; " +
-            "screencap -p ${exportedPath}; status=\$?; " +
-            "if [ \$status -eq 0 ] && [ -s ${exportedPath} ]; then " +
-            "echo SCREENSHOT_EXPORTED; else echo SCREENSHOT_EXPORT_FAILED:\$status; fi"
-        val descriptor = instrumentation.uiAutomation.executeShellCommand(command)
-        val result = ParcelFileDescriptor.AutoCloseInputStream(descriptor)
-            .bufferedReader()
-            .use { it.readText() }
+        // The instrumented assertion validates that UiAutomation can capture
+        // the real on-screen Welcome surface. CI separately relaunches the same
+        // production Activity after test teardown and pulls its shell screencap.
         assertTrue(
-            "Could not export the Welcome screenshot before test teardown: ${result.trim()}",
-            result.contains("SCREENSHOT_EXPORTED"),
+            "Welcome screenshot is unexpectedly small.",
+            screenshot.isFile && screenshot.length() >= 1_024L,
         )
     }
 
