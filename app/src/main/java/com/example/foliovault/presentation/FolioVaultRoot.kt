@@ -150,13 +150,14 @@ fun FolioVaultRoot(
     initialRecipientTab: String = "Library",
     enableWorkspaceRefreshEffects: Boolean = true,
     showOwnerAuthorizationReveal: Boolean = true,
+    enableVault3D: Boolean = true,
 ) {
     // Route/state injection is reserved for debug UI-acceptance runs. It never
     // participates in server authentication, Recipient activation or authorization.
     check(BuildConfig.DEBUG || (
         initialRole == "welcome" && initialOwnerTab == "Overview" &&
             initialRecipientTab == "Library" && enableWorkspaceRefreshEffects &&
-            showOwnerAuthorizationReveal
+            showOwnerAuthorizationReveal && enableVault3D
     )) { "FolioVault UI acceptance route injection is debug-build only." }
 
     val context = LocalContext.current
@@ -234,6 +235,7 @@ fun FolioVaultRoot(
                         recipient = recipient,
                         onOwner = { role = "owner" },
                         onRecipient = { role = "recipient" },
+                        enableVault3D = enableVault3D,
                     )
                     "owner" -> OwnerWorkspace(
                         state = ownerState,
@@ -245,6 +247,7 @@ fun FolioVaultRoot(
                         onChatDraft = { chatDraft = it },
                         enableEntryRefresh = enableWorkspaceRefreshEffects,
                         showAuthorizationReveal = showOwnerAuthorizationReveal,
+                        enableVault3D = enableVault3D,
                     )
                     else -> RecipientWorkspace(
                         state = recipientState,
@@ -351,6 +354,7 @@ private fun WelcomeVault(
     recipient: RecipientViewModel,
     onOwner: () -> Unit,
     onRecipient: () -> Unit,
+    enableVault3D: Boolean,
 ) {
     val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     val connected = ownerState.serviceHealth != null
@@ -368,11 +372,13 @@ private fun WelcomeVault(
     LaunchedEffect(connected) { approachStarted = connected }
 
     Box(Modifier.fillMaxSize()) {
-        FolioDigitalVault3D(
-            modifier = Modifier.fillMaxSize(),
-            cameraApproach = cameraApproach,
-            openingProgress = 0f,
-        )
+        if (enableVault3D) {
+            FolioDigitalVault3D(
+                modifier = Modifier.fillMaxSize(),
+                cameraApproach = cameraApproach,
+                openingProgress = 0f,
+            )
+        }
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -894,6 +900,7 @@ private fun OwnerWorkspace(
     onChatDraft: (String) -> Unit,
     enableEntryRefresh: Boolean,
     showAuthorizationReveal: Boolean,
+    enableVault3D: Boolean,
 ) {
     var revealComplete by remember { mutableStateOf(false) }
     LaunchedEffect(state.isAuthenticated) {
@@ -917,6 +924,7 @@ private fun OwnerWorkspace(
         FolioVaultAuthorizedReveal(
             title = "Owner vault",
             subtitle = "Owner authentication and document access verified",
+            enableVault3D = enableVault3D,
             onComplete = { revealComplete = true },
         )
     } else {
