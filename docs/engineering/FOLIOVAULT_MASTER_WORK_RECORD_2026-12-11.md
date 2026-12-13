@@ -3033,3 +3033,54 @@ No Kotlin/Gradle compilation, lint, unit/Robolectric/UI/instrumentation test, em
 ### Verification boundary
 - No Gradle/Kotlin compile, lint, test, screenshot, TalkBack, Android Settings round-trip, keyboard session, foldable hardware run, GPU profile, APK, staging request or deployment was run.
 - Gate 2 source implementation remains in progress; Gate 3 rendered/runtime acceptance is still open.
+
+## 13 December 2026 — Gate 2 source implementation closure
+
+**Gate 2 — Source Implementation: COMPLETE**
+
+### Closure decision and scope
+The source-only Definition of Done for the replacement Owner + Recipient experience is satisfied on the active branch. This closes Gate 2 source implementation only. It does not close Gate 3 visual/runtime acceptance, Gate 4 staging integration, Gate 5 software verification, physical-device acceptance, release, or independent security assessment.
+
+### Evidence used for the source milestone
+1. Active Root, Owner Profile, Owner Security, protected Reader, 3D vault/reveal, natural-atmosphere layer, MainActivity and both active ViewModels were re-fetched from the working branch.
+2. Owner and Recipient public ViewModel actions were re-counted against active UI/lifecycle source: Owner 43/43; Recipient 26/26; zero lexical orphans. This is lexical traceability, not runtime reachability or API-success proof.
+3. The user ZIP reference mapping contains all 29 reference rows. No row remains labelled Partial; source-adapted principles are separated from Gate 3 rendered comparison and asset-provenance acceptance. Reference-only calendar/audio/social/travel/booking/task/video-call/sample-analytics functions are explicitly excluded rather than treated as missing FolioVault features.
+4. The selected active source files contain no TODO/FIXME/NotImplementedError, fake count/progress, lorem ipsum or coming-soon placeholder. No unlabelled hard clipping (TextOverflow.Clip / softWrap=false) was found in the reviewed file set; one-line preview nodes use explicit ellipsis.
+5. Accessibility source work includes page/section headings, Reader state descriptions, expanded font and narrow-pane adaptations, minimum-height declarations for custom navigation/security/chat controls, explicit IME actions, and named focus handoffs for the multi-step Owner forms.
+6. Reduced-motion source handling covers role transition, Welcome camera, authorized vault reveal, Reader Lamp, Owner/Recipient Messenger auto-scroll and Liquid Glass pressed sheen. System animation preference is re-read on lifecycle resume.
+7. Recipient and Owner Messenger now distinguish authoritative timelines from stale/uncertain snapshots. A failed/uncertain mutation or failed post-mutation refresh blocks further mutation until a fresh server read; the API-specific empty/pending/rejected/accepted chat states are mapped to the correct composer/waiting/retry UI.
+8. Reader/foldable fallback, preparation/retry actions, authorized reveal overlay, Owner Profile crop/expiry, and Owner dashboard inventory/error states have adaptive recovery layouts or truthful unknown/loading/error output.
+
+### Exact active source blobs at closure
+- OwnerViewModel.kt: 0dab687c22eef612235d5f14fb6b7487899434c8
+- RecipientViewModel.kt: d531618a26962492398bf81262fd1dbfa3676182
+- FolioVaultRoot.kt: cbf91b9fa902a309ac266764fa120b9d5b20a8de
+- OwnerProfileScreen.kt: c161cf193193552db29c74e9ba6c39c704cd9fc5
+- OwnerSecurityScreen.kt: b6ed32197fdcb535a40fd96244915ade7cd6daaf
+- FolioProtectedReader.kt: 4af609ca42ce74edbd1ea9e9bda99f63159c559b
+- FolioDigitalVault3D.kt: 5ba15b1cf6dfcf5879d4d9b73145e07b31e3dc15
+- FolioNaturalAtmosphere.kt: 8949083bffa18c0a9aafac2c51d56313fd3205cc
+- MainActivity.kt: 6f8c8c411b87a7d60a9e4d53a3d4a21baa169b67
+- 29-reference map: 335213485953798579837c5283b668de12d3b25b
+
+### Explicitly not accepted by Gate 2
+- Actual rendered screenshot comparison across all 29 references; photo crop/gradient/contrast and production photography licence/provenance.
+- True Glass refraction/blur and fallback renderer fidelity; Milky Opal/Blue System Core material fidelity; 3D frame-time/GPU/thermal performance.
+- Actual 1.5x/2x Android rendering, fold/tabletop hinge geometry, TalkBack traversal, dialog focus restoration, hardware keyboard/IME behavior, Android Settings reduced-motion round-trip and physical device interaction.
+These are Gate 3 runtime/visual acceptance items, not source-only criteria.
+
+### Verification truth
+- No Gradle/Kotlin compile, lint, unit/Robolectric/UI/instrumentation tests, emulator screenshot, APK, TalkBack session, hardware keyboard, GPU profile, staging request, migration or deployment was run in the source-completion work block.
+- Earlier Run #882 passed on old commit ab3bb44...; Run #884 was skipped on its then-current head. Neither validates the current source closure head.
+- The next authorised action is a full tagged Gate 3/Gate 5 validation against the exact new PR head. Fix failures only from logs/artifacts and rerun the complete suite on the combined head.
+- PR #8 remains Open / Draft / Unmerged. No merge, production deploy, live migration, secret/signer change, paid enablement or destructive storage operation is included in this closure.
+
+### Gate ledger after this decision
+- Gate 1 — Research/reference mapping: source research and mapping completed; rendered/licensing acceptance remains separate.
+- Gate 2 — Replacement UI source implementation: COMPLETE.
+- Gate 3 — Rendered UI/accessibility/device acceptance: OPEN.
+- Gate 4 — Backend/Render/Neon/S3 staging integration and migration reconciliation: OPEN.
+- Gate 5 — Current-head software verification/CI/debug APK: OPEN.
+- Gate 6 — Independent professional security assessment and remediation/retest: OPEN.
+- Gate 7 — Production identity/signing/release and final approval: OPEN.
+- AI provider/runtime: researched only, disabled, and deferred until eligibility/privacy/minor-safety/zero-spend/evaluation gates pass.
