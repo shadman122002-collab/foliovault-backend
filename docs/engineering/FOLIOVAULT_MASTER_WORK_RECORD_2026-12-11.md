@@ -2547,3 +2547,30 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - Gate 6: no independent security assessment/retest. Key Attestation trust, step-up/MFA/bot challenge and comprehensive chat-abuse moderation remain open.
 - Gate 7: production application ID, existing signer/key custody, physical-device acceptance and release-signed APK remain unverified. AI provider features remain disabled pending privacy/age/cost/zero-spend gates.
 - No PR merge, production deployment, live migration, production secret/signer change, paid resource enablement, or broad storage deletion was performed.
+
+
+## 13 December 2026 — Run #857 backend regression findings and current test corrections
+
+### Exact CI findings — Run #857
+- Run #857 / ID `49086462573` checked out `5abd28c445356f89813b5ff14ce263bd5808d7a4`.
+- SQLite backend result: **2 failed, 63 passed, 1 skipped**. PostgreSQL 18 backend result: **2 failed, 64 passed**. Both failures were identical across DB lanes:
+  1. `test_owner_upload_fails_closed_when_managed_storage_quota_is_reached` used a 14-byte environment cap, while the Settings field correctly rejects values below 1 MiB. The test failed at Settings construction before reaching the expected HTTP 507.
+  2. `test_source_pdf_upload_returns_success_when_commit_acknowledgement_is_lost` asserted HTTP 200, while the existing upload contract correctly returns HTTP 201 Created after the server reads back the already-committed Document ID.
+- Neither failure indicates a production path failure: the first is an invalid test configuration; the second confirms the new ambiguous-commit handler returns the saved document response and avoids duplicate upload. Still, test expectation failures are blocking validation and are recorded as such.
+- Android lint/Robolectric/debug task on #857 remained in progress at the last poll; no Android test or screenshot result from that run is claimed. Run #857 is not a current-head verification run.
+
+### Corrections in the current branch
+- Quota test now seeds a 1 MiB managed object and sets `MAX_MANAGED_STORAGE_BYTES=1048576`, matching the documented field bounds. It clears the cached `get_settings` object once after setting the test environment.
+- Lost-commit-ack test now expects **201** and verifies the single committed Document, existing encrypted object and removal of its cleanup reservation. The handler's read-back recovery and success response remain unchanged.
+- Commits: bounded quota fixture `a82d5c6a52c52eeb5f789c5f49b76bd0803dd588`; settings cache clear `118756c0f5bf14e941ddbbc94b1eae2ddf7c2f69`; duplicate cache-clear removal `2e9a5c595576f3f1d3e34fa8ed7cb55cfdb7cf2c`; HTTP status contract correction `ae3fe0863663fb84581ab2e8bc000a884e6489aa`.
+- The 14-byte/200-status failures are tied to Run #857's old checkout. The current source needs new SQLite/PostgreSQL execution before these fixes can be called passing.
+
+### Current head and validation
+- Current code/test head immediately before this record update: `ae3fe0863663fb84581ab2e8bc000a884e6489aa`.
+- Run #866 / ID `49086995795` was pending on the earlier checkout `dc5e7385d8fc0474919da3395bfe4b90e14c834d`; it cannot validate the last HTTP-status test correction.
+- This update carries `[gate3]` and triggers a new full exact-head validation on the combined code, source-audit, reference-map and work-record checkpoint.
+
+### Gate boundary
+- Backend Gate 5 remains open until both SQL lanes pass with the corrected tests, revisions `0013` and `0014`, and the new storage quota/cache invalidation/deletion coverage.
+- Android screenshot pipeline and UI acceptance remain pending. No PNG pixels, current-head instrumentation result or release APK have yet been verified.
+- No production merge/deployment/live migration or production secret/signing change was performed.
