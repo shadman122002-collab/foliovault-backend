@@ -427,7 +427,10 @@ private fun ReaderZoomInButton(zoom: Float, privacyVeil: Boolean, onClick: () ->
 
 @Composable
 private fun ReaderBedtimeButton(bedtime: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.semantics { stateDescription = if (bedtime) "Bedtime tone on" else "Bedtime tone off" },
+    ) {
         Icon(
             if (bedtime) Icons.Rounded.LightMode else Icons.Rounded.Bedtime,
             if (bedtime) "Turn off bedtime tone" else "Bedtime reading tone",
@@ -437,7 +440,10 @@ private fun ReaderBedtimeButton(bedtime: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun ReaderBreakButton(breakMode: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.semantics { stateDescription = if (breakMode) "Reading paused" else "Reading active" },
+    ) {
         Icon(
             if (breakMode) Icons.Rounded.PlayCircle else Icons.Rounded.Coffee,
             if (breakMode) "Resume reading" else "Take a reading break",
@@ -447,7 +453,11 @@ private fun ReaderBreakButton(breakMode: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun ReaderLampButton(lampLowered: Boolean, privacyVeil: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = !privacyVeil) {
+    IconButton(
+        onClick = onClick,
+        enabled = !privacyVeil,
+        modifier = Modifier.semantics { stateDescription = if (lampLowered) "Lamp lowered" else "Lamp retracted" },
+    ) {
         Icon(
             Icons.Rounded.LightMode,
             if (lampLowered) "Retract lamp" else "Lower lamp",
