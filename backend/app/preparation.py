@@ -56,6 +56,7 @@ def _delete_or_track_orphan(
                     blob_key=blob_key,
                 )
             )
+        invalidate_storage_inventory(db)
         db.commit()
     else:
         existing = db.scalar(
@@ -111,15 +112,15 @@ def _retry_orphan_cleanup(
     pending = db.scalars(
         select(PreparedPageCleanup).where(PreparedPageCleanup.device_id == device_id)
     ).all()
-    deleted_any = False
+    attempted_any = False
     for orphan in pending:
+        attempted_any = True
         try:
             store.delete_encrypted_blob(orphan.blob_key)
         except Exception:
             continue
         db.delete(orphan)
-        deleted_any = True
-    if deleted_any:
+    if attempted_any:
         invalidate_storage_inventory(db)
     db.commit()
     return True
@@ -131,6 +132,7 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
     db = SessionLocal()
     plaintext_pdf: bytearray | None = None
     worker_token: str | None = None
+    storage_write_attempted = False
     try:
         device = db.get(DeviceBinding, device_id)
         document = db.get(Document, document_id)
@@ -307,6 +309,7 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 settings.MAX_MANAGED_STORAGE_BYTES,
             )
             progress_at = datetime.now(timezone.utc)
+            storage_write_attempted = True
             store.put_encrypted_blob(blob_key, encrypted_png)
             record_managed_storage_write(quota_lock, len(encrypted_png))
             db.add(
@@ -385,6 +388,12 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             db.commit()
     except Exception:
         db.rollback()
+        if storage_write_attempted:
+            try:
+                invalidate_storage_inventory(db)
+                db.commit()
+            except Exception:
+                db.rollback()
         job = db.scalar(
             select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
         )
