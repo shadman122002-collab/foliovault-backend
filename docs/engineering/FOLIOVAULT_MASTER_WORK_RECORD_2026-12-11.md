@@ -2649,40 +2649,51 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 No merge, production deployment, live migration, production secret/signing edit, paid enablement or destructive storage operation was performed in this update.
 
 
-## 13 December 2026 — renewed completion instruction, adult-audience requirement and provider-terms research
+## 13 December 2026 — provider terms research and product-audience correction
 
-### User direction
-- User instructed that all remaining work continue toward app readiness and explicitly stated the intended FolioVault audience is 18+ engineering students.
-- Record this as the intended audience requirement. Student status is not proof of age, and this statement does not prove that an age-assurance/access policy is implemented. Any provider with adult-only or under-18 access restrictions must be evaluated against the actual enforced audience and provider terms; do not use a checkbox or audience description as age verification.
-- Continue authorized source, research, test and staging work. This does not authorize PR merge, production deployment, production database migration, production secret changes, paid resources or destructive storage actions.
+### Product-audience correction — supersedes the earlier assistant inference
+- An earlier assistant-generated record incorrectly stated that the product owner had specified FolioVault as an 18+ only product for engineering students.
+- The user's comment that engineering students are often 18+ was context in a discussion about third-party provider age terms. It was **not** approval of an 18+ FolioVault audience requirement.
+- Do not describe FolioVault as 18+ only, add a product-wide age gate, or exclude under-18 FolioVault users based on that earlier assistant inference. The product audience is not defined as adults-only by this statement. Any new product-level age restriction requires explicit product-owner approval.
+- This correction does not waive provider-specific account eligibility, age clauses, guardian permission, application-audience exclusions, child-safety, privacy or applicable legal requirements. Evaluate those against each provider's current contract and FolioVault's actual distribution/use; do not convert provider-specific restrictions into a blanket FolioVault policy.
+- Student status is not reliable age evidence. Do not use a label or unchecked checkbox as age verification.
 
-### AI provider terms research extension
-- Updated `docs/engineering/FOLIOVAULT_AI_SECURITY_ARCHITECTURE_AND_MINOR_SAFETY_RESEARCH_2026-12-13.md` (commit `94e75441c940d9ed647e515e68ebb79e1d2d5ae0`).
-- Added current official OpenAI Terms of Use and OpenAI API Under-18 guidance, and Google Cloud Generative AI Service Specific Terms section 20(d).
-- OpenAI's published Terms state minimum age 13 or local digital-consent age, and parental/legal guardian permission for under-18 users; OpenAI API guidance requires additional safeguards for apps serving minors. Source: https://platform.openai.com/policies/terms-of-use and https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance
-- Google Cloud Generative AI Service Specific Terms prohibit use in an application directed toward or likely to be accessed by under-18 individuals. Source: https://cloud.google.com/terms/service-terms
-- Consequence: do not assume Google Cloud Generative AI Services are compatible by default; the actual app audience, enforcement, service-specific contract, account and current terms must be verified. OpenAI API eligibility is also conditional on terms, safeguards and applicable law. No provider is approved and no AI key, billing, request or user data was used.
-- OWASP GenAI LLM Top 10 2026 and the prior gateway/privacy/zero-spend architecture remain in the AI research addendum.
+### Provider-terms research extension
+- Checked official OpenAI Terms of Use and API Under-18 guidance, plus Google Cloud Generative AI Service Specific Terms on 13 December 2026.
+- OpenAI Terms describe a minimum age of 13 or the local digital-consent age and parent/legal-guardian permission for users under 18. OpenAI's API Under-18 guidance calls for additional safeguards for applications serving minors and applicable child-safety/privacy compliance; it is not a blanket ban on all under-18 API use.
+- Google Cloud Generative AI Service Specific Terms section 20(d) prohibit use of a Google Cloud Generative AI Service in an application directed toward or likely to be accessed by under-18 individuals. Gemini Developer API terms are a separate service contract and must be reviewed separately.
+- Provider research conclusion: no provider is approved for production. The AI Education Tutor and protected-PDF Assistant remain separate. No provider account, API key, billing configuration, live model request, provider integration, AI UI, route, database table or sandbox deployment was created.
+- Corrected `docs/engineering/FOLIOVAULT_AI_SECURITY_ARCHITECTURE_AND_MINOR_SAFETY_RESEARCH_2026-12-13.md` to remove the false 18+ product-audience claim and distinguish provider restrictions from FolioVault product policy. Commit: `e0300d73c0007f6cfac3441dc5c8836f30b44a86`.
+- Existing absolute AI boundary remains: never send protected PDFs, page images, extracted protected text, document keys, activation/share codes, credentials, tokens, private keys or storage object keys to an external AI provider. AI must not authorize access, bans, sessions or renewals. Cost must remain technically hard-capped at zero with no paid fallback before any future trial.
 
-### Validation state observed during this continuation
-- Canonical PR #8 remains open, draft and unmerged. Branch: `work/folio-ui-source-completion-20261209`; base/main: `0a725c339863fe0894871da14d546380b64aba87`.
-- At the time of this checkpoint, latest branch/PR HEAD was `94e75441c940d9ed647e515e68ebb79e1d2d5ae0` (AI terms addendum update). A subsequent Master Work Record commit will advance HEAD again and trigger another run.
-- Run #872 / ID `49087663906` checked out `9f9a2341fe5355f66f71557d192b057f6a9e1de6`: SQLite/backend job succeeded; PostgreSQL 18/backend job succeeded; Android job was still running at the latest inspection in its combined lint/Robolectric/debug APK step. This is partial evidence on an older checkout, not current-head complete validation. The active Android job log download returned BlobNotFound while it was still running; step summaries confirmed the Android validation step was in progress and the instrumented emulator phase had not started.
-- Run #874 / ID `49088388670` on `0784bb12112ee3d72e9a5b026c971f0c06be0b16` was pending behind the older concurrency group.
-- Run #875 / ID `49088862785` on `94e75441c940d9ed647e51557d192b057f6a9e1de0` was queued. Neither #874 nor #875 is a pass.
-- Earlier #857 and #872 checkouts are not current-head proof. Do not use a successful backend lane from an older head to mark latest full CI complete.
+### Bot challenge and Android integrity research
+- Added `docs/security/FOLIOVAULT_BOT_CHALLENGE_AND_ANDROID_INTEGRITY_RESEARCH_2026-12-13.md` (commit `421ced6c492c585ae5bcc6e0a067c37e70483041`).
+- Official Cloudflare documentation confirms Turnstile requires a browser environment and uses WebView in native mobile apps. Its backend Siteverify validation is mandatory; tokens are documented as valid for 300 seconds and intended for single use.
+- Official Android documentation describes Play Integrity as server-verifiable app/device/account integrity signals, not a human CAPTCHA. Standard request `requestHash` should bind the verdict to a request; Google Cloud project and Play Console configuration are prerequisites for the relevant production setup and quota-increase path.
+- Recommendation: preserve the native UI and assess Play Integrity only after production application ID, signer custody and Play distribution are decided. Turnstile WebView remains an optional separate challenge flow only if a specific threat justifies its extra WebView/cookie/accessibility surface. Neither replaces authentication, device-bound request proof, MFA/step-up, server-side authorization or rate limits.
+- No Turnstile widget, WebView challenge, Play Integrity dependency, Google Cloud project, Play Console link, secret, API route or backend validation code was created or enabled.
 
-### Remaining work — not waived by the user's request to finish
-1. Latest-head Android lint/unit/Robolectric/debug APK and Android emulator instrumentation must pass; inspect test reports and actual screenshot pixels.
-2. Expand UI acceptance beyond Welcome: Owner/Recipient workspaces, Liquid Glass navigation, vault transition, protected Reader, Lamp, tablet/foldable/landscape, font scaling, TalkBack, reduced motion, contrast and representative-device GPU/frame profiling.
-3. Reconcile every source material and all 29 ZIP references with active screen/component source and the latest user-authored text. Source mapping is not rendered acceptance; do not mark all 29 images accepted merely because they have mapping rows.
-4. Complete current-head backend API/security/concurrency/migration CI and staging integration; Neon/Render evidence must be real and environment-scoped.
-5. Complete device identity/attestation feasibility and supported-device policy, physical-device tests, prepared-PDF performance, storage lifecycle and deployment/health checks.
-6. Obtain independent security assessment/retest evidence; source review alone is not an independent audit.
-7. Confirm production application ID, signer custody and release configuration before any production-signed APK. Debug APK is not a release binary.
-8. AI remains design/research only until intended audience enforcement, provider eligibility/terms, privacy/retention/region, hard zero-spend, evaluation and explicit provider-integration approval are all satisfied. Protected PDF data remains excluded.
+### Current source and CI evidence after the documentation updates
+- Canonical repository: `shadman122007/foliovault-backend`; PR #8 remains open, draft and unmerged; working branch `work/folio-ui-source-completion-20261209`; base `main` = `0a725c339863fe0894871da14d546380b64aba87`.
+- Latest observed PR head before this Master Work Record update: `421ced6c492c585ae5bcc6e0a067c37e70483041`; GitHub reported `mergeable=false` at that observation. The reason has not yet been established; inspect the live base/main and merge-conflict state before drawing a conclusion. Do not merge.
+- Current-head push workflow #880 / ID `49089728461` on `421ced6c...` completed **skipped** because the commit was documentation-only and did not carry the `[gate3]` trigger. Combined commit statuses were empty. This is not a current-head test pass.
+- Gate 3 run #878 / ID `49088941127` on earlier head `f17a0df96d7fa836cd6e510fd4d4b9b4ac167737` was still pending with no jobs allocated at the latest check.
+- Older Gate 3 run #872 / ID `49087663906` checked out `9f9a2341fe5355f66f71557d192b057f6a9e1de6`. Its SQLite backend lane and PostgreSQL 18 backend lane completed successfully. Android lint/Robolectric/debug APK step completed successfully and a debug APK artifact was uploaded, but Android 16 instrumentation remained in progress at the latest poll. This run is not evidence for the newer head.
+- Run #872 debug artifact: `foliovault-debug-apk`, artifact ID `16666190493`, size 41,478,383 bytes, SHA-256 digest `44d4a0fd70a1e3a49cc4cd9dd9862246aaf10b08a5ee6fa0cbffb1eb260c8923`. It is a CI debug artifact from older commit `9f9a234...`, not a release-signed or current-head APK. It is not the user's release candidate.
+- Older run #857 / ID `49086462573` on `5abd28c445356f89813b5ff14ce263bd5808d7a4` failed: two backend test expectations/configuration failures were later corrected in subsequent source commits; Android instrumentation also reported that the Welcome "Connect to vault" action was not found in the accessibility window (3 tests, 1 failure). Treat this as an older failed test result, not a current-head failure. The instrumentation failure still needs a completed later run and proper diagnosis.
+- No current-head Android instrumentation completion, full CI pass, rendered screenshot acceptance, TalkBack/foldable/large-font acceptance, staging round-trip, physical-device acceptance, production configuration, APK release signing or independent security assessment is recorded.
 
-No source runtime change, test pass, production action, PR merge or release was claimed in this checkpoint.
+### Remaining gates and exact next checkpoint
+1. Inspect why current PR metadata reports `mergeable=false` by refreshing `main`, PR and branch comparison; no merge is authorized.
+2. Retrieve the final Run #872 Android 16 instrumentation result and artifacts/logs if the run completes. Diagnose the Welcome accessibility test failure from the XML/logcat and active Compose semantics; do not treat the old failure as fixed merely because test source changed.
+3. Once the older in-progress Gate 3 run releases its concurrency slot, run exact-head `[gate3]` verification and require SQLite/PostgreSQL 18, Android lint, Robolectric, instrumentation, screenshot inspection and debug artifact provenance to complete successfully.
+4. Continue visual acceptance across Owner/Recipient routes, Liquid Glass navigation, vault, Reader/Lamp, tablet/foldable/landscape, 1.5x/2x fonts, TalkBack, reduced motion, contrast and 3D performance. The 29-image mapping is source traceability, not rendered acceptance.
+5. Complete staging-only Render/Neon/S3 integration after service/config access is authorized; live workspace selection and Neon migration remain unperformed.
+6. Close privileged MFA/step-up, bot protection and device attestation design/implementation gaps; then run regression and the independent professional security assessment/retest.
+7. Complete physical-device acceptance, production application ID/signer custody and release-signed APK only under the approved release process.
+8. Keep AI research/design in scope but runtime disabled until provider eligibility, privacy/retention/region, zero-spend, multilingual quality, evaluation and explicit integration approval pass.
+
+No production merge, deployment, live migration, secret/signer change, paid resource enablement, destructive storage operation, provider integration, current-head test pass or release was performed in this update.
 
 
 ## 13 December 2026 — Android CI timeout hardening
