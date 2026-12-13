@@ -16,6 +16,8 @@ from PIL import Image, ImageChops
 import pypdfium2 as pdfium
 import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -33,14 +35,17 @@ from app.database import Base, SessionLocal, engine  # noqa: E402
 from app import main as main_module  # noqa: E402
 from app.main import app, limiter  # noqa: E402
 from app.storage import get_blob_store as build_blob_store  # noqa: E402
+from app.source_blob_cleanup import process_source_blob_cleanup  # noqa: E402
 from app.models import (  # noqa: E402
     ActivationCode,
     DeviceBinding,
+    Document,
     GlobalDeviceBan,
     DocumentPreparation,
     OwnerCredential,
     PreparedPage,
     PreparedPageCleanup,
+    SourceBlobCleanup,
     SecurityAuditEvent,
     VaultNotification,
 )
@@ -1927,3 +1932,152 @@ def test_owner_storage_inventory_counts_managed_objects_and_requires_owner():
 
         unauthenticated = client.get("/api/v1/owner/storage/inventory")
         assert unauthenticated.status_code == 401
+
+
+class _FailingDeleteBlobStore:
+    def __init__(self):
+        self.objects: dict[str, bytes] = {}
+        self.fail_deletes = True
+
+    def put_encrypted_blob(self, blob_key: str, ciphertext: bytes) -> None:
+        self.objects[blob_key] = ciphertext
+
+    def get_encrypted_blob(self, blob_key: str) -> bytes:
+        return self.objects[blob_key]
+
+    def delete_encrypted_blob(self, blob_key: str) -> None:
+        if self.fail_deletes:
+            raise OSError("injected object-store deletion failure")
+        self.objects.pop(blob_key, None)
+
+    def get_inventory(self, prefixes: tuple[str, ...]) -> dict[str, tuple[int, int]]:
+        return {
+            prefix: (
+                sum(1 for key in self.objects if key.startswith(prefix)),
+                sum(len(value) for key, value in self.objects.items() if key.startswith(prefix)),
+            )
+            for prefix in prefixes
+        }
+
+
+def test_source_pdf_upload_commit_failure_keeps_retryable_exact_key_cleanup(monkeypatch):
+    store = _FailingDeleteBlobStore()
+    monkeypatch.setattr(main_module, "get_blob_store", lambda _settings: store)
+
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+
+        original_commit = Session.commit
+
+        def fail_document_commit(session):
+            if any(isinstance(entity, Document) for entity in session.new):
+                raise SQLAlchemyError("injected Document commit failure")
+            return original_commit(session)
+
+        monkeypatch.setattr(Session, "commit", fail_document_commit)
+        response = client.post(
+            "/api/v1/owner/documents",
+            headers={"Authorization": f"Bearer {owner_token}"},
+            files={"file": ("orphan-risk.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": "Orphan risk",
+                "recipient_label": "Alex Rivera",
+                "owner_note": "",
+            },
+        )
+
+    assert response.status_code == 503, response.text
+    assert response.json()["detail"]["code"] == "DOCUMENT_RECORD_SAVE_FAILED"
+    assert len(store.objects) == 1
+
+    with SessionLocal() as db:
+        intent = db.scalar(select(SourceBlobCleanup))
+        assert intent is not None
+        assert intent.blob_key in store.objects
+        assert intent.blob_key.startswith("documents/")
+        assert intent.attempt_count == 1
+        assert db.scalar(select(Document.id).where(Document.blob_key == intent.blob_key)) is None
+        blob_key = intent.blob_key
+        intent.cleanup_after = datetime.now(timezone.utc) - timedelta(seconds=1)
+        db.commit()
+
+        store.fail_deletes = False
+        summary = process_source_blob_cleanup(db, store, limit=5)
+        assert summary == {
+            "checked": 1,
+            "deleted": 1,
+            "preserved": 0,
+            "retry_pending": 0,
+            "blocked": 0,
+        }
+        assert db.scalar(select(SourceBlobCleanup.id).where(SourceBlobCleanup.blob_key == blob_key)) is None
+
+    assert blob_key not in store.objects
+
+
+def test_source_blob_cleanup_preserves_any_object_referenced_by_document():
+    store = _FailingDeleteBlobStore()
+    now = datetime.now(timezone.utc)
+    blob_key = f"documents/{uuid.uuid4()}.enc"
+    store.objects[blob_key] = b"encrypted-pdf"
+
+    with SessionLocal() as db:
+        db.add(
+            Document(
+                id=str(uuid.uuid4()),
+                title="Retained PDF",
+                recipient_label="Alex Rivera",
+                owner_note="",
+                blob_key=blob_key,
+                wrapped_dek_b64="wrapped",
+                dek_nonce_b64="nonce",
+                pdf_nonce_b64="nonce",
+                file_size_bytes=128,
+                page_count=1,
+                plaintext_sha256="a" * 64,
+                is_enabled=True,
+            )
+        )
+        db.add(
+            SourceBlobCleanup(
+                blob_key=blob_key,
+                attempt_count=0,
+                cleanup_after=now - timedelta(seconds=1),
+                created_at=now - timedelta(minutes=1),
+                updated_at=now,
+            )
+        )
+        db.commit()
+
+        summary = process_source_blob_cleanup(db, store, limit=5, now=now)
+        assert summary["preserved"] == 1
+        assert summary["deleted"] == 0
+        assert store.objects[blob_key] == b"encrypted-pdf"
+        assert db.scalar(select(SourceBlobCleanup.id).where(SourceBlobCleanup.blob_key == blob_key)) is None
+
+
+def test_source_blob_cleanup_never_deletes_unmanaged_keys():
+    store = _FailingDeleteBlobStore()
+    now = datetime.now(timezone.utc)
+    untrusted_key = "other-prefix/private-object.enc"
+    store.objects[untrusted_key] = b"must-not-delete"
+
+    with SessionLocal() as db:
+        db.add(
+            SourceBlobCleanup(
+                blob_key=untrusted_key,
+                attempt_count=0,
+                cleanup_after=now - timedelta(seconds=1),
+                created_at=now - timedelta(minutes=1),
+                updated_at=now,
+            )
+        )
+        db.commit()
+
+        summary = process_source_blob_cleanup(db, store, limit=5, now=now)
+        assert summary["blocked"] == 1
+        assert summary["deleted"] == 0
+        assert store.objects[untrusted_key] == b"must-not-delete"
+        blocked = db.scalar(select(SourceBlobCleanup).where(SourceBlobCleanup.blob_key == untrusted_key))
+        assert blocked is not None
+        assert blocked.last_error_code == "INVALID_MANAGED_KEY"
