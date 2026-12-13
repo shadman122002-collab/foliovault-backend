@@ -51,6 +51,9 @@ class Settings(BaseSettings):
 
     MAX_PDF_UPLOAD_BYTES: int = 20_971_520  # 20 MB
     MAX_PDF_PAGES: int = 100
+    # Keep managed object storage below Neon Free's documented 5 GB/project limit,
+    # leaving 1 GB headroom for untracked objects and provider-side overhead.
+    MAX_MANAGED_STORAGE_BYTES: int = 4_000_000_000
     RENDER_MAX_CONCURRENCY: int = 1
     RENDER_TIMEOUT_SECONDS: int = 25
     RENDER_WORKER_MEMORY_MB: int = 512
