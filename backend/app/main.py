@@ -96,7 +96,11 @@ from app.security import (
 )
 from app.storage import get_blob_store
 from app.source_blob_cleanup import (
+    StorageQuotaExceeded,
+    StorageQuotaUnavailable,
+    lock_storage_capacity,
     process_source_blob_cleanup,
+    record_managed_storage_write,
     reserve_source_blob_cleanup_intent,
     schedule_source_blob_cleanup,
 )
@@ -712,7 +716,41 @@ async def upload_document(
             )
 
     try:
+        quota_lock = lock_storage_capacity(
+            db,
+            blob_store,
+            len(envelope.ciphertext),
+            settings.MAX_MANAGED_STORAGE_BYTES,
+        )
+    except StorageQuotaExceeded as exc:
+        db.delete(cleanup_intent)
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_507_INSUFFICIENT_STORAGE,
+            detail={
+                "code": "STORAGE_QUOTA_EXCEEDED",
+                "message": "The managed encrypted-storage allowance is full. Remove unused protected documents or review the configured storage limit before uploading more.",
+            },
+        ) from exc
+    except (StorageQuotaUnavailable, Exception) as exc:
+        # No object has been written. Keep failure handling durable if the
+        # database/inventory operation itself was interrupted.
+        try:
+            schedule_source_blob_cleanup(db, blob_key, "STORAGE_QUOTA_CHECK_FAILED")
+            process_source_blob_cleanup(db, blob_store, limit=1)
+        except Exception:
+            db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "STORAGE_QUOTA_UNAVAILABLE",
+                "message": "Current managed storage usage could not be verified. The upload was stopped safely; retry after storage health is restored.",
+            },
+        ) from exc
+
+    try:
         blob_store.put_encrypted_blob(blob_key, envelope.ciphertext)
+        record_managed_storage_write(quota_lock, len(envelope.ciphertext))
     except Exception as exc:
         try:
             schedule_source_blob_cleanup(db, blob_key, "OBJECT_UPLOAD_FAILED")
