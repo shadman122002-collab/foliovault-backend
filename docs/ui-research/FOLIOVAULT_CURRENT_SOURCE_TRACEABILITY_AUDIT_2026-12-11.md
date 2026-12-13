@@ -1077,3 +1077,24 @@ This is source/API contract review and read-back only. No Kotlin build, lint, un
 - MainActivity/Root source enables edge-to-edge and IME insets; Welcome content is scrollable with status/navigation/IME padding; Reader uses safe drawing insets. These are source observations, not measured keyboard or fold behavior.
 - Current Root blob: `cbf91b9fa902a309ac266764fa120b9d5b20a8de`.
 - No build/compile/lint/test/render/TalkBack/keyboard/Settings round-trip/foldable/GPU/APK/staging/migration/deploy was run. Runtime acceptance remains Gate 3.
+
+
+## 13 December 2026 — Gate 2 replacement UI source milestone closure
+
+**Gate 2 — Source Implementation: COMPLETE (source milestone only).** This supersedes earlier entries in this audit that described Gate 2 source work as still in progress. It does not imply Gate 3 runtime/visual acceptance.
+
+### Reconciled source evidence
+- Active implementation read-back was performed for OwnerViewModel, RecipientViewModel, FolioVaultRoot, Owner Profile, Owner Security, Protected Reader, 3D vault/reveal, natural atmosphere and MainActivity.
+- Active source blobs: OwnerViewModel `0dab687c22eef612235d5f14fb6b7487899434c8`; RecipientViewModel `d531618a26962492398bf81262fd1dbfa3676182`; Root `cbf91b9fa902a309ac266764fa120b9d5b20a8de`; OwnerProfile `c161cf193193552db29c74e9ba6c39c704cd9fc5`; OwnerSecurity `b6ed32197fdcb535a40fd96244915ade7cd6daaf`; Reader `4af609ca42ce74edbd1ea9e9bda99f63159c559b`; 3D Vault `5ba15b1cf6dfcf5879d4d9b73145e07b31e3dc15`; Natural Atmosphere `8949083bffa18c0a9aafac2c51d56313fd3205cc`; MainActivity `6f8c8c411b87a7d60a9e4d53a3d4a21baa169b67`.
+- Fresh lexical active call-site recount: OwnerViewModel 43/43; RecipientViewModel 26/26; zero lexical orphans.
+- The 29-reference source map contains all 29 numbered image rows. All 18 prior “Partial” entries have been reclassified as deliberate FolioVault-specific adaptations or source-present with separate visual acceptance; no rows remain labelled Partial.
+- Active selected UI source scan found no TODO/FIXME/NotImplementedError, lorem ipsum, coming-soon copy, fake counts or fake progress. Single-line preview text is ellipsized rather than hard-clipped.
+- Focused source review covers adaptive 1.5x font/narrow-pane layouts, IME actions, named focus handoffs, heading/state semantics, reduced motion, Owner/Recipient chat refresh reconciliation, truthful dashboard loading/error values, preparation retry, authorization reveal, Reader fold fallback and avatar bitmap save lifecycle.
+
+### Source milestone exclusions
+- No Kotlin/Gradle compile, lint, tests, emulator render, screenshots, TalkBack, hardware keyboard, Android Settings round-trip, foldable/tabletop hardware, GPU/frame-time/thermal profile, APK, staging request, database migration or deployment was run as part of this source closure.
+- Photo crop/gradient/contrast and production-photo licensing; true Liquid Glass optics/fallback; Milky Opal/Blue Core material fidelity; cinematic camera/3D rendering; all 29 screenshot comparisons; font-scale/fold/TalkBack/keyboard runtime behavior remain Gate 3 acceptance.
+- Gate 5 exact-head software verification remains open. An earlier historical Run #882 is not current-head validation; Run #884 was skipped.
+
+### Result
+Gate 2 is closed for source implementation. Proceed to tagged current-head Gate 3/5 validation. Reopen Gate 2 only if that validation or the later rendered comparison produces a concrete source defect.
