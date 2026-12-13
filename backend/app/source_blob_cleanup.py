@@ -231,7 +231,10 @@ def process_source_blob_cleanup(
             deleted += 1
             deleted_any = True
 
-    if deleted_any:
+    # A failed object deletion may leave an orphan that was not included in
+    # the rolled-back writer counter. Force the next writer to measure the
+    # provider inventory even when cleanup itself must be retried.
+    if deleted_any or retry_pending > 0:
         invalidate_storage_inventory(db)
     db.commit()
     return {
