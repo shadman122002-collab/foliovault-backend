@@ -334,7 +334,6 @@ private fun WelcomeVault(
     onOwner: () -> Unit,
     onRecipient: () -> Unit,
 ) {
-    val context = LocalContext.current
     val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     val connected = ownerState.serviceHealth != null
     var approachStarted by remember { mutableStateOf(false) }
@@ -1860,7 +1859,6 @@ private fun MessengerMessageBubble(
 
 @Composable
 private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String, onDraft: (String) -> Unit) {
-    val context = LocalContext.current
     val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     val messageListState = rememberLazyListState()
     var reportNote by remember { mutableStateOf("") }
