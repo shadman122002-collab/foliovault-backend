@@ -378,3 +378,24 @@ Exact current source blobs:
 - Fresh lexical method-callsite recount: Owner 43 methods / 0 lexical orphans; Recipient 26 methods / 0 lexical orphans.
 - Commits: Owner ViewModel `32f709b69b8252d867cd3ed2bc7a535025a60e1f`, reset cleanup `683431e705b6a9d3ddada5760d29cd3dfb831f40`, Root retry `39a4d64104bc34382848d32ca0a09bffa1162cd8`.
 - Lexical callsite coverage is not evidence of Kotlin compilation, runtime reachability, API success or concurrency correctness.
+
+
+## 13 December 2026 — Gate 2 source closure and Gate 3/5 handoff
+
+**Gate 2 — replacement UI source implementation: COMPLETE.** This is a source milestone only; Gate 3 rendered acceptance and Gate 5 exact-head verification remain open.
+
+| Active source | Blob at closure |
+|---|---|
+| OwnerViewModel | `0dab687c22eef612235d5f14fb6b7487899434c8` |
+| RecipientViewModel | `d531618a26962492398bf81262fd1dbfa3676182` |
+| FolioVaultRoot | `cbf91b9fa902a309ac266764fa120b9d5b20a8de` |
+| OwnerProfileScreen | `c161cf193193552db29c74e9ba6c39c704cd9fc5` |
+| OwnerSecurityScreen | `b6ed32197fdcb535a40fd96244915ade7cd6daaf` |
+| FolioProtectedReader | `4af609ca42ce74edbd1ea9e9bda99f63159c559b` |
+| FolioDigitalVault3D | `5ba15b1cf6dfcf5879d4d9b73145e07b31e3dc15` |
+| FolioNaturalAtmosphere | `8949083bffa18c0a9aafac2c51d56313fd3205cc` |
+| MainActivity | `6f8c8c411b87a7d60a9e4d53a3d4a21baa169b67` |
+
+Fresh source lexical recount: OwnerViewModel 43 methods / 0 lexical orphans; RecipientViewModel 26 methods / 0 lexical orphans. The 29-reference map includes all 29 rows and contains no remaining Partial labels. This remains source traceability; it does not prove screen render, API behavior, runtime reachability or platform accessibility acceptance.
+
+The next workflow commit is tagged `[gate3]` to run both Android and backend validation lanes on the exact latest branch head. Review the returned run's checked-out SHA, job logs, JUnit/instrumentation reports, screenshots and APK artifact provenance; historical run #882 is not current-head evidence. Do not merge, deploy, migrate a live database or change production signing/secrets.
