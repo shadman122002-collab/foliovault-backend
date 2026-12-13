@@ -343,9 +343,10 @@ class FolioVaultUiAcceptanceInstrumentedTest {
         var scenario: ActivityScenario<MainActivity>? = null
         try {
             readShellOutput("settings put global animator_duration_scale 0")
-            scenario = launchAcceptanceActivity()
+            val activeScenario = launchAcceptanceActivity()
+            scenario = activeScenario
             installHarness(
-                scenario = scenario,
+                scenario = activeScenario,
                 role = "owner",
                 ownerState = sampleOwnerState(),
                 recipientState = sampleRecipientState(),
@@ -373,14 +374,15 @@ class FolioVaultUiAcceptanceInstrumentedTest {
             readShellOutput("wm size 1280x1600")
             readShellOutput("wm density 320")
             SystemClock.sleep(500L)
-            scenario = launchAcceptanceActivity()
+            val activeScenario = launchAcceptanceActivity()
+            scenario = activeScenario
             installHarness(
-                scenario = scenario,
+                scenario = activeScenario,
                 role = "owner",
                 ownerState = sampleOwnerState(),
                 recipientState = sampleRecipientState(),
             )
-            scenario.onActivity { activity ->
+            activeScenario.onActivity { activity ->
                 assertTrue(
                     "The emulator display override did not produce a large-screen window.",
                     activity.resources.configuration.screenWidthDp >= 600 &&
@@ -406,7 +408,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
                 verticalContent != null && verticalContent.left >= verticalHingeBounds.right - 16)
             captureDisplay("owner-book-fold")
 
-            scenario.onActivity { activity ->
+            activeScenario.onActivity { activity ->
                 val hinge = TestFoldingFeature(
                     activity = activity,
                     size = 4,
