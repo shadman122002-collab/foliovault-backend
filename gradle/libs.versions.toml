@@ -75,6 +75,7 @@ androidx-compose-material3 = { group = "androidx.compose.material3", name = "mat
 haze-core = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "haze" }
 haze-glass = { group = "dev.chrisbanes.haze", name = "haze-glass", version.ref = "haze" }
 androidx-window = { group = "androidx.window", name = "window", version.ref = "windowManager" }
+androidx-window-testing = { group = "androidx.window", name = "window-testing", version.ref = "windowManager" }
 androidx-compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
 androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
 sceneview = { group = "io.github.sceneview", name = "sceneview", version.ref = "sceneview" }
