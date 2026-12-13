@@ -741,6 +741,8 @@ class OwnerViewModel(
                 is VaultResult.Success -> {
                     val result = cleanup.data
                     when {
+                        result.blocked > 0 ->
+                            "Storage cleanup: ${result.blocked} record(s) blocked by key validation; manual review required."
                         result.retryPending > 0 ->
                             "Storage cleanup: ${result.deleted} removed; ${result.retryPending} retained for retry."
                         result.deleted > 0 ->
