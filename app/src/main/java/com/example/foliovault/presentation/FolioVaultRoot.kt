@@ -6,6 +6,7 @@ import android.content.ClipDescription
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
+import com.example.BuildConfig
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -144,12 +145,25 @@ fun FolioVaultRoot(
     recipient: RecipientViewModel,
     ownerState: OwnerUiState,
     recipientState: RecipientUiState,
+    initialRole: String = "welcome",
+    initialOwnerTab: String = "Overview",
+    initialRecipientTab: String = "Library",
+    enableWorkspaceRefreshEffects: Boolean = true,
+    showOwnerAuthorizationReveal: Boolean = true,
 ) {
+    // Route/state injection is reserved for debug UI-acceptance runs. It never
+    // participates in server authentication, Recipient activation or authorization.
+    check(BuildConfig.DEBUG || (
+        initialRole == "welcome" && initialOwnerTab == "Overview" &&
+            initialRecipientTab == "Library" && enableWorkspaceRefreshEffects &&
+            showOwnerAuthorizationReveal
+    )) { "FolioVault UI acceptance route injection is debug-build only." }
+
     val context = LocalContext.current
     val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
-    var role by remember { mutableStateOf("welcome") }
-    var ownerTab by remember { mutableStateOf("Overview") }
-    var recipientTab by remember { mutableStateOf("Library") }
+    var role by remember { mutableStateOf(initialRole) }
+    var ownerTab by remember { mutableStateOf(initialOwnerTab) }
+    var recipientTab by remember { mutableStateOf(initialRecipientTab) }
     var chatDraft by remember { mutableStateOf("") }
 
 
@@ -229,6 +243,8 @@ fun FolioVaultRoot(
                         onBack = { role = "welcome" },
                         chatDraft = chatDraft,
                         onChatDraft = { chatDraft = it },
+                        enableEntryRefresh = enableWorkspaceRefreshEffects,
+                        showAuthorizationReveal = showOwnerAuthorizationReveal,
                     )
                     else -> RecipientWorkspace(
                         state = recipientState,
@@ -236,6 +252,7 @@ fun FolioVaultRoot(
                         tab = recipientTab,
                         onTab = { recipientTab = it },
                         onBack = { role = "welcome" },
+                        enableEntryRefresh = enableWorkspaceRefreshEffects,
                     )
                 }
                 }
@@ -875,13 +892,15 @@ private fun OwnerWorkspace(
     onBack: () -> Unit,
     chatDraft: String,
     onChatDraft: (String) -> Unit,
+    enableEntryRefresh: Boolean,
+    showAuthorizationReveal: Boolean,
 ) {
     var revealComplete by remember { mutableStateOf(false) }
     LaunchedEffect(state.isAuthenticated) {
         if (!state.isAuthenticated) revealComplete = false
     }
     LaunchedEffect(state.isAuthenticated, tab) {
-        if (state.isAuthenticated) {
+        if (enableEntryRefresh && state.isAuthenticated) {
             // A restored Owner session must hydrate documents when the Owner workspace is first entered.
             // refreshDocuments also refreshes folders and storage after success, so skip duplicate requests during first hydration.
             if (!state.hasLoadedDocuments && !state.isLoadingDocuments) viewModel.refreshDocuments()
@@ -894,7 +913,7 @@ private fun OwnerWorkspace(
             }
         }
     }
-    if (state.isAuthenticated && state.hasLoadedDocuments && state.documentsLoadError == null && !revealComplete) {
+    if (showAuthorizationReveal && state.isAuthenticated && state.hasLoadedDocuments && state.documentsLoadError == null && !revealComplete) {
         FolioVaultAuthorizedReveal(
             title = "Owner vault",
             subtitle = "Owner authentication and document access verified",
@@ -2120,10 +2139,17 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
 }
 
 @Composable
-private fun RecipientWorkspace(state: RecipientUiState, viewModel: RecipientViewModel, tab: String, onTab: (String) -> Unit, onBack: () -> Unit) {
+private fun RecipientWorkspace(
+    state: RecipientUiState,
+    viewModel: RecipientViewModel,
+    tab: String,
+    onTab: (String) -> Unit,
+    onBack: () -> Unit,
+    enableEntryRefresh: Boolean,
+) {
     val boundVault = state.screenState as? RecipientScreenState.BoundVault
     LaunchedEffect(tab, boundVault?.grants?.bindings) {
-        if (tab == "Notifications" && boundVault != null) {
+        if (enableEntryRefresh && tab == "Notifications" && boundVault != null) {
             viewModel.refreshNotifications(boundVault.grants.bindings)
         }
     }
