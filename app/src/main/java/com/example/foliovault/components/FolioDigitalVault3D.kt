@@ -417,6 +417,81 @@ fun FolioDigitalVault3D(
         SphereNode(radius = 0.24f + (0.20f * p), position = Position(0f, 0f, 0.36f), materialInstance = glass)
         TorusNode(majorRadius = 0.38f + (0.10f * p), minorRadius = 0.014f, position = Position(0f, 0f, 0.28f), rotation = Rotation(x = 56f, y = 0f, z = twist * 1.5f), materialInstance = warmLight)
 
+        // ZIP reference #07: a faceted crystalline shield with an inset lock/keyhole
+        // and fine circuit traces. This is a visual security emblem around the Blue
+        // System Core, not a permission signal and never an alternative unlock control.
+        val shieldOuter = listOf(
+            0f to 0.78f,
+            0.62f to 0.43f,
+            0.57f to -0.24f,
+            0f to -0.74f,
+            -0.57f to -0.24f,
+            -0.62f to 0.43f,
+        )
+        for (index in shieldOuter.indices) {
+            val start = shieldOuter[index]
+            val end = shieldOuter[(index + 1) % shieldOuter.size]
+            val dx = end.first - start.first
+            val dy = end.second - start.second
+            CubeNode(
+                size = Size(
+                    kotlin.math.sqrt(dx * dx + dy * dy),
+                    0.052f,
+                    0.060f,
+                ),
+                position = Position(
+                    (start.first + end.first) / 2f,
+                    (start.second + end.second) / 2f,
+                    0.57f,
+                ),
+                rotation = Rotation(
+                    z = Math.toDegrees(kotlin.math.atan2(dy.toDouble(), dx.toDouble())).toFloat(),
+                ),
+                materialInstance = pearlLight,
+            )
+        }
+
+        val shieldInner = listOf(
+            0f to 0.47f,
+            0.37f to 0.25f,
+            0.33f to -0.16f,
+            0f to -0.48f,
+            -0.33f to -0.16f,
+            -0.37f to 0.25f,
+        )
+        for (index in shieldInner.indices) {
+            val start = shieldInner[index]
+            val end = shieldInner[(index + 1) % shieldInner.size]
+            val dx = end.first - start.first
+            val dy = end.second - start.second
+            CubeNode(
+                size = Size(
+                    kotlin.math.sqrt(dx * dx + dy * dy),
+                    0.022f,
+                    0.035f,
+                ),
+                position = Position(
+                    (start.first + end.first) / 2f,
+                    (start.second + end.second) / 2f,
+                    0.63f,
+                ),
+                rotation = Rotation(
+                    z = Math.toDegrees(kotlin.math.atan2(dy.toDouble(), dx.toDouble())).toFloat(),
+                ),
+                materialInstance = cyan,
+            )
+        }
+
+        // Symmetric etched traces lead toward the central lock without covering the
+        // core's emissive circuitry or adding a second credential/keypad surface.
+        CubeNode(size = Size(0.19f, 0.018f, 0.018f), position = Position(-0.43f, 0.12f, 0.65f), materialInstance = pearlLight)
+        CubeNode(size = Size(0.19f, 0.018f, 0.018f), position = Position(0.43f, 0.12f, 0.65f), materialInstance = pearlLight)
+        CubeNode(size = Size(0.018f, 0.18f, 0.018f), position = Position(-0.34f, -0.01f, 0.65f), materialInstance = cyan)
+        CubeNode(size = Size(0.018f, 0.18f, 0.018f), position = Position(0.34f, -0.01f, 0.65f), materialInstance = cyan)
+        SphereNode(radius = 0.105f, position = Position(0f, 0.105f, 0.70f), materialInstance = lockTitanium)
+        CubeNode(size = Size(0.085f, 0.23f, 0.060f), position = Position(0f, -0.045f, 0.70f), materialInstance = lockTitanium)
+        SphereNode(radius = 0.037f, position = Position(0f, 0.105f, 0.74f), materialInstance = warmLight)
+
         // Fine data conduits around the chamber perimeter.
         for (index in 0 until 8) {
             val angle = index * 45f
