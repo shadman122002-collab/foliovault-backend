@@ -460,11 +460,12 @@ private fun WelcomeVault(
 
 @Composable
 private fun RoleButton(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val sheenAlpha by animateFloatAsState(
         targetValue = if (pressed) 0.22f else 0f,
-        animationSpec = tween(130),
+        animationSpec = if (systemAnimationsEnabled) tween(130) else snap(),
         label = "role-selection-liquid-glass-press",
     )
     Row(
@@ -602,11 +603,12 @@ private fun LiquidGlassNavigationItem(
     contentPadding: PaddingValues,
     onClick: () -> Unit,
 ) {
+    val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val sheenAlpha by animateFloatAsState(
         targetValue = if (pressed) 0.24f else 0f,
-        animationSpec = tween(130),
+        animationSpec = if (systemAnimationsEnabled) tween(130) else snap(),
         label = "navigation-liquid-glass-press",
     )
     val tint = if (selected) DeepBlue else MutedInk
