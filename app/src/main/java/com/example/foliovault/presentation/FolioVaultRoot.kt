@@ -162,6 +162,23 @@ fun FolioVaultRoot(
     )) { "FolioVault UI acceptance route injection is debug-build only." }
 
     val context = LocalContext.current
+    val activityWindow = (context as? android.app.Activity)?.window
+    val shouldEnforceSecureWindow =
+        ownerState.hasSensitiveCredentialInput ||
+            ownerState.passphraseInput.isNotBlank() ||
+            ownerState.rotationCurrentPassphraseInput.isNotBlank() ||
+            ownerState.rotationNewPassphraseInput.isNotBlank() ||
+            ownerState.latestGeneratedCode != null ||
+            ownerState.latestFolderAssignment != null ||
+            recipientState.shouldEnforceFlagSecure
+
+    SideEffect {
+        activityWindow?.let { window ->
+            val secureFlag = android.view.WindowManager.LayoutParams.FLAG_SECURE
+            window.setFlags(if (shouldEnforceSecureWindow) secureFlag else 0, secureFlag)
+        }
+    }
+
     val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     var role by remember { mutableStateOf(initialRole) }
     var ownerTab by remember { mutableStateOf(initialOwnerTab) }
