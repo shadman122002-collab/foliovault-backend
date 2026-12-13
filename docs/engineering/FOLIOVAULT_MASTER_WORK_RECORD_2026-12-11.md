@@ -2396,3 +2396,30 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - Run a new tagged `[gate3]` full workflow on the combined current source, including Android lint/unit/Robolectric/instrumentation, screenshot PNG validation and debug APK artifact, plus SQLite/PostgreSQL 18 backend tests and the complete migration chain through `0014_storage_quota_lock`.
 - Inspect the exact Android instrumentation XML, actual screenshot pixels and APK artifact; inspect new backend regression counts and both migration logs before updating any gate status.
 - Continue staging/API/security/release work only within the authorization and credential/device prerequisites above.
+
+
+## 13 December 2026 — Run #807 instrumentation result and ambiguous-commit/screenshot corrections
+
+### Run #807 — exact outcome
+- Workflow ID `49083928743`; checked-out head `f0aadee1f27426217665dee6d0489801c80ac9af`; PR #8 remained open/draft/unmerged.
+- Backend SQLite: passed Python compile, API/security tests and Alembic upgrade through the pre-existing revision `0012_global_ban_recovery_identity`.
+- Backend PostgreSQL 18: passed compile, API/security/concurrency tests and Alembic upgrade through the same pre-existing revision `0012_global_ban_recovery_identity`.
+- Android lint, Robolectric/unit tests and debug APK assembly: passed. The run produced the CI debug APK artifact and uploaded the separate instrumented diagnostics artifact `16663684215`.
+- Android 16 instrumentation: **3 tests, 1 failure, 0 errors, 0 skipped**. Both Keystore instrumentation tests passed. Welcome test stopped in `captureAndExportWelcomeScreenshot` before accessibility assertions because the shell `run-as` export path returned no success output. No valid Welcome PNG was exported. The root cause was the test's cross-package screenshot export mechanism, not an established application crash.
+- This run predates migrations `0013`/`0014`, the source-cleanup/quota implementation and the Owner Dashboard cleanup API integration. Its backend passes do not validate those new changes.
+
+### Screenshot export correction after #807
+- Removed the `run-as <target-package> cat ...` copy, which was unsupported in the actual Android 16 test lifecycle.
+- Instrumentation now captures and internally validates the UI bitmap, then invokes Android shell `screencap -p /sdcard/Download/foliovault-welcome-api36.png` through UiAutomation. The application itself receives no broad storage permission.
+- The CI script clears the shared screenshot path before test execution, pulls the resulting file after instrumentation teardown and validates PNG signature, chunk CRCs, non-zero dimensions, IDAT/IEND structure and minimum size. The accessibility test must still pass independently; screenshot presence alone is not UI acceptance.
+- Source commit: `46394f60104e2d49b495f21a1bf684dfce221f8b`. This correction has not yet been compiled or executed.
+
+### Ambiguous database commit correction
+- The source upload route now treats a lost database commit acknowledgement as an ambiguous result: after rollback it reads back the generated Document ID. If the row exists, it returns that committed document rather than asking the Owner to repeat an already-committed upload; if it does not exist, the durable exact-key cleanup path remains active.
+- Added regression `test_source_pdf_upload_returns_success_when_commit_acknowledgement_is_lost`, which executes the real commit then injects an acknowledgement exception and verifies the response returns the already-persisted document without deleting its object.
+- Commits: `18cf761f10c36989c146ae0edbddac8bc23be5bc` (read-back recovery) and `d44633bb1f98d0b094d748c697c3eddb9cef29cb` (regression test).
+
+### Current validation queue
+- The prior tagged run #832 was queued on its own exact head `ddb7fb7d68c58e84fcb5a3de6e9f18237bf65c14`, before the subsequent ambiguous-commit and shell-screencap corrections. It cannot validate those later changes.
+- Current branch head after the latest source/test correction is `46394f60104e2d49b495f21a1bf684dfce221f8b`.
+- Next: append a fresh `[gate3]` Master Work Record checkpoint to trigger complete Gate 3/5 CI on the latest combined head; inspect the complete Android XML/logcat/PNG and verify migrations through `0014_storage_quota_lock` on SQLite and PostgreSQL 18.
