@@ -14,6 +14,7 @@ from app.storage import get_blob_store
 from app.source_blob_cleanup import (
     StorageQuotaExceeded,
     StorageQuotaUnavailable,
+    invalidate_storage_inventory,
     lock_storage_capacity,
     record_managed_storage_write,
 )
@@ -62,6 +63,7 @@ def _delete_or_track_orphan(
         )
         if existing is not None:
             db.delete(existing)
+        invalidate_storage_inventory(db)
         db.commit()
 
 
@@ -109,12 +111,16 @@ def _retry_orphan_cleanup(
     pending = db.scalars(
         select(PreparedPageCleanup).where(PreparedPageCleanup.device_id == device_id)
     ).all()
+    deleted_any = False
     for orphan in pending:
         try:
             store.delete_encrypted_blob(orphan.blob_key)
         except Exception:
             continue
         db.delete(orphan)
+        deleted_any = True
+    if deleted_any:
+        invalidate_storage_inventory(db)
     db.commit()
     return True
 
