@@ -658,23 +658,18 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     private fun clickableBounds(node: AccessibilityNodeInfo, expected: String): android.graphics.Rect? {
         if (matchesLabel(node, expected)) {
             var candidate = AccessibilityNodeInfo.obtain(node)
-            repeat(8) {
-                if (candidate.isClickable ||
-                    candidate.actionList.any { action ->
-                        action.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK.id
-                    }
-                ) {
+            var depth = 0
+            while (depth < 8) {
+                if (candidate.isClickable) {
                     val bounds = android.graphics.Rect()
                     candidate.getBoundsInScreen(bounds)
                     candidate.recycle()
                     return bounds
                 }
-                val parent = candidate.parent ?: run {
-                    candidate.recycle()
-                    return@repeat
-                }
+                val parent = candidate.parent ?: break
                 candidate.recycle()
                 candidate = parent
+                depth += 1
             }
             candidate.recycle()
         }
