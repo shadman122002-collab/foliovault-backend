@@ -3176,3 +3176,28 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Focus affordances now cover all three custom clickable presentation surfaces found in the active audited UI files: Welcome role cards, Owner/Recipient workspace tabs, and the Owner Profile Security action. Material3 controls retain their native indication.
 - Exact implementation commit: `27aa613d876fb808afcb73bd92e011748414a227`.
 - Keyboard focus behavior and visual focus-state screenshots remain pending exact-head CI/emulator evidence. No real external keyboard or TalkBack session is claimed.
+
+
+## 2026-12-13 — Run #977 instrumentation findings and exact fixes
+
+### Run #977 exact-head result
+- Exact code head: `0674daf97ad6e136327d02dbd2f43fe24225d3eb`; workflow run `49143656095`.
+- Both backend validation jobs passed: SQLite and PostgreSQL 18.
+- Android lint/Robolectric/debug APK step passed. The 25 local unit/Robolectric tests passed; lint reported 0 errors and 41 warnings. A debug APK artifact was produced (not release-signed).
+- Android 16 instrumentation: 10 tests, 8 passed, 2 failed, 0 errors:
+  - `welcomeRoleSelectionAndOwnerVaultRevealRender`: the test reused one ActivityScenario and called `setContent` twice with a different `initialRole`. Since Root's role is a `remember` initializer, the test did not create an independent Owner launch; the test later could not find the Owner vault reveal.
+  - `primaryControlsMeet48DpTouchTargetOnWelcomeAndWorkspace`: same Activity reuse meant the second harness did not become a fresh Owner route, so the selected Overview navigation target was not available for measurement. This is a test-harness lifecycle flaw, not evidence that the Owner navigation target is undersized.
+- Owner, Recipient, activation/preparation/Reader, 200% font-scale and landscape render tests passed. Both Android Keystore instrumentation tests passed.
+- Route screenshot exporter discrepancy: each in-test capture validated a non-empty PNG, but host collection from `/sdcard/Download/foliovault-ui-acceptance` returned `0 files pulled`. The standalone post-test Welcome screenshot was a valid PNG but displayed the initial server-connection form, not the role-selection or authorized 3D vault route; it is not accepted as 3D visual evidence.
+- The run's global emulator log did not show the prior `EGL_BAD_ALLOC`/Filament surface failure signature. This narrows the two observed failures to the test route lifecycle and screenshot retrieval, but it does not establish physical-device 3D performance.
+
+### Source remediation
+- Updated Welcome/Owner reveal acceptance to use separate ActivityScenario launches, matching the production route lifecycle and preventing the `remember(initialRole)` value from being carried across test content replacements.
+- Updated 48 dp Welcome/Owner target checks to use separate ActivityScenario launches for the same reason.
+- Route screenshots now export into `/data/local/tmp/foliovault-ui-acceptance` using the UiAutomation shell identity; the host script records a remote directory listing before pulling. This avoids the observed empty shared-Downloads pull.
+- The existing 20-image manifest remains mandatory, including keyboard focus, reduced-motion, vertical-book and horizontal-tabletop screenshots.
+
+### Verification boundary
+- These fixes await exact-head Android 16 instrumentation execution. They are source corrections only until the new workflow passes and the 20 PNG files are inspected.
+- The post-test production-default launch screenshot must not be described as the authorized 3D vault: it was the initial server-connection form.
+- Gate 3 remains OPEN pending exact-head CI and screenshot review, TalkBack/manual accessibility, foldable physical-device validation, and real-device SceneView GPU/frame-time/thermal checks.
