@@ -1394,6 +1394,7 @@ class OwnerViewModel(
                     storageInventory = null,
                     isStorageInventoryBusy = false,
                     storageInventoryError = null,
+                    storageCleanupStatus = null,
                     globalDeviceBans = emptyList(),
                     isGlobalDeviceBansBusy = false,
                     globalDeviceBansError = null,
