@@ -3284,3 +3284,21 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 
 ### Gate 3 status
 - OPEN. Exact-head CI, the 22-file screenshot artifact and visual review remain outstanding. Physical TalkBack, physical foldable-device and handset GPU/frame-time/thermal acceptance remain external checks.
+
+
+## 2026-12-14 — Exact-head Run #1005 backend pass and Android runner stall
+
+- Gate 3 Run #1005 (49153879180) was created for source/workflow head 2095b39163c47687bcd46696ad4f52c2dd8c31e3 after the commit-scoped concurrency correction. The exact-head run started; its two backend jobs completed successfully while the Android job entered step 9.
+- SQLite backend lane: compileall succeeded; 65 passed, 1 skipped, 1 warning; temporary SQLite Alembic upgrade succeeded through 0014_storage_quota_lock.
+- PostgreSQL 18 backend lane: compileall succeeded; 66 passed, 1 warning; PostgreSQL 18 Alembic upgrade succeeded through 0014_storage_quota_lock. The run job summary reports success for both backend jobs.
+- Android lane setup steps 1–8 completed (checkout, JDK 21, Gradle wrapper validation, ephemeral debug keystore and Android SDK/toolchain installation). Step 9 (lintDebug, testDebugUnitTest and assembleDebug) remained in_progress in repeated checks. Android instrumentation, APK upload, screenshot pull and diagnostic artifacts remained pending/absent. The Android job log endpoint returned BlobNotFound while the job had not completed.
+- At the latest check, run metadata had not advanced from 2026-12-13T19:32:46Z, the Android job remained in step 9, and no artifacts were published. This is an observed CI runner/step stall; the exact Gradle cause is not available from the current GitHub log endpoint. No Android build/test pass is inferred.
+- The commit-scoped concurrency change did permit Run #1005 to begin independently. It removes the known branch-wide serialization collision; it does not cure or explain the separate Android Gradle-step stall.
+- The two backend lanes are accepted for this run only. This does not establish a physical PostgreSQL deployment/migration, staging integration or Android UI acceptance.
+
+### Gate 3 status after Run #1005
+- Backend CI: VERIFIED for SQLite and PostgreSQL 18 on code/workflow head 2095b39163c47687bcd46696ad4f52c2dd8c31e3.
+- Android lint/Robolectric/debug APK/instrumentation: BLOCKED_PENDING_RUN; step 9 remains in progress without readable logs or artifacts.
+- Twenty-two screenshot integrity and visual review: NOT VERIFIED; artifact absent.
+- Physical TalkBack traversal, physical foldable-hinge sensing and physical handset GPU/frame-time/thermal profile: EXTERNAL_DEVICE_ACCEPTANCE_REQUIRED.
+- Gate 3 remains OPEN. This record-only commit does not alter application source or trigger a new Gate 3 run.
