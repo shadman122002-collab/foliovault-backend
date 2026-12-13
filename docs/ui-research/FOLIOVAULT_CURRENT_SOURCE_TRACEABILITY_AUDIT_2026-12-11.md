@@ -946,3 +946,15 @@ The earlier line stating that true Liquid Glass backdrop blur/refraction was who
 ### Verification boundary
 
 These are source changes and read-backs only. No Gradle/Kotlin compilation, lint, JUnit/Robolectric/UI/instrumentation tests, emulator render, screenshot, TalkBack session, keyboard traversal, font-scale device session, foldable hardware, GPU profile, APK, deployment or migration was run. Gate 2 remains open; no Gate 3 acceptance is claimed.
+
+
+## 13 December 2026 — Owner overview, security and authorized-reveal semantics
+
+- Owner Overview Storage footprint, Folder inventory and Recent documents section titles are now Compose heading nodes; the heading hierarchy is distinct from the page-level title.
+- `MetricTile` labels no longer use `maxLines = 1`, allowing their label text to wrap under large font scaling.
+- Owner Security section labels Bound Recipient devices, Installation-wide bans, Credential rotation and Owner sessions are now heading nodes for TalkBack heading navigation.
+- The Owner Overview Recent documents row now permits a two-line document title before ellipsis. Owner inbox conversation last-message preview now explicitly ellipsizes its one-line preview.
+- `FolioVaultAuthorizedReveal` primary identity title now exposes heading semantics. The reveal already uses the lifecycle-aware reduced-motion helper; no authorization, identity, code or reveal sequencing logic was changed.
+- Source commits: `2701d93703c9e91efb33a2c8b1c8546fe938d85f`, `94eb9b39778eca1dcc48443b2a9d3060a07a6973`, `eeb910074be3962e54a9d92aac4063502d3ae79b`, `64816e04feff0b0b38bf8d62ffff51cce1a1cc8f`.
+- Source read-back verified the changes on the active branch. Actual TalkBack heading navigation, 1.5×/2× text rendering and clipping behavior remain unverified until Gate 3 runtime acceptance.
+- No compile, lint, test, screenshot, APK, physical-device run, migration or deployment was performed. Gate 2 remains open; these corrections are not a Gate 2 completion certificate.
