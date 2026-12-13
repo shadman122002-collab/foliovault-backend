@@ -2505,3 +2505,45 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - A successful Welcome test and screenshot are only a narrow first UI-acceptance slice, not full Owner + Recipient UI approval.
 - Gate 5 remains unaccepted for the current head until the new quota/cache/deletion tests and migrations `0013`/`0014` plus Android current-head instrumentation all pass.
 - Staging Render/Neon integration, independent security assessment and production release prerequisites remain open. No merge, production deployment, live migration, production secret or signer change, paid resource enablement or broad storage deletion occurred.
+
+
+## 13 December 2026 — ZIP #07 shield, FAV stale-photo clearing and quota-test fixture correction
+
+### 29-reference source corrections
+- Inspected the actual ZIP #07 image from `refimg.zip` (the faceted tall crystal shield with inset lock/keyhole and symmetric circuit details), rather than relying only on its table description.
+- Added a procedural outer and inner shield frame, inset keyhole and symmetric circuit traces around the Blue System Core in `FolioDigitalVault3D.kt`. This addresses the documented source gap for ZIP #07. It remains visual-only; it is not a credential, authorization signal or new unlock route.
+- Updated `FOLIOVAULT_29_REFERENCE_TO_ACTIVE_SOURCE_MAPPING_2026-12-11.md`: #07 is present in source, with rendered geometry/material/overlap/performance still open.
+- Updated the current-source traceability audit to record the source closure and acceptance boundary.
+
+### FAV photo route-state correction
+- In `FolioNaturalPhotoBackground`, the URL-keyed `produceState` previously retained the previous URL's bitmap while the next route image was being fetched. It now clears the bitmap state immediately before loading the next static scene URL.
+- This prevents a prior route's nature photograph from lingering behind the next route's Liquid Glass/Haze surface. Existing HTTPS-only/no-redirect/bounded 12 MiB download/1600 px decode/RGB_565/RAM-only/recycle safeguards remain.
+- FAV ZIP #09 `RefImg/fav.jpeg` is a reference screenshot, not a raw production photograph. The current photo/gradient layers remain an approximation until photo provenance, crop/fade/contrast and rendered fidelity are accepted. The protected PDF Reader remains photo-free.
+
+### Final quota-test fixture alignment
+- The hard cap is constrained by Pydantic to 1 MiB minimum and 4,000,000,000 bytes maximum. The over-cap upload regression now sets the test cap to 1 MiB and seeds a 1 MiB existing managed object, so the upload reaches the intended 507 storage-full branch rather than failing Settings validation.
+- The test clears `get_settings` cache once after setting the environment override; a duplicate cache-clear line was removed.
+
+### Exact latest source/document commits
+- Shield source: `1b0320ae247b58c04f490ffa2ec0b4142d9e5985`.
+- ZIP #07 mapping correction: `1b8869a39a05a479947bedf707050ff9973c1c23`.
+- FAV route-photo clearing: `b80a0446604e0acdf0a4f6d27db68a9c3aee478f`.
+- Quota regression fixture and settings-cache correction: `a82d5c6a52c52eeb5f789c5f49b76bd0803dd588`, `118756c0f5bf14e941ddbbc94b1eae2ddf7c2f69`, `2e9a5c595576f3f1d3e34fa8ed7cb55cfdb7cf2c`.
+- Reference map continuation: `905f59d2621be53530abfd62c903ab24ea49a974`.
+- Current-source traceability audit: `ccdf14af4da44158d2acd8c3c612e1166b2a50ac`.
+
+### CI and gate status
+- Run #863 / ID `49086850138` checked out `b80a0446604e0acdf0a4f6d27db68a9c3aee478f` and was cancelled when the reference mapping/audit documentation changed. It is not a pass or failure.
+- Current branch head before this Master Work Record update: `ccdf14af4da44158d2acd8c3c612e1166b2a50ac`. A fresh tagged `[gate3]` run should validate the accumulated changes.
+- The last completed Android run remains #807 and failed only at the Welcome screenshot-export helper before UI accessibility assertions (3 instrumentation tests, 1 failure, 0 errors, 0 skipped). Run #832 passed both backend lanes and Android lint/unit/Robolectric/debug APK on an earlier checkout but its Android instrumentation was still in progress at last inspection; it predates the subsequent quota-cache and screenshot corrections.
+- No new source change in this addendum has a passing build/test result yet. Do not infer it from a queued or cancelled workflow.
+
+### Open completion requirements
+- Gate 1: research/reference mapping is documented; raw user-authored UI text is truncated at its supplied end, and absent requirements remain unknown.
+- Gate 2: continue full route × state × action traceability and every remaining Owner/Recipient state. The new shield closes one mapped source gap, not the whole UI milestone. Verify the exact 29 archive entries against current composables and document intentional inspiration-only mappings.
+- Gate 3: no rendered acceptance. Run the updated Welcome screenshot pipeline, inspect actual PNG pixels, then review all Owner/Recipient routes, Reader/Lamp, compact/medium/expanded, landscape, vertical/tabletop fold, 1.5×/2× typography, TalkBack/focus, touch targets, contrast, reduced motion and GPU/memory/frame timing.
+- Gate 4: live Render and Neon/S3-compatible staging integration remains unverified. ListBucket permission/pagination, real encrypted object round-trips/deletes, server latency/404s, session/renewal and in-app notification delivery still need staging evidence. No workspace/service was selected.
+- Gate 5: latest combined head needs full Android + SQLite + PostgreSQL 18 CI, including revisions 0013/0014 and new cleanup/quota/deletion regression tests. Debug APK is not release signed.
+- Gate 6: no independent security assessment/retest. Key Attestation trust, step-up/MFA/bot challenge and comprehensive chat-abuse moderation remain open.
+- Gate 7: production application ID, existing signer/key custody, physical-device acceptance and release-signed APK remain unverified. AI provider features remain disabled pending privacy/age/cost/zero-spend gates.
+- No PR merge, production deployment, live migration, production secret/signer change, paid resource enablement, or broad storage deletion was performed.
