@@ -2703,3 +2703,50 @@ No production merge, deployment, live migration, secret/signer change, paid reso
 - Run #872 / ID `49087663906` remains in progress on older HEAD `9f9a2341fe5355f66f71557d192b057f6a9e1de6`. Its SQLite and PostgreSQL 18 jobs both completed successfully; Android step 9 remains in progress and step 15 (instrumentation) has not started. Its backend success is historical partial evidence only.
 - Runs #874–#876 were cancelled as newer commits arrived. Run #877 / ID `49088921890` was pending on workflow-timeout hardening HEAD `48692d776effa7f647b99b88e1eb2f79bd00b880` at the latest poll. The exact current head still has no passing Android or backend result.
 - No app source code, production configuration, provider key, billing setting, production database or deployment was changed by this CI hardening commit.
+
+
+## 13 December 2026 — verified Run #882 completion and Neon staging lineage discrepancy
+
+### Live repository state observed before this documentation commit
+- PR #8: Open / Draft / Unmerged.
+- Working branch: `work/folio-ui-source-completion-20261209`.
+- PR head before this addendum: `c1fd1afe53ba13cd005b8b3a495a57d7fcd77306`.
+- Base `main`: `0a725c339863fe0894871da14d546380b64aba87`.
+- No source, application, configuration, migration, or database file was changed by this audit.
+
+### CI evidence correction
+- Run #882 / ID `49090072105` checked out `ab3bb44acd711dfa850fb9f93db66b9fedf3229c`, not the then-current PR head.
+- Fresh job inspection confirms all three Run #882 jobs completed successfully:
+  - SQLite backend security/API/tests and temporary SQLite Alembic validation: success.
+  - PostgreSQL 18 backend security/API/concurrency tests and migration validation: success.
+  - Android lint/Robolectric/debug APK plus Android 16 instrumentation: success.
+- Run #882 produced a CI debug APK and Android diagnostics artifacts. These artifacts belong to `ab3bb44...`; they are not a current-head build or a release-signed APK.
+- Run #883 / ID `49090401050` was cancelled while pending; no job ran.
+- Run #884 / ID `49090730239` checked out the then-current head `c1fd1afe53ba13cd005b8b3a495a57d7fcd77306` and completed **skipped**. Both Android and backend jobs were skipped; no validation was performed.
+- Therefore, no completed Gate 3/5 validation is established for `c1fd1afe53ba13cd005b8b3a495a57d7fcd77306` by these three runs. A new tagged full validation must run on the then-current code after the documentation commit.
+
+### Read-only Neon staging verification
+- Dedicated staging project: `foliovault-staging` (`calm-wind-67639945`), PostgreSQL 18.
+- Default/primary branch: `staging` (`br-quiet-wave-bdrn6bir`), database `foliovault`.
+- Read-only SQL observed Alembic revision `0015_capture_policy_state`.
+- `capture_policy_states` exists with 0 rows; its inspected columns are `id`, `key_fingerprint`, `capture_count`, `temporary_banned_until`, `permanently_banned`, `last_capture_at`, `created_at`, `updated_at`.
+- `source_blob_cleanups` and `storage_quota_locks` are absent from the staging database.
+- Current PR branch contains `0013_source_blob_cleanup_outbox` (creates `source_blob_cleanups`) and `0014_storage_quota_lock` (creates/seeds `storage_quota_locks`), but no `0015_capture_policy_state.py`; the same 0015 file is absent from `main`.
+- Current backend ORM models contain neither `CapturePolicyState` nor a mapped `capture_policy_states` model. The current security source has no active capture-policy persistence/enforcement implementation. Staging also contains a separate legacy-looking `device_policy_states` table; the current models do not map it.
+- The earlier user Library checklist `FolioVault_Master_Incomplete_Task_Checklist_2026-12-01.pdf` records that migration 0015 added capture-policy state and describes a signed Android 15+ recording-visibility policy: first warning, second report causes a 24-hour temporary registered-key ban, and a further report after expiry causes a permanent registered-key ban with authenticated/audited Owner reset. This historical requirement must be reconciled against the latest explicit security specification; do not silently restore or retire it based only on schema residue.
+- Root cause is **not yet proven**: possible historical migration/source removal, stale schema from an older deployment, or an incomplete schema transition. Do not label a specific cause until commit/deployment history or a database backup identifies it.
+- Required recovery work: establish the authoritative schema lineage and the intended capture-policy product requirement; compare fresh-database and staging schema; prepare a non-destructive, forward-only reconciliation/migration plan; validate it first on disposable/test databases and a staging clone; only then request separate approval for any write to the actual staging database.
+- No SQL write, DDL, data insert/update/delete, migration, downgrade, Alembic revision edit, table drop, or production database action was performed.
+
+### Updated remaining work
+1. Reconcile the missing 0015 migration and staging schema lineage; restore/retire capture policy only according to authoritative requirements.
+2. Trigger and complete a full tagged Gate 3/5 run on the newest PR head, including SQLite, PostgreSQL 18, Android lint/Robolectric, Android instrumentation, screenshots, and debug APK provenance.
+3. Complete rendered Owner/Recipient and all 29-reference visual acceptance, responsive/foldable/tablet/landscape, 1.5x/2x font, TalkBack, keyboard/focus, reduced-motion, contrast, Reader/Lamp, and 3D performance review.
+4. Complete staging Render/Neon/private S3-compatible `uploads` end-to-end integration (API health, auth, upload, PDF preparation/rendering, quota, cleanup outbox, renewal, latency, recovery). The Neon project/table metadata alone does not prove API or object-storage operation. Render workspace selection remains a separate user-approved step.
+5. Implement and validate privileged Owner MFA/step-up; assess/configure server-side bot verification and new-device attestation without claiming current key fingerprints are hardware attestation.
+6. Perform Owner-run physical Android acceptance, including device-ban persistence/recovery, reinstall/key-loss behavior, protected Reader, notifications, and accessibility.
+7. Finalize production application ID, signer custody and release-signed APK through the approved release process; current CI artifact is debug only.
+8. Complete independent professional security assessment and remediation/retest.
+9. Keep AI research/design as a separate final workstream; no provider or runtime is approved/enabled. Provider eligibility, privacy/retention, minor-safety, isolation, evaluation and hard zero-spend gates remain mandatory.
+
+No merge, deployment, live migration, production secret/signer edit, paid-service enablement, destructive storage operation, or AI provider integration was performed.
