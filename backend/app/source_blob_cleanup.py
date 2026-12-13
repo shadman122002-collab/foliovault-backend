@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.models import Document, SourceBlobCleanup
 
 _SOURCE_BLOB_KEY_RE = re.compile(
-    r"^documents/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\.enc$"
+    r"^documents/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})[.]enc$"
 )
 UPLOAD_INTENT_LEASE = timedelta(minutes=15)
 CLEANUP_BATCH_LIMIT = 25
