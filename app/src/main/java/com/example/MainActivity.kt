@@ -55,18 +55,7 @@ class MainActivity : ComponentActivity() {
             val recipientState by recipientViewModel.uiState.collectAsStateWithLifecycle()
             val lifecycleOwner = LocalLifecycleOwner.current
 
-            val shouldEnforceSecureWindow =
-                ownerState.hasSensitiveCredentialInput ||
-                ownerState.passphraseInput.isNotBlank() ||
-                ownerState.rotationCurrentPassphraseInput.isNotBlank() ||
-                ownerState.rotationNewPassphraseInput.isNotBlank() ||
-                ownerState.latestGeneratedCode != null ||
-                ownerState.latestFolderAssignment != null ||
-                recipientState.shouldEnforceFlagSecure
-
             SideEffect {
-                val secureFlag = WindowManager.LayoutParams.FLAG_SECURE
-                window.setFlags(if (shouldEnforceSecureWindow) secureFlag else 0, secureFlag)
                 onFocusLostCallback = recipientViewModel::onViewerPausedOrBackgrounded
                 onFocusGainedCallback = recipientViewModel::onViewerResumed
             }
