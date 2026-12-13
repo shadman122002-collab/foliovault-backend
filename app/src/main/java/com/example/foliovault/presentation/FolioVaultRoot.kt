@@ -1681,7 +1681,7 @@ private fun DocumentRow(doc: OwnerDocumentItemDto, onCode: () -> Unit) {
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(doc.title, color = Ink, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(doc.title, color = Ink, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text("${doc.recipientLabel} · ${doc.pageCount} pages", color = MutedInk, fontSize = 11.sp)
             Text(if (doc.isEnabled) "Protected and enabled" else "Disabled", color = if (doc.isEnabled) Color(0xFF367C69) else Color(0xFF9B5D52), fontSize = 10.sp)
         }
@@ -1931,7 +1931,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                             Column(Modifier.weight(1f)) {
                                 Text(conversation.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
                                 Text(conversation.recipientLabel + " · " + conversation.status, color = MutedInk, fontSize = 11.sp)
-                                Text(conversation.lastMessage?.body ?: "No messages yet", color = MutedInk, fontSize = 11.sp, maxLines = 1)
+                                Text(conversation.lastMessage?.body ?: "No messages yet", color = MutedInk, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             if (conversation.unreadCount > 0) Badge { Text(conversation.unreadCount.toString()) }
                         }
