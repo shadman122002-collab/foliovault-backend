@@ -329,3 +329,32 @@ This inventory is deliberately independent of the DeviceSummary list. It remains
 Recipient local marker behavior is also clarified in `VaultRepository.activateDevice`: while the saved global marker exists, the client still requires the original Keystore key. If the Owner has cleared the global ban and a fresh normal activation code for an unrelated/new document succeeds, the new encrypted binding is stored through `saveBindingAfterGlobalBanRecovery`, which atomically removes the stale marker. A key-bound document recovery activation continues to require the server's pending-recovery flag and signed proof-of-possession. No old grant is restored.
 
 This is source-to-screen/API traceability only. No Android compile, backend import/type/lint, runtime API call, DB transaction, migration, concurrency test or screenshot was run.
+
+
+## 21. 13 December 2026 — active ViewModel action call-site reconciliation
+
+A fresh textual declaration-to-reference pass was performed against the current active app source, not the older audit line numbers:
+
+| Source | Public ViewModel methods | Active source files searched | Unreferenced public actions |
+|---|---:|---|---:|
+| OwnerViewModel | 43 | `FolioVaultRoot.kt`, `OwnerProfileScreen.kt`, `OwnerSecurityScreen.kt`, `MainActivity.kt` | 0 |
+| RecipientViewModel | 26 | `FolioVaultRoot.kt`, `FolioProtectedReader.kt`, `MainActivity.kt` | 0 |
+
+All declared public actions have at least one lexical call-site reference in the searched active files. Lifecycle callbacks `onViewerPausedOrBackgrounded` and `onViewerResumed` are referenced by `MainActivity`; Reader page visibility/retry/close actions are referenced by `FolioProtectedReader`. Owner profile/security actions are referenced by their dedicated composables; remaining Owner actions route through the active `FolioVaultRoot`.
+
+Exact current source blobs:
+- `FolioVaultRoot.kt`: `0cff479650b8e5b4a696cdd7e8c5ceceb8d73c92`.
+- `OwnerViewModel.kt`: `dc5034ef7790eabb74d449e36ec2697eea929a9e`.
+- `RecipientViewModel.kt`: `a327fd292bf08f5b67eb7170fb40d2faa555c3e6`.
+- `OwnerProfileScreen.kt`: `f9149f00e7f1258282fef55e0bbe929d2521e67b`.
+- `OwnerSecurityScreen.kt`: `183eb8543c9a36bc23479ec353bc5c950b72b7ce`.
+- `FolioProtectedReader.kt`: `10155a1ef00308d9ecd0cd551776783d4d6f7bcf`.
+- `MainActivity.kt`: `6f8c8c411b87a7d60a9e4d53a3d4a21baa169b67`.
+
+**Evidence limit:** this was a textual method-name/call-site cross-check. It establishes neither Kotlin compilation nor that every call is reachable in every UI state, that the underlying API contract succeeds, or that lifecycle/concurrency interactions work at runtime. Gate 2 still requires the route × state × action and API/backend response trace, plus current-head build and tests.
+
+### Owner storage maintenance audit
+- `POST /api/v1/owner/storage/cleanup` now records `SOURCE_OBJECT_CLEANUP_RUN` after processing, with a generated run identifier, the authenticated Owner session and aggregate counts only.
+- Audit `reason` excludes raw object keys, bucket names, object metadata and provider exceptions. The response likewise exposes only bounded numeric counts and status.
+- Failure to persist the audit entry returns an explicit 503 `SOURCE_OBJECT_CLEANUP_AUDIT_FAILED`; retry remains safe because processing uses exact-key idempotent deletion and durable intent records.
+- Backend regression test now requires the Owner-attributed audit row and verifies that the exact blob key is not present in its reason.
