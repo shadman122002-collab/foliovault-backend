@@ -50,6 +50,7 @@ data class OwnerUiState(
     val storageInventory: OwnerStorageInventoryDto? = null,
     val isStorageInventoryBusy: Boolean = false,
     val storageInventoryError: String? = null,
+    val storageCleanupStatus: String? = null,
     val globalDeviceBans: List<GlobalDeviceBanDto> = emptyList(),
     val isGlobalDeviceBansBusy: Boolean = false,
     val globalDeviceBansError: String? = null,
@@ -720,8 +721,37 @@ class OwnerViewModel(
     fun refreshStorageInventory() {
         if (_uiState.value.isStorageInventoryBusy || !_uiState.value.isAuthenticated) return
         val serverUrl = _uiState.value.serverUrl
-        _uiState.update { it.copy(isStorageInventoryBusy = true, storageInventoryError = null) }
+        _uiState.update {
+            it.copy(
+                isStorageInventoryBusy = true,
+                storageInventoryError = null,
+                storageCleanupStatus = "Checking pending encrypted-object cleanup…",
+            )
+        }
         ownerOperationsScope.launch {
+            val cleanupStatus = when (val cleanup = repository.ownerStorageCleanup(serverUrl)) {
+                is VaultResult.Failure -> {
+                    if (cleanup.code in OWNER_SESSION_FAILURE_CODES) {
+                        handleOwnerFailure(cleanup)
+                        return@launch
+                    }
+                    "Cleanup retry unavailable: ${cleanup.message}"
+                }
+                is VaultResult.Success -> {
+                    val result = cleanup.data
+                    when {
+                        result.retryPending > 0 ->
+                            "Storage cleanup: ${result.deleted} removed; ${result.retryPending} retained for retry."
+                        result.deleted > 0 ->
+                            "Storage cleanup: ${result.deleted} expired encrypted object(s) removed."
+                        result.checked == 0 ->
+                            "Storage cleanup: no expired cleanup records."
+                        else ->
+                            "Storage cleanup: referenced objects preserved; no deletion needed."
+                    }
+                }
+            }
+
             when (val result = repository.ownerStorageInventory(serverUrl)) {
                 is VaultResult.Failure -> {
                     if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
@@ -730,6 +760,7 @@ class OwnerViewModel(
                         else current.copy(
                             isStorageInventoryBusy = false,
                             storageInventoryError = result.message,
+                            storageCleanupStatus = cleanupStatus,
                         )
                     }
                 }
@@ -740,6 +771,7 @@ class OwnerViewModel(
                             isStorageInventoryBusy = false,
                             storageInventory = result.data,
                             storageInventoryError = null,
+                            storageCleanupStatus = cleanupStatus,
                         )
                     }
                 }
