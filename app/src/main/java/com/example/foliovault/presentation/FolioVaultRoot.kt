@@ -1967,7 +1967,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                             ) {
                                 Text(conversation.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                                 Text(conversation.recipientLabel + " · " + conversation.status, color = MutedInk, fontSize = 10.sp)
-                                Text(conversation.lastMessage?.body ?: "No messages yet", color = MutedInk, fontSize = 11.sp, maxLines = 2)
+                                Text(conversation.lastMessage?.body ?: "No messages yet", color = MutedInk, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 if (selected) Text("Selected conversation", color = DeepBlue, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                                 if (conversation.unreadCount > 0) Badge { Text(conversation.unreadCount.toString()) }
                             }
