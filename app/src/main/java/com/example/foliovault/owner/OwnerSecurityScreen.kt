@@ -30,12 +30,18 @@ import com.example.ui.viewmodel.OwnerUiState
 import com.example.ui.viewmodel.OwnerViewModel
 
 @Composable
-fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
+fun OwnerSecurityScreen(
+    state: OwnerUiState,
+    vm: OwnerViewModel,
+    enableDataRefresh: Boolean = true,
+) {
     var selectedAction by remember { mutableStateOf<Pair<String, DeviceSummaryDto>?>(null) }
     var selectedGlobalBan by remember { mutableStateOf<GlobalDeviceBanDto?>(null) }
     var sessionAction by remember { mutableStateOf<String?>(null) }
     val newPassphraseFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { vm.refreshGlobalDeviceBans() }
+    LaunchedEffect(enableDataRefresh) {
+        if (enableDataRefresh) vm.refreshGlobalDeviceBans()
+    }
     DisposableEffect(Unit) { onDispose { vm.clearCredentialRotationInputs() } }
     val devices = state.documents.flatMap { it.boundDevices }.distinctBy { it.deviceId }
 
