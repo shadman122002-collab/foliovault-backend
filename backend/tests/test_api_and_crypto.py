@@ -2062,6 +2062,42 @@ def test_source_pdf_upload_commit_failure_keeps_retryable_exact_key_cleanup(monk
     assert blob_key not in store.objects
 
 
+def test_source_pdf_upload_recovers_when_commit_succeeded_but_ack_was_lost(monkeypatch):
+    store = _FailingDeleteBlobStore()
+    monkeypatch.setattr(main_module, "get_blob_store", lambda _settings: store)
+
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        original_commit = Session.commit
+
+        def commit_then_lose_ack(session):
+            contains_document = any(isinstance(entity, Document) for entity in session.new)
+            result = original_commit(session)
+            if contains_document:
+                raise SQLAlchemyError("injected lost commit acknowledgement")
+            return result
+
+        monkeypatch.setattr(Session, "commit", commit_then_lose_ack)
+        response = client.post(
+            "/api/v1/owner/documents",
+            headers={"Authorization": f"Bearer {owner_token}"},
+            files={"file": ("ack-lost.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": "Acknowledgement lost",
+                "recipient_label": "Alex Rivera",
+                "owner_note": "",
+            },
+        )
+
+    assert response.status_code == 201, response.text
+    assert len(store.objects) == 1
+    with SessionLocal() as db:
+        saved = db.get(Document, response.json()["document_id"])
+        assert saved is not None
+        assert db.scalar(select(SourceBlobCleanup.id)) is None
+        assert saved.blob_key in store.objects
+
+
 def test_source_blob_cleanup_preserves_any_object_referenced_by_document():
     store = _FailingDeleteBlobStore()
     now = datetime.now(timezone.utc)
