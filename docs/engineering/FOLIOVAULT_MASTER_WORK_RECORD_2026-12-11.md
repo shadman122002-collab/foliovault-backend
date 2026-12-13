@@ -3241,3 +3241,11 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - These changes await an exact-current-head build and instrumentation rerun.
 - The mandatory screenshot set remains 22 images. Actual 3D Window FrameMetrics, all 22 screenshot files, image integrity, and visual review are still pending.
 - Gate 3 remains OPEN. Physical TalkBack, a real foldable device, a physical handset's GPU/frame-time/thermal profile, and visual comparison against all 29 supplied references including `fav.jpeg` remain separate acceptance tasks.
+
+
+## 2026-12-14 — Protected Reader FLAG_SECURE runtime acceptance wiring
+
+- Found that the instrumented UI harness uses `ActivityScenario.setContent` to inject synthetic presentation state. The original secure-window update lived only in MainActivity's original Compose block, which the harness replaces; therefore its Reader screenshot path did not exercise the production secure-window policy.
+- Moved the shared secure-window decision into `FolioVaultRoot`, where both the production Activity and test harness render the same policy. It protects sensitive Owner credential fields, generated activation codes, folder assignment reveal, Recipient activation/reveal codes and an open protected Reader. MainActivity retains lifecycle focus callbacks and clears the flag when the Activity composition is disposed.
+- Extended Reader instrumentation to assert `FLAG_SECURE` while the protected PDF Reader is open, capture the privacy-protected display, then close the Reader state and assert that the flag clears.
+- The test PDF remains synthetic. The new shared policy and runtime assertions await exact-head Android build/instrumentation; no user document is used or sent to CI.
