@@ -2858,3 +2858,26 @@ No merge, deployment, live migration, production secret/signer edit, paid-servic
 ### Verification boundary
 - No Kotlin/Gradle compilation, lint, unit/Robolectric/UI/instrumentation test, screenshot, TalkBack session, hardware keyboard session, emulator/device render, APK, staging request, migration or deployment was run in this block.
 - Gate 2 remains **in progress**. No Gate 3 acceptance or project-completion claim is made.
+
+
+## 13 December 2026 — Owner Overview truthful inventory metrics and activity errors
+
+### Implemented source correction
+- Owner Overview Folders metric now displays an unknown marker (`—`) rather than `0` while the folder list is empty and its refresh is busy or has failed. A successfully loaded, empty folder list still displays the truthful value `0`.
+- Pending renewals metric now displays `—` while its first refresh is in progress with no returned records, or when the renewal-request fetch has failed. A successful empty response still displays `0`.
+- Owner Overview now displays the independent `renewalRequestsError` and `activityNotificationsError` messages as notices instead of requiring the Owner to open Activity to discover a failed refresh.
+- No new ViewModel action, DTO, API route or persistence field was introduced.
+
+### Hydration / result-state source trace
+- `OwnerWorkspace` keeps Overview hidden while initial document hydration is pending or has failed.
+- A successful `refreshDocuments()` applies the document snapshot, marks `hasLoadedDocuments`, then immediately starts `refreshFolders()` and `refreshStorageInventory()`. The first Overview presentation therefore receives the folder refresh busy/result state from this chain.
+- OwnerWorkspace also starts `refreshActivity()` when Overview or Activity is the selected tab. The ViewModel independently retains the last verified lists on non-session request failure and publishes the corresponding per-request error state.
+- This confirms the existing busy/error fields are sufficient for the revised metric rendering; no separate hasLoadedFolders or hasLoadedRenewalRequests flags are required for the current startup sequence.
+
+### Exact commit
+- `5860a4e92c30a686e81b5565e6785e2226a345e0` — truthful Owner Overview folder/renewal metrics and activity error notices.
+
+### Verification boundary / next task
+- Re-fetched Root and OwnerViewModel source for the hydration and independent refresh paths. This is source-level lifecycle reasoning only; no Kotlin compilation or runtime scheduling/race test was performed.
+- Continue the final Gate 2 route × state × action reconciliation, checking the active ViewModel/API response contract and visible UI state without inventing new product behavior.
+- No build, lint, test, screenshot, APK, staging request, migration or deployment was run. Gate 2 remains **in progress**.
