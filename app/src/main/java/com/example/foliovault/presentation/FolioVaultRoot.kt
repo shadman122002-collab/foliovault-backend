@@ -979,7 +979,7 @@ private fun OwnerWorkspace(
                         "Library" -> OwnerLibrary(state, viewModel)
                         "Activity" -> OwnerActivity(state, viewModel)
                         "Messages" -> OwnerMessages(state, viewModel, chatDraft, onChatDraft)
-                        "Security" -> OwnerSecurityScreen(state, viewModel)
+                        "Security" -> OwnerSecurityScreen(state, viewModel, enableDataRefresh = enableEntryRefresh)
                         else -> OwnerProfileScreen(state = state, onSecurity = { onTab("Security") }, onSignOut = viewModel::signOut)
                     }
                 }
