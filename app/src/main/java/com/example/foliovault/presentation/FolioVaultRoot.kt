@@ -27,6 +27,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.rememberScrollState
@@ -486,6 +487,7 @@ private fun RoleButton(title: String, subtitle: String, icon: androidx.compose.u
     val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val focused by interactionSource.collectIsFocusedAsState()
     val sheenAlpha by animateFloatAsState(
         targetValue = if (pressed) 0.22f else 0f,
         animationSpec = if (systemAnimationsEnabled) tween(130) else snap(),
@@ -508,6 +510,10 @@ private fun RoleButton(title: String, subtitle: String, icon: androidx.compose.u
             }
             .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
             .semantics { role = Role.Button }
+            .then(
+                if (focused) Modifier.border(2.dp, DeepBlue, RoundedCornerShape(20.dp))
+                else Modifier,
+            )
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -629,6 +635,7 @@ private fun LiquidGlassNavigationItem(
     val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val focused by interactionSource.collectIsFocusedAsState()
     val sheenAlpha by animateFloatAsState(
         targetValue = if (pressed) 0.24f else 0f,
         animationSpec = if (systemAnimationsEnabled) tween(130) else snap(),
@@ -657,6 +664,10 @@ private fun LiquidGlassNavigationItem(
         .semantics { this.selected = selected; role = Role.Tab }
         .heightIn(min = 48.dp)
         .padding(contentPadding)
+        .then(
+            if (focused) Modifier.border(2.dp, DeepBlue, RoundedCornerShape(15.dp))
+            else Modifier,
+        )
 
     if (vertical) {
         Column(
