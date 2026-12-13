@@ -1047,6 +1047,14 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
                 state.storageInventoryError?.let {
                     Text(it, color = Color(0xFF9B3E38), fontSize = 11.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
+                state.storageCleanupStatus?.let {
+                    Text(
+                        it,
+                        color = if (it.startsWith("Cleanup retry unavailable:")) Color(0xFF9B3E38) else MutedInk,
+                        fontSize = 11.sp,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
                 TextButton(
                     onClick = vm::refreshStorageInventory,
                     enabled = !state.isStorageInventoryBusy,
