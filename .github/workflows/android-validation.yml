@@ -19,6 +19,7 @@ jobs:
   android:
     if: inputs.run_unit_tests == true || inputs.run_instrumented_tests == true
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -68,6 +69,7 @@ jobs:
 
       - name: Android lint, Robolectric tests and debug APK
         if: inputs.run_unit_tests == true
+        timeout-minutes: 45
         run: |
           ./gradlew --no-daemon --stacktrace :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
 
@@ -124,6 +126,7 @@ jobs:
 
       - name: Run instrumented tests on Android 16 target emulator
         if: inputs.run_instrumented_tests == true
+        timeout-minutes: 30
         uses: ReactiveCircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
