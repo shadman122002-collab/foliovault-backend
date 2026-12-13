@@ -1,0 +1,661 @@
+package com.example
+
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.ActivityInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import androidx.activity.compose.setContent
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.data.ChatConversationItemDto
+import com.example.data.ChatMessageItemDto
+import com.example.data.ChatMessagePreviewDto
+import com.example.data.ChatPresenceDto
+import com.example.data.ChatTimelineResponseDto
+import com.example.data.DeviceSummaryDto
+import com.example.data.FolderDocumentDto
+import com.example.data.GlobalDeviceBanDto
+import com.example.data.HealthDto
+import com.example.data.OwnerDocumentItemDto
+import com.example.data.OwnerFolderDto
+import com.example.data.OwnerStorageInventoryDto
+import com.example.data.RenewalRequestDto
+import com.example.data.VaultNotificationDto
+import com.example.data.VaultRepository
+import com.example.foliovault.presentation.FolioVaultRoot
+import com.example.security.AndroidKeystoreDeviceKeyManager
+import com.example.security.InMemoryTokenVault
+import com.example.security.PersistedDeviceBinding
+import com.example.security.SecureBindingStore
+import com.example.ui.viewmodel.BoundGrantState
+import com.example.ui.viewmodel.OwnerUiState
+import com.example.ui.viewmodel.OwnerViewModel
+import com.example.ui.viewmodel.RecipientScreenState
+import com.example.ui.viewmodel.RecipientUiState
+import com.example.ui.viewmodel.RecipientViewModel
+import com.example.ui.viewmodel.ViewerState
+import java.io.ByteArrayOutputStream
+import java.io.FileInputStream
+import java.util.Locale
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Rendered UI acceptance of the production FolioVault Compose screens.
+ *
+ * The test harness injects immutable, synthetic presentation state into the same
+ * FolioVaultRoot used by MainActivity. Workspace refresh effects are disabled so
+ * these are visual/accessibility tests, not API integration tests. No production
+ * credentials, server responses, real PDF pages or persisted grants are used.
+ */
+@RunWith(AndroidJUnit4::class)
+class FolioVaultUiAcceptanceInstrumentedTest {
+
+    private val instrumentation
+        get() = InstrumentationRegistry.getInstrumentation()
+
+    @Test
+    fun ownerWorkspaceScreensRenderAndCapture() {
+        enableInteractiveWindowRetrieval()
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            installHarness(
+                scenario = scenario,
+                role = "owner",
+                ownerState = sampleOwnerState(),
+                recipientState = sampleRecipientState(),
+            )
+            assertVisibleText("Your vault, at a glance")
+            captureDisplay("owner-overview")
+
+            val screens = listOf(
+                "Library" to "Document library",
+                "Activity" to "Activity & renewals",
+                "Messages" to "Secure messages",
+                "Security" to "Security centre",
+                "Profile" to "Profile",
+            )
+            for ((tab, expectedHeading) in screens) {
+                clickVisibleText(tab)
+                assertVisibleText(expectedHeading)
+                captureDisplay("owner-${tab.lowercase(Locale.ROOT)}")
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun recipientWorkspaceScreensRenderAndCapture() {
+        enableInteractiveWindowRetrieval()
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            installHarness(
+                scenario = scenario,
+                role = "recipient",
+                ownerState = sampleOwnerState(),
+                recipientState = sampleRecipientState(),
+            )
+            assertVisibleText("Your documents")
+            captureDisplay("recipient-library")
+
+            clickVisibleText("Notifications")
+            assertVisibleText("Notifications")
+            captureDisplay("recipient-notifications")
+
+            clickVisibleText("Messages")
+            assertVisibleText("Secure messages")
+            captureDisplay("recipient-messages")
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun recipientActivationPreparationAndProtectedReaderRender() {
+        enableInteractiveWindowRetrieval()
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            val ownerState = sampleOwnerState()
+            val baseRecipient = sampleRecipientState()
+
+            installHarness(
+                scenario = scenario,
+                role = "recipient",
+                ownerState = ownerState,
+                recipientState = baseRecipient.copy(
+                    screenState = RecipientScreenState.NeedsActivation,
+                ),
+            )
+            assertVisibleText("Enter your vault")
+            assertVisibleText("Activation code")
+            captureDisplay("recipient-activation")
+
+            installHarness(
+                scenario = scenario,
+                role = "recipient",
+                ownerState = ownerState,
+                recipientState = baseRecipient.copy(
+                    isPreparingDocument = true,
+                    preparationPercent = 58,
+                    preparationPreparedPages = 7,
+                    preparationTotalPages = 12,
+                    preparingBinding = sampleBinding(),
+                ),
+            )
+            assertVisibleText("Preparing your protected document")
+            assertVisibleText("58%")
+            captureDisplay("recipient-preparation")
+
+            val pages = (1..3).associateWith { createSyntheticPdfPage(it) }
+            installHarness(
+                scenario = scenario,
+                role = "recipient",
+                ownerState = ownerState,
+                recipientState = baseRecipient.copy(
+                    viewer = ViewerState(
+                        isOpen = true,
+                        currentPage = 1,
+                        totalPages = 3,
+                        currentBitmap = pages[1],
+                        pageBitmaps = pages,
+                        documentBinding = sampleBinding(),
+                    ),
+                ),
+            )
+            assertVisibleText("PAGE 1 OF 3")
+            captureDisplay("protected-reader")
+            pages.values.forEach(Bitmap::recycle)
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun welcomeRoleSelectionAndOwnerVaultRevealRender() {
+        enableInteractiveWindowRetrieval()
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            val connectedOwnerState = sampleOwnerState().copy(
+                serviceHealth = HealthDto(
+                    status = "ok",
+                    storageBackend = "synthetic-test",
+                    serverTime = "2026-12-13T12:00:00Z",
+                    serverEpochSeconds = 1_797_178_000L,
+                ),
+            )
+            installHarness(
+                scenario = scenario,
+                role = "welcome",
+                ownerState = connectedOwnerState,
+                recipientState = sampleRecipientState(),
+            )
+            assertVisibleText("Owner workspace", timeoutMillis = 8_000L)
+            assertVisibleText("Recipient vault")
+            captureDisplay("welcome-role-selection")
+
+            installHarness(
+                scenario = scenario,
+                role = "owner",
+                ownerState = sampleOwnerState(),
+                recipientState = sampleRecipientState(),
+                showOwnerReveal = true,
+            )
+            assertVisibleText("Owner vault", timeoutMillis = 8_000L)
+            captureDisplay("owner-authorized-vault-reveal")
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun landscapeOwnerWorkspaceRemainsUsable() {
+        enableInteractiveWindowRetrieval()
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            val ownerState = sampleOwnerState()
+            val recipientState = sampleRecipientState()
+            installHarness(scenario, "owner", ownerState, recipientState)
+
+            scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            SystemClock.sleep(1_200L)
+            installHarness(scenario, "owner", ownerState, recipientState)
+            assertVisibleText("Your vault, at a glance")
+            scenario.onActivity { activity ->
+                assertTrue(
+                    "Landscape acceptance did not produce a landscape app window.",
+                    activity.resources.configuration.screenWidthDp >
+                        activity.resources.configuration.screenHeightDp,
+                )
+            }
+            captureDisplay("owner-overview-landscape")
+        } finally {
+            scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+            scenario.close()
+        }
+    }
+
+    private fun installHarness(
+        scenario: ActivityScenario<MainActivity>,
+        role: String,
+        ownerState: OwnerUiState,
+        recipientState: RecipientUiState,
+        ownerTab: String = "Overview",
+        recipientTab: String = "Library",
+        showOwnerReveal: Boolean = false,
+    ) {
+        scenario.onActivity { activity ->
+            val repository = VaultRepository(
+                bindingStore = SecureBindingStore(activity.applicationContext),
+                keyManager = AndroidKeystoreDeviceKeyManager(),
+                tokenVault = InMemoryTokenVault(),
+            )
+            val factory = object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return when (modelClass) {
+                        OwnerViewModel::class.java -> OwnerViewModel(repository) as T
+                        RecipientViewModel::class.java -> RecipientViewModel(repository) as T
+                        else -> throw IllegalArgumentException(
+                            "Unsupported UI acceptance ViewModel: ${modelClass.name}",
+                        )
+                    }
+                }
+            }
+            val provider = ViewModelProvider(activity, factory)
+            val owner = provider[OwnerViewModel::class.java]
+            val recipient = provider[RecipientViewModel::class.java]
+            activity.setContent {
+                FolioVaultRoot(
+                    owner = owner,
+                    recipient = recipient,
+                    ownerState = ownerState,
+                    recipientState = recipientState,
+                    initialRole = role,
+                    initialOwnerTab = ownerTab,
+                    initialRecipientTab = recipientTab,
+                    enableWorkspaceRefreshEffects = false,
+                    showOwnerAuthorizationReveal = showOwnerReveal,
+                )
+            }
+        }
+        SystemClock.sleep(900L)
+    }
+
+    private fun sampleBinding() = PersistedDeviceBinding(
+        serverUrl = "https://ui-acceptance.invalid",
+        deviceId = "synthetic-device-01",
+        documentId = "synthetic-document-01",
+        activationRef = "FOLIO-DEMO-001",
+        recipientLabel = "Research Recipient",
+        documentTitle = "Security Architecture Notes",
+        ownerNote = "Synthetic UI acceptance content only.",
+        pageCount = 3,
+        keyFingerprint = "A1B2C3D4E5F60708",
+        keySecurityLevel = "SOFTWARE",
+        keyAlias = "ui-acceptance-only",
+        folderId = "synthetic-folder-01",
+        folderName = "Research",
+    )
+
+    private fun sampleOwnerState(): OwnerUiState {
+        val binding = sampleBinding()
+        val created = "2026-12-13T12:00:00Z"
+        val device = DeviceSummaryDto(
+            deviceId = binding.deviceId,
+            activationRef = binding.activationRef,
+            keyFingerprint = binding.keyFingerprint,
+            keyAlgorithm = "EC_P256_SHA256",
+            keySecurityLevel = binding.keySecurityLevel,
+            deviceLabel = "Synthetic Android device",
+            isRevoked = false,
+            isDocumentBanned = false,
+            isGlobalDeviceBanned = false,
+            createdAt = created,
+        )
+        val document = OwnerDocumentItemDto(
+            documentId = binding.documentId,
+            title = binding.documentTitle,
+            recipientLabel = binding.recipientLabel,
+            folderId = binding.folderId,
+            folderName = binding.folderName,
+            ownerNote = binding.ownerNote,
+            fileSizeBytes = 1_572_864,
+            pageCount = 3,
+            isEnabled = true,
+            createdAt = created,
+            boundDevices = listOf(device),
+        )
+        val folderDocument = FolderDocumentDto(
+            documentId = binding.documentId,
+            title = binding.documentTitle,
+            recipientLabel = binding.recipientLabel,
+            folderId = binding.folderId,
+            folderName = binding.folderName,
+            isEnabled = true,
+            activeDeviceCount = 1,
+            createdAt = created,
+        )
+        val notification = VaultNotificationDto(
+            id = "synthetic-notification-01",
+            deviceId = binding.deviceId,
+            audience = "owner",
+            notificationType = "renewal_requested",
+            title = "Renewal requested",
+            body = "Research Recipient requested renewed document access.",
+            relatedId = binding.documentId,
+            isRead = false,
+            createdAt = created,
+        )
+        val chatMessage = ChatMessageItemDto(
+            id = "synthetic-message-01",
+            senderRole = "recipient",
+            senderLabel = binding.recipientLabel,
+            body = "Please confirm the latest document revision.",
+            moderationStatus = "visible",
+            createdAt = created,
+        )
+        return OwnerUiState(
+            serverUrl = "https://ui-acceptance.invalid",
+            serverUrlDraft = "https://ui-acceptance.invalid",
+            isAuthenticated = true,
+            credentialVersion = 1,
+            sessionExpiresAtEpoch = 1_797_178_000L,
+            documents = listOf(document),
+            folders = listOf(
+                OwnerFolderDto(
+                    folderId = binding.folderId ?: "synthetic-folder-01",
+                    name = binding.folderName ?: "Research",
+                    documentCount = 1,
+                    createdAt = created,
+                    updatedAt = created,
+                    documents = listOf(folderDocument),
+                ),
+            ),
+            storageInventory = OwnerStorageInventoryDto(
+                sourceObjectCount = 1,
+                sourceBytes = 1_572_864,
+                preparedPageObjectCount = 3,
+                preparedPageBytes = 983_040,
+                totalObjectCount = 4,
+                totalBytes = 2_555_904,
+                measuredAt = created,
+            ),
+            globalDeviceBans = listOf(
+                GlobalDeviceBanDto(
+                    keyFingerprint = "0F1E2D3C4B5A6978",
+                    reason = "Synthetic review record",
+                    bannedAt = created,
+                    recoveryDocumentCount = 1,
+                ),
+            ),
+            hasLoadedDocuments = true,
+            renewalRequests = listOf(
+                RenewalRequestDto(
+                    id = "synthetic-renewal-01",
+                    documentId = binding.documentId,
+                    documentTitle = binding.documentTitle,
+                    recipientLabel = binding.recipientLabel,
+                    deviceId = binding.deviceId,
+                    deviceLabel = "Synthetic Android device",
+                    keyFingerprint = binding.keyFingerprint,
+                    status = "pending",
+                    requestedAt = created,
+                    decisionDeadline = "2026-12-14T12:00:00Z",
+                ),
+            ),
+            activityNotifications = listOf(notification),
+            chatConversations = listOf(
+                ChatConversationItemDto(
+                    id = "synthetic-conversation-01",
+                    documentId = binding.documentId,
+                    documentTitle = binding.documentTitle,
+                    recipientLabel = binding.recipientLabel,
+                    status = "accepted",
+                    lastMessage = ChatMessagePreviewDto(
+                        id = chatMessage.id,
+                        senderRole = chatMessage.senderRole,
+                        senderLabel = chatMessage.senderLabel,
+                        body = chatMessage.body,
+                        moderationStatus = chatMessage.moderationStatus,
+                        createdAt = created,
+                    ),
+                    unreadCount = 1,
+                    updatedAt = created,
+                ),
+            ),
+            selectedChatTimeline = ChatTimelineResponseDto(
+                conversationId = "synthetic-conversation-01",
+                requestStatus = "accepted",
+                messages = listOf(chatMessage),
+                requests = emptyList(),
+                presence = ChatPresenceDto(ownerOnline = true, recipientOnline = true),
+            ),
+            selectedChatConversationId = "synthetic-conversation-01",
+            chatNeedsRefresh = false,
+        )
+    }
+
+    private fun sampleRecipientState(): RecipientUiState {
+        val binding = sampleBinding()
+        val created = "2026-12-13T12:00:00Z"
+        return RecipientUiState(
+            serverUrl = "https://ui-acceptance.invalid",
+            screenState = RecipientScreenState.BoundVault(
+                BoundGrantState(
+                    bindings = listOf(binding),
+                    activeTokenDeviceIds = setOf(binding.deviceId),
+                    tokenExpiresAtEpochSec = mapOf(binding.deviceId to 1_797_178_000L),
+                ),
+            ),
+            chatBindingDeviceId = binding.deviceId,
+            chatTimeline = ChatTimelineResponseDto(
+                conversationId = "synthetic-conversation-01",
+                requestStatus = "accepted",
+                messages = listOf(
+                    ChatMessageItemDto(
+                        id = "synthetic-recipient-message-01",
+                        senderRole = "owner",
+                        senderLabel = "FolioVault Owner",
+                        body = "The latest revision is ready for review.",
+                        moderationStatus = "visible",
+                        createdAt = created,
+                    ),
+                ),
+                requests = emptyList(),
+                presence = ChatPresenceDto(ownerOnline = true, recipientOnline = true),
+            ),
+            chatNeedsRefresh = false,
+            notifications = listOf(
+                VaultNotificationDto(
+                    id = "synthetic-recipient-notification-01",
+                    deviceId = binding.deviceId,
+                    audience = "recipient",
+                    notificationType = "document_updated",
+                    title = "Document updated",
+                    body = "A newer protected document revision is available.",
+                    relatedId = binding.documentId,
+                    isRead = false,
+                    createdAt = created,
+                ),
+            ),
+            notificationBindingKey = binding.deviceId,
+        )
+    }
+
+    private fun createSyntheticPdfPage(page: Int): Bitmap {
+        val bitmap = Bitmap.createBitmap(720, 960, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(android.graphics.Color.WHITE)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(30, 58, 76)
+            textSize = 30f
+            typeface = android.graphics.Typeface.create(
+                android.graphics.Typeface.SANS_SERIF,
+                android.graphics.Typeface.BOLD,
+            )
+        }
+        canvas.drawText("Synthetic protected PDF", 48f, 88f, paint)
+        paint.textSize = 20f
+        paint.typeface = android.graphics.Typeface.create(
+            android.graphics.Typeface.SANS_SERIF,
+            android.graphics.Typeface.NORMAL,
+        )
+        canvas.drawText("UI acceptance sample — page $page of 3", 48f, 136f, paint)
+        canvas.drawLine(48f, 164f, 672f, 164f, paint)
+        canvas.drawText("No user document content is present.", 48f, 220f, paint)
+        return bitmap
+    }
+
+    private fun enableInteractiveWindowRetrieval() {
+        val automation = instrumentation.uiAutomation
+        val serviceInfo = automation.serviceInfo
+        serviceInfo.flags =
+            serviceInfo.flags or
+                AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
+                AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+        automation.setServiceInfo(serviceInfo)
+        SystemClock.sleep(250L)
+    }
+
+    private fun accessibilityRoots(): List<AccessibilityNodeInfo> {
+        val automation = instrumentation.uiAutomation
+        val roots = mutableListOf<AccessibilityNodeInfo>()
+        automation.windows.forEach { window ->
+            try {
+                if (window.type == AccessibilityWindowInfo.TYPE_APPLICATION) {
+                    val root = window.root
+                    if (root != null) roots += root
+                }
+            } finally {
+                window.recycle()
+            }
+        }
+        val activeRoot = automation.rootInActiveWindow
+        if (activeRoot != null && roots.none { it.windowId == activeRoot.windowId }) {
+            roots += activeRoot
+        } else {
+            activeRoot?.recycle()
+        }
+        return roots
+    }
+
+    private fun matchesLabel(node: AccessibilityNodeInfo, expected: String): Boolean {
+        val text = node.text?.toString()?.trim()
+        val description = node.contentDescription?.toString()?.trim()
+        return node.isVisibleToUser &&
+            (text.equals(expected, ignoreCase = true) ||
+                description.equals(expected, ignoreCase = true))
+    }
+
+    private fun containsLabel(node: AccessibilityNodeInfo, expected: String): Boolean {
+        if (node.isVisibleToUser &&
+            (node.text?.contains(expected, ignoreCase = true) == true ||
+                node.contentDescription?.contains(expected, ignoreCase = true) == true)
+        ) return true
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            try {
+                if (containsLabel(child, expected)) return true
+            } finally {
+                child.recycle()
+            }
+        }
+        return false
+    }
+
+    private fun waitForVisibleText(expected: String, timeoutMillis: Long = 8_000L): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMillis
+        do {
+            val roots = accessibilityRoots()
+            val found = try {
+                roots.any { containsLabel(it, expected) }
+            } finally {
+                roots.forEach(AccessibilityNodeInfo::recycle)
+            }
+            if (found) return true
+            SystemClock.sleep(200L)
+        } while (SystemClock.uptimeMillis() < deadline)
+        return false
+    }
+
+    private fun assertVisibleText(expected: String, timeoutMillis: Long = 8_000L) {
+        assertTrue(
+            "Expected accessibility label was not rendered: $expected",
+            waitForVisibleText(expected, timeoutMillis),
+        )
+    }
+
+    private fun clickNode(node: AccessibilityNodeInfo, expected: String): Boolean {
+        if (matchesLabel(node, expected)) {
+            if (node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+            val parent = node.parent
+            if (parent != null) {
+                try {
+                    if (parent.isClickable && parent.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+                } finally {
+                    parent.recycle()
+                }
+            }
+        }
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            try {
+                if (clickNode(child, expected)) return true
+            } finally {
+                child.recycle()
+            }
+        }
+        return false
+    }
+
+    private fun clickVisibleText(expected: String) {
+        val roots = accessibilityRoots()
+        val clicked = try {
+            roots.any { clickNode(it, expected) }
+        } finally {
+            roots.forEach(AccessibilityNodeInfo::recycle)
+        }
+        assertTrue("Could not activate the visible navigation/action label: $expected", clicked)
+        SystemClock.sleep(750L)
+    }
+
+    private fun captureDisplay(name: String) {
+        require(name.matches(Regex("[a-z0-9-]+")))
+        val bitmap = instrumentation.uiAutomation.takeScreenshot()
+        try {
+            val output = ByteArrayOutputStream()
+            assertTrue(
+                "Could not encode the $name emulator display screenshot.",
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output),
+            )
+            val png = output.toByteArray()
+            assertTrue("$name screenshot is unexpectedly small.", png.size >= 1_024)
+            val signature = byteArrayOf(
+                0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+            )
+            assertTrue("$name screenshot has an invalid PNG signature.", png.copyOfRange(0, 8).contentEquals(signature))
+        } finally {
+            bitmap.recycle()
+        }
+
+        val remotePath = "/sdcard/Download/foliovault-ui-acceptance/$name.png"
+        readShellOutput("mkdir -p /sdcard/Download/foliovault-ui-acceptance && screencap -p $remotePath")
+        val byteCount = readShellOutput("stat -c %s $remotePath").trim().toLongOrNull() ?: 0L
+        assertTrue("$name screen capture was not exported from the emulator.", byteCount >= 1_024L)
+    }
+
+    private fun readShellOutput(command: String): String {
+        val descriptor = instrumentation.uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().use { it.readText() }
+    }
+}
