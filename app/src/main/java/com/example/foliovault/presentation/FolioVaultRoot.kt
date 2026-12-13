@@ -2197,12 +2197,30 @@ private fun RecipientPreparation(state: RecipientUiState, vm: RecipientViewModel
             LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
             Text("$percent% · ${state.preparationPreparedPages} of ${state.preparationTotalPages} pages prepared", color = DeepBlue, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             state.preparationError?.let { InlineNotice(it, true) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = vm::cancelPreparationWait, enabled = state.isPreparingDocument) { Text("Stop waiting") }
-                Button(
-                    onClick = { state.preparingBinding?.let(vm::retryProtectedDocumentPreparation) },
-                    enabled = !state.isPreparingDocument && state.preparingBinding != null,
-                ) { Text("Retry preparation") }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val stackActions = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.5f
+                if (stackActions) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(
+                            onClick = vm::cancelPreparationWait,
+                            enabled = state.isPreparingDocument,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Stop waiting") }
+                        Button(
+                            onClick = { state.preparingBinding?.let(vm::retryProtectedDocumentPreparation) },
+                            enabled = !state.isPreparingDocument && state.preparingBinding != null,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Retry preparation") }
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = vm::cancelPreparationWait, enabled = state.isPreparingDocument) { Text("Stop waiting") }
+                        Button(
+                            onClick = { state.preparingBinding?.let(vm::retryProtectedDocumentPreparation) },
+                            enabled = !state.isPreparingDocument && state.preparingBinding != null,
+                        ) { Text("Retry preparation") }
+                    }
+                }
             }
         }
     }
