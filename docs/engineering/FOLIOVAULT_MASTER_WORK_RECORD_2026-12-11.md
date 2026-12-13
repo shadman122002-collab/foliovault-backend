@@ -3084,3 +3084,5 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Gate 6 — Independent professional security assessment and remediation/retest: OPEN.
 - Gate 7 — Production identity/signing/release and final approval: OPEN.
 - AI provider/runtime: researched only, disabled, and deferred until eligibility/privacy/minor-safety/zero-spend/evaluation gates pass.
+
+**13 December 2026 validation addendum:** Run #955 failed Android compilation at `FolioProtectedReader.kt:222` (`density` unresolved); SQLite and PostgreSQL 18 backend lanes passed, but instrumentation and debug APK were skipped. Corrected in commit `cb08fcc0674c93ad20fb2b62738010e291a8a221`. Full details: `docs/engineering/FOLIOVAULT_GATE3_GATE5_VALIDATION_2026-12-13.md`. Gate 2 remains COMPLETE; Gates 3 and 5 remain OPEN pending exact combined-head rerun.
