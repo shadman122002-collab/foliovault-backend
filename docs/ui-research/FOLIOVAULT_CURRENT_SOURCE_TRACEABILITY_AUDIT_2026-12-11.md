@@ -958,3 +958,15 @@ These are source changes and read-backs only. No Gradle/Kotlin compilation, lint
 - Source commits: `2701d93703c9e91efb33a2c8b1c8546fe938d85f`, `94eb9b39778eca1dcc48443b2a9d3060a07a6973`, `eeb910074be3962e54a9d92aac4063502d3ae79b`, `64816e04feff0b0b38bf8d62ffff51cce1a1cc8f`.
 - Source read-back verified the changes on the active branch. Actual TalkBack heading navigation, 1.5×/2× text rendering and clipping behavior remain unverified until Gate 3 runtime acceptance.
 - No compile, lint, test, screenshot, APK, physical-device run, migration or deployment was performed. Gate 2 remains open; these corrections are not a Gate 2 completion certificate.
+
+
+## 13 December 2026 — Owner section navigation, profile adaptation and IME source review
+
+- Added Compose heading semantics to Owner Activity's Renewal requests and Notifications; Owner Messages' Moderation queue and Conversations; Owner Library's Folder management and folder names; and Owner Profile's Verified session section.
+- Owner Profile session expiry label/value now stacks when width is below 420 dp or fontScale is at least 1.5, preserving a horizontal row on wider standard-size windows.
+- Owner Profile portrait-crop Cancel/Save controls now stack full-width under the same compact/large-font condition. Shared callback lambdas preserve the existing bitmap lifecycle/save/error sequence rather than duplicating it between responsive branches.
+- Recent Owner chat conversation preview truncation is now explicit: the standard inbox preview ellipsizes to one line and the expanded-pane preview ellipsizes to two lines.
+- Source commits: `f0cbba42b9ae7150fd52815dc96b3ae5d7d13677`, `2ff75d7a55ef22f872c65526103826b07e0e1c89`, `aa3cc70001bb3e92408c760f6ffe76e637525888`, `62fcd54e6807d233f05163ad72eb17246a572bd3`.
+- Static source scan confirmed intended IME actions on Welcome URL, Owner sign-in, Recipient activation, folder create/rename, Owner/Recipient message composers and credential rotation. Explicit `FocusRequester` handoffs exist for Owner upload Recipient-label→private-note and Security current-passphrase→new-passphrase.
+- No custom global keyboard traversal order or post-dialog focus restoration was identified or claimed. Runtime focus/session behavior remains Gate 3 acceptance.
+- No compile/build/lint/tests, screenshot, TalkBack session, hardware-keyboard session, large-font rendering, foldable/device acceptance, APK, deployment or migration was run. Gate 2 remains open.
