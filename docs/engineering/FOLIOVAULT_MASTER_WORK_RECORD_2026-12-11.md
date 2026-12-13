@@ -3168,3 +3168,11 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Gate 3 instrumentation now includes 20 mandatory screenshots: the original 16 route/state captures plus hardware-keyboard focus, Owner reduced-motion reveal, vertical book hinge and horizontal tabletop hinge.
 - The WindowManager test publisher provides deterministic synthetic hinge input in the CI emulator. This validates adaptive pane geometry only; actual foldable device hinge sensing/physical posture and physical TalkBack usage remain separate acceptance.
 - New focus-outline rendering and the expanded instrumentation source await current-head CI execution and visual screenshot review. No Gate 3 visual/runtime completion is claimed by source presence alone.
+
+
+## 2026-12-13 — Owner Profile keyboard focus affordance
+
+- The Owner Profile `Security & device sessions` row now uses a remembered `MutableInteractionSource`, observes `collectIsFocusedAsState()`, and draws a 2 dp high-contrast blue rounded outline while keyboard-focused.
+- Focus affordances now cover all three custom clickable presentation surfaces found in the active audited UI files: Welcome role cards, Owner/Recipient workspace tabs, and the Owner Profile Security action. Material3 controls retain their native indication.
+- Exact implementation commit: `27aa613d876fb808afcb73bd92e011748414a227`.
+- Keyboard focus behavior and visual focus-state screenshots remain pending exact-head CI/emulator evidence. No real external keyboard or TalkBack session is claimed.
