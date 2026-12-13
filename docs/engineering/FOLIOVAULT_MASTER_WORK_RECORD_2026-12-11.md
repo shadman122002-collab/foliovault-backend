@@ -3201,3 +3201,11 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - These fixes await exact-head Android 16 instrumentation execution. They are source corrections only until the new workflow passes and the 20 PNG files are inspected.
 - The post-test production-default launch screenshot must not be described as the authorized 3D vault: it was the initial server-connection form.
 - Gate 3 remains OPEN pending exact-head CI and screenshot review, TalkBack/manual accessibility, foldable physical-device validation, and real-device SceneView GPU/frame-time/thermal checks.
+
+
+## 2026-12-13 — Gate 3 workflow trigger correction
+
+- The run created from commit `0e13f3638886c719fb305b29a18b522df191e10e` was skipped because the commit subject did not contain the literal `[gate3]` marker required by `.github/workflows/ui-acceptance.yml` for push-triggered validation.
+- Confirmed workflow policy: on the isolated work branch only, both Android and backend jobs run when the push head commit message includes `[gate3]`; workflow-dispatch runs require the corresponding boolean inputs. This does not apply to production/main.
+- The ActivityScenario route isolation fix, `/data/local/tmp` screenshot export fix and their CI script changes are present in the current source branch. This documentation checkpoint carries the required `[gate3]` commit marker so the latest head is eligible for Gate 3 CI.
+- No pass status is inferred from the skipped run. Gate 3 remains OPEN until the newly triggered exact-head workflow completes, screenshots are reviewed, and manual/physical-device checks are recorded.
