@@ -95,6 +95,11 @@ from app.security import (
     lock_device_key_policy,
 )
 from app.storage import get_blob_store
+from app.source_blob_cleanup import (
+    process_source_blob_cleanup,
+    reserve_source_blob_cleanup_intent,
+    schedule_source_blob_cleanup,
+)
 
 
 def _is_pending_global_ban_recovery(
@@ -340,6 +345,29 @@ def owner_storage_check(
         "round_trip": "passed",
         "cleanup": "passed",
     }
+
+
+@app.post("/api/v1/owner/storage/cleanup")
+@limiter.limit("3/hour")
+def owner_storage_cleanup(
+    request: Request,
+    _owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    """Retry exact-key cleanup for expired source-PDF upload intents."""
+    try:
+        summary = process_source_blob_cleanup(db, get_blob_store(settings), limit=25)
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "SOURCE_OBJECT_CLEANUP_UNAVAILABLE",
+                "message": "Source-object cleanup could not be completed. Pending exact-key intents were retained for retry.",
+            },
+        ) from exc
+    return {"status": "completed", **summary}
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -644,8 +672,60 @@ async def upload_document(
     blob_key = f"documents/{document_id}.enc"
     envelope = encrypt_pdf_envelope(raw_bytes, settings.master_key_bytes, document_id)
 
-    blob_store = get_blob_store(settings)
-    blob_store.put_encrypted_blob(blob_key, envelope.ciphertext)
+    try:
+        blob_store = get_blob_store(settings)
+        cleanup_intent = reserve_source_blob_cleanup_intent(db, blob_key)
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "UPLOAD_RESERVATION_FAILED",
+                "message": "A durable storage cleanup reservation could not be created. The PDF was not uploaded.",
+            },
+        ) from exc
+
+    # Reserving the cleanup intent commits its own transaction. Reacquire the
+    # folder lock and repeat the recipient invariant before uploading bytes.
+    if folder_id:
+        folder = db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
+        if folder is None:
+            db.delete(cleanup_intent)
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"code": "FOLDER_NOT_FOUND", "message": "The selected folder no longer exists."},
+            )
+        folder_documents = db.scalars(
+            select(Document).where(Document.folder_id == folder_id).order_by(Document.id).with_for_update()
+        ).all()
+        recipient_key = normalized_recipient_label.casefold()
+        if any(document.recipient_label.strip().casefold() != recipient_key for document in folder_documents):
+            db.delete(cleanup_intent)
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "FOLDER_RECIPIENT_MISMATCH",
+                    "message": "The folder contents changed during upload preparation. Choose a folder for this Recipient or create a new folder.",
+                },
+            )
+
+    try:
+        blob_store.put_encrypted_blob(blob_key, envelope.ciphertext)
+    except Exception as exc:
+        try:
+            schedule_source_blob_cleanup(db, blob_key, "OBJECT_UPLOAD_FAILED")
+            process_source_blob_cleanup(db, blob_store, limit=1)
+        except Exception:
+            db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "STORAGE_UPLOAD_FAILED",
+                "message": "The encrypted PDF could not be stored. Any incomplete object has been queued for exact-key cleanup.",
+            },
+        ) from exc
 
     doc = Document(
         id=document_id,
@@ -665,9 +745,28 @@ async def upload_document(
     db.add(doc)
     if folder is not None:
         folder.updated_at = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(doc)
 
+    # The Document row and removal of its cleanup intent are atomic. If the
+    # commit fails, rollback restores the previously committed intent.
+    db.delete(cleanup_intent)
+    try:
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        try:
+            schedule_source_blob_cleanup(db, blob_key, "DOCUMENT_COMMIT_FAILED")
+            process_source_blob_cleanup(db, blob_store, limit=1)
+        except Exception:
+            db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "DOCUMENT_RECORD_SAVE_FAILED",
+                "message": "The PDF object was stored but its document record could not be confirmed. A safe cleanup retry has been recorded; retry the upload.",
+            },
+        ) from exc
+
+    db.refresh(doc)
     return OwnerDocumentUploadResponse(
         document_id=doc.id,
         title=doc.title,
