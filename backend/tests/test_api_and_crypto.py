@@ -2217,3 +2217,40 @@ def test_storage_quota_fails_closed_when_inventory_is_unavailable():
                 max_managed_bytes=100,
             )
         db.rollback()
+
+
+def test_source_pdf_upload_returns_success_when_commit_acknowledgement_is_lost(monkeypatch):
+    store = _FailingDeleteBlobStore()
+    monkeypatch.setattr(main_module, "get_blob_store", lambda _settings: store)
+
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        original_commit = Session.commit
+        injected = {"done": False}
+
+        def commit_then_lose_acknowledgement(session):
+            if not injected["done"] and any(isinstance(entity, Document) for entity in session.new):
+                original_commit(session)
+                injected["done"] = True
+                raise SQLAlchemyError("injected lost commit acknowledgement")
+            return original_commit(session)
+
+        monkeypatch.setattr(Session, "commit", commit_then_lose_acknowledgement)
+        response = client.post(
+            "/api/v1/owner/documents",
+            headers={"Authorization": f"Bearer {owner_token}"},
+            files={"file": ("committed.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": "Committed despite acknowledgement loss",
+                "recipient_label": "Alex Rivera",
+                "owner_note": "",
+            },
+        )
+
+    assert response.status_code == 200, response.text
+    document_id = response.json()["document_id"]
+    with SessionLocal() as db:
+        document = db.get(Document, document_id)
+        assert document is not None
+        assert document.blob_key in store.objects
+        assert db.scalar(select(SourceBlobCleanup.id)) is None
