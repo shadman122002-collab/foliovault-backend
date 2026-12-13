@@ -2352,7 +2352,7 @@ def test_source_pdf_upload_returns_success_when_commit_acknowledgement_is_lost(m
             },
         )
 
-    assert response.status_code == 200, response.text
+    assert response.status_code == 201, response.text
     document_id = response.json()["document_id"]
     with SessionLocal() as db:
         document = db.get(Document, document_id)
