@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -199,7 +200,7 @@ fun OwnerProfileScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Verified session", color = ProfileInk, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text("Verified session", color = ProfileInk, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.semantics { heading() })
             Text("Your Owner session is active.", color = ProfileInk, fontSize = 13.sp)
             val expiry = remember(state.sessionExpiresAtEpoch) {
                 if (state.sessionExpiresAtEpoch > 0L) {
@@ -208,9 +209,19 @@ fun OwnerProfileScreen(
                         .format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a"))
                 } else "Not available"
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Session expires", color = ProfileMuted, fontSize = 12.sp)
-                Text(expiry, color = ProfileInk, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val stackExpiry = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.5f
+                if (stackExpiry) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Session expires", color = ProfileMuted, fontSize = 12.sp)
+                        Text(expiry, color = ProfileInk, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Session expires", color = ProfileMuted, fontSize = 12.sp)
+                        Text(expiry, color = ProfileInk, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
             }
         }
         Column(
