@@ -363,6 +363,7 @@ class OwnerViewModel(
                 folders = if (serverChanged) emptyList() else it.folders,
                 foldersLoadError = null,
                 storageInventory = if (serverChanged) null else it.storageInventory,
+                isStorageInventoryBusy = if (serverChanged) false else it.isStorageInventoryBusy,
                 storageInventoryError = null,
                 storageCleanupStatus = if (serverChanged) null else it.storageCleanupStatus,
                 globalDeviceBans = if (serverChanged) emptyList() else it.globalDeviceBans,
