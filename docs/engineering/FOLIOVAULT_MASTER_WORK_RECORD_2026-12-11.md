@@ -2318,3 +2318,34 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 ### Next validation
 - This Master Work Record update uses the `[gate3]` marker to trigger a fresh complete validation against the UiAutomation Welcome-test correction and the current backend source.
 - Require all three CI lanes, 25+ Robolectric/unit tests, lint, debug APK artifact, both Keystore instrumentation cases, Welcome accessibility checks and a valid screenshot for acceptance. Do not promote the ephemeral debug artifact as the final APK.
+
+
+## 13 December 2026 — Run #803 diagnostics and Welcome acceptance remediation
+
+### Exact CI evidence — workflow run #803
+- Workflow run ID: `49005570960`; checked-out head: `e9b1e4308ad58214ca8799b0cd08a36015b31d11`; PR #8 remains open, draft and unmerged.
+- Backend security/API/SQLite migration lane: passed.
+- Backend PostgreSQL 18 API/security/concurrency/migration lane: passed.
+- Android lint, Robolectric/unit tests and debug APK assembly: passed. Archived JUnit XML reports total **25 tests, 0 failures, 0 errors, 0 skipped**.
+- A CI debug APK was uploaded as artifact `16630059246` (artifact archive 41,472,858 bytes). This is an ephemeral debug-signed APK, not the production-signed release package.
+- Android 16 instrumentation report: **3 tests, 1 failure, 0 errors, 0 skipped**. Both Keystore tests passed (P-256 ECDSA signing/verification and AES-GCM round-trip/tamper rejection). The Welcome test failed because its accessibility lookup did not find the “Connect to vault” action.
+- The test's prior helper inspected only `rootInActiveWindow`; the activity-window collection was not included. The app did not emit a confirmed fatal exception in the collected logcat. The post-test screenshot pull then failed with `run-as: unknown package`, because the target app package was no longer available after connected-test teardown. The 56-byte output was an error string, not a valid screenshot; no rendered UI acceptance is claimed.
+- Diagnostics inspected from artifacts `16630422852` (instrumented test report/logcat/activity snapshot) and `16630342804` (lint/unit reports). Exact Android source result is 25/25 passing tests; instrumented Welcome acceptance remains open.
+
+### Source remediation committed after run #803
+- `FolioVaultRoot.kt`: the Welcome connection button now exposes an explicit “Connect to vault” accessibility content description.
+- `FolioVaultWelcomeInstrumentedTest.kt`: accessibility inspection now queries visible application windows as well as the active window, recycles node/window snapshots, and includes window/package diagnostics in failures. The test captures and validates a PNG before UI assertions so failure still leaves visual evidence.
+- The screenshot is exported from the target app's private files via a narrowly scoped `run-as cat` shell command while the app is still installed. No broad storage permission is added to the app.
+- `.github/scripts/android-emulator-validation.sh`: clears stale screenshot output before the run and pulls the shared-storage screenshot after the test task, avoiding the post-teardown private-package lookup failure.
+- These are source/test-harness changes only. They do not disable, replace, or bypass the production SceneView/Filament vault, Liquid Glass surfaces, natural-photo background, or normal motion path.
+- The combined changes are present on the working branch after the `2b6ef1fde8f7b7688d0e423345e7c418b3be789d` script commit. They require a fresh full Gate 3/5 run before acceptance.
+
+### Current gate status and next action
+- Gate 1 research: documented; the raw design source remains truncated beyond its available end, so missing user requirements are not invented.
+- Gate 2 source implementation: implementation continues; all corrections must remain traceable to the 29-image reference and Liquid Glass Mother Theme. Final active-root/API/source coverage audit remains required.
+- Gate 3 UI acceptance: **not accepted**; Run #803 has a failed Welcome accessibility test and invalid screenshot. Re-run on the combined remediation head and inspect both the test XML and actual PNG pixels.
+- Gate 4 staging/backend integration: still pending. Local/CI tests and read-only Neon metadata do not prove the live Render service and S3-compatible object operations. Render workspace is not selected; Neon SQL access previously returned HTTP 401.
+- Gate 5 software validation: Android lint/unit/Robolectric, debug assembly and both backend lanes passed on Run #803. Instrumentation did not pass. Require fresh complete validation on the remedied head, including current PostgreSQL concurrency lane and APK artifact.
+- Gate 6 independent security assessment: not completed; source review and CI tests are not a professional penetration test.
+- Gate 7 final release: not complete; production application ID, existing production signer/key custody, physical-device acceptance and release-signed APK are unverified.
+- Do not merge PR #8, deploy production, run live migrations, alter production secrets, enable paid services, generate/rotate a production signing key, select the Render workspace, or delete storage objects without separate explicit approval.
