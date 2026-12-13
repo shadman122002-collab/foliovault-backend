@@ -1055,3 +1055,15 @@ This is source/API contract review and read-back only. No Kotlin build, lint, un
 - Source-present/adapted principles are now distinct from actual rendered acceptance. Exact corridor/chamber framing, FAV crop/fade/contrast/asset provenance, Glass optics/fallback, Milky Opal/Blue Core material rendering, GPU/frame pacing, fold/tabletop geometry and screenshots remain Gate 3, not a reason to add unrelated functions.
 - Intentionally excluded reference-only concepts are calendar/date-management, audio/music player, social metrics/followers, travel/location, booking, generic task management, video calls and sample analytics.
 - Mapping commit: `32ec21195a8efec069087feb6b34a45806e3db73`. No source feature or runtime behavior changed in this mapping/documentation update.
+
+
+## 13 December 2026 — Owner Messenger refresh boundary
+
+- Owner conversation-open failures preserve the selected conversation ID, set `chatNeedsRefresh`, and expose an inbox Retry card. A successful timeline read clears the marker.
+- Accept/decline, send-message and close/reopen/block/unblock ViewModel entry points reject calls while the selected timeline is stale.
+- A successful server mutation followed by timeline read failure keeps the previous timeline only for context, marks it stale, and requires a fresh read before another mutation. Uncertain transport outcomes also require refresh.
+- The selected timeline warning now includes a Retry conversation action. The no-timeline failure path includes a retry card in the inbox.
+- Source blobs: OwnerViewModel `0dab687c22eef612235d5f14fb6b7487899434c8`; Root `cc68e87de446e520d7f684d6bf16005b1f054885`.
+- Commits: Owner VM `32f709b69b8252d867cd3ed2bc7a535025a60e1f`, reset cleanup `683431e705b6a9d3ddada5760d29cd3dfb831f40`, Root recovery/retry `83a63b0e2344bced043d0840b7cf894dd0f4084b` and `39a4d64104bc34382848d32ca0a09bffa1162cd8`.
+- Active-source lexical recount remains Owner 43/43 and Recipient 26/26 with zero lexical orphans.
+- No compile/test/render/keyboard/TalkBack/device validation was run. Gate 2 remains open.
