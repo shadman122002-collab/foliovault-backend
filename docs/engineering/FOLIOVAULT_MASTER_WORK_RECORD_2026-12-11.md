@@ -2966,3 +2966,14 @@ No merge, deployment, live migration, production secret/signer edit, paid-servic
 - Source read-back, backend route contract inspection and commit diff inspection completed.
 - No Kotlin/Gradle compile, lint, unit/Robolectric/UI/instrumentation test, screenshot, TalkBack session, keyboard session, 1.5×/2× runtime rendering, foldable device run, APK, staging request, database migration or deployment was performed.
 - Gate 2 remains **in progress**. Next source-only work is to continue route × state × action reconciliation for the remaining Owner/Recipient screen families and reconcile each 29-reference mapping row against active code, preserving explicit “intentional translation / not a FolioVault feature” distinctions. Gate 3 runtime acceptance remains separate.
+
+
+## 13 December 2026 — 29-reference source-adaptation disposition
+
+- Updated `FOLIOVAULT_29_REFERENCE_TO_ACTIVE_SOURCE_MAPPING_2026-12-11.md` to remove 17 misleading `Partial` labels where FolioVault-specific design principles were already translated into active source or where reference-only features were intentionally excluded.
+- The revised statuses distinguish `Present in source`, `Adapted in source`, `Rendered comparison pending`, and `Source composition present; rendered and asset acceptance pending`.
+- ZIP #03/#06/#11 are mapped to the existing pearl-shell chamber, portal frames, structural rails, concentric vault rings and Welcome approach; exact visual geometry/material framing remains Gate 3 acceptance, not an instruction to add more meshes now.
+- ZIP #09 FAV has separate RAM-only photo layer, route selection and page gradient source; actual crop/fade/contrast, licensed production photography and rendered fidelity remain acceptance items.
+- ZIP #13/#15/#16/#18/#19/#21/#22/#24–#29 are explicitly described as translated hierarchy/material/control principles. Calendar, music/audio player, social metrics/follower counts, travel/location, booking, generic task management, video calls and sample analytics are intentionally not FolioVault features and are not missing implementation.
+- Mapping update commit: `32ec21195a8efec069087feb6b34a45806e3db73`.
+- The mapping remains source-only; visual comparison, photo licensing/provenance, contrast, Liquid Glass fallback/refraction, Milky Opal/Blue Core rendering, GPU and foldable postures remain Gate 3 evidence.
