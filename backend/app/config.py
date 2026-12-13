@@ -4,6 +4,7 @@ import secrets
 from functools import lru_cache
 from typing import Optional
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -53,7 +54,7 @@ class Settings(BaseSettings):
     MAX_PDF_PAGES: int = 100
     # Keep managed object storage below Neon Free's documented 5 GB/project limit,
     # leaving 1 GB headroom for untracked objects and provider-side overhead.
-    MAX_MANAGED_STORAGE_BYTES: int = 4_000_000_000
+    MAX_MANAGED_STORAGE_BYTES: int = Field(default=4_000_000_000, ge=1_048_576, le=4_000_000_000)
     RENDER_MAX_CONCURRENCY: int = 1
     RENDER_TIMEOUT_SECONDS: int = 25
     RENDER_WORKER_MEMORY_MB: int = 512
