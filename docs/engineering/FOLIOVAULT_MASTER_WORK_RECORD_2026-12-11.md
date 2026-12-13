@@ -3249,3 +3249,9 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Moved the shared secure-window decision into `FolioVaultRoot`, where both the production Activity and test harness render the same policy. It protects sensitive Owner credential fields, generated activation codes, folder assignment reveal, Recipient activation/reveal codes and an open protected Reader. MainActivity retains lifecycle focus callbacks and clears the flag when the Activity composition is disposed.
 - Extended Reader instrumentation to assert `FLAG_SECURE` while the protected PDF Reader is open, capture the privacy-protected display, then close the Reader state and assert that the flag clears.
 - The test PDF remains synthetic. The new shared policy and runtime assertions await exact-head Android build/instrumentation; no user document is used or sent to CI.
+
+
+## 2026-12-14 — Reader accessible-control runtime assertions
+
+- Extended the protected Reader instrumentation path to assert discoverability of the protected page image description, Zoom in/out, Bedtime reading tone, Reading break and Reader Lamp controls through Android's accessibility tree.
+- These assertions run while the same test verifies `FLAG_SECURE` is set for the active Reader and cleared when it closes. This checks labels and secure-window state in the real Reader composable; a real TalkBack spoken traversal session remains a separate physical/manual acceptance.
