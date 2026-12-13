@@ -1,5 +1,6 @@
 package com.example
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
@@ -25,6 +26,7 @@ class FolioVaultWelcomeInstrumentedTest {
     @Test
     fun welcomeRequiresServerConfirmationBeforeOwnerOrRecipientWorkspace() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
+        enableInteractiveWindowRetrieval(instrumentation)
         val scenario = ActivityScenario.launch(MainActivity::class.java)
 
         try {
@@ -42,7 +44,7 @@ class FolioVaultWelcomeInstrumentedTest {
 
             val connectVisible = waitForVisibleText("Connect to vault", 45_000L)
             assertTrue(
-                "The Welcome server-connect action was not visible in any application accessibility window. " +
+                "The Welcome server-connect action was not visible in the accessibility tree. " +
                     accessibilityWindowSummary(),
                 connectVisible,
             )
@@ -62,6 +64,20 @@ class FolioVaultWelcomeInstrumentedTest {
         } finally {
             scenario.close()
         }
+    }
+
+    private fun enableInteractiveWindowRetrieval(
+        instrumentation: android.app.Instrumentation,
+    ) {
+        val automation = instrumentation.uiAutomation
+        val serviceInfo = automation.serviceInfo
+        serviceInfo.flags =
+            serviceInfo.flags or
+                AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
+                AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+        automation.setServiceInfo(serviceInfo)
+        // Give the accessibility subsystem time to apply the updated service flags.
+        SystemClock.sleep(250L)
     }
 
     private fun captureAndExportWelcomeScreenshot(
@@ -142,17 +158,38 @@ class FolioVaultWelcomeInstrumentedTest {
     private fun hasVisibleText(expected: String): Boolean {
         val roots = applicationAccessibilityRoots()
         return try {
-            roots.any { root ->
-                val matches = root.findAccessibilityNodeInfosByText(expected).orEmpty()
-                try {
-                    matches.any { it.isVisibleToUser }
-                } finally {
-                    matches.forEach(AccessibilityNodeInfo::recycle)
-                }
-            }
+            roots.any { root -> containsVisibleTextOrDescription(root, expected) }
         } finally {
             roots.forEach(AccessibilityNodeInfo::recycle)
         }
+    }
+
+    /**
+     * Compose may expose a Button's explicit contentDescription instead of the
+     * child Text as the node's spoken label. Inspect both fields so the test checks
+     * what assistive technology receives rather than assuming it is node text.
+     */
+    private fun containsVisibleTextOrDescription(
+        node: AccessibilityNodeInfo,
+        expected: String,
+    ): Boolean {
+        val matchesOwnLabel =
+            node.isVisibleToUser &&
+                (
+                    node.text?.contains(expected, ignoreCase = true) == true ||
+                        node.contentDescription?.contains(expected, ignoreCase = true) == true
+                    )
+        if (matchesOwnLabel) return true
+
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            try {
+                if (containsVisibleTextOrDescription(child, expected)) return true
+            } finally {
+                child.recycle()
+            }
+        }
+        return false
     }
 
     private fun accessibilityWindowSummary(): String {
@@ -167,7 +204,14 @@ class FolioVaultWelcomeInstrumentedTest {
                 window.recycle()
             }
         }
-        return "Windows: ${summaries.joinToString(separator = "; ")}"
+        val activePackage = automation.rootInActiveWindow?.let { root ->
+            try {
+                root.packageName?.toString() ?: "no-active-package"
+            } finally {
+                root.recycle()
+            }
+        } ?: "no-active-root"
+        return "Windows: ${summaries.joinToString(separator = "; ")}; activeRoot=${activePackage}"
     }
 
     private companion object {
