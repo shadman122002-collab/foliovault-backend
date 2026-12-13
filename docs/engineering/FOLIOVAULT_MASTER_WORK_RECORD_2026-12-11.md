@@ -3127,3 +3127,25 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - The next complete tagged Gate 3/Gate 5 workflow must compile the new instrumentation source, pass all unit/Robolectric tests, run the route/48dp/2x/landscape tests, export all expected images and pass the PNG integrity manifest.
 - Even if the route matrix passes, visual comparison against the 29 user references, contrast/readability review, TalkBack traversal, hardware keyboard/focus traversal, reduced-motion Settings round-trip, fold/tabletop posture matrix and 3D GPU/frame-time observations still need documented findings. Source declarations or test labels alone are not visual acceptance.
 - No Gate 3 completion claim is made here.
+
+
+## 2026-12-13 — Gate 3 exact-head Run #970 audit and remediation
+
+### Exact-head evidence
+- Audited current PR #8 head `f75fe0a3cd53a44540f01c18048bc09d15807634` and its exact Run #970 (`49138029362`).
+- Android lint, `:app:testDebugUnitTest`/Robolectric, and debug APK assembly succeeded. Lint reported 0 errors and 41 warnings.
+- The 25 Android local tests across the 9 reported test suites all passed (including persistence/recovery, URL validation/persistence, signer, and system-motion tests).
+- SQLite and PostgreSQL 18 backend validation lanes passed.
+- Android instrumentation produced 10 tests: 2 Android Keystore tests passed; 8 UI tests failed before the complete route screenshot matrix could be exported.
+- The Welcome screenshot was structurally valid PNG but visually unusable for acceptance because an Android system modal (“Pixel Launcher isn't responding”) obscured the app.
+- Emulator logs show repeated `Filament: PlatformEGL::createSwapChain: eglCreateWindowSurface failed with EGL_BAD_ALLOC`, very large skipped-frame counts, HWUI frame durations measured in seconds, and system-server surface-sync contention. These are direct renderer/emulator resource-pressure symptoms; they do not prove the same failure occurs on physical hardware. Do not treat the route assertions as product accessibility failures until the emulator can expose the app's accessibility tree reliably.
+
+### Focused remediation committed for the next exact-head run
+- Memoize the vault scene's repeated `Position`, `Rotation`, and `Size` values by their coordinate keys, avoiding new geometry-value objects on every Compose recomposition. This follows SceneView's current Compose performance guidance.
+- Add a debug-only `enableVault3D` presentation switch; release builds are guarded so they cannot turn the vault scene off. Production default remains enabled.
+- UI route/accessibility tests use the debug-only switch to avoid creating a full Filament surface for every screen-state fixture. The end-of-job shell relaunch continues to run the unmodified production-default MainActivity and collect a separate real Welcome/3D screenshot.
+- Increase the CI AVD memory allocation to 4096 MB while preserving the Android 16 / Pixel 2 / SwANGLE renderer configuration.
+- No backend auth, data, key, security, PDF or production presentation behavior was changed by the test-only switch.
+
+### Gate 3 state
+- Gate 3 remains OPEN until the next exact-head workflow passes, all 16 route screenshots are produced and visually reviewed, and TalkBack/focus/reduced-motion/foldable/tabletop plus real-device 3D performance evidence are recorded. A passing source build alone is insufficient.
