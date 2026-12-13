@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.example.foliovault.design.rememberSystemAnimationsEnabled
 import com.google.android.filament.LightManager
@@ -556,7 +557,7 @@ fun FolioVaultAuthorizedReveal(
             Modifier.align(Alignment.BottomCenter).padding(horizontal = 28.dp, vertical = 54.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(title, color = Color(0xFF17364B), fontSize = 23.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            Text(title, color = Color(0xFF17364B), fontSize = 23.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
             documentTitle?.let {
                 Spacer(Modifier.height(5.dp))
                 Text(it, color = Color(0xFF526D7B), fontSize = 13.sp, textAlign = TextAlign.Center)
