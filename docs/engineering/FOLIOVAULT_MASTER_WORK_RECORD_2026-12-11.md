@@ -3011,3 +3011,25 @@ No merge, deployment, live migration, production secret/signer edit, paid-servic
 
 ### Verification truth
 No Kotlin/Gradle compilation, lint, unit/Robolectric/UI/instrumentation test, emulator render, TalkBack session, keyboard session, screenshot, APK, staging request, migration or deployment was run in this source pass. Gate 2 remains in progress; no Gate 3 acceptance is claimed.
+
+
+## 13 December 2026 — reduced-motion completeness and edge-to-edge IME source check
+
+### Source correction
+- Welcome's distant-vault camera approach now chooses the existing 2.6 s cinematic tween only when Android system animations are enabled; otherwise the animation spec is `snap()`, so the reduced-motion path does not rely solely on the platform animator duration scale.
+- The two decorative Liquid Glass pressed-sheen effects (role-selection surface and navigation item) now also use `snap()` when system animations are disabled, and retain their short 130 ms tween when enabled.
+- Active motion sources now have explicit reduced-motion handling for: role transition; Welcome camera approach; authorized 3D reveal; Reader Lamp; Owner and Recipient Messenger auto-scroll; and decorative Glass press sheen. Default Compose press/scroll interaction feedback remains governed by the platform/Compose animation duration scale.
+- No vault geometry, camera endpoint, authorization state, navigation behavior or Reader/PDF content was changed.
+
+### Insets / keyboard source review
+- MainActivity enables edge-to-edge and delegates state collection/lifecycle handling to the active Root.
+- Active Root applies IME insets at its root container; Welcome uses status/navigation/IME-aware scroll content; Reader applies safe drawing insets to the protected content surface. This is source evidence only; actual keyboard appearance, window resize and fold-pane geometry require runtime/device acceptance.
+- Owner form submission and upload/credential focus handoffs were audited in the preceding Gate 2 blocks. Dialog focus restoration and hardware-keyboard traversal remain unverified.
+
+### Current source read-back
+- Active Root blob: `cbf91b9fa902a309ac266764fa120b9d5b20a8de`.
+- The animation call-site scan confirms the explicit reduced-motion branches above. No further unconditional motion spec was found in the active Root/Reader/3D motion sources inspected in this pass.
+
+### Verification boundary
+- No Gradle/Kotlin compile, lint, test, screenshot, TalkBack, Android Settings round-trip, keyboard session, foldable hardware run, GPU profile, APK, staging request or deployment was run.
+- Gate 2 source implementation remains in progress; Gate 3 rendered/runtime acceptance is still open.
