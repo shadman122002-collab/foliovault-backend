@@ -2836,3 +2836,25 @@ No merge, deployment, live migration, production secret/signer edit, paid-servic
 - Remaining source task: finish the final route × state × action reconciliation, including stale-session/revoked/expired, busy/error, offline/permission-denied and low-memory recovery states. Compare only against actual API/ViewModel contracts and documented user requirements.
 - No Gradle/Kotlin compile, lint, unit/Robolectric/UI/instrumentation test, TalkBack session, hardware keyboard, 1.5×/2× device rendering, foldable hardware, screenshot, APK, staging request, migration or deployment was run.
 - Gate 2 is still **in progress**. No runtime/UI acceptance is claimed.
+
+
+## 13 December 2026 — preparation recovery actions and authorization reveal adaptive layout
+
+### Implemented source corrections
+- Recipient Preparation `Stop waiting` and `Retry preparation` actions now switch to full-width vertical buttons when the card width is below 420 dp or system `fontScale >= 1.5f`. Standard wider windows preserve the existing horizontal pair. Existing enablement, cancel/wait behavior and ViewModel retry call are unchanged.
+- `FolioVaultAuthorizedReveal` now places its title/document/code/subtitle overlay in a bounded vertically scrollable viewport over the existing SceneView vault. The overlay uses compact insets when available height is below 560 dp or `fontScale >= 1.5f`; otherwise it uses the normal spacing. It is capped at 62% of available height in compact mode and 48% in standard mode, with a 560 dp maximum width.
+- The procedural vault scene, reveal progress, reduced-motion behavior, authorization state and completion callback were not changed. The reveal primary title retains heading semantics.
+
+### Exact source commits
+- `4fe96d8038e22a843c660e28e2ce17cf26e6dd75` — adaptive Recipient preparation Stop/Retry actions.
+- `8f147f62e508297a818ff60392bebf85e555becf` — bounded/scrollable authorization reveal content.
+
+### Read-back / current Gate 2 position
+- Re-fetched `FolioVaultRoot.kt` and `FolioDigitalVault3D.kt`; both adaptive branches are present. Current PR head before this documentation update was `8f147f62e508297a818ff60392bebf85e555becf`.
+- The Recipient screen-state source matrix includes Bootstrapping, BootstrapFailed, NeedsActivation, BoundVault, GlobalDeviceBanned, LocalRecoveryRequired and LocalGrantDataUnavailable; active Root branches provide corresponding UI/retry/recovery paths. Legacy Revoked/Disabled sealed states remain compatibility types, not a second active presentation.
+- Current source review still needs final route × state × action reconciliation for stale/expired, revoked, denied, busy, offline, permission and low-memory paths, including exact server/Repository response contracts. Do not infer success from a visible handler alone.
+- Dialog focus restoration, actual keyboard traversal, TalkBack traversal, 1.5×/2× rendering, fold/tabletop geometry, rendered photo/gradient contrast, Glass optics and 3D performance remain runtime/device acceptance work for Gate 3.
+
+### Verification boundary
+- No Kotlin/Gradle compilation, lint, unit/Robolectric/UI/instrumentation test, screenshot, TalkBack session, hardware keyboard session, emulator/device render, APK, staging request, migration or deployment was run in this block.
+- Gate 2 remains **in progress**. No Gate 3 acceptance or project-completion claim is made.
