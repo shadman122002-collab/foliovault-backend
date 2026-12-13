@@ -2519,7 +2519,7 @@ private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedD
                     }
                 }
             }
-            TextButton(onClick = { binding?.let(vm::loadChatTimeline) }, enabled = binding != null && !state.isChatBusy) { Text("Load conversation") }
+            TextButton(onClick = { binding?.let(vm::loadChatTimeline) }, enabled = binding != null && !state.isChatBusy) { Text(if (state.chatTimelineLoadFailed) "Retry conversation" else "Load conversation") }
         }
 
         BoxWithConstraints(Modifier.weight(1f)) {
@@ -2597,6 +2597,20 @@ private fun RecipientChatConversationPane(
             EmptyState("No device-bound document", "Activate a document before using secure messaging.")
         } else if (timeline == null && state.isChatBusy) {
             LoadingState("Loading secure conversation")
+        } else if (timeline == null && state.chatTimelineLoadFailed) {
+            StableSurface(Modifier.fillMaxWidth()) {
+                Text("Conversation unavailable", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                Text(
+                    state.chatStatus ?: "The existing conversation could not be loaded. Retry before sending another request so a previously submitted request is not duplicated.",
+                    color = MutedInk,
+                    fontSize = 12.sp,
+                )
+                Button(
+                    onClick = { vm.loadChatTimeline(binding) },
+                    enabled = !state.isChatBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Retry conversation") }
+            }
         } else if (timeline == null) {
             StableSurface(Modifier.fillMaxWidth()) {
                 Text("Start a conversation request", color = Ink, fontWeight = FontWeight.SemiBold)
