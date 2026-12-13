@@ -3086,3 +3086,44 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - AI provider/runtime: researched only, disabled, and deferred until eligibility/privacy/minor-safety/zero-spend/evaluation gates pass.
 
 **13 December 2026 validation addendum:** Run #955 failed Android compilation at `FolioProtectedReader.kt:222` (`density` unresolved); SQLite and PostgreSQL 18 backend lanes passed, but instrumentation and debug APK were skipped. Corrected in commit `cb08fcc0674c93ad20fb2b62738010e291a8a221`. Full details: `docs/engineering/FOLIOVAULT_GATE3_GATE5_VALIDATION_2026-12-13.md`. Gate 2 remains COMPLETE; Gates 3 and 5 remain OPEN pending exact combined-head rerun.
+
+
+## 13 December 2026 — Gate 3 rendered-screen acceptance expansion
+
+**Gate 2 remains COMPLETE. Gate 3 remains OPEN pending rendered and accessibility acceptance.**
+
+### Run #959 verified result
+- Run `49130153437` on exact checkout `cd4bc970f8d678ae7a520c21e5a3806d4c8cd17b`: overall SUCCESS.
+- Android lint / Robolectric / unit tests / debug APK build: SUCCESS.
+- Android 16 instrumentation: SUCCESS.
+- Backend SQLite and PostgreSQL 18 lanes: SUCCESS.
+- 25 unit/Robolectric tests and 3 instrumentation tests passed. The 3 instrumentation tests included one Welcome-screen test and two Android Keystore cryptography tests; therefore this did **not** accept the Owner/Recipient UI matrix.
+- Welcome screenshot was a valid 1080x1920 PNG. The APK is debug-signed, not release-signed.
+- Lint reported 0 errors and 41 warnings. Those warnings remain separately reviewable.
+
+### New debug-only route harness and UI acceptance instrumentation
+- `FolioVaultRoot` accepts optional initial route/tab parameters only for debug builds; non-default values are rejected when `BuildConfig.DEBUG` is false. Production defaults remain Welcome / Owner Overview / Recipient Library.
+- Added a no-refresh test mode so the real Owner and Recipient composables can render synthetic, explicitly test-only UI state without triggering network refresh calls. Authorization remains represented only by the state injected by the test; this is not production auth and does not alter server authorization.
+- Owner Security initial inventory refresh is now conditionally suppressible for the isolated UI test mode; production default remains enabled.
+- Added instrumentation matrix for Owner Overview, Library, Activity, Messages, Security and Profile; Recipient Library, Notifications and Messages; Recipient Activation, Preparation, Protected Reader; Welcome role choice; Owner authorized reveal; and landscape Owner Overview.
+- Test PDF pages, grants, identifiers, conversations and device labels are synthetic and contain no user protected-document content.
+- Added measured 48 dp clickable-target assertions for Welcome Connect and Owner navigation controls.
+- Added a 2x Android system-font-scale Owner Library test with configuration recreation and screenshot capture.
+- Emulator script now collects route screenshots and validates PNG structure/CRC, dimensions and expected artifact presence. It requires the full route set, including the 2x-font capture; missing route output fails the job rather than being silently ignored.
+
+### Source commits in this expansion
+- Debug-only route injection / refresh-effect gate: `4db6c9e208f44d6bdc6ac4960e53a977af8157af`.
+- Route-level UI acceptance instrumentation: `5fe8db57a5b5a8ab386e14fc4ffde1d8976f056c`.
+- Owner Security refresh suppression for isolated UI testing: `0312630583cdfde8035ea56b939b0bb8d988ea2c`.
+- Root call-site wiring: `f50d986cf3b52a327db0444253cf461469f43f29`.
+- Route screenshot collection and PNG validation: `d846db01284dabf05413a8d0d2a50f4a9ca66ef3`.
+- Correct route screenshot PNG signature validator: `3ca9270409664495b7915f7b896b72f5ba95ad81`.
+- 48 dp and 2x font acceptance tests: `48565da036575f965997d718ed6aa21358553cb5`.
+- Deterministic clickable-ancestor geometry inspection: `e694b78794e0f5c63a42b0921ab15553c8dd7634`.
+- Mandatory 2x-font screenshot in the artifact manifest: `be32088849381592ba7a0a211d283b0fb91792f7`.
+
+### Validation truth / next checkpoint
+- The expanded test harness and screenshot collector have not yet been validated by a completed current-head workflow. The earlier Run #959 remains valid only for its exact earlier commit and its 3 instrumentation tests.
+- The next complete tagged Gate 3/Gate 5 workflow must compile the new instrumentation source, pass all unit/Robolectric tests, run the route/48dp/2x/landscape tests, export all expected images and pass the PNG integrity manifest.
+- Even if the route matrix passes, visual comparison against the 29 user references, contrast/readability review, TalkBack traversal, hardware keyboard/focus traversal, reduced-motion Settings round-trip, fold/tabletop posture matrix and 3D GPU/frame-time observations still need documented findings. Source declarations or test labels alone are not visual acceptance.
+- No Gate 3 completion claim is made here.
