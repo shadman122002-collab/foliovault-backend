@@ -1026,8 +1026,8 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
                     MetricTile("Eligible device grants", if (state.hasLoadedDocuments) activeGrantCount.toString() else "—", Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MetricTile("Folders", state.folders.size.toString(), Modifier.weight(1f))
-                    MetricTile("Pending renewals", if (state.isActivityBusy && state.renewalRequests.isEmpty()) "—" else state.renewalRequests.count { it.status.equals("pending", true) }.toString(), Modifier.weight(1f))
+                    MetricTile("Folders", if (state.folders.isEmpty() && (state.isFoldersBusy || state.foldersLoadError != null)) "—" else state.folders.size.toString(), Modifier.weight(1f))
+                    MetricTile("Pending renewals", if (state.renewalRequestsError != null || (state.isActivityBusy && state.renewalRequests.isEmpty())) "—" else state.renewalRequests.count { it.status.equals("pending", true) }.toString(), Modifier.weight(1f))
                 }
             }
         }
@@ -1088,6 +1088,8 @@ private fun OwnerOverview(state: OwnerUiState, vm: OwnerViewModel, onTab: (Strin
             }
         }
         item {
+            state.renewalRequestsError?.let { InlineNotice("Renewal information unavailable: $it", true) }
+            state.activityNotificationsError?.let { InlineNotice("Activity notifications unavailable: $it", true) }
             state.errorBanner?.let { InlineNotice(it, true) }
             state.statusBanner?.let { InlineNotice(it, false) }
         }
