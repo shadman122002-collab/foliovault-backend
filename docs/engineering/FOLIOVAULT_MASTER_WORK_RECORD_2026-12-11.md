@@ -3149,3 +3149,13 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 
 ### Gate 3 state
 - Gate 3 remains OPEN until the next exact-head workflow passes, all 16 route screenshots are produced and visually reviewed, and TalkBack/focus/reduced-motion/foldable/tabletop plus real-device 3D performance evidence are recorded. A passing source build alone is insufficient.
+
+
+## 2026-12-13 — Gate 3 accessibility and adaptive posture instrumentation expansion
+
+- Added AndroidX WindowManager `window-testing:1.5.1` to Android instrumentation test dependencies. The official `WindowLayoutInfoPublisherRule` publishes synthetic `FoldingFeature` events through the same `WindowInfoTracker` stream consumed by the app. This provides deterministic vertical-book and horizontal-tabletop hinge tests on the CI emulator; it does not replace a physical foldable-device session.
+- Added a hardware-keyboard Tab traversal test that injects real Android key events through `UiAutomation`, then checks that focus moves between named controls.
+- Added an Android runtime reduced-motion test that temporarily sets `animator_duration_scale=0`, confirms the authorized Owner reveal completes promptly, captures the post-reveal state, and restores the previous system setting in `finally`.
+- Added synthetic vertical-book and horizontal-tabletop posture tests. The test temporarily sets emulator logical size/density to 640x800 dp / 320 dpi, publishes a centered separating hinge for each orientation, and checks that navigation/content bounds stay on their respective sides. Emulator display overrides are restored in `finally`.
+- Added four new PNG artifacts to the mandatory manifest: keyboard focus, reduced-motion Owner reveal, book posture and tabletop posture. The complete route/adaptive screenshot manifest is now 20 images.
+- These new instrumentation checks are source additions and await exact-head Android build/emulator execution. They do not establish physical TalkBack traversal, physical hinge sensors, real-device GPU/thermal performance or production image/reference visual acceptance.
