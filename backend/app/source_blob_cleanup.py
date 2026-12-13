@@ -1,0 +1,137 @@
+"""Durable, exact-key cleanup for source PDF objects orphaned by failed SQL commits."""
+
+from datetime import datetime, timedelta, timezone
+import re
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Document, SourceBlobCleanup
+
+_SOURCE_BLOB_KEY_RE = re.compile(
+    r"^documents/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\.enc$"
+)
+UPLOAD_INTENT_LEASE = timedelta(minutes=15)
+CLEANUP_BATCH_LIMIT = 25
+
+
+def is_managed_source_blob_key(blob_key: str) -> bool:
+    """Only generated source-PDF UUID keys may ever be deleted by this worker."""
+    return _SOURCE_BLOB_KEY_RE.fullmatch(blob_key) is not None
+
+
+def reserve_source_blob_cleanup_intent(db: Session, blob_key: str) -> SourceBlobCleanup:
+    if not is_managed_source_blob_key(blob_key):
+        raise ValueError("Refusing to reserve a non-managed source object key.")
+    now = datetime.now(timezone.utc)
+    intent = SourceBlobCleanup(
+        blob_key=blob_key,
+        attempt_count=0,
+        cleanup_after=now + UPLOAD_INTENT_LEASE,
+        last_error_code=None,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(intent)
+    db.commit()
+    # Keep an explicit row lock from object upload through the document commit.
+    # Cleanup workers use SKIP LOCKED; a slow active upload therefore cannot be
+    # mistaken for an orphan even if its lease timestamp elapses.
+    locked = db.scalar(
+        select(SourceBlobCleanup)
+        .where(SourceBlobCleanup.id == intent.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if locked is None:
+        raise RuntimeError("Source object cleanup reservation disappeared.")
+    return locked
+
+
+def schedule_source_blob_cleanup(db: Session, blob_key: str, error_code: str) -> None:
+    """Make an existing reservation immediately eligible after an upload failure."""
+    db.rollback()
+    intent = db.scalar(
+        select(SourceBlobCleanup)
+        .where(SourceBlobCleanup.blob_key == blob_key)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if intent is None:
+        return
+    intent.cleanup_after = datetime.now(timezone.utc)
+    intent.last_error_code = error_code[:48]
+    intent.updated_at = datetime.now(timezone.utc)
+    db.commit()
+
+
+def process_source_blob_cleanup(
+    db: Session,
+    store,
+    *,
+    limit: int = CLEANUP_BATCH_LIMIT,
+    now: datetime | None = None,
+) -> dict[str, int]:
+    """Delete only expired, unreferenced, validated source-PDF keys.
+
+    A live document reference always wins over a cleanup record. Storage errors
+    retain the exact key with bounded exponential retry; provider error details
+    are never copied into the database or returned to the caller.
+    """
+    if limit < 1 or limit > CLEANUP_BATCH_LIMIT:
+        raise ValueError(f"Cleanup batch limit must be between 1 and {CLEANUP_BATCH_LIMIT}.")
+
+    current = now or datetime.now(timezone.utc)
+    candidates = db.scalars(
+        select(SourceBlobCleanup)
+        .where(SourceBlobCleanup.cleanup_after <= current)
+        .order_by(SourceBlobCleanup.created_at.asc())
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+    ).all()
+
+    deleted = 0
+    preserved = 0
+    retry_pending = 0
+    blocked = 0
+
+    for intent in candidates:
+        if not is_managed_source_blob_key(intent.blob_key):
+            intent.last_error_code = "INVALID_MANAGED_KEY"
+            intent.cleanup_after = current + timedelta(hours=1)
+            intent.updated_at = current
+            blocked += 1
+            continue
+
+        referenced_document = db.scalar(
+            select(Document.id)
+            .where(Document.blob_key == intent.blob_key)
+            .limit(1)
+        )
+        if referenced_document is not None:
+            db.delete(intent)
+            preserved += 1
+            continue
+
+        try:
+            # Idempotent S3-compatible delete of this one previously reserved key.
+            store.delete_encrypted_blob(intent.blob_key)
+        except Exception:
+            intent.attempt_count += 1
+            delay_seconds = min(3600, 30 * (2 ** min(intent.attempt_count - 1, 7)))
+            intent.cleanup_after = current + timedelta(seconds=delay_seconds)
+            intent.last_error_code = "OBJECT_DELETE_FAILED"
+            intent.updated_at = current
+            retry_pending += 1
+        else:
+            db.delete(intent)
+            deleted += 1
+
+    db.commit()
+    return {
+        "checked": len(candidates),
+        "deleted": deleted,
+        "preserved": preserved,
+        "retry_pending": retry_pending,
+        "blocked": blocked,
+    }
