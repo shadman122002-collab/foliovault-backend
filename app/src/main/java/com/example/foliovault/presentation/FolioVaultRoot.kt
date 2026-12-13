@@ -2490,7 +2490,6 @@ private fun RecipientNotifications(state: RecipientUiState, bindings: List<Persi
 @Composable
 private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedDeviceBinding>, vm: RecipientViewModel) {
     val activeBindings = bindings.filterNot { it.isGlobalBanRevoked }
-    val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     var selectedDeviceId by remember(activeBindings) { mutableStateOf(activeBindings.firstOrNull()?.deviceId) }
     var menuOpen by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
@@ -2592,6 +2591,7 @@ private fun RecipientChatConversationPane(
     modifier: Modifier = Modifier,
 ) {
     val messageListState = rememberLazyListState()
+    val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     Column(modifier) {
         if (binding == null) {
             EmptyState("No device-bound document", "Activate a document before using secure messaging.")
