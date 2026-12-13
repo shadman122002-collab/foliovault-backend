@@ -135,11 +135,11 @@ fun OwnerProfileScreen(
             Text("This portrait does not change authentication or authorization identity.", color = ProfileMuted, fontSize = 11.sp)
             if (pending != null) {
                 Text("Crop zoom", color = ProfileInk, fontSize = 12.sp)
-                Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 1f..3f, modifier = Modifier.semantics { contentDescription = "Portrait crop zoom"; stateDescription = "${(zoom * 100).toInt()} percent" })
+                Slider(value = zoom, onValueChange = { zoom = it }, enabled = !saving, valueRange = 1f..3f, modifier = Modifier.semantics { contentDescription = "Portrait crop zoom"; stateDescription = "${(zoom * 100).toInt()} percent" })
                 Text("Horizontal crop", color = ProfileInk, fontSize = 12.sp)
-                Slider(value = horizontal, onValueChange = { horizontal = it }, valueRange = -1f..1f, modifier = Modifier.semantics { contentDescription = "Horizontal portrait crop"; stateDescription = "${(horizontal * 100).toInt()} percent" })
+                Slider(value = horizontal, onValueChange = { horizontal = it }, enabled = !saving, valueRange = -1f..1f, modifier = Modifier.semantics { contentDescription = "Horizontal portrait crop"; stateDescription = "${(horizontal * 100).toInt()} percent" })
                 Text("Vertical crop", color = ProfileInk, fontSize = 12.sp)
-                Slider(value = vertical, onValueChange = { vertical = it }, valueRange = -1f..1f, modifier = Modifier.semantics { contentDescription = "Vertical portrait crop"; stateDescription = "${(vertical * 100).toInt()} percent" })
+                Slider(value = vertical, onValueChange = { vertical = it }, enabled = !saving, valueRange = -1f..1f, modifier = Modifier.semantics { contentDescription = "Vertical portrait crop"; stateDescription = "${(vertical * 100).toInt()} percent" })
                 val cancelCrop: () -> Unit = {
                     pending?.takeIf { !it.isRecycled }?.recycle()
                     pending = null
@@ -170,14 +170,14 @@ fun OwnerProfileScreen(
                     val stackCropActions = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.5f
                     if (stackCropActions) {
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(onClick = cancelCrop, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+                            OutlinedButton(onClick = cancelCrop, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
                             Button(onClick = saveCrop, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
                                 if (saving) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("Save portrait")
                             }
                         }
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = cancelCrop) { Text("Cancel") }
+                            OutlinedButton(onClick = cancelCrop, enabled = !saving) { Text("Cancel") }
                             Button(onClick = saveCrop, enabled = !saving) {
                                 if (saving) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("Save portrait")
                             }
