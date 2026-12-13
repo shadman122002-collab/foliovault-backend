@@ -2807,3 +2807,32 @@ No merge, deployment, live migration, production secret/signer edit, paid-servic
 ### Verification boundary
 - No compile, Gradle build, lint, unit/Robolectric/UI/instrumentation tests, screenshot, TalkBack session, keyboard traversal, font-scale device session, foldable hardware, GPU profile, APK, deployment or migration was run.
 - Gate 2 remains **in progress**; no visual/runtime acceptance is claimed.
+
+
+## 13 December 2026 — Owner focus, heading hierarchy and compact profile controls
+
+### Implemented source changes
+- Owner Activity section titles `Renewal requests` and `Notifications` now expose heading semantics.
+- Owner Messages section titles `Moderation queue` and `Conversations` now expose heading semantics.
+- Owner Library `Folder management` and each folder name now expose heading semantics.
+- Owner Profile `Verified session` is now a heading. Its expiry label/value switches to a vertical layout below 420 dp or at `fontScale >= 1.5f`; normal wider layouts preserve the side-by-side row.
+- Owner Profile portrait-crop Cancel/Save buttons switch to full-width stacked controls below 420 dp or at `fontScale >= 1.5f`. The save and cancel actions are defined once and reused by both responsive branches; bitmap save/dispose/error behavior is unchanged.
+- Expanded Owner conversation-selector previews now use explicit ellipsis at two lines rather than clip overflow.
+
+### Exact source commits
+- `f0cbba42b9ae7150fd52815dc96b3ae5d7d13677` — Owner Activity/Messages/Library section heading semantics.
+- `2ff75d7a55ef22f872c65526103826b07e0e1c89` — Owner Profile session-expiry adaptation and heading.
+- `aa3cc70001bb3e92408c760f6ffe76e637525888` — narrow/large-text portrait crop actions.
+- `62fcd54e6807d233f05163ad72eb17246a572bd3` — expanded chat preview ellipsis.
+
+### Keyboard/focus source review
+- Current active forms expose their intended IME action: Welcome server URL `Go`; Owner passphrase `Done`; Recipient activation `Done`; folder create/rename `Done`; Owner/Recipient message composer `Send`; Owner credential rotation `Next` then `Done`.
+- Owner multi-step PDF upload hands focus from Recipient label to private note via a named `FocusRequester`. Owner Security credential rotation hands focus from current passphrase to new passphrase with a named `FocusRequester`.
+- Report review note and chat opening-message fields remain multi-line intentionally; no forced submit action was added.
+- No custom global focus order or dialog-return focus restoration is claimed. Those remain runtime keyboard/accessibility checks, not assumptions based on the source scan.
+
+### Verification boundary and remaining Gate 2 work
+- Re-fetched active Root, Owner Profile and Owner Security source after edits. No source-level IME action gap was identified in the checked fields.
+- Remaining source task: finish the final route × state × action reconciliation, including stale-session/revoked/expired, busy/error, offline/permission-denied and low-memory recovery states. Compare only against actual API/ViewModel contracts and documented user requirements.
+- No Gradle/Kotlin compile, lint, unit/Robolectric/UI/instrumentation test, TalkBack session, hardware keyboard, 1.5×/2× device rendering, foldable hardware, screenshot, APK, staging request, migration or deployment was run.
+- Gate 2 is still **in progress**. No runtime/UI acceptance is claimed.
