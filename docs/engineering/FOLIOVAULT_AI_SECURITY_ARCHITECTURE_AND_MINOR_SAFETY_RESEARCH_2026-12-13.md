@@ -130,21 +130,23 @@ External research consulted on 13 December 2026:
 - Meta Llama deployment security guidance: https://dev.meta.ai/llama/docs/deployment/security-in-production
 
 
-## 10. Provider age and intended-audience clarification — 13 December 2026
+## 10. Provider eligibility and user-audience clarification — corrected 13 December 2026
 
-The product owner has stated that FolioVault's intended audience is adults (18+) who are engineering students. This is recorded as an intended product-audience requirement, not as evidence that every student/end user is an adult and not as proof that an age gate or age-assurance mechanism already exists. Student status does not establish age. If the product is to be strictly 18+, product requirements must include a lawful, proportionate age-assurance/access policy and enforcement before an AI provider with an 18+ audience restriction is selected. Do not silently treat a text label or unchecked checkbox as verified age.
+An earlier assistant-generated note incorrectly recorded FolioVault as having an approved 18+ only product audience. That was not a user-approved product requirement. The user's comment that engineering students are often 18+ was context in a discussion of provider age rules, not an instruction to exclude younger students or impose an 18+ access rule.
 
-Current official provider documentation checked 13 December 2026:
+**Product requirement correction:** FolioVault must not be described or implemented as 18+ only on the basis of that earlier assistant inference. Do not add an age gate, reject under-18 FolioVault users, or treat student status as verified age unless the product owner explicitly approves a product-level audience rule. This correction does not waive any provider-specific contractual, account-age, consent, or child-safety requirements.
 
-- OpenAI Terms of Use state that users must be at least 13 or the minimum age required to consent in their country, and users under 18 need parent/legal guardian permission: https://platform.openai.com/policies/terms-of-use
-- OpenAI API Under-18 guidance says developers serving minors must implement additional safety measures, comply with applicable child protection/privacy law, use age-appropriate safeguards and, where required or appropriate, age assurance. This is not a blanket statement that all under-18 API use is prohibited: https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance
-- Google Cloud Service Specific Terms section 20(d) prohibit using a Generative AI Service in an application directed toward or likely to be accessed by individuals under 18: https://cloud.google.com/terms/service-terms
-- Gemini API's own additional terms must be checked separately for the actual API client, account and current revision before any use; the Google Cloud clause alone is not a substitute for that service-specific review.
+Provider eligibility must be assessed independently of FolioVault's product-audience description:
+
+- OpenAI Terms of Use state a minimum age of 13 or the minimum age required to consent in the user's country, and require parent/legal-guardian permission for users under 18: https://platform.openai.com/policies/terms-of-use
+- OpenAI API Under-18 guidance requires additional safeguards for applications serving minors and compliance with applicable child-protection and privacy laws. It is not a blanket prohibition on all under-18 API use: https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance
+- Google Cloud Generative AI Service Specific Terms section 20(d) prohibit using a Generative AI Service in an application directed toward or likely to be accessed by individuals under 18: https://cloud.google.com/terms/service-terms
+- Gemini API terms are a separate contract and must be checked for the exact service, account and revision; do not assume Google Cloud wording alone resolves Gemini API eligibility.
 
 Provider selection consequence:
-1. A provider is eligible only if the actual FolioVault audience, age-assurance controls, region, account contract and data flow meet that provider's current terms.
-2. If FolioVault cannot reliably enforce an adult-only audience, do not select a provider whose terms exclude applications likely to be accessed by under-18 users. Google Cloud Generative AI Services are therefore not an assumed compatible default.
-3. OpenAI API would require the applicable terms and safeguards for the real audience; any under-18 access would trigger the documented additional safeguards and applicable legal requirements. No claim of legal compliance is made here.
+1. Select a provider only when its current terms permit the actual application, operator/account holder, distribution model, audience and data flow.
+2. Where a provider excludes applications likely to be accessed by under-18 users, do not route FolioVault traffic to that service unless the actual product distribution and enforceable eligibility controls satisfy the provider's terms. Do not invent or impose a FolioVault-wide age restriction merely to make a provider appear eligible.
+3. For providers that permit under-18 use subject to safeguards, implement those provider-specific requirements and applicable law before enabling calls.
 4. No provider integration is approved by this clarification. No API key, billing, live request or user data was used.
 
-This is a provider-terms engineering gate, not a judgement about engineering students and not a claim that the app's user base has been age-verified.
+This is a provider-contract and safety gate, not a product age policy or a claim that the user base has been age-verified. The AI runtime remains disabled pending the full legal/account, privacy, retention, region, zero-spend, quality and explicit approval gates.
