@@ -83,6 +83,8 @@ data class RecipientUiState(
     val authorizationRevealCode: String? = null,
     val chatBindingDeviceId: String? = null,
     val chatTimeline: ChatTimelineResponseDto? = null,
+    /** A read failed; do not offer a new-request composer until the conversation is refreshed. */
+    val chatTimelineLoadFailed: Boolean = false,
     val isChatBusy: Boolean = false,
     val chatError: String? = null,
     val chatStatus: String? = null,
@@ -730,6 +732,7 @@ class RecipientViewModel(
                     viewer = ViewerState(),
                     chatBindingDeviceId = null,
                     chatTimeline = null,
+                    chatTimelineLoadFailed = false,
                     isChatBusy = false,
                     chatError = null,
                     chatStatus = null,
@@ -770,6 +773,7 @@ class RecipientViewModel(
                     viewer = ViewerState(),
                     chatBindingDeviceId = null,
                     chatTimeline = null,
+                    chatTimelineLoadFailed = false,
                     isChatBusy = false,
                     chatError = null,
                     chatStatus = null,
@@ -1531,6 +1535,7 @@ class RecipientViewModel(
                     isChatBusy = true,
                     chatBindingDeviceId = binding.deviceId,
                     chatTimeline = null,
+                    chatTimelineLoadFailed = false,
                     chatError = null,
                     chatStatus = null,
                 )
@@ -1540,12 +1545,12 @@ class RecipientViewModel(
                     if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
                     _uiState.update { state ->
                         if (state.chatBindingDeviceId != binding.deviceId) state
-                        else state.copy(isChatBusy = false, chatError = result.message)
+                        else state.copy(isChatBusy = false, chatTimelineLoadFailed = true, chatError = result.message)
                     }
                 }
                 is VaultResult.Success -> _uiState.update { state ->
                     if (state.chatBindingDeviceId != binding.deviceId) state
-                    else state.copy(isChatBusy = false, chatTimeline = result.data)
+                    else state.copy(isChatBusy = false, chatTimeline = result.data, chatTimelineLoadFailed = false)
                 }
             }
         
@@ -1556,6 +1561,7 @@ class RecipientViewModel(
                     if (state.chatBindingDeviceId != binding.deviceId) state
                     else state.copy(
                         isChatBusy = false,
+                        chatTimelineLoadFailed = true,
                         chatError = error.message ?: "The Recipient conversation could not be loaded.",
                     )
                 }
@@ -1581,6 +1587,7 @@ class RecipientViewModel(
                         } else {
                             null
                         },
+                        chatTimelineLoadFailed = false,
                         chatError = null,
                         chatStatus = null,
                     )
@@ -1617,6 +1624,7 @@ class RecipientViewModel(
                                 if (state.chatBindingDeviceId != binding.deviceId) state
                                 else state.copy(
                                     isChatBusy = false,
+                                    chatTimelineLoadFailed = true,
                                     chatError = timeline.message,
                                     chatStatus = "Request submitted. Refresh to view its status.",
                                 )
@@ -1627,6 +1635,7 @@ class RecipientViewModel(
                             else state.copy(
                                 isChatBusy = false,
                                 chatTimeline = timeline.data,
+                                chatTimelineLoadFailed = false,
                                 chatStatus = "Chat request sent to the Owner.",
                                 chatError = null,
                             )
@@ -1644,6 +1653,7 @@ class RecipientViewModel(
                     } else {
                         state.copy(
                             isChatBusy = false,
+                            chatTimelineLoadFailed = serverMutationSucceeded,
                             chatError = if (serverMutationSucceeded) {
                                 "The chat request was submitted, but its status could not be refreshed: ${error.message ?: "Refresh failed."}"
                             } else {
@@ -1765,7 +1775,7 @@ class RecipientViewModel(
                             if (isVaultBoundaryFailure(timeline.code)) handleVaultFailure(binding, timeline)
                             _uiState.update { state ->
                                 if (state.chatBindingDeviceId != binding.deviceId) state
-                                else state.copy(isChatBusy = false, chatError = timeline.message, chatStatus = "Conversation action completed. Refresh to confirm its current state.")
+                                else state.copy(isChatBusy = false, chatTimelineLoadFailed = true, chatError = timeline.message, chatStatus = "Conversation action completed. Refresh to confirm its current state.")
                             }
                         }
                         is VaultResult.Success -> _uiState.update { state ->
@@ -1773,6 +1783,7 @@ class RecipientViewModel(
                             else state.copy(
                                 isChatBusy = false,
                                 chatTimeline = timeline.data,
+                                chatTimelineLoadFailed = false,
                                 chatStatus = "Conversation action completed: " + action + ".",
                             )
                         }
@@ -1796,6 +1807,7 @@ class RecipientViewModel(
             it.copy(
                 chatBindingDeviceId = null,
                 chatTimeline = null,
+                    chatTimelineLoadFailed = false,
                 isChatBusy = false,
                 chatError = null,
                 chatStatus = null,
@@ -1877,6 +1889,7 @@ class RecipientViewModel(
                     authorizationRevealCode = null,
                     chatBindingDeviceId = null,
                     chatTimeline = null,
+                    chatTimelineLoadFailed = false,
                     isChatBusy = false,
                     chatError = null,
                     notifications = emptyList(),
