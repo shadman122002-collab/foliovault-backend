@@ -1020,3 +1020,30 @@ These are source changes and read-backs only. No Gradle/Kotlin compilation, lint
 - Capture zoom and horizontal/vertical crop offsets in immutable values before launching the IO save coroutine; the background bitmap operation now consumes that snapshot rather than reading Compose state delegates later on the IO dispatcher.
 - This combines with the previous guard disabling sliders and Cancel during save to preserve bitmap lifetime and crop-operation consistency.
 - Commit: `d0728bf75e04b1640b8ae277344af23727532878`. Static source read-back only; no runtime test. Gate 2 remains open.
+
+
+## 13 December 2026 — Recipient chat request lifecycle and stale-snapshot safety
+
+### Contract-driven source mapping
+- Backend `GET /api/v1/documents/{document_id}/chat` calls `_get_conversation` and returns an empty timeline with `request_status = null` when no request exists. The Recipient UI must therefore retain the opening-request composer after an empty successful timeline.
+- Backend `_create_request` permits a new request after a prior rejection but rejects an existing pending request. Closed/blocked conditions are separate backend response states.
+- Recipient state now distinguishes a usable empty timeline from a conversation that needs authoritative refresh. The state is named `chatNeedsRefresh` and covers failed timeline reads, failed status refresh after successful mutations, and uncertain transport outcomes.
+
+### Active UI state behavior
+- Unloaded initial state and successfully loaded `request_status == null`: opening request composer.
+- `pending`: awaiting Owner review; no duplicate request composer.
+- `rejected`: new request composer is permitted.
+- `accepted`: message composer.
+- Failed read / stale or uncertain mutation: retry-only state; no new request, message, report or lifecycle mutation until refresh succeeds.
+- Server conflict responses `CHAT_REQUEST_PENDING`, `CHAT_CONVERSATION_CLOSED`, `CHAT_BLOCKED_BY_OWNER`, and `CHAT_BLOCKED_BY_RECIPIENT` force reconciliation; ordinary known validation/moderation rejection preserves the composer.
+- UI guards and ViewModel entry-point guards both enforce the refresh boundary. Removing/resetting the selected local grant clears the marker.
+
+### Source revisions
+- Recipient ViewModel: `d531618a26962492398bf81262fd1dbfa3676182`.
+- Root UI: `548b6f927a66659db46878d7cca4adbcb2559f95`.
+- Backend chat routes: `c530b22de7f44e3837bba1c8313abdd36ae5fb81`.
+- Source changes: `4c61f303...`, `d3476ca6...`, `a6875764...`, `b171aa06...`, `bbbb6b7a...`, `600c58eb...`, `c0c9deb0...`, `61cb3a35...`.
+- Fresh active-file lexical action recount: OwnerViewModel 43 methods / 0 lexical orphans; RecipientViewModel 26 methods / 0 lexical orphans.
+
+### Verification boundary
+This is source/API contract review and read-back only. No Kotlin build, lint, unit/Robolectric/UI/instrumentation test, visual render, TalkBack, keyboard, physical device, APK, staging request or migration was run. Gate 2 remains open; runtime acceptance remains Gate 3.
