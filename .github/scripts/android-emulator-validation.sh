@@ -4,6 +4,7 @@ set -uo pipefail
 OUTPUT_DIR="app/build/outputs/connected_android_test_additional_output"
 SCREENSHOT_DIR="app/build/reports/ui-acceptance"
 DEVICE_SCREENSHOT="/sdcard/Download/foliovault-welcome-api36.png"
+DEVICE_ROUTE_SCREENSHOTS="/sdcard/Download/foliovault-ui-acceptance"
 mkdir -p "$OUTPUT_DIR" "$SCREENSHOT_DIR" || {
   echo "Could not create Android diagnostic output directories."
   exit 1
@@ -13,9 +14,102 @@ mkdir -p "$OUTPUT_DIR" "$SCREENSHOT_DIR" || {
 # the screenshot while the target package is still installed, then this step
 # retrieves the shared-storage copy after Gradle tears down the test packages.
 adb shell rm -f "$DEVICE_SCREENSHOT" /sdcard/Download/foliovault-welcome-api36-export.err || true
+adb shell rm -rf "$DEVICE_ROUTE_SCREENSHOTS" || true
 
 TEST_STATUS=0
 ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest || TEST_STATUS=$?
+
+# The instrumentation suite exports synthetic-state screenshots for the actual
+# Owner, Recipient, activation, preparation, Reader, vault-reveal and landscape
+# routes using UiAutomation shell identity. Collect them before reinstalling the
+# target APK, and require the complete matrix rather than accepting Welcome alone.
+ROUTE_SCREENSHOT_DIR="$SCREENSHOT_DIR/routes"
+mkdir -p "$ROUTE_SCREENSHOT_DIR"
+if adb shell test -d "$DEVICE_ROUTE_SCREENSHOTS"; then
+  adb pull "$DEVICE_ROUTE_SCREENSHOTS/." "$ROUTE_SCREENSHOT_DIR/" \
+    > "$SCREENSHOT_DIR/route-screenshot-pull.txt" 2>&1 || {
+      echo "Could not retrieve route-level UI acceptance screenshots."
+      if [[ "$TEST_STATUS" -eq 0 ]]; then TEST_STATUS=1; fi
+    }
+else
+  echo "The instrumentation run did not export the route-level UI screenshot directory."
+  if [[ "$TEST_STATUS" -eq 0 ]]; then TEST_STATUS=1; fi
+fi
+
+python3 - "$ROUTE_SCREENSHOT_DIR" <<'PY'
+from pathlib import Path
+import struct
+import sys
+import zlib
+
+directory = Path(sys.argv[1])
+required = {
+    "owner-overview.png",
+    "owner-library.png",
+    "owner-activity.png",
+    "owner-messages.png",
+    "owner-security.png",
+    "owner-profile.png",
+    "recipient-library.png",
+    "recipient-notifications.png",
+    "recipient-messages.png",
+    "recipient-activation.png",
+    "recipient-preparation.png",
+    "protected-reader.png",
+    "welcome-role-selection.png",
+    "owner-authorized-vault-reveal.png",
+    "owner-overview-landscape.png",
+}
+
+def validate_png(path: Path) -> None:
+    data = path.read_bytes()
+    signature = b"\\x89PNG\\r\\n\\x1a\\n"
+    if not data.startswith(signature):
+        raise SystemExit(f"{path.name}: invalid PNG signature")
+    offset = len(signature)
+    seen_header = seen_data = seen_end = False
+    while offset < len(data):
+        if offset + 12 > len(data):
+            raise SystemExit(f"{path.name}: truncated chunk")
+        length = struct.unpack(">I", data[offset:offset + 4])[0]
+        kind = data[offset + 4:offset + 8]
+        end = offset + 12 + length
+        if end > len(data):
+            raise SystemExit(f"{path.name}: truncated {kind!r} chunk")
+        payload = data[offset + 8:offset + 8 + length]
+        expected = struct.unpack(">I", data[offset + 8 + length:end])[0]
+        if (zlib.crc32(kind + payload) & 0xffffffff) != expected:
+            raise SystemExit(f"{path.name}: {kind!r} CRC mismatch")
+        if kind == b"IHDR":
+            if seen_header or length != 13:
+                raise SystemExit(f"{path.name}: invalid IHDR")
+            width, height = struct.unpack(">II", payload[:8])
+            if not width or not height:
+                raise SystemExit(f"{path.name}: zero dimensions")
+            seen_header = True
+        elif kind == b"IDAT":
+            seen_data = True
+        elif kind == b"IEND":
+            if length != 0:
+                raise SystemExit(f"{path.name}: invalid IEND")
+            seen_end = True
+            offset = end
+            break
+        offset = end
+    if not (seen_header and seen_data and seen_end) or offset != len(data):
+        raise SystemExit(f"{path.name}: incomplete PNG")
+    if len(data) < 1024:
+        raise SystemExit(f"{path.name}: screenshot unexpectedly small")
+    print(f"VALID {path.name}: {width}x{height}, {len(data)} bytes")
+
+missing = sorted(name for name in required if not (directory / name).is_file())
+if missing:
+    raise SystemExit("Missing route acceptance screenshots: " + ", ".join(missing))
+for name in sorted(required):
+    validate_png(directory / name)
+print(f"Validated {len(required)} route-level UI screenshots.")
+PY
+if [[ "$?" -ne 0 && "$TEST_STATUS" -eq 0 ]]; then TEST_STATUS=1; fi
 
 SCREENSHOT_STATUS=0
 rm -f "$SCREENSHOT_DIR/welcome-api36.png" "$SCREENSHOT_DIR/screenshot-pull-error.txt" \
