@@ -44,6 +44,21 @@ import io.github.sceneview.math.Size
 import io.github.sceneview.math.colorOf
 import io.github.sceneview.math.toLinearSpace
 
+@Composable
+private fun rememberScenePosition(x: Float, y: Float, z: Float): Position =
+    remember(x, y, z) { Position(x, y, z) }
+
+@Composable
+private fun rememberSceneRotation(
+    x: Float = 0f,
+    y: Float = 0f,
+    z: Float = 0f,
+): Rotation = remember(x, y, z) { Rotation(x = x, y = y, z = z) }
+
+@Composable
+private fun rememberSceneSize(x: Float, y: Float, z: Float): Size =
+    remember(x, y, z) { Size(x, y, z) }
+
 /**
  * Procedural 3D cyber-forensic vault, rebuilt from the supplied vault-entry references.
  *
@@ -179,124 +194,124 @@ fun FolioDigitalVault3D(
         LightNode(
             type = LightManager.Type.POINT,
             intensity = 3_200f,
-            position = Position(-2.0f, 1.7f, 1.8f),
+            position = rememberScenePosition(-2.0f, 1.7f, 1.8f),
             color = colorOf(Color(0.62f, 0.83f, 1f, 1f)).toLinearSpace(),
         )
         LightNode(
             type = LightManager.Type.POINT,
             intensity = 2_800f + (15_000f * p),
-            position = Position(0f, 0.05f, -0.12f),
+            position = rememberScenePosition(0f, 0.05f, -0.12f),
             color = colorOf(Color(1f, 0.72f, 0.42f, 1f)).toLinearSpace(),
         )
 
         // Milky-opal enclosure: a translucent frosted shell surrounds the chamber
         // while leaving the radial door, inner core and server bays visible.
         CubeNode(
-            size = Size(3.22f, 3.22f, 1.00f),
-            position = Position(0f, 0f, -0.55f),
+            size = rememberSceneSize(3.22f, 3.22f, 1.00f),
+            position = rememberScenePosition(0f, 0f, -0.55f),
             materialInstance = pearlShell,
         )
 
         // Floating architectural frame and precision structural rails.
-        CubeNode(size = Size(0.18f, 3.20f, 0.32f), position = Position(-1.48f, 0f, 0f), materialInstance = pearl)
-        CubeNode(size = Size(0.18f, 3.20f, 0.32f), position = Position(1.48f, 0f, 0f), materialInstance = pearl)
-        CubeNode(size = Size(3.05f, 0.18f, 0.32f), position = Position(0f, 1.50f, 0f), materialInstance = pearlLight)
-        CubeNode(size = Size(3.05f, 0.18f, 0.32f), position = Position(0f, -1.50f, 0f), materialInstance = pearlLight)
-        CubeNode(size = Size(2.55f, 0.045f, 0.12f), position = Position(0f, -1.72f, 0.10f), materialInstance = cyan)
+        CubeNode(size = rememberSceneSize(0.18f, 3.20f, 0.32f), position = rememberScenePosition(-1.48f, 0f, 0f), materialInstance = pearl)
+        CubeNode(size = rememberSceneSize(0.18f, 3.20f, 0.32f), position = rememberScenePosition(1.48f, 0f, 0f), materialInstance = pearl)
+        CubeNode(size = rememberSceneSize(3.05f, 0.18f, 0.32f), position = rememberScenePosition(0f, 1.50f, 0f), materialInstance = pearlLight)
+        CubeNode(size = rememberSceneSize(3.05f, 0.18f, 0.32f), position = rememberScenePosition(0f, -1.50f, 0f), materialInstance = pearlLight)
+        CubeNode(size = rememberSceneSize(2.55f, 0.045f, 0.12f), position = rememberScenePosition(0f, -1.72f, 0.10f), materialInstance = cyan)
 
         // Layered architectural depth: nested portal frames recede into the chamber.
-        CubeNode(size = Size(2.82f, 3.02f, 0.10f), position = Position(0f, 0f, -0.62f), materialInstance = pearl)
-        CubeNode(size = Size(2.56f, 2.76f, 0.08f), position = Position(0f, 0f, -0.88f), materialInstance = pearlLight)
-        CubeNode(size = Size(0.055f, 2.86f, 0.12f), position = Position(-1.67f, 0f, -0.38f), materialInstance = cyan)
-        CubeNode(size = Size(0.055f, 2.86f, 0.12f), position = Position(1.67f, 0f, -0.38f), materialInstance = cyan)
-        CubeNode(size = Size(2.62f, 0.055f, 0.12f), position = Position(0f, 1.60f, -0.38f), materialInstance = pearlLight)
-        CubeNode(size = Size(2.62f, 0.055f, 0.12f), position = Position(0f, -1.60f, -0.38f), materialInstance = pearlLight)
+        CubeNode(size = rememberSceneSize(2.82f, 3.02f, 0.10f), position = rememberScenePosition(0f, 0f, -0.62f), materialInstance = pearl)
+        CubeNode(size = rememberSceneSize(2.56f, 2.76f, 0.08f), position = rememberScenePosition(0f, 0f, -0.88f), materialInstance = pearlLight)
+        CubeNode(size = rememberSceneSize(0.055f, 2.86f, 0.12f), position = rememberScenePosition(-1.67f, 0f, -0.38f), materialInstance = cyan)
+        CubeNode(size = rememberSceneSize(0.055f, 2.86f, 0.12f), position = rememberScenePosition(1.67f, 0f, -0.38f), materialInstance = cyan)
+        CubeNode(size = rememberSceneSize(2.62f, 0.055f, 0.12f), position = rememberScenePosition(0f, 1.60f, -0.38f), materialInstance = pearlLight)
+        CubeNode(size = rememberSceneSize(2.62f, 0.055f, 0.12f), position = rememberScenePosition(0f, -1.60f, -0.38f), materialInstance = pearlLight)
 
         // Precision concentric rings frame the vault door; these are lock/data rings,
         // not an oversized combination wheel. The supplied cinematic entry reference is
         // translated into a modern radial lock assembly with pearl, titanium and cyan.
-        TorusNode(majorRadius = 1.22f, minorRadius = 0.065f, position = Position(0f, 0f, 0.18f), materialInstance = pearlLight)
-        TorusNode(majorRadius = 1.08f, minorRadius = 0.024f, position = Position(0f, 0f, 0.28f), materialInstance = cyan)
-        TorusNode(majorRadius = 0.90f, minorRadius = 0.018f, position = Position(0f, 0f, 0.30f), materialInstance = glass)
-        TorusNode(majorRadius = 0.68f, minorRadius = 0.014f, position = Position(0f, 0f, 0.32f), materialInstance = cyan)
+        TorusNode(majorRadius = 1.22f, minorRadius = 0.065f, position = rememberScenePosition(0f, 0f, 0.18f), materialInstance = pearlLight)
+        TorusNode(majorRadius = 1.08f, minorRadius = 0.024f, position = rememberScenePosition(0f, 0f, 0.28f), materialInstance = cyan)
+        TorusNode(majorRadius = 0.90f, minorRadius = 0.018f, position = rememberScenePosition(0f, 0f, 0.30f), materialInstance = glass)
+        TorusNode(majorRadius = 0.68f, minorRadius = 0.014f, position = rememberScenePosition(0f, 0f, 0.32f), materialInstance = cyan)
 
         // Hinged milky-opal door. The parent node is the left pivot; the translucent
         // door, pearl/titanium lock rings, keypad and radial pins rotate as one assembly.
         CylinderNode(
             radius = 0.055f,
             height = 2.42f,
-            position = Position(-1.10f, 0f, 0.60f),
+            position = rememberScenePosition(-1.10f, 0f, 0.60f),
             materialInstance = pearlLight,
         )
         for (hingeY in listOf(-0.76f, 0f, 0.76f)) {
             CylinderNode(
                 radius = 0.095f,
                 height = 0.22f,
-                position = Position(-1.10f, hingeY, 0.60f),
+                position = rememberScenePosition(-1.10f, hingeY, 0.60f),
                 materialInstance = roseMetal,
             )
         }
         Node(
-            position = Position(-1.10f, 0f, 0.60f),
-            rotation = Rotation(y = doorSwing),
+            position = rememberScenePosition(-1.10f, 0f, 0.60f),
+            rotation = rememberSceneRotation(y = doorSwing),
         ) {
             CylinderNode(
                 radius = 1.11f,
                 height = 0.14f,
-                position = Position(1.10f, 0f, 0f),
-                rotation = Rotation(x = 90f),
+                position = rememberScenePosition(1.10f, 0f, 0f),
+                rotation = rememberSceneRotation(x = 90f),
                 materialInstance = pearlDoor,
             )
             TorusNode(
                 majorRadius = 1.04f,
                 minorRadius = 0.055f,
-                position = Position(1.10f, 0f, 0.095f),
+                position = rememberScenePosition(1.10f, 0f, 0.095f),
                 materialInstance = pearlLight,
             )
             TorusNode(
                 majorRadius = 0.88f,
                 minorRadius = 0.025f,
-                position = Position(1.10f, 0f, 0.105f),
-                rotation = Rotation(z = twist * 0.75f),
+                position = rememberScenePosition(1.10f, 0f, 0.105f),
+                rotation = rememberSceneRotation(z = twist * 0.75f),
                 materialInstance = cyan,
             )
             TorusNode(
                 majorRadius = 0.66f,
                 minorRadius = 0.035f,
-                position = Position(1.10f, 0f, 0.11f),
-                rotation = Rotation(z = -twist),
+                position = rememberScenePosition(1.10f, 0f, 0.11f),
+                rotation = rememberSceneRotation(z = -twist),
                 materialInstance = roseMetal,
             )
             CylinderNode(
                 radius = 0.27f,
                 height = 0.12f,
-                position = Position(1.10f, 0f, 0.12f),
-                rotation = Rotation(x = 90f),
+                position = rememberScenePosition(1.10f, 0f, 0.12f),
+                rotation = rememberSceneRotation(x = 90f),
                 materialInstance = lockTitanium,
             )
             TorusNode(
                 majorRadius = 0.22f,
                 minorRadius = 0.022f,
-                position = Position(1.10f, 0f, 0.19f),
+                position = rememberScenePosition(1.10f, 0f, 0.19f),
                 materialInstance = warmLight,
             )
             SphereNode(
                 radius = 0.065f + (0.045f * p),
-                position = Position(1.10f, 0f, 0.22f),
+                position = rememberScenePosition(1.10f, 0f, 0.22f),
                 materialInstance = warmLight,
             )
             // Small 3x3 authorization keypad detail on the door face; the actual
             // access code remains server-derived text in the full-screen reveal.
             CubeNode(
-                size = Size(0.32f, 0.38f, 0.05f),
-                position = Position(1.66f, -0.18f, 0.13f),
+                size = rememberSceneSize(0.32f, 0.38f, 0.05f),
+                position = rememberScenePosition(1.66f, -0.18f, 0.13f),
                 materialInstance = lockTitanium,
             )
             for (row in 0 until 3) {
                 for (column in 0 until 3) {
                     SphereNode(
                         radius = 0.024f,
-                        position = Position(1.56f + (column * 0.10f), -0.08f - (row * 0.10f), 0.19f),
+                        position = rememberScenePosition(1.56f + (column * 0.10f), -0.08f - (row * 0.10f), 0.19f),
                         materialInstance = if ((row + column) % 3 == 0) cyan else roseMetal,
                     )
                 }
@@ -309,13 +324,13 @@ fun FolioDigitalVault3D(
                 CylinderNode(
                     radius = 0.035f,
                     height = 0.16f,
-                    position = Position(x, y, 0.12f),
-                    rotation = Rotation(z = angle + 90f),
+                    position = rememberScenePosition(x, y, 0.12f),
+                    rotation = rememberSceneRotation(z = angle + 90f),
                     materialInstance = pearlLight,
                 )
                 SphereNode(
                     radius = 0.042f,
-                    position = Position(x, y, 0.205f),
+                    position = rememberScenePosition(x, y, 0.205f),
                     materialInstance = roseMetal,
                 )
             }
@@ -326,103 +341,103 @@ fun FolioDigitalVault3D(
         // without turning the pearl vault into a dark industrial server room.
         for (side in listOf(-1f, 1f)) {
             CubeNode(
-                size = Size(0.42f, 2.18f, 0.10f),
-                position = Position(side * 1.12f, 0f, -1.12f),
+                size = rememberSceneSize(0.42f, 2.18f, 0.10f),
+                position = rememberScenePosition(side * 1.12f, 0f, -1.12f),
                 materialInstance = glass,
             )
             CubeNode(
-                size = Size(0.48f, 0.045f, 0.14f),
-                position = Position(side * 1.12f, 1.10f, -1.08f),
+                size = rememberSceneSize(0.48f, 0.045f, 0.14f),
+                position = rememberScenePosition(side * 1.12f, 1.10f, -1.08f),
                 materialInstance = pearlLight,
             )
             CubeNode(
-                size = Size(0.48f, 0.045f, 0.14f),
-                position = Position(side * 1.12f, -1.10f, -1.08f),
+                size = rememberSceneSize(0.48f, 0.045f, 0.14f),
+                position = rememberScenePosition(side * 1.12f, -1.10f, -1.08f),
                 materialInstance = pearlLight,
             )
             for (row in 0 until 7) {
                 val y = -0.78f + row * 0.26f
                 CubeNode(
-                    size = Size(0.31f, 0.035f, 0.075f),
-                    position = Position(side * 1.12f, y, -1.015f),
+                    size = rememberSceneSize(0.31f, 0.035f, 0.075f),
+                    position = rememberScenePosition(side * 1.12f, y, -1.015f),
                     materialInstance = if (row % 3 == 0) cyan else pearl,
                 )
                 CubeNode(
-                    size = Size(0.035f, 0.075f, 0.055f),
-                    position = Position(side * 0.94f, y, -0.98f),
+                    size = rememberSceneSize(0.035f, 0.075f, 0.055f),
+                    position = rememberScenePosition(side * 0.94f, y, -0.98f),
                     materialInstance = cyan,
                 )
             }
             CubeNode(
-                size = Size(0.035f, 1.72f, 0.07f),
-                position = Position(side * 0.88f, 0f, -0.99f),
+                size = rememberSceneSize(0.035f, 1.72f, 0.07f),
+                position = rememberScenePosition(side * 0.88f, 0f, -0.99f),
                 materialInstance = pearlLight,
             )
             CubeNode(
-                size = Size(0.035f, 1.72f, 0.07f),
-                position = Position(side * 1.36f, 0f, -0.99f),
+                size = rememberSceneSize(0.035f, 1.72f, 0.07f),
+                position = rememberScenePosition(side * 1.36f, 0f, -0.99f),
                 materialInstance = pearlLight,
             )
         }
 
         // Segmented glass iris. Each quadrant slides and rotates away from the centre.
         CubeNode(
-            size = Size(0.72f, 0.72f, 0.075f),
-            position = Position(-0.39f - spread, 0.39f + spread, 0.42f),
-            rotation = Rotation(z = -twist),
+            size = rememberSceneSize(0.72f, 0.72f, 0.075f),
+            position = rememberScenePosition(-0.39f - spread, 0.39f + spread, 0.42f),
+            rotation = rememberSceneRotation(z = -twist),
             materialInstance = doorGlass,
         )
         CubeNode(
-            size = Size(0.72f, 0.72f, 0.075f),
-            position = Position(0.39f + spread, 0.39f + spread, 0.42f),
-            rotation = Rotation(z = twist),
+            size = rememberSceneSize(0.72f, 0.72f, 0.075f),
+            position = rememberScenePosition(0.39f + spread, 0.39f + spread, 0.42f),
+            rotation = rememberSceneRotation(z = twist),
             materialInstance = glass,
         )
         CubeNode(
-            size = Size(0.72f, 0.72f, 0.075f),
-            position = Position(-0.39f - spread, -0.39f - spread, 0.42f),
-            rotation = Rotation(z = twist),
+            size = rememberSceneSize(0.72f, 0.72f, 0.075f),
+            position = rememberScenePosition(-0.39f - spread, -0.39f - spread, 0.42f),
+            rotation = rememberSceneRotation(z = twist),
             materialInstance = glass,
         )
         CubeNode(
-            size = Size(0.72f, 0.72f, 0.075f),
-            position = Position(0.39f + spread, -0.39f - spread, 0.42f),
-            rotation = Rotation(z = -twist),
+            size = rememberSceneSize(0.72f, 0.72f, 0.075f),
+            position = rememberScenePosition(0.39f + spread, -0.39f - spread, 0.42f),
+            rotation = rememberSceneRotation(z = -twist),
             materialInstance = glass,
         )
 
         // Blue System Core: translucent outer cube, layered inner compute core and
         // fine emissive traces on the front, top and right faces.
         Node(
-            position = Position(0f, 0f, -0.16f),
-            rotation = Rotation(x = 24f + twist * 0.35f, y = 34f + twist * 0.55f, z = 42f),
+            position = rememberScenePosition(0f, 0f, -0.16f),
+            rotation = rememberSceneRotation(x = 24f + twist * 0.35f, y = 34f + twist * 0.55f, z = 42f),
         ) {
             CubeNode(
-                size = Size(0.72f, 0.72f, 0.72f),
-                position = Position(0f, 0f, 0f),
+                size = rememberSceneSize(0.72f, 0.72f, 0.72f),
+                position = rememberScenePosition(0f, 0f, 0f),
                 materialInstance = coreMaterial,
             )
             CubeNode(
-                size = Size(0.28f, 0.28f, 0.28f),
-                position = Position(0f, 0f, 0f),
+                size = rememberSceneSize(0.28f, 0.28f, 0.28f),
+                position = rememberScenePosition(0f, 0f, 0f),
                 materialInstance = coreInner,
             )
-            CubeNode(size = Size(0.46f, 0.018f, 0.012f), position = Position(0f, 0.15f, 0.37f), materialInstance = cyan)
-            CubeNode(size = Size(0.018f, 0.30f, 0.012f), position = Position(-0.18f, 0f, 0.37f), materialInstance = cyan)
-            CubeNode(size = Size(0.22f, 0.018f, 0.012f), position = Position(0.08f, -0.12f, 0.37f), materialInstance = cyan)
-            CubeNode(size = Size(0.018f, 0.20f, 0.012f), position = Position(0.18f, -0.02f, 0.37f), materialInstance = cyan)
-            CubeNode(size = Size(0.46f, 0.012f, 0.018f), position = Position(0f, 0.37f, 0f), rotation = Rotation(x = 90f), materialInstance = cyan)
-            CubeNode(size = Size(0.018f, 0.24f, 0.012f), position = Position(-0.16f, 0.37f, 0.04f), rotation = Rotation(x = 90f), materialInstance = cyan)
-            CubeNode(size = Size(0.012f, 0.30f, 0.46f), position = Position(0.37f, 0f, 0f), materialInstance = cyan)
-            CubeNode(size = Size(0.012f, 0.018f, 0.24f), position = Position(0.37f, 0.14f, 0f), materialInstance = cyan)
-            SphereNode(radius = 0.028f, position = Position(-0.18f, 0.15f, 0.39f), materialInstance = warmLight)
-            SphereNode(radius = 0.028f, position = Position(0.18f, -0.02f, 0.39f), materialInstance = warmLight)
+            CubeNode(size = rememberSceneSize(0.46f, 0.018f, 0.012f), position = rememberScenePosition(0f, 0.15f, 0.37f), materialInstance = cyan)
+            CubeNode(size = rememberSceneSize(0.018f, 0.30f, 0.012f), position = rememberScenePosition(-0.18f, 0f, 0.37f), materialInstance = cyan)
+            CubeNode(size = rememberSceneSize(0.22f, 0.018f, 0.012f), position = rememberScenePosition(0.08f, -0.12f, 0.37f), materialInstance = cyan)
+            CubeNode(size = rememberSceneSize(0.018f, 0.20f, 0.012f), position = rememberScenePosition(0.18f, -0.02f, 0.37f), materialInstance = cyan)
+            CubeNode(size = rememberSceneSize(0.46f, 0.012f, 0.018f), position = rememberScenePosition(0f, 0.37f, 0f), rotation = rememberSceneRotation(x = 90f), materialInstance = cyan)
+            CubeNode(size = rememberSceneSize(0.018f, 0.24f, 0.012f), position = rememberScenePosition(-0.16f, 0.37f, 0.04f), rotation = rememberSceneRotation(x = 90f), materialInstance = cyan)
+            CubeNode(size = rememberSceneSize(0.012f, 0.30f, 0.46f), position = rememberScenePosition(0.37f, 0f, 0f), materialInstance = cyan)
+            CubeNode(size = rememberSceneSize(0.012f, 0.018f, 0.24f), position = rememberScenePosition(0.37f, 0.14f, 0f), materialInstance = cyan)
+            SphereNode(radius = 0.028f, position = rememberScenePosition(-0.18f, 0.15f, 0.39f), materialInstance = warmLight)
+            SphereNode(radius = 0.028f, position = rememberScenePosition(0.18f, -0.02f, 0.39f), materialInstance = warmLight)
         }
-        TorusNode(majorRadius = 0.48f, minorRadius = 0.026f, position = Position(0f, 0f, -0.02f), rotation = Rotation(x = 56f, y = 0f, z = 0f), materialInstance = cyan)
-        TorusNode(majorRadius = 0.40f, minorRadius = 0.018f, position = Position(0f, 0f, -0.01f), rotation = Rotation(x = 0f, y = 54f, z = 18f), materialInstance = pearlLight)
-        SphereNode(radius = 0.15f + (0.12f * p), position = Position(0f, 0f, 0.42f), materialInstance = warmLight)
-        SphereNode(radius = 0.24f + (0.20f * p), position = Position(0f, 0f, 0.36f), materialInstance = glass)
-        TorusNode(majorRadius = 0.38f + (0.10f * p), minorRadius = 0.014f, position = Position(0f, 0f, 0.28f), rotation = Rotation(x = 56f, y = 0f, z = twist * 1.5f), materialInstance = warmLight)
+        TorusNode(majorRadius = 0.48f, minorRadius = 0.026f, position = rememberScenePosition(0f, 0f, -0.02f), rotation = rememberSceneRotation(x = 56f, y = 0f, z = 0f), materialInstance = cyan)
+        TorusNode(majorRadius = 0.40f, minorRadius = 0.018f, position = rememberScenePosition(0f, 0f, -0.01f), rotation = rememberSceneRotation(x = 0f, y = 54f, z = 18f), materialInstance = pearlLight)
+        SphereNode(radius = 0.15f + (0.12f * p), position = rememberScenePosition(0f, 0f, 0.42f), materialInstance = warmLight)
+        SphereNode(radius = 0.24f + (0.20f * p), position = rememberScenePosition(0f, 0f, 0.36f), materialInstance = glass)
+        TorusNode(majorRadius = 0.38f + (0.10f * p), minorRadius = 0.014f, position = rememberScenePosition(0f, 0f, 0.28f), rotation = rememberSceneRotation(x = 56f, y = 0f, z = twist * 1.5f), materialInstance = warmLight)
 
         // ZIP reference #07: a faceted crystalline shield with an inset lock/keyhole
         // and fine circuit traces. This is a visual security emblem around the Blue
@@ -441,17 +456,17 @@ fun FolioDigitalVault3D(
             val dx = end.first - start.first
             val dy = end.second - start.second
             CubeNode(
-                size = Size(
+                size = rememberSceneSize(
                     kotlin.math.sqrt(dx * dx + dy * dy),
                     0.052f,
                     0.060f,
                 ),
-                position = Position(
+                position = rememberScenePosition(
                     (start.first + end.first) / 2f,
                     (start.second + end.second) / 2f,
                     0.57f,
                 ),
-                rotation = Rotation(
+                rotation = rememberSceneRotation(
                     z = Math.toDegrees(kotlin.math.atan2(dy.toDouble(), dx.toDouble())).toFloat(),
                 ),
                 materialInstance = pearlLight,
@@ -472,17 +487,17 @@ fun FolioDigitalVault3D(
             val dx = end.first - start.first
             val dy = end.second - start.second
             CubeNode(
-                size = Size(
+                size = rememberSceneSize(
                     kotlin.math.sqrt(dx * dx + dy * dy),
                     0.022f,
                     0.035f,
                 ),
-                position = Position(
+                position = rememberScenePosition(
                     (start.first + end.first) / 2f,
                     (start.second + end.second) / 2f,
                     0.63f,
                 ),
-                rotation = Rotation(
+                rotation = rememberSceneRotation(
                     z = Math.toDegrees(kotlin.math.atan2(dy.toDouble(), dx.toDouble())).toFloat(),
                 ),
                 materialInstance = cyan,
@@ -491,13 +506,13 @@ fun FolioDigitalVault3D(
 
         // Symmetric etched traces lead toward the central lock without covering the
         // core's emissive circuitry or adding a second credential/keypad surface.
-        CubeNode(size = Size(0.19f, 0.018f, 0.018f), position = Position(-0.43f, 0.12f, 0.65f), materialInstance = pearlLight)
-        CubeNode(size = Size(0.19f, 0.018f, 0.018f), position = Position(0.43f, 0.12f, 0.65f), materialInstance = pearlLight)
-        CubeNode(size = Size(0.018f, 0.18f, 0.018f), position = Position(-0.34f, -0.01f, 0.65f), materialInstance = cyan)
-        CubeNode(size = Size(0.018f, 0.18f, 0.018f), position = Position(0.34f, -0.01f, 0.65f), materialInstance = cyan)
-        SphereNode(radius = 0.105f, position = Position(0f, 0.105f, 0.70f), materialInstance = lockTitanium)
-        CubeNode(size = Size(0.085f, 0.23f, 0.060f), position = Position(0f, -0.045f, 0.70f), materialInstance = lockTitanium)
-        SphereNode(radius = 0.037f, position = Position(0f, 0.105f, 0.74f), materialInstance = warmLight)
+        CubeNode(size = rememberSceneSize(0.19f, 0.018f, 0.018f), position = rememberScenePosition(-0.43f, 0.12f, 0.65f), materialInstance = pearlLight)
+        CubeNode(size = rememberSceneSize(0.19f, 0.018f, 0.018f), position = rememberScenePosition(0.43f, 0.12f, 0.65f), materialInstance = pearlLight)
+        CubeNode(size = rememberSceneSize(0.018f, 0.18f, 0.018f), position = rememberScenePosition(-0.34f, -0.01f, 0.65f), materialInstance = cyan)
+        CubeNode(size = rememberSceneSize(0.018f, 0.18f, 0.018f), position = rememberScenePosition(0.34f, -0.01f, 0.65f), materialInstance = cyan)
+        SphereNode(radius = 0.105f, position = rememberScenePosition(0f, 0.105f, 0.70f), materialInstance = lockTitanium)
+        CubeNode(size = rememberSceneSize(0.085f, 0.23f, 0.060f), position = rememberScenePosition(0f, -0.045f, 0.70f), materialInstance = lockTitanium)
+        SphereNode(radius = 0.037f, position = rememberScenePosition(0f, 0.105f, 0.74f), materialInstance = warmLight)
 
         // Fine data conduits around the chamber perimeter.
         for (index in 0 until 8) {
@@ -508,23 +523,23 @@ fun FolioDigitalVault3D(
             CylinderNode(
                 radius = 0.018f,
                 height = 0.22f,
-                position = Position(x, y, 0.32f),
-                rotation = Rotation(z = angle),
+                position = rememberScenePosition(x, y, 0.32f),
+                rotation = rememberSceneRotation(z = angle),
                 materialInstance = if (index % 2 == 0) cyan else pearlLight,
             )
         }
 
         // Rose-metal micro-fasteners echo the opal enclosure without a bank-safe wheel.
-        SphereNode(radius = 0.055f, position = Position(-1.34f, 1.34f, 0.26f), materialInstance = roseMetal)
-        SphereNode(radius = 0.055f, position = Position(1.34f, 1.34f, 0.26f), materialInstance = roseMetal)
-        SphereNode(radius = 0.055f, position = Position(-1.34f, -1.34f, 0.26f), materialInstance = roseMetal)
-        SphereNode(radius = 0.055f, position = Position(1.34f, -1.34f, 0.26f), materialInstance = roseMetal)
-        CubeNode(size = Size(0.06f, 0.34f, 0.10f), position = Position(-1.52f, 0f, 0.30f), materialInstance = roseMetal)
-        CubeNode(size = Size(0.06f, 0.34f, 0.10f), position = Position(1.52f, 0f, 0.30f), materialInstance = roseMetal)
+        SphereNode(radius = 0.055f, position = rememberScenePosition(-1.34f, 1.34f, 0.26f), materialInstance = roseMetal)
+        SphereNode(radius = 0.055f, position = rememberScenePosition(1.34f, 1.34f, 0.26f), materialInstance = roseMetal)
+        SphereNode(radius = 0.055f, position = rememberScenePosition(-1.34f, -1.34f, 0.26f), materialInstance = roseMetal)
+        SphereNode(radius = 0.055f, position = rememberScenePosition(1.34f, -1.34f, 0.26f), materialInstance = roseMetal)
+        CubeNode(size = rememberSceneSize(0.06f, 0.34f, 0.10f), position = rememberScenePosition(-1.52f, 0f, 0.30f), materialInstance = roseMetal)
+        CubeNode(size = rememberSceneSize(0.06f, 0.34f, 0.10f), position = rememberScenePosition(1.52f, 0f, 0.30f), materialInstance = roseMetal)
 
         // A slim illuminated threshold gives the chamber a grounded architectural base.
-        CubeNode(size = Size(2.15f, 0.055f, 0.52f), position = Position(0f, -1.86f, -0.02f), materialInstance = pearl)
-        CubeNode(size = Size(1.55f, 0.025f, 0.08f), position = Position(0f, -1.82f, 0.28f), materialInstance = warmLight)
+        CubeNode(size = rememberSceneSize(2.15f, 0.055f, 0.52f), position = rememberScenePosition(0f, -1.86f, -0.02f), materialInstance = pearl)
+        CubeNode(size = rememberSceneSize(1.55f, 0.025f, 0.08f), position = rememberScenePosition(0f, -1.82f, 0.28f), materialInstance = warmLight)
     }
 }
 
@@ -535,6 +550,7 @@ fun FolioVaultAuthorizedReveal(
     subtitle: String,
     documentTitle: String? = null,
     accessCode: String? = null,
+    enableVault3D: Boolean = true,
     onComplete: () -> Unit,
 ) {
     val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
@@ -556,11 +572,13 @@ fun FolioVaultAuthorizedReveal(
         contentAlignment = Alignment.Center,
     ) {
         val compactReveal = maxHeight < 560.dp || LocalDensity.current.fontScale >= 1.5f
-        FolioDigitalVault3D(
-            modifier = Modifier.fillMaxSize(),
-            cameraApproach = 1f,
-            openingProgress = opening.value,
-        )
+        if (enableVault3D) {
+            FolioDigitalVault3D(
+                modifier = Modifier.fillMaxSize(),
+                cameraApproach = 1f,
+                openingProgress = opening.value,
+            )
+        }
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
