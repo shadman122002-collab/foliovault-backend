@@ -27,6 +27,7 @@ from app.rate_limit import limiter
 from app.schemas import OwnerActionResponse
 from app.security import AuthorizedOwnerContext, require_owner_session
 from app.storage import get_blob_store
+from app.source_blob_cleanup import invalidate_storage_inventory
 
 
 router = APIRouter()
@@ -505,6 +506,7 @@ def delete_document_from_server(
     blob_keys.update(db.scalars(select(PreparedPage.blob_key).where(PreparedPage.document_id == document_id)).all())
     blob_keys.update(db.scalars(select(PreparedPageCleanup.blob_key).where(PreparedPageCleanup.document_id == document_id)).all())
     failures: list[str] = []
+    deleted_any_blob = False
     try:
         blob_store = get_blob_store(settings)
         for blob_key in sorted(blob_keys):
@@ -512,8 +514,13 @@ def delete_document_from_server(
                 blob_store.delete_encrypted_blob(blob_key)
             except Exception:
                 failures.append(blob_key)
+            else:
+                deleted_any_blob = True
     except Exception:
         failures.extend(sorted(blob_keys))
+
+    if deleted_any_blob:
+        invalidate_storage_inventory(db)
 
     if failures:
         _audit(
