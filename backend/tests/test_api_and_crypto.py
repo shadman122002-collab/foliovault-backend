@@ -1956,6 +1956,8 @@ def test_owner_storage_inventory_counts_managed_objects_and_requires_owner():
         owner_token = _owner_login(client)
         document_id, _, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
         assert document_id
+        with SessionLocal() as db:
+            assert db.scalar(select(SourceBlobCleanup.id)) is None
 
         headers = {"Authorization": f"Bearer {owner_token}"}
         response = client.get("/api/v1/owner/storage/inventory", headers=headers)
@@ -2119,3 +2121,32 @@ def test_source_blob_cleanup_never_deletes_unmanaged_keys():
         blocked = db.scalar(select(SourceBlobCleanup).where(SourceBlobCleanup.blob_key == untrusted_key))
         assert blocked is not None
         assert blocked.last_error_code == "INVALID_MANAGED_KEY"
+
+def test_owner_upload_fails_closed_when_managed_storage_quota_is_reached(monkeypatch):
+    store = _FailingDeleteBlobStore()
+    existing_key = f"documents/{uuid.uuid4()}.enc"
+    store.objects[existing_key] = b"already-stored"
+    monkeypatch.setattr(main_module, "get_blob_store", lambda _settings: store)
+    monkeypatch.setenv("MAX_MANAGED_STORAGE_BYTES", str(len(store.objects[existing_key])))
+    get_settings.cache_clear()
+
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        response = client.post(
+            "/api/v1/owner/documents",
+            headers={"Authorization": f"Bearer {owner_token}"},
+            files={"file": ("over-quota.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": "Over quota",
+                "recipient_label": "Alex Rivera",
+                "owner_note": "",
+            },
+        )
+
+    assert response.status_code == 507, response.text
+    assert response.json()["detail"]["code"] == "STORAGE_QUOTA_EXCEEDED"
+    assert list(store.objects) == [existing_key]
+    with SessionLocal() as db:
+        assert db.scalar(select(Document.id)) is None
+        assert db.scalar(select(SourceBlobCleanup.id)) is None
+
