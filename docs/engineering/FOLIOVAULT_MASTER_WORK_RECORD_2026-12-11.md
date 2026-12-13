@@ -2917,3 +2917,52 @@ No merge, deployment, live migration, production secret/signer edit, paid-servic
 - Combined with the preceding save guard, this prevents slider mutation and pending-bitmap cancellation/recycling while the save is executing. It makes the submitted crop operation deterministic for its full duration.
 - Commit: `d0728bf75e04b1640b8ae277344af23727532878`.
 - Read-back and diff confirm the snapshot values and IO call. No compilation, test or runtime race/memory profile was run; Gate 2 remains in progress.
+
+
+## 13 December 2026 — Recipient chat lifecycle, duplicate-request protection and refresh reconciliation
+
+### Defect found and authoritative API contract
+- The active Recipient chat pane treated `timeline == null && !isChatBusy` as permission to show a new-request composer. A failed timeline read and an initially unloaded timeline were therefore indistinguishable; after a successful request mutation followed by a failed status refresh, the UI could offer another request.
+- The backend route was inspected directly. `GET /api/v1/documents/{document_id}/chat` calls `_get_conversation(...)` and then `_timeline(...)`; a successful empty conversation returns a timeline with `request_status = null`. The POST request route also calls `_get_conversation` and `_create_request`.
+- `_create_request` rejects an already pending Recipient request with `CHAT_REQUEST_PENDING`, but it does not reject a previous `rejected` request. Closed/blocked conversations return distinct conflict/forbidden codes. These API facts define the UI state matrix; no new product rule was invented.
+
+### Source corrections
+- Added `RecipientUiState.chatNeedsRefresh`. It means the conversation state must be read again before another request/message/report/lifecycle mutation can be submitted.
+- `loadChatTimeline` sets the marker on a failed read/exception and clears it on a successful timeline response. A successful empty timeline remains a valid “not requested yet” state.
+- A request-create API rejection with normal validation/moderation feedback leaves the composer available. `CHAT_REQUEST_PENDING`, `CHAT_CONVERSATION_CLOSED`, `CHAT_BLOCKED_BY_OWNER` and `CHAT_BLOCKED_BY_RECIPIENT` instead force a refresh to reconcile the newer server state.
+- A successful request creation followed by failed timeline refresh preserves a refresh-required state and does not offer another request. A transport exception during request creation is treated as an uncertain mutation outcome and requires refresh before retry.
+- Send-message, report and close/reopen/block/unblock failures or uncertain outcomes require a new timeline read. ViewModel methods themselves guard against further mutation while `chatNeedsRefresh` is set; the UI is not the only enforcement layer.
+- The marker is cleared on successful refresh, chat reset, local recovery, global-ban cleanup and removal of the selected local grant.
+
+### Corrected Recipient route/state presentation
+- No timeline + first-load/request form state: show the opening-request composer.
+- No timeline + busy read: show loading.
+- No timeline + refresh-required: show a retry-only recovery panel; do not show a new-request composer.
+- Successful timeline with `request_status == null`: show the opening-request composer even after the Owner/Recipient user has explicitly loaded the conversation.
+- `pending`: show that the request is awaiting Owner review; do not show a second request composer or message composer.
+- `rejected`: allow a new opening request, matching the backend rule that only a still-pending request is rejected.
+- `accepted`: show the message composer.
+- Closed/blocked: withhold request/message mutation controls until the supported reopen/unblock flow resolves the state.
+- Retained but stale timeline: show an out-of-date notice, suppress message/report/lifecycle actions, and provide a single retry path.
+
+### Exact source commits
+- `4c61f30334e4cf6a17e8bacd88c665e0abeb4cbc` — separate timeline load failure from the new-request composer.
+- `d3476ca62027abfadbda58a80dcd60ce501e53e0` — retry-only presentation after a failed timeline read.
+- `a68757647847dd10aee2d53703455d49e3d814ed` — disable chat mutations on stale snapshots.
+- `b171aa06a3e7223f75ca485efd4e84f2049523ce` — clear reconciliation state on selected local grant removal.
+- `bbbb6b7acff3b9399aea68c360bb3659bc07ca15` — name the state as `chatNeedsRefresh`, reflecting failed reads and uncertain mutations.
+- `600c58eb4c8dfeaf0b9aa32344948128cc5680b9` — expose the reconciliation state and retry action in Root.
+- `c0c9deb0e4f9e552004d7a4df19c469e1fb09db0` — show initial/rejected request composers in the successful empty/rejected timeline state and only show message composer after acceptance.
+- `61cb3a35b1e77171ca67380cb0038a77c1941e1c` — force refresh after server-side pending/closed/blocked request conflicts.
+
+### Current source read-back
+- `RecipientViewModel.kt` blob: `d531618a26962492398bf81262fd1dbfa3676182`.
+- `FolioVaultRoot.kt` blob: `548b6f927a66659db46878d7cca4adbcb2559f95`.
+- Backend `chat_routes.py` blob: `c530b22de7f44e3837bba1c8313abdd36ae5fb81`.
+- The source branch now uses `chatNeedsRefresh`; no old `chatTimelineLoadFailed` identifier remains in either current RecipientViewModel or Root.
+- Fresh lexical action scan: OwnerViewModel **43/43**, RecipientViewModel **26/26** public method names have active UI/lifecycle call-site references; zero lexical orphans. This remains a source-reference check, not runtime action proof.
+
+### Verification boundary and next Gate 2 work
+- Source read-back, backend route contract inspection and commit diff inspection completed.
+- No Kotlin/Gradle compile, lint, unit/Robolectric/UI/instrumentation test, screenshot, TalkBack session, keyboard session, 1.5×/2× runtime rendering, foldable device run, APK, staging request, database migration or deployment was performed.
+- Gate 2 remains **in progress**. Next source-only work is to continue route × state × action reconciliation for the remaining Owner/Recipient screen families and reconcile each 29-reference mapping row against active code, preserving explicit “intentional translation / not a FolioVault feature” distinctions. Gate 3 runtime acceptance remains separate.
