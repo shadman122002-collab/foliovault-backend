@@ -2890,3 +2890,13 @@ No merge, deployment, live migration, production secret/signer edit, paid-servic
 - The bitmap crop/save algorithm, local file path, error reporting and bitmap disposal on success remain unchanged.
 - Commit: `c886075ab2b51edd881899bbe7168f3b82f1a500`.
 - Source read-back and commit diff confirm the guard. No compile, test, memory/race instrumentation or runtime profile was run. Gate 2 remains in progress.
+
+
+## 13 December 2026 — Recipient Messenger reduced-motion auto-scroll
+
+- Recipient chat conversation pane now reads the shared lifecycle-aware `rememberSystemAnimationsEnabled()` preference at the same composable scope where new-message auto-scroll occurs.
+- When Android system animations are enabled, the message list uses `animateScrollToItem`; when disabled, it uses `scrollToItem` to reach the last message without animation. The parent Recipient Messages selector no longer keeps an unused preference state.
+- A full active-source animation-call scan found both Owner and Recipient Messenger auto-scroll paths now branch on the preference; Welcome camera approach and 3D authorization reveal also branch/snap; Reader Lamp respects the same helper. Compose press-sheen effects continue to use short Material interaction animations and Android Compose's duration-scale-aware animation runtime.
+- Exact source commits: `e54f7202823eb9f587e4d76f296fef4c3f09e527` (Recipient auto-scroll branch) and `6f48dea0394e8551ee4bab89f4063eb38060dbd8` (move helper state to actual pane scope).
+- Source read-back confirms the helper declaration and its two branches exist in `RecipientChatConversationPane`; Owner Messenger has the corresponding branch.
+- No compile, test, Settings round-trip, TalkBack session or runtime scroll verification was run. Gate 2 remains in progress.
