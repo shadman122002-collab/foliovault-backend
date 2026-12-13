@@ -4,7 +4,7 @@ set -uo pipefail
 OUTPUT_DIR="app/build/outputs/connected_android_test_additional_output"
 SCREENSHOT_DIR="app/build/reports/ui-acceptance"
 DEVICE_SCREENSHOT="/sdcard/Download/foliovault-welcome-api36.png"
-DEVICE_ROUTE_SCREENSHOTS="/sdcard/Download/foliovault-ui-acceptance"
+DEVICE_ROUTE_SCREENSHOTS="/data/local/tmp/foliovault-ui-acceptance"
 mkdir -p "$OUTPUT_DIR" "$SCREENSHOT_DIR" || {
   echo "Could not create Android diagnostic output directories."
   exit 1
@@ -25,6 +25,8 @@ TEST_STATUS=0
 # target APK, and require the complete matrix rather than accepting Welcome alone.
 ROUTE_SCREENSHOT_DIR="$SCREENSHOT_DIR/routes"
 mkdir -p "$ROUTE_SCREENSHOT_DIR"
+adb shell ls -la "$DEVICE_ROUTE_SCREENSHOTS" \
+  > "$SCREENSHOT_DIR/route-screenshot-list.txt" 2>&1 || true
 if adb shell test -d "$DEVICE_ROUTE_SCREENSHOTS"; then
   adb pull "$DEVICE_ROUTE_SCREENSHOTS/." "$ROUTE_SCREENSHOT_DIR/" \
     > "$SCREENSHOT_DIR/route-screenshot-pull.txt" 2>&1 || {
