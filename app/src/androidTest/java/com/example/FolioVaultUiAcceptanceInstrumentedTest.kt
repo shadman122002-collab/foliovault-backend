@@ -15,6 +15,7 @@ import android.util.Log
 import android.view.FrameMetrics
 import android.view.KeyEvent
 import android.view.Window
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.activity.compose.setContent
@@ -190,7 +191,28 @@ class FolioVaultUiAcceptanceInstrumentedTest {
                 ),
             )
             assertVisibleText("PAGE 1 OF 3")
+            scenario.onActivity { activity ->
+                val secureFlag = WindowManager.LayoutParams.FLAG_SECURE
+                assertTrue(
+                    "FLAG_SECURE must be active while a protected Reader page is open.",
+                    (activity.window.attributes.flags and secureFlag) != 0,
+                )
+            }
             captureDisplay("protected-reader")
+
+            installHarness(
+                scenario = scenario,
+                role = "recipient",
+                ownerState = ownerState,
+                recipientState = baseRecipient,
+            )
+            scenario.onActivity { activity ->
+                val secureFlag = WindowManager.LayoutParams.FLAG_SECURE
+                assertTrue(
+                    "FLAG_SECURE should clear when the protected Reader and sensitive Recipient inputs are closed.",
+                    (activity.window.attributes.flags and secureFlag) == 0,
+                )
+            }
             pages.values.forEach(Bitmap::recycle)
         } finally {
             scenario.close()
