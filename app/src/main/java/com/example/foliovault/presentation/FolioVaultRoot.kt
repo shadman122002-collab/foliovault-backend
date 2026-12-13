@@ -2645,7 +2645,40 @@ private fun RecipientChatConversationPane(
             }
             StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                 Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
-                if (state.chatNeedsRefresh) Text("Conversation status may be out of date. Refresh before changing it.", color = Color(0xFF9B3E38), fontSize = 11.sp)
+                val canStartRequest = !state.chatNeedsRefresh &&
+                    !timeline.isClosed && !timeline.blockedByOwner && !timeline.blockedByRecipient &&
+                    (timeline.requestStatus.isNullOrBlank() || timeline.requestStatus.equals("rejected", true))
+                if (state.chatNeedsRefresh) {
+                    Text("Conversation status may be out of date. Refresh before changing it.", color = Color(0xFF9B3E38), fontSize = 11.sp)
+                } else if (canStartRequest) {
+                    Text(
+                        if (timeline.requestStatus.equals("rejected", true)) "The previous request was declined. You may send a new request." else "No request has been sent for this conversation yet.",
+                        color = MutedInk,
+                        fontSize = 11.sp,
+                    )
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = onDraft,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Opening message") },
+                        minLines = 3,
+                        enabled = !state.isChatBusy,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = {
+                            if (!state.isChatBusy && !state.chatNeedsRefresh && draft.isNotBlank()) {
+                                vm.startChatRequest(binding, draft)
+                                onDraft("")
+                            }
+                        }),
+                    )
+                    Button(
+                        onClick = { vm.startChatRequest(binding, draft); onDraft("") },
+                        enabled = !state.isChatBusy && !state.chatNeedsRefresh && draft.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Send chat request") }
+                } else if (timeline.requestStatus.equals("pending", true)) {
+                    Text("Your request is waiting for the Owner to review it.", color = MutedInk, fontSize = 11.sp)
+                }
                 Text(if (timeline.presence.ownerOnline) "Owner online" else "Owner offline", color = if (timeline.presence.ownerOnline) Color(0xFF236453) else MutedInk, fontSize = 10.sp)
                 if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 11.sp)
                 if (timeline.blockedByOwner || timeline.blockedByRecipient) Text("Messaging is blocked for this conversation.", color = Color(0xFF9B3E38), fontSize = 11.sp)
@@ -2689,27 +2722,29 @@ private fun RecipientChatConversationPane(
             }
             val canSend = timeline.requestStatus.equals("accepted", true) && !timeline.isClosed &&
                 !timeline.blockedByOwner && !timeline.blockedByRecipient && !state.chatNeedsRefresh
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = onDraft,
-                    modifier = Modifier.weight(1f),
-                    label = { Text("Message") },
-                    placeholder = { Text("Write a message") },
-                    maxLines = 3,
-                    enabled = canSend && !state.isChatBusy,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = {
-                        if (canSend && !state.isChatBusy && draft.isNotBlank()) {
-                            vm.sendChatMessage(binding, draft)
-                            onDraft("")
-                        }
-                    }),
-                )
-                IconButton(
-                    onClick = { vm.sendChatMessage(binding, draft); onDraft("") },
-                    enabled = canSend && !state.isChatBusy && draft.isNotBlank(),
-                ) { Icon(Icons.AutoMirrored.Rounded.Send, "Send", tint = DeepBlue) }
+            if (canSend) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = onDraft,
+                        modifier = Modifier.weight(1f),
+                        label = { Text("Message") },
+                        placeholder = { Text("Write a message") },
+                        maxLines = 3,
+                        enabled = !state.isChatBusy,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = {
+                            if (!state.isChatBusy && draft.isNotBlank()) {
+                                vm.sendChatMessage(binding, draft)
+                                onDraft("")
+                            }
+                        }),
+                    )
+                    IconButton(
+                        onClick = { vm.sendChatMessage(binding, draft); onDraft("") },
+                        enabled = !state.isChatBusy && draft.isNotBlank(),
+                    ) { Icon(Icons.AutoMirrored.Rounded.Send, "Send", tint = DeepBlue) }
+                }
             }
         }
         state.chatError?.let { InlineNotice(it, true) }
