@@ -2900,3 +2900,12 @@ No merge, deployment, live migration, production secret/signer edit, paid-servic
 - Exact source commits: `e54f7202823eb9f587e4d76f296fef4c3f09e527` (Recipient auto-scroll branch) and `6f48dea0394e8551ee4bab89f4063eb38060dbd8` (move helper state to actual pane scope).
 - Source read-back confirms the helper declaration and its two branches exist in `RecipientChatConversationPane`; Owner Messenger has the corresponding branch.
 - No compile, test, Settings round-trip, TalkBack session or runtime scroll verification was run. Gate 2 remains in progress.
+
+
+## 13 December 2026 — scrollable foldable Reader recovery state
+
+- `FoldedReaderUnavailable` now uses a vertically scrollable viewport and compact padding when the available pane height is below 400 dp or system fontScale is at least 1.5.
+- The posture guidance and `Close reader` action remain in one scrollable semantic column; the heading remains exposed to screen readers and the Material Button retains its normal interactive target.
+- This is especially important when a separating hinge leaves a short upper/lower pane or when 1.5×/2× text increases the message height. It does not change the hinge-fit thresholds or protected Reader content.
+- Commit: `3f3bb2413ea705c65f816d98f85806186e3b1ac0`.
+- Source read-back and diff confirm the scroll container, compact threshold and close action. No actual fold simulation, text-scale render, TalkBack, compile or instrumentation was run. Gate 2 remains in progress.
