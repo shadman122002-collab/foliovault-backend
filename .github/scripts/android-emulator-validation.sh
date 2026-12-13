@@ -1,45 +1,26 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-TEST_STATUS=0
-./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest || TEST_STATUS=$?
-
 OUTPUT_DIR="app/build/outputs/connected_android_test_additional_output"
 SCREENSHOT_DIR="app/build/reports/ui-acceptance"
+DEVICE_SCREENSHOT="/sdcard/Download/foliovault-welcome-api36.png"
 mkdir -p "$OUTPUT_DIR" "$SCREENSHOT_DIR" || {
   echo "Could not create Android diagnostic output directories."
   exit 1
 }
 
+# Clear stale output before launching the test. The instrumentation test exports
+# the screenshot while the target package is still installed, then this step
+# retrieves the shared-storage copy after Gradle tears down the test packages.
+adb shell rm -f "$DEVICE_SCREENSHOT" /sdcard/Download/foliovault-welcome-api36-export.err || true
+
+TEST_STATUS=0
+./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest || TEST_STATUS=$?
+
 SCREENSHOT_STATUS=0
-SCREENSHOT_SOURCE="files/ui-acceptance/welcome-api36.png"
 rm -f "$SCREENSHOT_DIR/welcome-api36.png" "$SCREENSHOT_DIR/screenshot-pull-error.txt"
-
-APP_ID=""
-if ! APP_ID="$(python3 - <<'PY'
-from pathlib import Path
-import re
-
-build_file = Path("app/build.gradle.kts")
-content = build_file.read_text(encoding="utf-8")
-match = re.search(r'(?m)^\s*applicationId\s*=\s*"([^"]+)"', content)
-if match is None:
-    raise SystemExit("Could not derive applicationId from app/build.gradle.kts.")
-print(match.group(1))
-PY
-)"; then
-  echo "Could not determine the debug application ID."
-  SCREENSHOT_STATUS=1
-fi
-
-if [[ -n "$APP_ID" ]]; then
-  # The instrumentation test writes into app-private filesDir. Read it only
-  # through run-as; no public Downloads path or hard-coded package is used.
-  adb exec-out run-as "$APP_ID" cat "$SCREENSHOT_SOURCE" \
-    > "$SCREENSHOT_DIR/welcome-api36.png" \
-    2> "$SCREENSHOT_DIR/screenshot-pull-error.txt" || SCREENSHOT_STATUS=$?
-fi
-
+adb pull "$DEVICE_SCREENSHOT" "$SCREENSHOT_DIR/welcome-api36.png" \
+  2> "$SCREENSHOT_DIR/screenshot-pull-error.txt" || SCREENSHOT_STATUS=$?
 if [[ "$SCREENSHOT_STATUS" -ne 0 || ! -s "$SCREENSHOT_DIR/welcome-api36.png" ]]; then
   echo "The instrumented test did not produce a readable Welcome screenshot artifact."
   if [[ "$TEST_STATUS" -eq 0 ]]; then TEST_STATUS=1; fi
