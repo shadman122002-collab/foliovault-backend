@@ -2,6 +2,7 @@ package com.example
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
+import android.content.Intent
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -27,7 +28,7 @@ class FolioVaultWelcomeInstrumentedTest {
     fun welcomeRequiresServerConfirmationBeforeOwnerOrRecipientWorkspace() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         enableInteractiveWindowRetrieval(instrumentation)
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = launchAcceptanceActivity()
 
         try {
             var activity: Activity? = null
@@ -64,6 +65,14 @@ class FolioVaultWelcomeInstrumentedTest {
         } finally {
             scenario.close()
         }
+    }
+
+    private fun launchAcceptanceActivity(): ActivityScenario<MainActivity> {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val intent = Intent(instrumentation.targetContext, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_DISABLE_VAULT_3D_FOR_UI_ACCEPTANCE, true)
+        }
+        return ActivityScenario.launch(intent)
     }
 
     private fun enableInteractiveWindowRetrieval(
