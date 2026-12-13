@@ -888,3 +888,26 @@ The active `LiquidGlassNavigationSurface` uses `GlassStyle.regular.then { ... }`
 The implementation still uses explicit `HazeInput.Sources` from the atmosphere/photo/route-gradient layer with `ClearWhenUnavailable`. This is the cross-version source-capture path. The experimental Android 17 `HazeInput.Backdrop` native-window path is not enabled. Haze fallback renderers simplify advanced optics and may omit refraction/chromatic aberration, so the effective visual response differs by renderer/platform. No native Apple/Windows effect, Apple pixel parity or physical water-droplet simulation is claimed.
 
 Primary implementation and fallback evidence: Haze 2.2.0 Core Concepts, Glass effect overview and Performance guide (official library documentation; reviewed 12 December 2026). Runtime acceptance remains open: identify actual fallback/renderer behavior on API 24, API 31/32 and API 33+ devices; capture rendered navigation surfaces; compare refraction/blur/contrast/readability; inspect source-retention clearing; profile frame time, GPU memory, scrolling and thermal behavior on representative hardware.
+
+
+## 20. 13 December 2026 — crystalline vault emblem and FAV background lifecycle correction
+
+### ZIP #07 — source gap closed, rendered acceptance open
+The supplied `refimg.zip` member #07 was directly inspected: it depicts a faceted vertical crystal shield, nested lock plate, keyhole and circuit traces. The previous mapping noted only radial lock/security cues and no standalone shield geometry. The active `FolioDigitalVault3D.kt` now includes:
+- Procedural outer and inner six-segment faceted shield frames around the Blue System Core.
+- A restrained inset keyhole and mirrored circuit traces.
+- No new authorization branch, credentials, activation code or security policy: only the existing server/ViewModel-authorized reveal decides whether the vault opens.
+- The mapping table's ZIP #07 result is now `Present in procedural source`.
+
+This closes the documented missing source component only. It does **not** establish the source's geometry in rendered pixels, its overlap with the radial door/iris/core, animation timing, GPU cost or physical-device appearance. The extra SceneView nodes must be profiled on representative hardware; the hosted emulator's skipped-frame warnings are not treated as an acceptable performance result.
+
+### FAV / nature image state lifecycle
+`FolioNaturalPhotoBackground` used a URL-keyed `produceState`, but a changed key retains the old state value until the replacement producer writes. This could leave the prior route's photo behind the new route during network loading. The producer now clears `value` immediately before loading the next URL. The existing bounded HTTPS fetch, no-redirect behavior, 12 MiB encoded limit, 1600 px decode edge, RGB_565, RAM-only policy and bitmap disposal remain.
+
+The Root still keeps the FAV photo, route-selected gradient and Haze source separate. The protected PDF Reader still does not compose the photo layer or sample protected content. ZIP #09 `RefImg/fav.jpeg` remains a design screenshot, not an extracted production wallpaper: photo provenance/licensing, exact crop, scene-matched fade, contrast and rendered fidelity remain to be accepted.
+
+### Source and evidence boundary
+- Shield geometry: `FolioDigitalVault3D.kt` source commit `1b0320ae247b58c04f490ffa2ec0b4142d9e5985`.
+- ZIP #07 map correction: `FOLIOVAULT_29_REFERENCE_TO_ACTIVE_SOURCE_MAPPING_2026-12-11.md` commit `1b8869a39a05a479947bedf707050ff9973c1c23`, with an explicit 13 December continuation at `905f59d2621be53530abfd62c903ab24ea49a974`.
+- Old-image clearing: `FolioNaturalAtmosphere.kt` commit `b80a0446604e0acdf0a4f6d27db68a9c3aee478f`.
+- These are static source read-backs only. No new Android build, lint, instrumentation, screenshot comparison, TalkBack, GPU profile, migration or device acceptance is implied.
