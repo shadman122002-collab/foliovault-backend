@@ -2490,6 +2490,7 @@ private fun RecipientNotifications(state: RecipientUiState, bindings: List<Persi
 @Composable
 private fun RecipientMessages(state: RecipientUiState, bindings: List<PersistedDeviceBinding>, vm: RecipientViewModel) {
     val activeBindings = bindings.filterNot { it.isGlobalBanRevoked }
+    val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     var selectedDeviceId by remember(activeBindings) { mutableStateOf(activeBindings.firstOrNull()?.deviceId) }
     var menuOpen by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
@@ -2621,7 +2622,10 @@ private fun RecipientChatConversationPane(
             }
         } else {
             LaunchedEffect(timeline.messages.size, binding.deviceId) {
-                if (timeline.messages.isNotEmpty()) messageListState.animateScrollToItem(timeline.messages.lastIndex)
+                if (timeline.messages.isNotEmpty()) {
+                    if (systemAnimationsEnabled) messageListState.animateScrollToItem(timeline.messages.lastIndex)
+                    else messageListState.scrollToItem(timeline.messages.lastIndex)
+                }
             }
             StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                 Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
