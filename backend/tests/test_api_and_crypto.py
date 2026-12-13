@@ -1957,6 +1957,16 @@ def test_owner_storage_cleanup_endpoint_requires_owner_and_retries_exact_keys(mo
     assert blob_key not in store.objects
     with SessionLocal() as db:
         assert db.scalar(select(SourceBlobCleanup.id).where(SourceBlobCleanup.blob_key == blob_key)) is None
+        audit = db.scalar(
+            select(SecurityAuditEvent)
+            .where(SecurityAuditEvent.event_type == "SOURCE_OBJECT_CLEANUP_RUN")
+            .order_by(SecurityAuditEvent.created_at.desc())
+        )
+        assert audit is not None
+        assert audit.subject_type == "storage_cleanup"
+        assert audit.owner_session_id is not None
+        assert "deleted=1" in audit.reason
+        assert blob_key not in audit.reason
 
 
 def test_owner_storage_inventory_counts_managed_objects_and_requires_owner():
