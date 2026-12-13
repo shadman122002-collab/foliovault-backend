@@ -13,6 +13,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from fastapi.testclient import TestClient
 from PIL import Image, ImageChops
+from pydantic import ValidationError
 import pypdfium2 as pdfium
 import pytest
 from sqlalchemy import select
@@ -2043,6 +2044,9 @@ def test_source_pdf_upload_commit_failure_keeps_retryable_exact_key_cleanup(monk
         assert intent.blob_key in store.objects
         assert intent.blob_key.startswith("documents/")
         assert intent.attempt_count == 1
+        quota = db.get(StorageQuotaLock, 1)
+        assert quota is not None
+        assert quota.last_reconciled_at is None
         assert db.scalar(select(Document.id).where(Document.blob_key == intent.blob_key)) is None
         blob_key = intent.blob_key
         intent.cleanup_after = datetime.now(timezone.utc) - timedelta(seconds=1)
@@ -2164,6 +2168,36 @@ def test_source_blob_cleanup_never_deletes_unmanaged_keys():
         blocked = db.scalar(select(SourceBlobCleanup).where(SourceBlobCleanup.blob_key == untrusted_key))
         assert blocked is not None
         assert blocked.last_error_code == "INVALID_MANAGED_KEY"
+
+def test_managed_storage_cap_cannot_be_overridden_above_free_allowance():
+    with pytest.raises(ValidationError):
+        Settings(MAX_MANAGED_STORAGE_BYTES=4_000_000_001)
+
+
+def test_owner_document_delete_invalidates_storage_inventory_after_object_removal():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        document_id, _, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        headers = {"Authorization": f"Bearer {owner_token}"}
+
+        deleted = client.delete(
+            f"/api/v1/owner/documents/{document_id}",
+            headers=headers,
+        )
+        assert deleted.status_code == 200, deleted.text
+        assert deleted.json()["status"] == "deleted"
+
+        with SessionLocal() as db:
+            assert db.get(Document, document_id) is None
+            quota = db.get(StorageQuotaLock, 1)
+            assert quota is not None
+            assert quota.last_reconciled_at is None
+
+        inventory = client.get("/api/v1/owner/storage/inventory", headers=headers)
+        assert inventory.status_code == 200, inventory.text
+        assert inventory.json()["total_object_count"] == 0
+        assert inventory.json()["total_bytes"] == 0
+
 
 def test_owner_upload_fails_closed_when_managed_storage_quota_is_reached(monkeypatch):
     store = _FailingDeleteBlobStore()
