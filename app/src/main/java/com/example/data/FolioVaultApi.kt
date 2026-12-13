@@ -64,6 +64,11 @@ interface FolioVaultApi {
         @Header("Authorization") authorization: String,
     ): Response<OwnerStorageInventoryDto>
 
+    @POST("api/v1/owner/storage/cleanup")
+    suspend fun ownerStorageCleanup(
+        @Header("Authorization") authorization: String,
+    ): Response<OwnerStorageCleanupDto>
+
     @POST("api/v1/owner/auth/login")
     suspend fun ownerLogin(@Body body: OwnerLoginRequestDto): Response<OwnerSessionResponseDto>
 
