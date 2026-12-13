@@ -15,7 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.example.foliovault.design.areSystemAnimationsEnabled
+import com.example.foliovault.design.rememberSystemAnimationsEnabled
 import com.google.android.filament.LightManager
 import io.github.sceneview.FrameRatePolicy
 import io.github.sceneview.SceneView
@@ -530,8 +529,7 @@ fun FolioVaultAuthorizedReveal(
     accessCode: String? = null,
     onComplete: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val systemAnimationsEnabled = remember(context) { areSystemAnimationsEnabled(context) }
+    val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     val opening = androidx.compose.runtime.remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         // Identity and one-time code are visible before the lock sequence begins.
