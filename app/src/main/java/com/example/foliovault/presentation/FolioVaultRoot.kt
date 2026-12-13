@@ -1757,9 +1757,10 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
                 if (note.notificationType == "RENEWAL_REQUESTED") {
                     TextButton(
                         onClick = {
-                            if (linkedRequest?.status.equals("pending", ignoreCase = true)) {
-                                pendingDescription = linkedRequest!!.documentTitle + " for " + linkedRequest.recipientLabel
-                                pendingDecision = linkedRequest.id to true
+                            val request = linkedRequest
+                            if (request != null && request.status.equals("pending", ignoreCase = true)) {
+                                pendingDescription = request.documentTitle + " for " + request.recipientLabel
+                                pendingDecision = request.id to true
                             } else {
                                 vm.refreshActivity()
                             }
