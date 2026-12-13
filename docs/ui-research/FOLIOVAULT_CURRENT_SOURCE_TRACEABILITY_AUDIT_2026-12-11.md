@@ -989,3 +989,11 @@ These are source changes and read-backs only. No Gradle/Kotlin compilation, lint
 - Source read-back confirmed the active startup sequence: OwnerWorkspace gates Overview behind initial document hydration; a successful document response immediately starts folder/storage refresh; Overview also starts activity refresh. No additional loaded-flag field was added.
 - Source commit: `5860a4e92c30a686e81b5565e6785e2226a345e0`.
 - This is static source review only, not proof of recomposition timing or runtime request ordering. No compile/test/render was run; Gate 2 remains open.
+
+
+## 13 December 2026 — Owner Profile crop save interaction guard
+
+- During asynchronous local portrait save, crop sliders are disabled and Cancel is disabled in both compact and wide layouts. This prevents the pending bitmap from being recycled while the IO save operation reads it and keeps crop parameters stable for the operation.
+- Existing save algorithm and bitmap success/error cleanup were not modified.
+- Commit: `c886075ab2b51edd881899bbe7168f3b82f1a500`.
+- Static source review only; no runtime memory/race test, compile or screenshot. Gate 2 remains open.
