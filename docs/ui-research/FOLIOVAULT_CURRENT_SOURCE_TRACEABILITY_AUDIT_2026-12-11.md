@@ -911,3 +911,38 @@ The Root still keeps the FAV photo, route-selected gradient and Haze source sepa
 - ZIP #07 map correction: `FOLIOVAULT_29_REFERENCE_TO_ACTIVE_SOURCE_MAPPING_2026-12-11.md` commit `1b8869a39a05a479947bedf707050ff9973c1c23`, with an explicit 13 December continuation at `905f59d2621be53530abfd62c903ab24ea49a974`.
 - Old-image clearing: `FolioNaturalAtmosphere.kt` commit `b80a0446604e0acdf0a4f6d27db68a9c3aee478f`.
 - These are static source read-backs only. No new Android build, lint, instrumentation, screenshot comparison, TalkBack, GPU profile, migration or device acceptance is implied.
+
+
+## 13 December 2026 — large-font Reader layout, lifecycle-aware reduced motion and TalkBack toggle state
+
+### Source corrections on the active replacement UI
+
+- `FolioProtectedReader.kt` now treats `fontScale >= 1.5f` as a compact-toolbar condition even when the available width is 600 dp or greater. This avoids keeping the five icon controls and the document heading in the same wide toolbar row when the user has enlarged system text.
+- Both Reader toolbar variants allow the protected document heading up to two lines and use explicit ellipsis overflow, replacing the previous single-line clipped title. The semantics node remains a heading and preserves the document title string.
+- `FolioSystemMotion.kt` now exposes `rememberSystemAnimationsEnabled()`. It reads the initial animator preference and refreshes it when its LifecycleOwner returns to `ON_RESUME`, so a preference changed in Android Settings is re-read on return without a process restart.
+- Active consumers have been moved to the lifecycle-aware helper: Root role transition, Welcome camera approach, Owner Messenger auto-scroll, authorized 3D reveal and Reader Lamp. The old per-composition `remember(context)` snapshots were removed from those call sites.
+- Reader Bedtime, Reading Break and Lamp IconButtons now expose explicit TalkBack state descriptions: tone on/off, reading paused/active, and lamp lowered/retracted. Their action descriptions and behavior remain unchanged.
+
+### Exact source commits
+
+- `bf85622b4b00e2cf7196571258d07c3cb8fa4f44` — large-font Reader toolbar and two-line document title.
+- `fef8364a8a53630c955389af75e6d901c9d81ece` — lifecycle-aware reduced-motion preference helper.
+- `ba431ea1a7e83afd7c040be214bd288067fdfb34` — Root role/Welcome/chat consumers.
+- `e6a949d6e492cba90a9d6dea599e0d3aa3be80c5` — authorized 3D reveal consumer.
+- `eb0e7076302a59dbe2592e7131ca58ca27154e9a` — Reader Lamp consumer.
+- `72f7b5d2ae8ec4443eff315bc41f89e8dd7172e8` — remove now-unused local Context captures.
+- `818fee29a2bb4136edff3158fc56266588583d86` — Reader TalkBack toggle-state descriptions.
+
+### Corrected Liquid Glass evidence wording
+
+The earlier line stating that true Liquid Glass backdrop blur/refraction was wholly unimplemented is stale and is superseded by the 12 December Haze 2.2.0 re-verification and this source read-back. The active navigation uses `HazeInput.Sources` with `GlassStyle.regular`; the source configures backdrop sampling/blur and the full Glass renderer's depth/refraction optics. Fallback renderers may simplify or omit some optics. This is not Apple pixel parity, a native platform backdrop API or a claim of measured FolioVault GPU/thermal performance. Rendered behavior, fallback appearance and accessibility/contrast remain pending Gate 3 evidence.
+
+### Remaining Gate 2 source work
+
+- Continue route × state × action review and close any real source-level stale, expired, revoked, retry, concurrency, low-memory and permission-denied UI transition gaps.
+- Continue high-font/compact/landscape/foldable source review, focus traversal and restoration, TalkBack semantics order, and explicit minimum targets. The observed 48/56 dp target declarations cover navigation items, Profile Security and the split chat selectors; Material controls remain source evidence only until measured.
+- Continue FAV photo/gradient source and provenance review. Real-crop contrast, exact gradient calibration, all 29 rendered-reference comparisons and the 3D renderer's appearance/performance remain Gate 3 acceptance, not source-only completion.
+
+### Verification boundary
+
+These are source changes and read-backs only. No Gradle/Kotlin compilation, lint, JUnit/Robolectric/UI/instrumentation tests, emulator render, screenshot, TalkBack session, keyboard traversal, font-scale device session, foldable hardware, GPU profile, APK, deployment or migration was run. Gate 2 remains open; no Gate 3 acceptance is claimed.
