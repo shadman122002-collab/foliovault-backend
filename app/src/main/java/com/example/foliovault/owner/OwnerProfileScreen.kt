@@ -147,11 +147,16 @@ fun OwnerProfileScreen(
                 }
                 val saveCrop: () -> Unit = {
                     pending?.let { source ->
+                        val cropZoom = zoom
+                        val cropHorizontal = horizontal
+                        val cropVertical = vertical
                         saving = true
                         error = null
                         scope.launch {
                             try {
-                                withContext(Dispatchers.IO) { saveCroppedAvatar(source, zoom, horizontal, vertical, avatarFile) }
+                                withContext(Dispatchers.IO) {
+                                    saveCroppedAvatar(source, cropZoom, cropHorizontal, cropVertical, avatarFile)
+                                }
                                 val updated = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(avatarFile.absolutePath) }
                                 avatar?.takeIf { !it.isRecycled }?.recycle()
                                 avatar = updated
