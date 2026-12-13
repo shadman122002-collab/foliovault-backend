@@ -23,6 +23,16 @@ data class OwnerStorageInventoryDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class OwnerStorageCleanupDto(
+    val status: String,
+    val checked: Int,
+    val deleted: Int,
+    val preserved: Int,
+    @Json(name = "retry_pending") val retryPending: Int,
+    val blocked: Int,
+)
+
+@JsonClass(generateAdapter = true)
 data class OwnerLoginRequestDto(
     val passphrase: String,
 )
