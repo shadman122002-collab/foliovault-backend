@@ -1013,3 +1013,10 @@ These are source changes and read-backs only. No Gradle/Kotlin compilation, lint
 - FoldedReaderUnavailable now provides vertical scrolling and compact padding for pane height <400 dp or system fontScale >=1.5. The guidance, heading and Close reader action remain in the scrollable content so the exit action does not depend on the initial viewport being tall enough.
 - Commit: `3f3bb2413ea705c65f816d98f85806186e3b1ac0`.
 - Read-back only; fold geometry, large-text clipping, touch target and TalkBack behavior remain unverified at runtime. Gate 2 remains open.
+
+
+## 13 December 2026 — portrait crop immutable save parameters
+
+- Capture zoom and horizontal/vertical crop offsets in immutable values before launching the IO save coroutine; the background bitmap operation now consumes that snapshot rather than reading Compose state delegates later on the IO dispatcher.
+- This combines with the previous guard disabling sliders and Cancel during save to preserve bitmap lifetime and crop-operation consistency.
+- Commit: `d0728bf75e04b1640b8ae277344af23727532878`. Static source read-back only; no runtime test. Gate 2 remains open.
