@@ -63,7 +63,7 @@ required = {
 
 def validate_png(path: Path) -> None:
     data = path.read_bytes()
-    signature = b"\\x89PNG\\r\\n\\x1a\\n"
+    signature = b"\x89PNG\r\n\x1a\n"
     if not data.startswith(signature):
         raise SystemExit(f"{path.name}: invalid PNG signature")
     offset = len(signature)
