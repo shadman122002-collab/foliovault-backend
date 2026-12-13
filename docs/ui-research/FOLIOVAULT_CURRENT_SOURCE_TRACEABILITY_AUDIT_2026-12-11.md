@@ -1047,3 +1047,11 @@ These are source changes and read-backs only. No Gradle/Kotlin compilation, lint
 
 ### Verification boundary
 This is source/API contract review and read-back only. No Kotlin build, lint, unit/Robolectric/UI/instrumentation test, visual render, TalkBack, keyboard, physical device, APK, staging request or migration was run. Gate 2 remains open; runtime acceptance remains Gate 3.
+
+
+## 13 December 2026 — 29-reference status classification correction
+
+- Reclassified 17 reference rows previously labelled `Partial` where active source contains an intentional FolioVault translation or where unrelated source-product features are explicitly excluded.
+- Source-present/adapted principles are now distinct from actual rendered acceptance. Exact corridor/chamber framing, FAV crop/fade/contrast/asset provenance, Glass optics/fallback, Milky Opal/Blue Core material rendering, GPU/frame pacing, fold/tabletop geometry and screenshots remain Gate 3, not a reason to add unrelated functions.
+- Intentionally excluded reference-only concepts are calendar/date-management, audio/music player, social metrics/followers, travel/location, booking, generic task management, video calls and sample analytics.
+- Mapping commit: `32ec21195a8efec069087feb6b34a45806e3db73`. No source feature or runtime behavior changed in this mapping/documentation update.
