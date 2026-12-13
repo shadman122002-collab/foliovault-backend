@@ -2609,3 +2609,41 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - Gate 6: independent professional security assessment/retest remains absent; server-side bot challenge, privileged MFA/step-up and production attestation are open.
 - Gate 7: production App ID/signer custody, physical Android acceptance and production-signed APK remain unverified. AI provider integrations remain disabled until privacy, age-eligibility and cost approval.
 - No merge, production deployment, live migration, production secret/signer edit, paid enablement or broad storage deletion occurred.
+
+
+## 13 December 2026 — AI security architecture and minor-safety research added
+
+### User instruction
+- User explicitly asked that the remaining FolioVault work continue and that AI research now be included, while confirming that the implementation should be based on their ZIP and text materials.
+- Confirmed source basis: the user-authored `Pasted text(2).txt` (530 lines, visible truncation marker), `refimg.zip` (29 JPEG references, with `RefImg/fav.jpeg` as the named FAV asset), the engineering charter, master checklist, cross-OS research, 29-image mapping and current source audits. The visible source text is authoritative only through its supplied end; no missing content is inferred. The 29 images are design references, not automatically licensed production assets.
+- Theme interpretation follows the latest user instruction and execution protocol: Liquid Glass is the Mother Theme; Milky Opal vault shell, FAV natural-scene/gradient and Blue System Core remain separate. No Light-Mode-only interpretation is carried forward.
+
+### AI research deliverable
+- Added `docs/engineering/FOLIOVAULT_AI_SECURITY_ARCHITECTURE_AND_MINOR_SAFETY_RESEARCH_2026-12-13.md` (commit `ca1163b691b0851d82fd9340393b3da1c94a10e1`).
+- The addendum extends the existing 11 December provider research and AI product specification; it does not replace them.
+- Research incorporates OWASP GenAI LLM Top 10 2026 risk areas, provider-specific endpoint retention caveats from official OpenAI data-control documentation, and a centralized security-gateway pattern. It defines the FolioVault-owned orchestration boundary, selective specialist routing, dated research citations, deterministic math verification, bounded engineering solvers, isolated programming sandbox, multilingual evaluation and observability.
+- Protected PDFs/page images/extracted protected text, document keys, activation/share codes, credentials, tokens, private keys and storage object keys remain prohibited from external AI. AI cannot decide authorization, roles, bans, sessions or renewals.
+- **Minor-safety hard gate:** provider eligibility, age terms, applicable legal/guardian requirements and safe design must be reviewed before any integration. No age-gate bypass, provider account, API key, billing, live model call or user-data test is allowed. Synthetic examples only until eligible and approved.
+- **Cost hard gate:** free-tier availability is not a zero-cost guarantee. No paid fallback; future evaluation must enforce a server-side exact-zero spend ceiling and fail closed on quota exhaustion. Cloudflare Workers AI remains a technical candidate only from the earlier research, not an approved provider.
+- No AI provider, model adapter, API route, sandbox deployment, database table, AI UI or runtime was created/enabled. AI remains research/design only and disabled.
+
+### External research references consulted
+- OWASP GenAI LLM Top 10 2026: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10
+- OpenAI API data controls: https://developers.openai.com/api/docs/guides/your-data
+- OpenAI business data privacy/security: https://openai.com/business-data/
+- Meta Llama deployment security guidance: https://dev.meta.ai/llama/docs/deployment/security-in-production
+
+### Live state at resume (before this documentation commit)
+- PR #8 was open, draft and unmerged; branch `work/folio-ui-source-completion-20261209`; HEAD `9f9a2341fe5355f66f71557d192b057f6a9e1de6`; base/main `0a725c339863fe0894871da14d546380b64aba87`.
+- Gate 3 Run #872 / ID `49087663906` was pending on exact HEAD `9f9a2341fe5355f66f71557d192b057f6a9e1de6`; no jobs or conclusion yet.
+- Older Run #857 / ID `49086462573` remained in progress on older checkout `5abd28c445356f89813b5ff14ce263bd5808d7a4`; it is not current-head evidence. The linked GitHub tools do not expose workflow cancellation; no unsupported cancellation was attempted.
+- The AI research commit creates a new branch head and may trigger a fresh validation run; poll and evaluate only the resulting exact-head run. Do not count a pending or older run as a pass.
+
+### Current next actions
+1. Continue from the new branch HEAD; re-query PR, branch and workflows.
+2. Read the remaining 29-image mapping and screen audit against active source; finish missing state/visual/runtime checks without reusing rejected UI.
+3. Resolve current-head Android/backend CI failures from logs and artifacts; verify screenshot pixels, instrumentation, build and debug artifact provenance.
+4. Continue safe staging diagnostics only within already authorised limits. Render workspace selection, live Neon migration, production deployment/secrets, paid resources and destructive storage remain approval-gated.
+5. Keep AI disabled until all eligibility, legal, privacy/retention, region, model/search terms, zero-spend, evaluation and explicit approval gates pass.
+
+No merge, production deployment, live migration, production secret/signing edit, paid enablement or destructive storage operation was performed in this update.
