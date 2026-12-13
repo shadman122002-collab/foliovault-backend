@@ -66,6 +66,8 @@ required = {
     "owner-authorized-vault-reduced-motion.png",
     "owner-book-fold.png",
     "owner-tabletop.png",
+    "welcome-3d-vault.png",
+    "owner-authorized-vault-3d-reveal.png",
 }
 
 def validate_png(path: Path) -> None:
