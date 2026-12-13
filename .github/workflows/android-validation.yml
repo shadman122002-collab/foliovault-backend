@@ -132,9 +132,13 @@ jobs:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 36
-          target: google_apis
+          # The app has no enabled GMS runtime dependency. Use the lean AOSP
+          # image to avoid unrelated Play Services/Google app ANRs during UI acceptance.
+          target: default
           arch: x86_64
-          profile: pixel_2
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disk-size: 2048M
           disable-linux-hw-accel: false
           # SwiftShader's direct GLES path cannot compile Filament blitLow/fxaa shaders.
