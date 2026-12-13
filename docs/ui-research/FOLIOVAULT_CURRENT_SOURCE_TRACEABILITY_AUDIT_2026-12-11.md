@@ -997,3 +997,12 @@ These are source changes and read-backs only. No Gradle/Kotlin compilation, lint
 - Existing save algorithm and bitmap success/error cleanup were not modified.
 - Commit: `c886075ab2b51edd881899bbe7168f3b82f1a500`.
 - Static source review only; no runtime memory/race test, compile or screenshot. Gate 2 remains open.
+
+
+## 13 December 2026 — Recipient Messenger reduced-motion path
+
+- Recipient chat's actual `RecipientChatConversationPane` now owns `rememberSystemAnimationsEnabled()` and selects animated auto-scroll or immediate `scrollToItem` for new messages according to system animator preference.
+- The state was moved out of the parent `RecipientMessages` composable into the actual pane where the `LaunchedEffect` performs scrolling; this avoids an unused or incorrectly scoped state capture.
+- Owner and Recipient chat auto-scroll, Welcome camera, authorized reveal and Reader Lamp now have explicit reduced-motion handling in active source. This does not replace runtime verification of system Settings changes while the Activity is resumed.
+- Commits: `e54f7202823eb9f587e4d76f296fef4c3f09e527`, `6f48dea0394e8551ee4bab89f4063eb38060dbd8`.
+- Static read-back only; no compile/test/screenshot or Android Settings round-trip was run. Gate 2 remains open.
