@@ -1572,7 +1572,7 @@ class RecipientViewModel(
     }
 
     fun startChatRequest(binding: PersistedDeviceBinding, initialMessage: String) {
-        if (_uiState.value.isChatBusy) return
+        if (_uiState.value.isChatBusy || _uiState.value.chatTimelineLoadFailed) return
         if (initialMessage.isBlank()) {
             _uiState.update { it.copy(chatError = "Write a short opening message first.") }
             return
@@ -1655,11 +1655,11 @@ class RecipientViewModel(
                     } else {
                         state.copy(
                             isChatBusy = false,
-                            chatTimelineLoadFailed = serverMutationSucceeded,
+                            chatTimelineLoadFailed = true,
                             chatError = if (serverMutationSucceeded) {
                                 "The chat request was submitted, but its status could not be refreshed: ${error.message ?: "Refresh failed."}"
                             } else {
-                                error.message ?: "The chat request could not be created."
+                                error.message ?: "The chat request outcome could not be confirmed. Refresh before trying again."
                             },
                             chatStatus = if (serverMutationSucceeded) {
                                 "Request submitted. Refresh its status before trying again."
@@ -1674,7 +1674,7 @@ class RecipientViewModel(
     }
 
     fun sendChatMessage(binding: PersistedDeviceBinding, body: String) {
-        if (_uiState.value.isChatBusy || body.isBlank()) return
+        if (_uiState.value.isChatBusy || _uiState.value.chatTimelineLoadFailed || body.isBlank()) return
         if (_uiState.value.chatBindingDeviceId != binding.deviceId) return
         launchChatOperation {
             try {
@@ -1687,7 +1687,7 @@ class RecipientViewModel(
                     if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
                     _uiState.update { state ->
                         if (state.chatBindingDeviceId != binding.deviceId) state
-                        else state.copy(isChatBusy = false, chatError = result.message)
+                        else state.copy(isChatBusy = false, chatTimelineLoadFailed = true, chatError = result.message)
                     }
                 }
                 is VaultResult.Success -> _uiState.update { state ->
@@ -1711,7 +1711,8 @@ class RecipientViewModel(
                     if (state.chatBindingDeviceId != binding.deviceId) state
                     else state.copy(
                         isChatBusy = false,
-                        chatError = error.message ?: "The message could not be sent.",
+                        chatTimelineLoadFailed = true,
+                        chatError = "The message outcome could not be confirmed: ${error.message ?: "Refresh failed."}",
                     )
                 }
             }
@@ -1724,7 +1725,7 @@ class RecipientViewModel(
         category: String = "other",
         details: String = "",
     ) {
-        if (_uiState.value.isChatBusy || _uiState.value.chatBindingDeviceId != binding.deviceId) return
+        if (_uiState.value.isChatBusy || _uiState.value.chatTimelineLoadFailed || _uiState.value.chatBindingDeviceId != binding.deviceId) return
         launchChatOperation {
             try {
                 _uiState.update { state ->
@@ -1736,7 +1737,7 @@ class RecipientViewModel(
                         if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
                         _uiState.update { state ->
                             if (state.chatBindingDeviceId != binding.deviceId) state
-                            else state.copy(isChatBusy = false, chatError = result.message)
+                            else state.copy(isChatBusy = false, chatTimelineLoadFailed = true, chatError = result.message)
                         }
                     }
                     is VaultResult.Success<*> -> _uiState.update { state ->
@@ -1749,14 +1750,14 @@ class RecipientViewModel(
             } catch (error: Exception) {
                 _uiState.update { state ->
                     if (state.chatBindingDeviceId != binding.deviceId) state
-                    else state.copy(isChatBusy = false, chatError = error.message ?: "The report could not be submitted.")
+                    else state.copy(isChatBusy = false, chatTimelineLoadFailed = true, chatError = "The report outcome could not be confirmed: ${error.message ?: "Refresh failed."}")
                 }
             }
         }
     }
 
     fun manageChatConversation(binding: PersistedDeviceBinding, action: String) {
-        if (_uiState.value.isChatBusy || action !in setOf("close", "reopen", "block", "unblock")) return
+        if (_uiState.value.isChatBusy || _uiState.value.chatTimelineLoadFailed || action !in setOf("close", "reopen", "block", "unblock")) return
         if (_uiState.value.chatBindingDeviceId != binding.deviceId) return
         launchChatOperation {
             try {
@@ -1769,7 +1770,7 @@ class RecipientViewModel(
                         if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
                         _uiState.update { state ->
                             if (state.chatBindingDeviceId != binding.deviceId) state
-                            else state.copy(isChatBusy = false, chatError = result.message)
+                            else state.copy(isChatBusy = false, chatTimelineLoadFailed = true, chatError = result.message)
                         }
                     }
                     is VaultResult.Success<*> -> when (val timeline = repository.recipientChatTimeline(binding)) {
@@ -1796,7 +1797,7 @@ class RecipientViewModel(
             } catch (error: Exception) {
                 _uiState.update { state ->
                     if (state.chatBindingDeviceId != binding.deviceId) state
-                    else state.copy(isChatBusy = false, chatError = error.message ?: "The conversation action could not be completed.")
+                    else state.copy(isChatBusy = false, chatTimelineLoadFailed = true, chatError = "The conversation action outcome could not be confirmed: ${error.message ?: "Refresh failed."}")
                 }
             }
         }
@@ -1809,7 +1810,7 @@ class RecipientViewModel(
             it.copy(
                 chatBindingDeviceId = null,
                 chatTimeline = null,
-                    chatTimelineLoadFailed = false,
+                chatTimelineLoadFailed = false,
                 isChatBusy = false,
                 chatError = null,
                 chatStatus = null,
