@@ -2750,3 +2750,35 @@ No production merge, deployment, live migration, secret/signer change, paid reso
 9. Keep AI research/design as a separate final workstream; no provider or runtime is approved/enabled. Provider eligibility, privacy/retention, minor-safety, isolation, evaluation and hard zero-spend gates remain mandatory.
 
 No merge, deployment, live migration, production secret/signer edit, paid-service enablement, destructive storage operation, or AI provider integration was performed.
+
+
+## 13 December 2026 — Gate 2 accessibility source corrections
+
+### Active branch and scope
+- PR #8 remained Open / Draft / Unmerged on `work/folio-ui-source-completion-20261209` at pre-documentation head `818fee29a2bb4136edff3158fc56266588583d86`; base `main` remains `0a725c339863fe0894871da14d546380b64aba87`.
+- This work block stayed exclusively within Gate 2 replacement-UI source completion. No backend, database, staging, release or AI work was started.
+
+### Implemented source corrections
+- Reader toolbar now enters compact stacked mode at system `fontScale >= 1.5f`, even when width alone would otherwise select the wide toolbar.
+- Reader document heading now supports two lines and explicit ellipsis overflow in both compact and wide toolbar variants.
+- Added lifecycle-aware `rememberSystemAnimationsEnabled()` in `FolioSystemMotion.kt`: initialize from the platform animator preference and refresh on Lifecycle `ON_RESUME`.
+- Replaced stale remembered motion-preference snapshots in the active Root role transition, Welcome camera approach, Owner Messenger auto-scroll, authorized 3D reveal and Reader Lamp paths. This covers current active UI consumers; actual settings round-trip still needs runtime verification.
+- Added explicit TalkBack state descriptions for Reader Bedtime tone, Reading Break and Lamp controls.
+
+### Commits
+- `bf85622b4b00e2cf7196571258d07c3cb8fa4f44` — Reader large-font toolbar/title.
+- `fef8364a8a53630c955389af75e6d901c9d81ece` — lifecycle-aware motion preference helper.
+- `ba431ea1a7e83afd7c040be214bd288067fdfb34` — Root motion consumers.
+- `e6a949d6e492cba90a9d6dea599e0d3aa3be80c5` — vault reveal motion consumer.
+- `eb0e7076302a59dbe2592e7131ca58ca27154e9a` — Reader Lamp motion consumer.
+- `72f7b5d2ae8ec4443eff315bc41f89e8dd7172e8` — remove unused local context captures.
+- `818fee29a2bb4136edff3158fc56266588583d86` — Reader toggle state semantics.
+
+### Source read-back and next exact Gate 2 task
+- Re-fetched the active Root, Reader, Owner Profile, Owner Security, 3D vault and motion helper from the working branch. Confirmed the active screen family has responsive action stacking at 1.5× font scale in Owner Library, activity/document actions, chat, Recipient Library and Owner Security; Profile Security has a 48 dp minimum row; split-chat selection cards declare 56 dp minimum height; navigation tabs declare 48 dp minimum height. These are source observations, not measured touch-target acceptance.
+- Next: finish the remaining source-level keyboard/focus and semantics review, including dialog focus/restore order, remaining truncation/wrapping in Owner Overview/Folder inventory and Recipient grant/detail content, then reconcile every mapping row against the active composables. Do not reopen backend or other Gates until Gate 2 source completion is complete.
+- Required runtime evidence (actual 1.5×/2× rendering, TalkBack order, keyboard focus, fold postures, real photo contrast, reduced-motion setting changes and Glass renderer/performance) remains unperformed and must be kept separate as Gate 3 acceptance.
+
+### Verification truth
+- No Gradle/Kotlin compile, lint, unit/Robolectric/UI/instrumentation test, emulator screenshot, device run, TalkBack session, APK, staging request, migration, deployment or physical-device acceptance was performed in this work block.
+- Gate 2 is still **in progress**. The code changes above are not a Gate 2 completion certificate or Gate 3 pass.
