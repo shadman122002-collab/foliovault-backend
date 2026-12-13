@@ -1942,6 +1942,27 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
                 if (state.chatConversations.isEmpty() && state.isChatBusy) item { LoadingState("Loading conversations") }
                 else if (state.chatConversations.isEmpty() && state.chatError == null) item { EmptyState("No conversations yet", "Recipient chat requests and messages will appear here.") }
+                state.selectedChatConversationId?.let { selectedConversationId ->
+                    if (state.isChatBusy && state.selectedChatTimeline == null) {
+                        item { LoadingState("Loading selected conversation") }
+                    } else if (state.chatNeedsRefresh && state.selectedChatTimeline == null) {
+                        item {
+                            StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                                Text("Conversation unavailable", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                                Text(
+                                    state.chatError ?: "The selected conversation could not be loaded. Retry before using its actions.",
+                                    color = MutedInk,
+                                    fontSize = 12.sp,
+                                )
+                                Button(
+                                    onClick = { vm.openChatConversation(selectedConversationId) },
+                                    enabled = !state.isChatBusy,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text("Retry conversation") }
+                            }
+                        }
+                    }
+                }
             }
         } else {
             val timeline = state.selectedChatTimeline!!
@@ -1979,6 +2000,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 Column(Modifier.weight(if (messagesMaxWidth >= 700.dp && messagesMaxHeight >= 480.dp) 0.66f else 1f)) {
                 StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                     Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
+                    if (state.chatNeedsRefresh) Text("Conversation status may be out of date. Refresh before changing it.", color = Color(0xFF9B3E38), fontSize = 11.sp)
                     Text(if (timeline.presence.recipientOnline) "Recipient online" else "Recipient offline", color = if (timeline.presence.recipientOnline) Color(0xFF236453) else MutedInk, fontSize = 10.sp)
                     if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 10.sp)
                     if (timeline.blockedByOwner || timeline.blockedByRecipient) Text("Messaging is blocked.", color = Color(0xFF9B3E38), fontSize = 11.sp)
@@ -1986,17 +2008,17 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                         val stackActions = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.5f
                         if (stackActions) {
                             Column(Modifier.fillMaxWidth()) {
-                                if (timeline.isClosed) TextButton(onClick = { vm.manageChatConversation("reopen") }, enabled = !state.isChatBusy, modifier = Modifier.fillMaxWidth()) { Text("Reopen") }
-                                else TextButton(onClick = { vm.manageChatConversation("close") }, enabled = !state.isChatBusy, modifier = Modifier.fillMaxWidth()) { Text("Close") }
-                                if (timeline.blockedByOwner) TextButton(onClick = { vm.manageChatConversation("unblock") }, enabled = !state.isChatBusy, modifier = Modifier.fillMaxWidth()) { Text("Unblock") }
-                                else TextButton(onClick = { vm.manageChatConversation("block") }, enabled = !state.isChatBusy, modifier = Modifier.fillMaxWidth()) { Text("Block") }
+                                if (timeline.isClosed) TextButton(onClick = { vm.manageChatConversation("reopen") }, enabled = !state.isChatBusy && !state.chatNeedsRefresh, modifier = Modifier.fillMaxWidth()) { Text("Reopen") }
+                                else TextButton(onClick = { vm.manageChatConversation("close") }, enabled = !state.isChatBusy && !state.chatNeedsRefresh, modifier = Modifier.fillMaxWidth()) { Text("Close") }
+                                if (timeline.blockedByOwner) TextButton(onClick = { vm.manageChatConversation("unblock") }, enabled = !state.isChatBusy && !state.chatNeedsRefresh, modifier = Modifier.fillMaxWidth()) { Text("Unblock") }
+                                else TextButton(onClick = { vm.manageChatConversation("block") }, enabled = !state.isChatBusy && !state.chatNeedsRefresh, modifier = Modifier.fillMaxWidth()) { Text("Block") }
                             }
                         } else {
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                if (timeline.isClosed) TextButton(onClick = { vm.manageChatConversation("reopen") }, enabled = !state.isChatBusy) { Text("Reopen") }
-                                else TextButton(onClick = { vm.manageChatConversation("close") }, enabled = !state.isChatBusy) { Text("Close") }
-                                if (timeline.blockedByOwner) TextButton(onClick = { vm.manageChatConversation("unblock") }, enabled = !state.isChatBusy) { Text("Unblock") }
-                                else TextButton(onClick = { vm.manageChatConversation("block") }, enabled = !state.isChatBusy) { Text("Block") }
+                                if (timeline.isClosed) TextButton(onClick = { vm.manageChatConversation("reopen") }, enabled = !state.isChatBusy && !state.chatNeedsRefresh) { Text("Reopen") }
+                                else TextButton(onClick = { vm.manageChatConversation("close") }, enabled = !state.isChatBusy && !state.chatNeedsRefresh) { Text("Close") }
+                                if (timeline.blockedByOwner) TextButton(onClick = { vm.manageChatConversation("unblock") }, enabled = !state.isChatBusy && !state.chatNeedsRefresh) { Text("Unblock") }
+                                else TextButton(onClick = { vm.manageChatConversation("block") }, enabled = !state.isChatBusy && !state.chatNeedsRefresh) { Text("Block") }
                             }
                         }
                     }
@@ -2008,13 +2030,13 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                                 val stackActions = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.5f
                                 if (stackActions) {
                                     Column(Modifier.fillMaxWidth()) {
-                                        Button(onClick = { vm.decideChatRequest(request.id, true) }, enabled = !state.isChatBusy, modifier = Modifier.fillMaxWidth()) { Text("Accept") }
-                                        OutlinedButton(onClick = { vm.decideChatRequest(request.id, false) }, enabled = !state.isChatBusy, modifier = Modifier.fillMaxWidth()) { Text("Decline") }
+                                        Button(onClick = { vm.decideChatRequest(request.id, true) }, enabled = !state.isChatBusy && !state.chatNeedsRefresh, modifier = Modifier.fillMaxWidth()) { Text("Accept") }
+                                        OutlinedButton(onClick = { vm.decideChatRequest(request.id, false) }, enabled = !state.isChatBusy && !state.chatNeedsRefresh, modifier = Modifier.fillMaxWidth()) { Text("Decline") }
                                     }
                                 } else {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Button(onClick = { vm.decideChatRequest(request.id, true) }, enabled = !state.isChatBusy) { Text("Accept") }
-                                        OutlinedButton(onClick = { vm.decideChatRequest(request.id, false) }, enabled = !state.isChatBusy) { Text("Decline") }
+                                        Button(onClick = { vm.decideChatRequest(request.id, true) }, enabled = !state.isChatBusy && !state.chatNeedsRefresh) { Text("Accept") }
+                                        OutlinedButton(onClick = { vm.decideChatRequest(request.id, false) }, enabled = !state.isChatBusy && !state.chatNeedsRefresh) { Text("Decline") }
                                     }
                                 }
                             }
@@ -2034,7 +2056,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                         )
                     }
                 }
-                val canSend = timeline.requestStatus.equals("accepted", true) && !timeline.isClosed && !timeline.blockedByOwner && !timeline.blockedByRecipient
+                val canSend = timeline.requestStatus.equals("accepted", true) && !timeline.isClosed && !timeline.blockedByOwner && !timeline.blockedByRecipient && !state.chatNeedsRefresh
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = draft,
