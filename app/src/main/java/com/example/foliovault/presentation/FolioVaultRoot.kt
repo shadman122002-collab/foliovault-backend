@@ -415,7 +415,9 @@ private fun WelcomeVault(
                         Button(
                             onClick = { owner.connectToServer(onConnected = recipient::updateServerUrl) },
                             enabled = !ownerState.isHealthBusy && ownerState.serverUrlDraft.isNotBlank(),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().semantics {
+                                contentDescription = "Connect to vault"
+                            },
                         ) {
                             Text("Connect to vault")
                         }
