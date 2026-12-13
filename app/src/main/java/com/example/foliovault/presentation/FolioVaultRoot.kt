@@ -17,6 +17,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -344,7 +345,7 @@ private fun WelcomeVault(
             approachStarted -> 1f
             else -> 0.08f
         },
-        animationSpec = tween(2600, easing = FastOutSlowInEasing),
+        animationSpec = if (systemAnimationsEnabled) tween(2600, easing = FastOutSlowInEasing) else snap(),
         label = "distant-vault-camera-approach",
     )
     LaunchedEffect(connected) { approachStarted = connected }
