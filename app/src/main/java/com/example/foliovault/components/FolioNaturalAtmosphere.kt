@@ -32,6 +32,10 @@ fun FolioNaturalPhotoBackground(
     modifier: Modifier = Modifier.fillMaxSize(),
 ) {
     val bitmapState = produceState<Bitmap?>(initialValue = null, url) {
+        // A changed route must stop sampling the previous image immediately.
+        // produceState retains its last value when a key changes, so explicitly
+        // clear it before loading the next approved static URL.
+        value = null
         value = loadNaturalPhoto(url)
     }
     val bitmap = bitmapState.value
