@@ -732,7 +732,7 @@ async def upload_document(
                 "message": "The managed encrypted-storage allowance is full. Remove unused protected documents or review the configured storage limit before uploading more.",
             },
         ) from exc
-    except (StorageQuotaUnavailable, Exception) as exc:
+    except Exception as exc:
         # No object has been written. Keep failure handling durable if the
         # database/inventory operation itself was interrupted.
         try:
