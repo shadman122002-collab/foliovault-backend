@@ -99,14 +99,12 @@ class FolioVaultWelcomeInstrumentedTest {
             },
         )
 
-        // The Android test runner may uninstall the target package after connected
-        // tests finish. Export while run-as is still available; the shell owns the
-        // shared-storage redirection, so the app receives no broad storage permission.
+        // UiAutomation runs screencap as the Android shell user.
+        // This writes only the acceptance PNG to shared Downloads and avoids
+        // run-as/package-lifetime and app storage-permission dependencies.
         val exportedPath = "/sdcard/Download/foliovault-welcome-api36.png"
-        val exportErrorPath = "/sdcard/Download/foliovault-welcome-api36-export.err"
-        val command = "mkdir -p /sdcard/Download; " +
-            "run-as ${activity.packageName} cat ${screenshot.absolutePath} > ${exportedPath} " +
-            "2> ${exportErrorPath}; status=\$?; " +
+        val command = "mkdir -p /sdcard/Download; rm -f ${exportedPath}; " +
+            "screencap -p ${exportedPath}; status=\$?; " +
             "if [ \$status -eq 0 ] && [ -s ${exportedPath} ]; then " +
             "echo SCREENSHOT_EXPORTED; else echo SCREENSHOT_EXPORT_FAILED:\$status; fi"
         val descriptor = instrumentation.uiAutomation.executeShellCommand(command)
