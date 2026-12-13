@@ -2909,3 +2909,11 @@ No merge, deployment, live migration, production secret/signer edit, paid-servic
 - This is especially important when a separating hinge leaves a short upper/lower pane or when 1.5×/2× text increases the message height. It does not change the hinge-fit thresholds or protected Reader content.
 - Commit: `3f3bb2413ea705c65f816d98f85806186e3b1ac0`.
 - Source read-back and diff confirm the scroll container, compact threshold and close action. No actual fold simulation, text-scale render, TalkBack, compile or instrumentation was run. Gate 2 remains in progress.
+
+
+## 13 December 2026 — Owner portrait crop parameters snapshotted before IO
+
+- The Owner Profile crop Save callback now reads zoom, horizontal offset and vertical offset on the UI coroutine before starting background work, stores them in immutable local values, and passes that snapshot to `saveCroppedAvatar` on `Dispatchers.IO`.
+- Combined with the preceding save guard, this prevents slider mutation and pending-bitmap cancellation/recycling while the save is executing. It makes the submitted crop operation deterministic for its full duration.
+- Commit: `d0728bf75e04b1640b8ae277344af23727532878`.
+- Read-back and diff confirm the snapshot values and IO call. No compilation, test or runtime race/memory profile was run; Gate 2 remains in progress.
