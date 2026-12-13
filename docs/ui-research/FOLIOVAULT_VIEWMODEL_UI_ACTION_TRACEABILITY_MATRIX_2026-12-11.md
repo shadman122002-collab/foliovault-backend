@@ -340,6 +340,15 @@ A fresh textual declaration-to-reference pass was performed against the current 
 | OwnerViewModel | 43 | `FolioVaultRoot.kt`, `OwnerProfileScreen.kt`, `OwnerSecurityScreen.kt`, `MainActivity.kt` | 0 |
 | RecipientViewModel | 26 | `FolioVaultRoot.kt`, `FolioProtectedReader.kt`, `MainActivity.kt` | 0 |
 
+**13 December 2026 fresh read-back:** the counts above were recomputed from the active branch after the new accessibility, reduced-motion and Recipient chat state changes. Both ViewModels still have zero public-method names without at least one lexical active UI/lifecycle call-site. Current blobs: `OwnerViewModel.kt` `dc5034ef7790eabb74d449e36ec2697eea929a9e`; `RecipientViewModel.kt` `d531618a26962492398bf81262fd1dbfa3676182`; `FolioVaultRoot.kt` `548b6f927a66659db46878d7cca4adbcb2559f95`; `OwnerProfileScreen.kt` `c161cf193193552db29c74e9ba6c39c704cd9fc5`; `OwnerSecurityScreen.kt` `b6ed32197fdcb535a40fd96244915ade7cd6daaf`; `FolioProtectedReader.kt` `4af609ca42ce74edbd1ea9e9bda99f63159c559b`; `MainActivity.kt` `6f8c8c411b87a7d60a9e4d53a3d4a21baa169b67`.
+
+**Recipient chat state contract (13 December):**
+- `chatNeedsRefresh` separates a valid empty `request_status == null` timeline from an unreadable/stale/uncertain conversation state.
+- The empty successful timeline exposes the opening-request action; pending waits for Owner review; rejected allows a new request; accepted exposes ordinary message composition.
+- Pending/closed/blocked conflicts, failed refreshes and uncertain mutation outcomes require a timeline reload before any further mutation. UI controls and ViewModel entry points both guard this boundary.
+- The backend timeline GET creates/returns an empty conversation when no request exists; this is why `null timeline` must not be conflated with a successful empty timeline.
+
+
 All declared public actions have at least one lexical call-site reference in the searched active files. Lifecycle callbacks `onViewerPausedOrBackgrounded` and `onViewerResumed` are referenced by `MainActivity`; Reader page visibility/retry/close actions are referenced by `FolioProtectedReader`. Owner profile/security actions are referenced by their dedicated composables; remaining Owner actions route through the active `FolioVaultRoot`.
 
 Exact current source blobs:
