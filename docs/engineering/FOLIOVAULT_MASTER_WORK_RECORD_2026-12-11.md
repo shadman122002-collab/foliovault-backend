@@ -3159,3 +3159,12 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Added synthetic vertical-book and horizontal-tabletop posture tests. The test temporarily sets emulator logical size/density to 640x800 dp / 320 dpi, publishes a centered separating hinge for each orientation, and checks that navigation/content bounds stay on their respective sides. Emulator display overrides are restored in `finally`.
 - Added four new PNG artifacts to the mandatory manifest: keyboard focus, reduced-motion Owner reveal, book posture and tabletop posture. The complete route/adaptive screenshot manifest is now 20 images.
 - These new instrumentation checks are source additions and await exact-head Android build/emulator execution. They do not establish physical TalkBack traversal, physical hinge sensors, real-device GPU/thermal performance or production image/reference visual acceptance.
+
+
+## 2026-12-13 — keyboard focus affordance and Gate 3 exact-head queue
+
+- The custom Liquid Glass Welcome role cards and workspace navigation tabs now observe Compose `FocusInteraction` state via `collectIsFocusedAsState()` and draw a 2 dp DeepBlue outline while keyboard-focused. This complements, rather than replaces, the platform focus traversal semantics.
+- Exact UI source commit: `91c0247c2711d1746a65c00bcdfdad4d1f556c95`.
+- Gate 3 instrumentation now includes 20 mandatory screenshots: the original 16 route/state captures plus hardware-keyboard focus, Owner reduced-motion reveal, vertical book hinge and horizontal tabletop hinge.
+- The WindowManager test publisher provides deterministic synthetic hinge input in the CI emulator. This validates adaptive pane geometry only; actual foldable device hinge sensing/physical posture and physical TalkBack usage remain separate acceptance.
+- New focus-outline rendering and the expanded instrumentation source await current-head CI execution and visual screenshot review. No Gate 3 visual/runtime completion is claimed by source presence alone.
