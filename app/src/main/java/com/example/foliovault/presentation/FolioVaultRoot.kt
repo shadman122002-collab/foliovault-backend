@@ -1436,7 +1436,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
             StableSurface(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Folder management", color = Ink, fontWeight = FontWeight.SemiBold)
+                        Text("Folder management", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                         Text("${state.folders.size} folders · documents remain individually assigned to recipients", color = MutedInk, fontSize = 11.sp)
                     }
                     TextButton(onClick = { showFolderManager = !showFolderManager }) { Text(if (showFolderManager) "Hide" else "Manage") }
@@ -1471,7 +1471,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                                 val stackActions = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.5f
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Column(Modifier.fillMaxWidth()) {
-                                        Text(folder.name, color = Ink, fontWeight = FontWeight.SemiBold)
+                                        Text(folder.name, color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                                         Text("${folder.documentCount} documents · updated ${folder.updatedAt}", color = MutedInk, fontSize = 10.sp)
                                     }
                                     if (stackActions) {
@@ -1702,7 +1702,7 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
             }
         }
         if (state.renewalRequests.isNotEmpty()) {
-            item { Text("Renewal requests", color = Ink, fontWeight = FontWeight.SemiBold) }
+            item { Text("Renewal requests", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() }) }
             items(state.renewalRequests, key = { it.id }) { req ->
                 StableSurface(Modifier.fillMaxWidth(), PaddingValues(16.dp)) {
                     Text(req.documentTitle, color = Ink, fontWeight = FontWeight.SemiBold)
@@ -1744,7 +1744,7 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
         } else if (state.renewalRequestsError == null) {
             item { EmptyState("No renewal requests", "There are no renewal requests in the returned activity data.") }
         }
-        if (state.activityNotifications.isNotEmpty()) item { Text("Notifications", color = Ink, fontWeight = FontWeight.SemiBold) }
+        if (state.activityNotifications.isNotEmpty()) item { Text("Notifications", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() }) }
         else if (state.isActivityBusy) item { LoadingState("Loading notifications") }
         else if (state.activityNotificationsError == null) item { EmptyState("No notifications yet", "Owner activity notifications will appear here when available.") }
         items(state.activityNotifications, key = { it.id }) { note ->
@@ -1897,7 +1897,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
                 if (state.chatReports.isNotEmpty()) {
                     item {
-                        Text("Moderation queue", color = Ink, fontWeight = FontWeight.SemiBold)
+                        Text("Moderation queue", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                     }
                     items(state.chatReports, key = { it.id }) { report ->
                         StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
@@ -1924,7 +1924,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                         }
                     }
                 }
-                item { Text("Conversations", color = Ink, fontWeight = FontWeight.SemiBold) }
+                item { Text("Conversations", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() }) }
                 items(state.chatConversations, key = { it.id }) { conversation ->
                     StableSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
