@@ -2647,3 +2647,39 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 5. Keep AI disabled until all eligibility, legal, privacy/retention, region, model/search terms, zero-spend, evaluation and explicit approval gates pass.
 
 No merge, production deployment, live migration, production secret/signing edit, paid enablement or destructive storage operation was performed in this update.
+
+
+## 13 December 2026 — renewed completion instruction, adult-audience requirement and provider-terms research
+
+### User direction
+- User instructed that all remaining work continue toward app readiness and explicitly stated the intended FolioVault audience is 18+ engineering students.
+- Record this as the intended audience requirement. Student status is not proof of age, and this statement does not prove that an age-assurance/access policy is implemented. Any provider with adult-only or under-18 access restrictions must be evaluated against the actual enforced audience and provider terms; do not use a checkbox or audience description as age verification.
+- Continue authorized source, research, test and staging work. This does not authorize PR merge, production deployment, production database migration, production secret changes, paid resources or destructive storage actions.
+
+### AI provider terms research extension
+- Updated `docs/engineering/FOLIOVAULT_AI_SECURITY_ARCHITECTURE_AND_MINOR_SAFETY_RESEARCH_2026-12-13.md` (commit `94e75441c940d9ed647e515e68ebb79e1d2d5ae0`).
+- Added current official OpenAI Terms of Use and OpenAI API Under-18 guidance, and Google Cloud Generative AI Service Specific Terms section 20(d).
+- OpenAI's published Terms state minimum age 13 or local digital-consent age, and parental/legal guardian permission for under-18 users; OpenAI API guidance requires additional safeguards for apps serving minors. Source: https://platform.openai.com/policies/terms-of-use and https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance
+- Google Cloud Generative AI Service Specific Terms prohibit use in an application directed toward or likely to be accessed by under-18 individuals. Source: https://cloud.google.com/terms/service-terms
+- Consequence: do not assume Google Cloud Generative AI Services are compatible by default; the actual app audience, enforcement, service-specific contract, account and current terms must be verified. OpenAI API eligibility is also conditional on terms, safeguards and applicable law. No provider is approved and no AI key, billing, request or user data was used.
+- OWASP GenAI LLM Top 10 2026 and the prior gateway/privacy/zero-spend architecture remain in the AI research addendum.
+
+### Validation state observed during this continuation
+- Canonical PR #8 remains open, draft and unmerged. Branch: `work/folio-ui-source-completion-20261209`; base/main: `0a725c339863fe0894871da14d546380b64aba87`.
+- At the time of this checkpoint, latest branch/PR HEAD was `94e75441c940d9ed647e515e68ebb79e1d2d5ae0` (AI terms addendum update). A subsequent Master Work Record commit will advance HEAD again and trigger another run.
+- Run #872 / ID `49087663906` checked out `9f9a2341fe5355f66f71557d192b057f6a9e1de6`: SQLite/backend job succeeded; PostgreSQL 18/backend job succeeded; Android job was still running at the latest inspection in its combined lint/Robolectric/debug APK step. This is partial evidence on an older checkout, not current-head complete validation. The active Android job log download returned BlobNotFound while it was still running; step summaries confirmed the Android validation step was in progress and the instrumented emulator phase had not started.
+- Run #874 / ID `49088388670` on `0784bb12112ee3d72e9a5b026c971f0c06be0b16` was pending behind the older concurrency group.
+- Run #875 / ID `49088862785` on `94e75441c940d9ed647e51557d192b057f6a9e1de0` was queued. Neither #874 nor #875 is a pass.
+- Earlier #857 and #872 checkouts are not current-head proof. Do not use a successful backend lane from an older head to mark latest full CI complete.
+
+### Remaining work — not waived by the user's request to finish
+1. Latest-head Android lint/unit/Robolectric/debug APK and Android emulator instrumentation must pass; inspect test reports and actual screenshot pixels.
+2. Expand UI acceptance beyond Welcome: Owner/Recipient workspaces, Liquid Glass navigation, vault transition, protected Reader, Lamp, tablet/foldable/landscape, font scaling, TalkBack, reduced motion, contrast and representative-device GPU/frame profiling.
+3. Reconcile every source material and all 29 ZIP references with active screen/component source and the latest user-authored text. Source mapping is not rendered acceptance; do not mark all 29 images accepted merely because they have mapping rows.
+4. Complete current-head backend API/security/concurrency/migration CI and staging integration; Neon/Render evidence must be real and environment-scoped.
+5. Complete device identity/attestation feasibility and supported-device policy, physical-device tests, prepared-PDF performance, storage lifecycle and deployment/health checks.
+6. Obtain independent security assessment/retest evidence; source review alone is not an independent audit.
+7. Confirm production application ID, signer custody and release configuration before any production-signed APK. Debug APK is not a release binary.
+8. AI remains design/research only until intended audience enforcement, provider eligibility/terms, privacy/retention/region, hard zero-spend, evaluation and explicit provider-integration approval are all satisfied. Protected PDF data remains excluded.
+
+No source runtime change, test pass, production action, PR merge or release was claimed in this checkpoint.
