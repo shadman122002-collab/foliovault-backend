@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: folio-ui-acceptance-${{ github.ref }}
+  group: folio-ui-acceptance-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
