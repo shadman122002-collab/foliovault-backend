@@ -2475,3 +2475,33 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 ### Next required action
 - Wait for the exact-head run #851 to start/finish and inspect its backend SQLite and PostgreSQL logs, migration versions, newly added regression tests, Android lint/unit/Robolectric/instrumentation XML, screenshot PNG signature and pixels, and debug APK artifact.
 - Then continue the remaining source traceability, staging/Render/Neon, independent security and final-release prerequisites without promoting any debug result into release acceptance.
+
+
+## 13 December 2026 — Run #807 screenshot-export root cause and independent UI capture remediation
+
+### Exact failure from Run #807 (not a UI assertion)
+- Run #807 / ID `49083928743`, checkout SHA `f0aadee1f27426217665dee6d0489801c80ac9af`, completed **failure**.
+- Backend SQLite/API/security/migration and PostgreSQL 18/API/security/concurrency/migration lanes passed. Android lint, Robolectric/unit tests and debug APK assembly/upload passed.
+- Android 16 instrumentation totals: `tests=3, failures=1, errors=0, skipped=0`. Both Keystore cryptography instrumentation cases passed. The Welcome test failed at screenshot export, before it reached the visible “Connect to vault” or HTTPS label assertions:
+  `AssertionError: Could not export the Welcome screenshot before test teardown`.
+- Downloaded diagnostics artifact `16663684215` (`run807-instrumented-diagnostics.zip`) and inspected JUnit XML, accessibility/activity dump, screenshot-pull error and logcat. The screen capture PNG was not present at `/sdcard/Download/foliovault-welcome-api36.png`; adb reported `No such file or directory`. The instrumented test's shell-command result was empty. App startup is visible in logcat and no confirmed FolioVault fatal exception accounts for this failure.
+- The post-instrumentation activity dump alone was not proof of the Welcome screen because Gradle instrumentation teardown had already returned the device to the launcher. Do not use that dump as a rendered screenshot or claim Gate 3 accepted.
+- CI's emulator log includes extensive skipped-frame warnings (including a 497-frame report during a cold launch); this is a performance-risk signal on the hosted emulator, not a valid measurement of representative physical-device performance.
+
+### Screenshot capture redesign on the active source
+- `FolioVaultWelcomeInstrumentedTest.kt` commit `9cb337fd896e36845ea01c8d42c0bd9ec7d355f1`, subsequently cleaned in `69fdcd257eb00de4e2221d3303383939ca7eb035`: keeps `UiAutomation.takeScreenshot()` against the actual production Welcome Activity, writes a PNG in the app's private files, validates size and PNG signature, and no longer tries to export through a shell-command stdout pipe. The accessibility probe still inspects real application windows and active-window roots; it does not turn off the SceneView vault or bypass the server-confirmation gate.
+- `.github/scripts/android-emulator-validation.sh` commit `a05bb2ba3fbc28934f4a98350ee27b617346cc6a`, corrected in `700408ba872609af61713950aa71489976f49bd5`: after connected tests have torn down their packages, CI reinstalls the same `app-debug.apk`, force-stops and launches the real `<applicationId>/com.example.MainActivity`, waits for SceneView/Filament first frames, verifies that MainActivity is the resumed Activity, creates `/sdcard/Download`, then uses `adb shell screencap -p` and `adb pull` to collect the on-screen PNG.
+- The CI script validates PNG IHDR/IDAT/IEND structure and CRCs, dimensions, signature and minimum size. It retains the original instrumentation failure exit status: a later successful screenshot cannot mask a failed accessibility or Keystore test.
+- The debug APK is only the ephemeral CI debug-signed artifact. It is not a production/release-signed APK.
+- Current read-back confirms applicationId regex uses the intended whitespace pattern `\s`, the shared screenshot folder is created before capture, and the instrumentation source no longer includes the previous shell-export assertion. These are source read-backs, not a passing compile/test result.
+
+### Exact-head CI
+- Current branch head after the screenshot/test-script remediation: `69fdcd257eb00de4e2221d3303383939ca7eb035`.
+- Full workflow run #856 / ID `49086423449` was created for that exact head and was pending at the latest poll before this record commit. An earlier run #855 / ID `49086419739` on `700408ba872609af61713950aa71489976f49bd5` was cancelled when the instrumentation test cleanup commit landed; cancelled runs are neither passes nor test failures.
+- This Master Work Record update carries the `[gate3]` marker and should trigger the next full workflow on this exact documentation+source checkpoint. Inspect its three lanes, XML reports, screenshots and debug artifact before updating any acceptance gate.
+
+### Current acceptance boundary
+- Gate 3 remains **not accepted** until the real Welcome screenshot is present, structurally valid and visually inspected; actual Welcome accessibility assertions and both Keystore instrumentation tests pass; and remaining Owner/Recipient screens, navigation, reader/lamp, photo contrast, adaptive compact/medium/expanded, folds, landscape, large fonts, TalkBack/focus, reduced motion and performance have evidence.
+- A successful Welcome test and screenshot are only a narrow first UI-acceptance slice, not full Owner + Recipient UI approval.
+- Gate 5 remains unaccepted for the current head until the new quota/cache/deletion tests and migrations `0013`/`0014` plus Android current-head instrumentation all pass.
+- Staging Render/Neon integration, independent security assessment and production release prerequisites remain open. No merge, production deployment, live migration, production secret or signer change, paid resource enablement or broad storage deletion occurred.
