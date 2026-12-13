@@ -67,6 +67,8 @@ data class OwnerUiState(
     val documentsLoadError: String? = null,
     val chatConversations: List<ChatConversationItemDto> = emptyList(),
     val selectedChatTimeline: ChatTimelineResponseDto? = null,
+    /** Selected conversation data must be re-read before another chat mutation. */
+    val chatNeedsRefresh: Boolean = false,
     val selectedChatConversationId: String? = null,
     val isChatBusy: Boolean = false,
     val chatError: String? = null,
@@ -371,6 +373,7 @@ class OwnerViewModel(
                 globalDeviceBansError = if (serverChanged) null else it.globalDeviceBansError,
                 chatConversations = if (serverChanged) emptyList() else it.chatConversations,
                 selectedChatTimeline = null,
+                    chatNeedsRefresh = false,
                 selectedChatConversationId = null,
                 chatReports = if (serverChanged) emptyList() else it.chatReports,
                 chatError = null,
@@ -1272,6 +1275,7 @@ class OwnerViewModel(
                             globalDeviceBansError = null,
                             chatConversations = emptyList(),
                             selectedChatTimeline = null,
+                    chatNeedsRefresh = false,
                             selectedChatConversationId = null,
                             isChatBusy = false,
                             chatError = null,
@@ -1349,6 +1353,7 @@ class OwnerViewModel(
                     activityNotificationsError = null,
                     chatConversations = emptyList(),
                     selectedChatTimeline = null,
+                    chatNeedsRefresh = false,
                     selectedChatConversationId = null,
                     isChatBusy = false,
                     chatError = null,
@@ -1401,6 +1406,7 @@ class OwnerViewModel(
                     globalDeviceBansError = null,
                     chatConversations = emptyList(),
                     selectedChatTimeline = null,
+                    chatNeedsRefresh = false,
                     selectedChatConversationId = null,
                     isChatBusy = false,
                     chatError = null,
@@ -1602,16 +1608,17 @@ class OwnerViewModel(
                     isChatBusy = true,
                     selectedChatConversationId = conversationId,
                     selectedChatTimeline = null,
+                    chatNeedsRefresh = false,
                     chatError = null,
                     chatStatus = null,
                 )
             }
             when (val result = repository.ownerChatTimeline(current.serverUrl, conversationId)) {
                 is VaultResult.Failure -> _uiState.update {
-                    it.copy(isChatBusy = false, chatError = result.message)
+                    it.copy(isChatBusy = false, chatNeedsRefresh = true, chatError = result.message)
                 }
                 is VaultResult.Success -> _uiState.update {
-                    it.copy(isChatBusy = false, selectedChatTimeline = result.data)
+                    it.copy(isChatBusy = false, selectedChatTimeline = result.data, chatNeedsRefresh = false)
                 }
             }
         
@@ -1621,6 +1628,7 @@ class OwnerViewModel(
                 _uiState.update {
                     it.copy(
                         isChatBusy = false,
+                        chatNeedsRefresh = true,
                         chatError = error.message ?: "The conversation could not be opened.",
                     )
                 }
@@ -1636,6 +1644,8 @@ class OwnerViewModel(
             it.copy(
                 selectedChatConversationId = null,
                 selectedChatTimeline = null,
+                chatNeedsRefresh = false,
+                    chatNeedsRefresh = false,
                 isChatBusy = if (hadActiveChatOperation) false else it.isChatBusy,
                 chatError = null,
                 chatStatus = null,
@@ -1646,7 +1656,7 @@ class OwnerViewModel(
     fun decideChatRequest(requestId: String, accept: Boolean) {
         val current = _uiState.value
         val conversationId = current.selectedChatConversationId ?: return
-        if (!current.isAuthenticated || current.isChatBusy) return
+        if (!current.isAuthenticated || current.isChatBusy || current.chatNeedsRefresh) return
         launchChatOperation {
             var serverMutationSucceeded = false
             try {
@@ -1658,7 +1668,7 @@ class OwnerViewModel(
             }
             when (result) {
                 is VaultResult.Failure -> _uiState.update {
-                    it.copy(isChatBusy = false, chatError = result.message)
+                    it.copy(isChatBusy = false, chatNeedsRefresh = true, chatError = result.message)
                 }
                 is VaultResult.Success -> {
                     serverMutationSucceeded = true
@@ -1702,6 +1712,7 @@ class OwnerViewModel(
                             isChatBusy = false,
                             selectedChatTimeline = (timelineResult as? VaultResult.Success)?.data
                                 ?: state.selectedChatTimeline,
+                            chatNeedsRefresh = timelineResult !is VaultResult.Success,
                             chatConversations = (inboxResult as? VaultResult.Success)?.data?.conversations
                                 ?: state.chatConversations,
                             chatError = (timelineResult as? VaultResult.Failure)?.message
@@ -1722,6 +1733,7 @@ class OwnerViewModel(
                 _uiState.update {
                     it.copy(
                         isChatBusy = false,
+                        chatNeedsRefresh = serverMutationSucceeded,
                         chatError = if (serverMutationSucceeded) {
                             "The request decision was completed, but the conversation could not be refreshed: ${error.message ?: "Refresh failed."}"
                         } else {
@@ -1742,14 +1754,14 @@ class OwnerViewModel(
     fun sendChatMessage(body: String) {
         val current = _uiState.value
         val conversationId = current.selectedChatConversationId ?: return
-        if (!current.isAuthenticated || current.isChatBusy) return
+        if (!current.isAuthenticated || current.isChatBusy || current.chatNeedsRefresh) return
         if (body.isBlank()) return
         launchChatOperation {
             try {
             _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
             when (val result = repository.ownerSendChatMessage(current.serverUrl, conversationId, body)) {
                 is VaultResult.Failure -> _uiState.update {
-                    it.copy(isChatBusy = false, chatError = result.message)
+                    it.copy(isChatBusy = false, chatNeedsRefresh = true, chatError = result.message)
                 }
                 is VaultResult.Success -> {
                     _uiState.update {
@@ -1757,6 +1769,7 @@ class OwnerViewModel(
                         it.copy(
                             isChatBusy = false,
                             selectedChatTimeline = timeline?.copy(messages = timeline.messages + result.data),
+                            chatNeedsRefresh = false,
                             chatStatus = "Message sent.",
                         )
                     }
@@ -1770,7 +1783,8 @@ class OwnerViewModel(
                 _uiState.update {
                     it.copy(
                         isChatBusy = false,
-                        chatError = error.message ?: "The message could not be sent.",
+                        chatNeedsRefresh = true,
+                        chatError = "The message outcome could not be confirmed: ${error.message ?: "Refresh failed."}",
                     )
                 }
             }
@@ -1842,14 +1856,14 @@ class OwnerViewModel(
     fun manageChatConversation(action: String) {
         val current = _uiState.value
         val conversationId = current.selectedChatConversationId ?: return
-        if (!current.isAuthenticated || current.isChatBusy) return
+        if (!current.isAuthenticated || current.isChatBusy || current.chatNeedsRefresh) return
         if (action !in setOf("close", "reopen", "block", "unblock")) return
         launchChatOperation {
             try {
                 _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
                 when (val result = repository.ownerChatLifecycle(current.serverUrl, conversationId, action)) {
                     is VaultResult.Failure -> _uiState.update {
-                        it.copy(isChatBusy = false, chatError = result.message)
+                        it.copy(isChatBusy = false, chatNeedsRefresh = true, chatError = result.message)
                     }
                     is VaultResult.Success -> {
                         val timeline = repository.ownerChatTimeline(current.serverUrl, conversationId)
@@ -1858,6 +1872,7 @@ class OwnerViewModel(
                             state.copy(
                                 isChatBusy = false,
                                 selectedChatTimeline = (timeline as? VaultResult.Success)?.data ?: state.selectedChatTimeline,
+                                chatNeedsRefresh = timeline !is VaultResult.Success,
                                 chatConversations = (inbox as? VaultResult.Success)?.data?.conversations ?: state.chatConversations,
                                 chatError = (timeline as? VaultResult.Failure)?.message ?: (inbox as? VaultResult.Failure)?.message,
                                 chatStatus = "Conversation action completed: " + action + ".",
@@ -1868,7 +1883,7 @@ class OwnerViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _uiState.update { it.copy(isChatBusy = false, chatError = error.message ?: "The conversation action could not be completed.") }
+                _uiState.update { it.copy(isChatBusy = false, chatNeedsRefresh = true, chatError = "The conversation action outcome could not be confirmed: ${error.message ?: "Refresh failed."}") }
             }
         }
     }
@@ -1989,6 +2004,7 @@ class OwnerViewModel(
                 activityNotificationsError = null,
                 chatConversations = emptyList(),
                 selectedChatTimeline = null,
+                    chatNeedsRefresh = false,
                 selectedChatConversationId = null,
                 isChatBusy = false,
                 chatError = null,
