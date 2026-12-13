@@ -3255,3 +3255,32 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 
 - Extended the protected Reader instrumentation path to assert discoverability of the protected page image description, Zoom in/out, Bedtime reading tone, Reading break and Reader Lamp controls through Android's accessibility tree.
 - These assertions run while the same test verifies `FLAG_SECURE` is set for the active Reader and cleared when it closes. This checks labels and secure-window state in the real Reader composable; a real TalkBack spoken traversal session remains a separate physical/manual acceptance.
+
+
+## 2026-12-14 — Gate 3 CI queue diagnosis and screenshot-manifest source audit
+
+### Exact-head queue evidence
+- PR #8 was still Open / Draft / Unmerged on head 345c8b1f51bdb6456caf8ae44cfced1343ae8a62; no merge or deployment was performed.
+- Exact-head Gate 3 workflow Run #1003 (49153390873) remained pending, with zero jobs and zero artifacts. It was created at 2026-12-13T19:28:15Z; the run metadata remained unchanged when checked on 14 December.
+- Older Run #995 (49152857364, source commit 554de57213ee53c870d91e8f1d1b6be5c7fd23fd) was still in_progress. Its Android job had completed checkout, JDK/Gradle setup and Android SDK setup, then stayed on step 9, Android lint, Robolectric tests and debug APK. The two backend jobs had already completed successfully, including SQLite migration validation and PostgreSQL 18 API/security/concurrency plus Alembic validation.
+- Run #995's currently retained job log endpoint returned a storage BlobNotFound response. The step status is observable; the exact Gradle failure/hang cause is not. No unsupported root-cause claim is made.
+- Runs #997–#1002 were cancelled as newer commits arrived; #1003 was the latest pending run. The Gate 3 workflow used one branch-wide concurrency key (folio-ui-acceptance-${{ github.ref }}) with cancel-in-progress false, allowing the active old run to block the current exact-head run.
+
+### CI concurrency remediation
+- Change the Gate 3 concurrency group to include the triggering commit SHA: folio-ui-acceptance-${{ github.ref }}-${{ github.sha }}. Each exact-head validation is thereby isolated from a stale run for a different commit. The branch restriction and literal [gate3] push-message gate remain intact; main, production deployment and PR merge are not enabled.
+- A new run from the remediation commit is required to validate this adjustment. It is not evidence that the previous queued run has passed.
+
+### Source-level screenshot and acceptance audit
+- Re-read FolioVaultUiAcceptanceInstrumentedTest.kt and .github/scripts/android-emulator-validation.sh at the working branch. The test/manifest pairing contains 22 unique required captures:
+  1. Owner Overview, Library, Activity, Messages, Security and Profile (6);
+  2. Recipient Library, Notifications and Messages (3);
+  3. Recipient activation, PDF preparation and protected Reader (3);
+  4. connected Welcome role selection and standard Owner vault reveal (2);
+  5. actual SceneView/Filament Welcome 3D and in-Activity authorized Owner 3D reveal (2);
+  6. Owner Library at 200% font scale, landscape Overview, keyboard focus, reduced-motion reveal, vertical-book hinge and horizontal-tabletop hinge (6).
+- The instrumentation source asserts protected Reader page/control accessibility labels, FLAG_SECURE while a protected page is open, and secure-flag clearing after leaving the Reader. The host script requires all 22 PNGs and checks PNG signatures, chunk integrity/CRC, dimensions and minimum size before allowing the Android validation job to pass.
+- Synthetic hinge publication tests adaptive geometry in CI; it does not replace physical foldable sensors. Accessibility-tree checks do not replace a physical TalkBack traversal. Android Window FrameMetrics are diagnostics, not physical GPU/thermal benchmark evidence.
+- This audit confirms source coverage and required artifact validation only. No rendered image, screenshot completeness, current-head instrumentation pass, actual TalkBack or physical-device performance result is claimed.
+
+### Gate 3 status
+- OPEN. Exact-head CI, the 22-file screenshot artifact and visual review remain outstanding. Physical TalkBack, physical foldable-device and handset GPU/frame-time/thermal acceptance remain external checks.
