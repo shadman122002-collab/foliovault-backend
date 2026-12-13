@@ -218,6 +218,63 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     }
 
     @Test
+    fun primaryControlsMeet48DpTouchTargetOnWelcomeAndWorkspace() {
+        enableInteractiveWindowRetrieval()
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            installHarness(
+                scenario = scenario,
+                role = "welcome",
+                ownerState = sampleOwnerState(),
+                recipientState = sampleRecipientState(),
+            )
+            assertClickableTargetAtLeast48Dp("Connect to vault")
+
+            installHarness(
+                scenario = scenario,
+                role = "owner",
+                ownerState = sampleOwnerState(),
+                recipientState = sampleRecipientState(),
+            )
+            assertClickableTargetAtLeast48Dp("Overview")
+            assertClickableTargetAtLeast48Dp("Library")
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun ownerWorkspaceRemainsReachableAt200PercentSystemFontScale() {
+        enableInteractiveWindowRetrieval()
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            setSystemFontScale(2.0f)
+            scenario.recreate()
+            SystemClock.sleep(1_000L)
+            installHarness(
+                scenario = scenario,
+                role = "owner",
+                ownerState = sampleOwnerState(),
+                recipientState = sampleRecipientState(),
+            )
+            scenario.onActivity { activity ->
+                assertTrue(
+                    "Android did not apply the requested 2x system font scale.",
+                    activity.resources.configuration.fontScale >= 1.95f,
+                )
+            }
+            assertVisibleText("Your vault, at a glance")
+            clickVisibleText("Library")
+            assertVisibleText("Document library")
+            captureDisplay("owner-library-font-2x")
+        } finally {
+            setSystemFontScale(1.0f)
+            scenario.recreate()
+            scenario.close()
+        }
+    }
+
+    @Test
     fun landscapeOwnerWorkspaceRemainsUsable() {
         enableInteractiveWindowRetrieval()
         val scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -586,6 +643,72 @@ class FolioVaultUiAcceptanceInstrumentedTest {
             SystemClock.sleep(200L)
         } while (SystemClock.uptimeMillis() < deadline)
         return false
+    }
+
+    private fun setSystemFontScale(scale: Float) {
+        val descriptor = instrumentation.uiAutomation.executeShellCommand(
+            "settings put system font_scale $scale",
+        )
+        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
+            input.readBytes()
+        }
+        SystemClock.sleep(500L)
+    }
+
+    private fun clickableBounds(node: AccessibilityNodeInfo, expected: String): android.graphics.Rect? {
+        if (matchesLabel(node, expected)) {
+            var candidate = AccessibilityNodeInfo.obtain(node)
+            repeat(8) {
+                if (candidate.isClickable ||
+                    candidate.actionList.any { action ->
+                        action.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK.id
+                    }
+                ) {
+                    val bounds = android.graphics.Rect()
+                    candidate.getBoundsInScreen(bounds)
+                    candidate.recycle()
+                    return bounds
+                }
+                val parent = candidate.parent ?: run {
+                    candidate.recycle()
+                    return@repeat
+                }
+                candidate.recycle()
+                candidate = parent
+            }
+            candidate.recycle()
+        }
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            try {
+                val bounds = clickableBounds(child, expected)
+                if (bounds != null) return bounds
+            } finally {
+                child.recycle()
+            }
+        }
+        return null
+    }
+
+    private fun assertClickableTargetAtLeast48Dp(expected: String) {
+        val roots = accessibilityRoots()
+        val bounds = try {
+            roots.firstNotNullOfOrNull { clickableBounds(it, expected) }
+        } finally {
+            roots.forEach(AccessibilityNodeInfo::recycle)
+        }
+        assertTrue("No clickable accessibility target found for $expected", bounds != null)
+        val density = instrumentation.targetContext.resources.displayMetrics.density
+        val widthDp = bounds!!.width() / density
+        val heightDp = bounds.height() / density
+        assertTrue(
+            "$expected target width is below 48 dp: ${"%.1f".format(widthDp)} dp",
+            widthDp >= 48f,
+        )
+        assertTrue(
+            "$expected target height is below 48 dp: ${"%.1f".format(heightDp)} dp",
+            heightDp >= 48f,
+        )
     }
 
     private fun assertVisibleText(expected: String, timeoutMillis: Long = 8_000L) {
