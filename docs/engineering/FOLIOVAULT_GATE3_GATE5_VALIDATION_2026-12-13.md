@@ -39,3 +39,6 @@ This is source-verified only; a subsequent successful Kotlin/Gradle run is still
 Run full authorised Gate 3/Gate 5 validation on the combined correction head. Inspect lint, Robolectric/JUnit, emulator instrumentation, screenshot integrity and UI evidence. Fix only evidence-backed failures and rerun the complete suite on the final combined head. Keep Gate 4, migrations, staging deployment, AI provider/runtime, merge and production deployment outside this execution.
 
 No Gate 3 or Gate 5 completion claim is made by Run #955.
+
+
+Validation continuation commit: the complete Gate 3/Gate 5 workflow is triggered by this commit's `[gate3]` marker. Its results must be read from the exact commit checkout; no result is presumed.
