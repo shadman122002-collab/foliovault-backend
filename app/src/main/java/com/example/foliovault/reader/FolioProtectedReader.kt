@@ -219,7 +219,7 @@ private fun ProtectedReaderContent(state: RecipientUiState, viewModel: Recipient
             Modifier.fillMaxWidth().background(Color(0xEAF8FBFC)).padding(horizontal = 8.dp, vertical = 5.dp),
         ) {
             val toolbarMaxWidth = maxWidth
-            val compactReaderToolbar = toolbarMaxWidth < 600.dp || density.fontScale >= 1.5f
+            val compactReaderToolbar = toolbarMaxWidth < 600.dp || LocalDensity.current.fontScale >= 1.5f
             if (compactReaderToolbar) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
