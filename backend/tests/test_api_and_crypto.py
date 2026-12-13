@@ -1913,6 +1913,44 @@ def test_owner_folder_rejects_mixed_recipient_upload_and_move():
         assert blank_recipient.json()["detail"]["code"] == "INVALID_RECIPIENT_LABEL"
 
 
+def test_owner_storage_cleanup_endpoint_requires_owner_and_retries_exact_keys(monkeypatch):
+    store = _FailingDeleteBlobStore()
+    store.fail_deletes = False
+    blob_key = f"documents/{uuid.uuid4()}.enc"
+    store.objects[blob_key] = b"encrypted-orphan"
+    monkeypatch.setattr(main_module, "get_blob_store", lambda _settings: store)
+
+    with SessionLocal() as db:
+        now = datetime.now(timezone.utc)
+        db.add(
+            SourceBlobCleanup(
+                blob_key=blob_key,
+                attempt_count=0,
+                cleanup_after=now - timedelta(seconds=1),
+                created_at=now - timedelta(minutes=1),
+                updated_at=now,
+            )
+        )
+        db.commit()
+
+    with TestClient(app) as client:
+        unauthenticated = client.post("/api/v1/owner/storage/cleanup")
+        assert unauthenticated.status_code == 401
+
+        owner_token = _owner_login(client)
+        response = client.post(
+            "/api/v1/owner/storage/cleanup",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["deleted"] == 1
+        assert response.json()["retry_pending"] == 0
+
+    assert blob_key not in store.objects
+    with SessionLocal() as db:
+        assert db.scalar(select(SourceBlobCleanup.id).where(SourceBlobCleanup.blob_key == blob_key)) is None
+
+
 def test_owner_storage_inventory_counts_managed_objects_and_requires_owner():
     with TestClient(app) as client:
         owner_token = _owner_login(client)
