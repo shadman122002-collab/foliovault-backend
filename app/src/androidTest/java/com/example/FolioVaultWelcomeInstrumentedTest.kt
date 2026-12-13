@@ -1,8 +1,10 @@
 package com.example
 
 import android.app.Activity
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -12,12 +14,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Uses Android's actual accessibility tree rather than Compose/Espresso idling.
+ * Uses Android's actual accessibility windows rather than Compose/Espresso idling.
  *
- * SceneView/Filament renders independently and may keep Compose's Espresso link
- * busy on a cold emulator even after the Activity has been displayed. Querying
- * UiAutomation lets the test inspect the visible, production composition without
- * disabling the vault scene or hiding performance-related behavior.
+ * SceneView/Filament renders independently and can keep Compose's Espresso link busy
+ * on cold emulators. This probes the visible production composition while keeping the
+ * real 3D vault, nature image and motion paths enabled.
  */
 @RunWith(AndroidJUnit4::class)
 class FolioVaultWelcomeInstrumentedTest {
@@ -37,12 +38,19 @@ class FolioVaultWelcomeInstrumentedTest {
                 activity != null,
             )
 
+            // Allow the first real composition/frame to reach the emulator display.
+            SystemClock.sleep(2_000L)
+            captureAndExportWelcomeScreenshot(instrumentation, checkNotNull(activity))
+
+            val connectVisible = waitForVisibleText("Connect to vault", 45_000L)
             assertTrue(
-                "The Welcome server-connect action was not visible in the accessibility tree.",
-                waitForVisibleText("Connect to vault", 30_000L),
+                "The Welcome server-connect action was not visible in any application accessibility window. " +
+                    accessibilityWindowSummary(),
+                connectVisible,
             )
             assertTrue(
-                "The HTTPS server URL field label was not exposed to accessibility services.",
+                "The HTTPS server URL field label was not exposed to accessibility services. " +
+                    accessibilityWindowSummary(),
                 hasVisibleText("HTTPS server URL"),
             )
             assertTrue(
@@ -53,41 +61,62 @@ class FolioVaultWelcomeInstrumentedTest {
                 "Recipient vault must remain hidden until server health is confirmed.",
                 !hasVisibleText("Recipient vault"),
             )
-
-            val bitmap = instrumentation.uiAutomation.takeScreenshot()
-            val screenshot = File(
-                checkNotNull(activity).filesDir,
-                "ui-acceptance/welcome-api36.png",
-            )
-            val parent = screenshot.parentFile
-            assertTrue(
-                "Could not create the private UI acceptance directory.",
-                parent != null && (parent.mkdirs() || parent.isDirectory),
-            )
-            try {
-                screenshot.outputStream().use { output ->
-                    assertTrue(
-                        "Welcome screenshot could not be encoded as PNG.",
-                        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output),
-                    )
-                }
-            } finally {
-                bitmap.recycle()
-            }
-            assertTrue(
-                "Welcome screenshot is unexpectedly small.",
-                screenshot.isFile && screenshot.length() >= 1_024L,
-            )
-            assertTrue(
-                "Welcome screenshot does not have a PNG signature.",
-                screenshot.inputStream().use { input ->
-                    val signature = ByteArray(PNG_SIGNATURE.size)
-                    input.read(signature) == signature.size && signature.contentEquals(PNG_SIGNATURE)
-                },
-            )
         } finally {
             scenario.close()
         }
+    }
+
+    private fun captureAndExportWelcomeScreenshot(
+        instrumentation: android.app.Instrumentation,
+        activity: Activity,
+    ) {
+        val bitmap = instrumentation.uiAutomation.takeScreenshot()
+        val screenshot = File(activity.filesDir, "ui-acceptance/welcome-api36.png")
+        val parent = screenshot.parentFile
+        assertTrue(
+            "Could not create the private UI acceptance directory.",
+            parent != null && (parent.mkdirs() || parent.isDirectory),
+        )
+        try {
+            screenshot.outputStream().use { output ->
+                assertTrue(
+                    "Welcome screenshot could not be encoded as PNG.",
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output),
+                )
+            }
+        } finally {
+            bitmap.recycle()
+        }
+        assertTrue(
+            "Welcome screenshot is unexpectedly small.",
+            screenshot.isFile && screenshot.length() >= 1_024L,
+        )
+        assertTrue(
+            "Welcome screenshot does not have a PNG signature.",
+            screenshot.inputStream().use { input ->
+                val signature = ByteArray(PNG_SIGNATURE.size)
+                input.read(signature) == signature.size && signature.contentEquals(PNG_SIGNATURE)
+            },
+        )
+
+        // The Android test runner may uninstall the target package after connected
+        // tests finish. Export while run-as is still available; the shell owns the
+        // shared-storage redirection, so the app receives no broad storage permission.
+        val exportedPath = "/sdcard/Download/foliovault-welcome-api36.png"
+        val exportErrorPath = "/sdcard/Download/foliovault-welcome-api36-export.err"
+        val command = "mkdir -p /sdcard/Download; " +
+            "run-as ${activity.packageName} cat ${screenshot.absolutePath} > ${exportedPath} " +
+            "2> ${exportErrorPath}; status=\$?; " +
+            "if [ \$status -eq 0 ] && [ -s ${exportedPath} ]; then " +
+            "echo SCREENSHOT_EXPORTED; else echo SCREENSHOT_EXPORT_FAILED:\$status; fi"
+        val descriptor = instrumentation.uiAutomation.executeShellCommand(command)
+        val result = ParcelFileDescriptor.AutoCloseInputStream(descriptor)
+            .bufferedReader()
+            .use { it.readText() }
+        assertTrue(
+            "Could not export the Welcome screenshot before test teardown: ${result.trim()}",
+            result.contains("SCREENSHOT_EXPORTED"),
+        )
     }
 
     private fun waitForVisibleText(
@@ -102,17 +131,60 @@ class FolioVaultWelcomeInstrumentedTest {
         return false
     }
 
-    private fun hasVisibleText(expected: String): Boolean {
-        val root: AccessibilityNodeInfo =
-            InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow
-                ?: return false
-        val matches = root.findAccessibilityNodeInfosByText(expected).orEmpty()
-        return try {
-            matches.any { it.isVisibleToUser }
-        } finally {
-            matches.forEach(AccessibilityNodeInfo::recycle)
-            root.recycle()
+    private fun applicationAccessibilityRoots(): List<AccessibilityNodeInfo> {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val roots = mutableListOf<AccessibilityNodeInfo>()
+        val windows = automation.windows
+        windows.forEach { window ->
+            try {
+                if (window.type == AccessibilityWindowInfo.TYPE_APPLICATION) {
+                    val root = window.root
+                    if (root != null) {
+                        if (roots.none { it.windowId == root.windowId }) roots += root
+                        else root.recycle()
+                    }
+                }
+            } finally {
+                window.recycle()
+            }
         }
+        val activeRoot = automation.rootInActiveWindow
+        if (activeRoot != null) {
+            if (roots.none { it.windowId == activeRoot.windowId }) roots += activeRoot
+            else activeRoot.recycle()
+        }
+        return roots
+    }
+
+    private fun hasVisibleText(expected: String): Boolean {
+        val roots = applicationAccessibilityRoots()
+        return try {
+            roots.any { root ->
+                val matches = root.findAccessibilityNodeInfosByText(expected).orEmpty()
+                try {
+                    matches.any { it.isVisibleToUser }
+                } finally {
+                    matches.forEach(AccessibilityNodeInfo::recycle)
+                }
+            }
+        } finally {
+            roots.forEach(AccessibilityNodeInfo::recycle)
+        }
+    }
+
+    private fun accessibilityWindowSummary(): String {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val summaries = automation.windows.map { window ->
+            try {
+                val root = window.root
+                val packageName = root?.packageName?.toString() ?: "no-root"
+                root?.recycle()
+                "type=${window.type}, package=${packageName}, title=${window.title}"
+            } finally {
+                window.recycle()
+            }
+        }
+        return "Windows: ${summaries.joinToString(separator = "; ")}"
     }
 
     private companion object {
