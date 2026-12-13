@@ -48,14 +48,14 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
         }
         item {
             SecuritySurface {
-                Text("Bound Recipient devices", color = SecurityInk, fontWeight = FontWeight.SemiBold)
+                Text("Bound Recipient devices", color = SecurityInk, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 if (devices.isEmpty()) Text("No bound devices are currently listed.", color = SecurityMuted, fontSize = 12.sp)
             }
         }
         item {
             SecuritySurface {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Installation-wide bans", color = SecurityInk, fontWeight = FontWeight.SemiBold)
+                    Text("Installation-wide bans", color = SecurityInk, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                     TextButton(
                         onClick = vm::refreshGlobalDeviceBans,
                         enabled = !state.isGlobalDeviceBansBusy && !state.isBusy,
@@ -125,7 +125,7 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
         }
         item {
             SecuritySurface {
-                Text("Credential rotation", color = SecurityInk, fontWeight = FontWeight.SemiBold)
+                Text("Credential rotation", color = SecurityInk, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 OutlinedTextField(
                     value = state.rotationCurrentPassphraseInput,
                     onValueChange = vm::updateRotationCurrentPassphrase,
@@ -160,7 +160,7 @@ fun OwnerSecurityScreen(state: OwnerUiState, vm: OwnerViewModel) {
         }
         item {
             SecuritySurface {
-                Text("Owner sessions", color = SecurityInk, fontWeight = FontWeight.SemiBold)
+                Text("Owner sessions", color = SecurityInk, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 Button(onClick = { sessionAction = "revoke-all" }, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth()) { Text("Revoke all sessions") }
                 OutlinedButton(onClick = { sessionAction = "sign-out" }, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
             }
