@@ -1067,3 +1067,13 @@ This is source/API contract review and read-back only. No Kotlin build, lint, un
 - Commits: Owner VM `32f709b69b8252d867cd3ed2bc7a535025a60e1f`, reset cleanup `683431e705b6a9d3ddada5760d29cd3dfb831f40`, Root recovery/retry `83a63b0e2344bced043d0840b7cf894dd0f4084b` and `39a4d64104bc34382848d32ca0a09bffa1162cd8`.
 - Active-source lexical recount remains Owner 43/43 and Recipient 26/26 with zero lexical orphans.
 - No compile/test/render/keyboard/TalkBack/device validation was run. Gate 2 remains open.
+
+
+## 13 December 2026 — reduced-motion branches across camera, Glass and Reader
+
+- Welcome camera approach now selects `snap()` when the lifecycle-aware Android system animation preference is disabled; the 2.6 s cinematic tween remains when enabled.
+- Role-selection and Liquid Glass navigation press-sheen effects use the same enabled/disabled choice (130 ms tween versus snap).
+- Combined with earlier source fixes, active reduced-motion handling exists for Root role transition, Welcome approach, authorized vault reveal, Reader Lamp, Owner/Recipient chat auto-scroll and decorative Glass press sheen.
+- MainActivity/Root source enables edge-to-edge and IME insets; Welcome content is scrollable with status/navigation/IME padding; Reader uses safe drawing insets. These are source observations, not measured keyboard or fold behavior.
+- Current Root blob: `cbf91b9fa902a309ac266764fa120b9d5b20a8de`.
+- No build/compile/lint/test/render/TalkBack/keyboard/Settings round-trip/foldable/GPU/APK/staging/migration/deploy was run. Runtime acceptance remains Gate 3.
