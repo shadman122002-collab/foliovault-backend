@@ -90,6 +90,33 @@ def record_managed_storage_write(quota_lock: StorageQuotaLock, stored_bytes: int
     quota_lock.updated_at = datetime.now(timezone.utc)
 
 
+def invalidate_storage_inventory(db: Session) -> None:
+    """Force the next writer to reconcile after an exact object deletion.
+
+    Call inside the same SQL transaction that removes the matching cleanup
+    marker/metadata row. This prevents stale cached usage from blocking freed
+    capacity after a successful object-store delete.
+    """
+    now = datetime.now(timezone.utc)
+    quota_lock = db.scalar(
+        select(StorageQuotaLock)
+        .where(StorageQuotaLock.id == 1)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if quota_lock is None:
+        quota_lock = StorageQuotaLock(
+            id=1,
+            managed_bytes=0,
+            last_reconciled_at=None,
+            updated_at=now,
+        )
+        db.add(quota_lock)
+    else:
+        quota_lock.last_reconciled_at = None
+        quota_lock.updated_at = now
+
+
 def is_managed_source_blob_key(blob_key: str) -> bool:
     """Only generated source-PDF UUID keys may ever be deleted by this worker."""
     return _SOURCE_BLOB_KEY_RE.fullmatch(blob_key) is not None
@@ -169,6 +196,7 @@ def process_source_blob_cleanup(
     preserved = 0
     retry_pending = 0
     blocked = 0
+    deleted_any = False
 
     for intent in candidates:
         if not is_managed_source_blob_key(intent.blob_key):
@@ -201,7 +229,10 @@ def process_source_blob_cleanup(
         else:
             db.delete(intent)
             deleted += 1
+            deleted_any = True
 
+    if deleted_any:
+        invalidate_storage_inventory(db)
     db.commit()
     return {
         "checked": len(candidates),
