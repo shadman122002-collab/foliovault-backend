@@ -99,7 +99,7 @@ import com.example.foliovault.components.FolioNaturalPhotoBackground
 import com.example.foliovault.components.FolioVaultAuthorizedReveal
 import com.example.foliovault.design.FolioVaultTheme
 import com.example.foliovault.design.FolioVaultTokens
-import com.example.foliovault.design.areSystemAnimationsEnabled
+import com.example.foliovault.design.rememberSystemAnimationsEnabled
 import com.example.foliovault.navigation.rememberFolioWindowPosture
 import com.example.foliovault.owner.OwnerProfileScreen
 import com.example.foliovault.owner.OwnerSecurityScreen
@@ -145,7 +145,7 @@ fun FolioVaultRoot(
     recipientState: RecipientUiState,
 ) {
     val context = LocalContext.current
-    val systemAnimationsEnabled = remember(context) { areSystemAnimationsEnabled(context) }
+    val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     var role by remember { mutableStateOf("welcome") }
     var ownerTab by remember { mutableStateOf("Overview") }
     var recipientTab by remember { mutableStateOf("Library") }
@@ -335,7 +335,7 @@ private fun WelcomeVault(
     onRecipient: () -> Unit,
 ) {
     val context = LocalContext.current
-    val systemAnimationsEnabled = remember(context) { areSystemAnimationsEnabled(context) }
+    val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     val connected = ownerState.serviceHealth != null
     var approachStarted by remember { mutableStateOf(false) }
     val cameraApproach by animateFloatAsState(
@@ -1861,7 +1861,7 @@ private fun MessengerMessageBubble(
 @Composable
 private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String, onDraft: (String) -> Unit) {
     val context = LocalContext.current
-    val systemAnimationsEnabled = remember(context) { areSystemAnimationsEnabled(context) }
+    val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
     val messageListState = rememberLazyListState()
     var reportNote by remember { mutableStateOf("") }
     var selectedReport by remember { mutableStateOf<String?>(null) }
