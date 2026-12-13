@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 import uuid
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -314,6 +314,17 @@ class SourceBlobCleanup(Base):
     cleanup_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_error_code: Mapped[str | None] = mapped_column(String(48), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class StorageQuotaLock(Base):
+    """Serializes managed-object writes and caches a short-lived storage inventory."""
+
+    __tablename__ = "storage_quota_locks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    managed_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    last_reconciled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
 
