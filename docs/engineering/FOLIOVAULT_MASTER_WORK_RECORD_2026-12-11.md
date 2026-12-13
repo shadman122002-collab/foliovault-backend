@@ -2977,3 +2977,37 @@ No merge, deployment, live migration, production secret/signer edit, paid-servic
 - ZIP #13/#15/#16/#18/#19/#21/#22/#24–#29 are explicitly described as translated hierarchy/material/control principles. Calendar, music/audio player, social metrics/follower counts, travel/location, booking, generic task management, video calls and sample analytics are intentionally not FolioVault features and are not missing implementation.
 - Mapping update commit: `32ec21195a8efec069087feb6b34a45806e3db73`.
 - The mapping remains source-only; visual comparison, photo licensing/provenance, contrast, Liquid Glass fallback/refraction, Milky Opal/Blue Core rendering, GPU and foldable postures remain Gate 3 evidence.
+
+
+## 13 December 2026 — Owner and Recipient Messenger stale-conversation reconciliation
+
+### Shared source rule
+- Both workspaces now distinguish an authoritative conversation timeline from a retained but stale/unknown snapshot. A mutation that may have committed, or a failed timeline refresh after a successful mutation, requires a fresh server read before another mutation is allowed.
+- Server authorization remains authoritative; neither UI state nor animation authorizes a chat action.
+
+### Owner Messenger
+- Added `OwnerUiState.chatNeedsRefresh`.
+- Opening a selected conversation clears the old snapshot and begins a read; a failed read/exception retains the selected conversation ID, sets refresh-required, and presents an inbox Retry card. A successful read clears the marker.
+- Accept/decline, message send, and close/reopen/block/unblock ViewModel entry points reject calls while the selected timeline needs refresh.
+- A failed/uncertain message send or lifecycle decision/action requires refresh before retry. A successful mutation followed by failed timeline refresh retains the previous snapshot only for context, sets refresh-required, and disables mutating UI controls. Successful timeline refresh clears the marker.
+- The selected stale-timeline surface shows an out-of-date warning plus an explicit Retry conversation action. The no-timeline failure state shows a retry card in the inbox.
+- Clearing selection, server change, sign-out/session reset and security recovery clear the marker.
+
+### Recipient Messenger contract
+- A successful empty timeline (`request_status == null`) shows the opening-request composer; pending waits for Owner review; rejected allows a new request; accepted shows the message composer.
+- Uncertain request/message/report/lifecycle outcomes require a server refresh. Pending/closed/blocked server conflicts also force reconciliation; known validation/moderation rejection on request creation preserves the composer.
+- Stale timeline blocks further request/message/report/close/reopen/block/unblock operations at both UI and ViewModel entry points. Retry reloads the server timeline before mutation can resume.
+
+### Exact source commits
+- Owner ViewModel: `32f709b69b8252d867cd3ed2bc7a535025a60e1f`; reset cleanup: `683431e705b6a9d3ddada5760d29cd3dfb831f40`.
+- Owner Root presentation: `83a63b0e2344bced043d0840b7cf894dd0f4084b`; stale-timeline Retry button: `39a4d64104bc34382848d32ca0a09bffa1162cd8`.
+- Recipient changes: `4c61f30334e4cf6a17e8bacd88c665e0abeb4cbc`, `d3476ca62027abfadbda58a80dcd60ce501e53e0`, `a68757647847dd10aee2d53703455d49e3d814ed`, `b171aa06a3e7223f75ca485efd4e84f2049523ce`, `bbbb6b7acff3b9399aea68c360bb3659bc07ca15`, `600c58eb4c8dfeaf0b9aa32344948128cc5680b9`, `c0c9deb0e4f9e552004d7a4df19c469e1fb09db0`, `61cb3a35b1e77171ca67380cb0038a77c1941e1c`.
+
+### Active source read-back
+- `OwnerViewModel.kt`: `0dab687c22eef612235d5f14fb6b7487899434c8`.
+- `RecipientViewModel.kt`: `d531618a26962492398bf81262fd1dbfa3676182`.
+- `FolioVaultRoot.kt`: `cc68e87de446e520d7f684d6bf16005b1f054885`.
+- Fresh lexical recount: OwnerViewModel 43 methods / 0 lexical orphans; RecipientViewModel 26 methods / 0 lexical orphans.
+
+### Verification truth
+No Kotlin/Gradle compilation, lint, unit/Robolectric/UI/instrumentation test, emulator render, TalkBack session, keyboard session, screenshot, APK, staging request, migration or deployment was run in this source pass. Gate 2 remains in progress; no Gate 3 acceptance is claimed.
