@@ -194,7 +194,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     @Test
     fun welcomeRoleSelectionAndOwnerVaultRevealRender() {
         enableInteractiveWindowRetrieval()
-        val scenario = launchAcceptanceActivity()
+        val welcomeScenario = launchAcceptanceActivity()
         try {
             val connectedOwnerState = sampleOwnerState().copy(
                 serviceHealth = HealthDto(
@@ -205,7 +205,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
                 ),
             )
             installHarness(
-                scenario = scenario,
+                scenario = welcomeScenario,
                 role = "welcome",
                 ownerState = connectedOwnerState,
                 recipientState = sampleRecipientState(),
@@ -213,9 +213,17 @@ class FolioVaultUiAcceptanceInstrumentedTest {
             assertVisibleText("Owner workspace", timeoutMillis = 8_000L)
             assertVisibleText("Recipient vault")
             captureDisplay("welcome-role-selection")
+        } finally {
+            welcomeScenario.close()
+        }
 
+        // FolioVaultRoot's initialRole is a remember initializer. A second
+        // setContent call in the same Activity does not model a fresh launch;
+        // use a new ActivityScenario to accept the independent Owner route.
+        val ownerScenario = launchAcceptanceActivity()
+        try {
             installHarness(
-                scenario = scenario,
+                scenario = ownerScenario,
                 role = "owner",
                 ownerState = sampleOwnerState(),
                 recipientState = sampleRecipientState(),
@@ -224,25 +232,30 @@ class FolioVaultUiAcceptanceInstrumentedTest {
             assertVisibleText("Owner vault", timeoutMillis = 8_000L)
             captureDisplay("owner-authorized-vault-reveal")
         } finally {
-            scenario.close()
+            ownerScenario.close()
         }
     }
 
     @Test
     fun primaryControlsMeet48DpTouchTargetOnWelcomeAndWorkspace() {
         enableInteractiveWindowRetrieval()
-        val scenario = launchAcceptanceActivity()
+        val welcomeScenario = launchAcceptanceActivity()
         try {
             installHarness(
-                scenario = scenario,
+                scenario = welcomeScenario,
                 role = "welcome",
                 ownerState = sampleOwnerState(),
                 recipientState = sampleRecipientState(),
             )
             assertClickableTargetAtLeast48Dp("Connect to vault")
+        } finally {
+            welcomeScenario.close()
+        }
 
+        val ownerScenario = launchAcceptanceActivity()
+        try {
             installHarness(
-                scenario = scenario,
+                scenario = ownerScenario,
                 role = "owner",
                 ownerState = sampleOwnerState(),
                 recipientState = sampleRecipientState(),
@@ -250,7 +263,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
             assertClickableTargetAtLeast48Dp("Overview")
             assertClickableTargetAtLeast48Dp("Library")
         } finally {
-            scenario.close()
+            ownerScenario.close()
         }
     }
 
@@ -971,8 +984,12 @@ class FolioVaultUiAcceptanceInstrumentedTest {
             bitmap.recycle()
         }
 
-        val remotePath = "/sdcard/Download/foliovault-ui-acceptance/$name.png"
-        readShellOutput("mkdir -p /sdcard/Download/foliovault-ui-acceptance && screencap -p $remotePath")
+        // /data/local/tmp is shared with the adb shell identity and survives
+        // target-app instrumentation teardown/uninstall. Public Downloads was
+        // observed empty by the host adb pull despite successful in-test stat.
+        val remoteDirectory = "/data/local/tmp/foliovault-ui-acceptance"
+        val remotePath = "$remoteDirectory/$name.png"
+        readShellOutput("mkdir -p $remoteDirectory && screencap -p $remotePath")
         val byteCount = readShellOutput("stat -c %s $remotePath").trim().toLongOrNull() ?: 0L
         assertTrue("$name screen capture was not exported from the emulator.", byteCount >= 1_024L)
     }
