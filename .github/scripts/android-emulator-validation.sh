@@ -27,7 +27,7 @@ from pathlib import Path
 import re
 
 content = Path("app/build.gradle.kts").read_text(encoding="utf-8")
-match = re.search(r'(?m)^\\s*applicationId\\s*=\\s*"([^"]+)"', content)
+match = re.search(r'(?m)^\s*applicationId\s*=\s*"([^"]+)"', content)
 if match is None:
     raise SystemExit("Could not derive applicationId from app/build.gradle.kts.")
 print(match.group(1))
@@ -63,6 +63,9 @@ if [[ -n "$APP_ID" && "$SCREENSHOT_STATUS" -eq 0 ]]; then
         echo "The FolioVault MainActivity was not the resumed activity at screenshot time."
         SCREENSHOT_STATUS=1
       fi
+    fi
+    if [[ "$SCREENSHOT_STATUS" -eq 0 ]]; then
+      adb shell mkdir -p /sdcard/Download || SCREENSHOT_STATUS=$?
     fi
     if [[ "$SCREENSHOT_STATUS" -eq 0 ]]; then
       adb shell screencap -p "$DEVICE_SCREENSHOT" || SCREENSHOT_STATUS=$?
