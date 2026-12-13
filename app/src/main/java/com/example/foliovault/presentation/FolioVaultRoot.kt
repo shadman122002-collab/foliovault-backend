@@ -2000,7 +2000,14 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 Column(Modifier.weight(if (messagesMaxWidth >= 700.dp && messagesMaxHeight >= 480.dp) 0.66f else 1f)) {
                 StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                     Text("Conversation status: " + (timeline.requestStatus ?: "not requested"), color = Ink, fontWeight = FontWeight.SemiBold)
-                    if (state.chatNeedsRefresh) Text("Conversation status may be out of date. Refresh before changing it.", color = Color(0xFF9B3E38), fontSize = 11.sp)
+                    if (state.chatNeedsRefresh) {
+                        Text("Conversation status may be out of date. Refresh before changing it.", color = Color(0xFF9B3E38), fontSize = 11.sp)
+                        TextButton(
+                            onClick = { state.selectedChatConversationId?.let(vm::openChatConversation) },
+                            enabled = !state.isChatBusy && state.selectedChatConversationId != null,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Retry conversation") }
+                    }
                     Text(if (timeline.presence.recipientOnline) "Recipient online" else "Recipient offline", color = if (timeline.presence.recipientOnline) Color(0xFF236453) else MutedInk, fontSize = 10.sp)
                     if (timeline.isClosed) Text("Closed by " + (timeline.closedByRole ?: "a participant"), color = MutedInk, fontSize = 10.sp)
                     if (timeline.blockedByOwner || timeline.blockedByRecipient) Text("Messaging is blocked.", color = Color(0xFF9B3E38), fontSize = 11.sp)
