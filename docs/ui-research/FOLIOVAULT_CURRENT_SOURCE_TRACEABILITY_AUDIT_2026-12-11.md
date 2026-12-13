@@ -970,3 +970,12 @@ These are source changes and read-backs only. No Gradle/Kotlin compilation, lint
 - Static source scan confirmed intended IME actions on Welcome URL, Owner sign-in, Recipient activation, folder create/rename, Owner/Recipient message composers and credential rotation. Explicit `FocusRequester` handoffs exist for Owner upload Recipient-label→private-note and Security current-passphrase→new-passphrase.
 - No custom global keyboard traversal order or post-dialog focus restoration was identified or claimed. Runtime focus/session behavior remains Gate 3 acceptance.
 - No compile/build/lint/tests, screenshot, TalkBack session, hardware-keyboard session, large-font rendering, foldable/device acceptance, APK, deployment or migration was run. Gate 2 remains open.
+
+
+## 13 December 2026 — Recipient recovery and authorization reveal compact layout
+
+- Recipient Preparation's Stop waiting / Retry preparation actions now stack full width under 420 dp or at system `fontScale >= 1.5f`; the existing horizontal row remains on wider standard-size windows. Action enablement and ViewModel calls are unchanged.
+- `FolioVaultAuthorizedReveal` places the primary title, optional document title, optional activation code and subtitle inside a bounded, vertically scrollable overlay above the unchanged procedural vault scene. The viewport height and insets adapt to short-height windows and large text; content receives a 560 dp maximum width.
+- The reveal's server-backed authorization and completion sequence, progress animation and lifecycle-aware reduced-motion handling are unchanged.
+- Source commits: `4fe96d8038e22a843c660e28e2ce17cf26e6dd75`, `8f147f62e508297a818ff60392bebf85e555becf`.
+- Read-back confirmed both branches on the active PR. No compile, runtime render, large-font session, foldable test, screenshot, TalkBack session, instrumentation, APK or device acceptance was performed. Gate 2 remains open.
