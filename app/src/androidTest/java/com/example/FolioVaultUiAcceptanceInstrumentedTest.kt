@@ -246,13 +246,13 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     fun connectedWelcomeAndAuthorizedRevealRenderTheReal3DVault() {
         enableInteractiveWindowRetrieval()
         val frameDurationsNs = Collections.synchronizedList(mutableListOf<Long>())
-        val welcomeScenario = launchAcceptanceActivity(enableVault3D = true)
+        val scenario = launchAcceptanceActivity(enableVault3D = true)
         val frameListener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
             val totalDurationNs = metrics.getMetric(FrameMetrics.TOTAL_DURATION)
             if (totalDurationNs > 0L) frameDurationsNs.add(totalDurationNs)
         }
         try {
-            welcomeScenario.onActivity { activity ->
+            scenario.onActivity { activity ->
                 activity.window.addOnFrameMetricsAvailableListener(
                     frameListener,
                     Handler(Looper.getMainLooper()),
@@ -267,22 +267,32 @@ class FolioVaultUiAcceptanceInstrumentedTest {
                 ),
             )
             installHarness(
-                scenario = welcomeScenario,
+                scenario = scenario,
                 role = "welcome",
                 ownerState = connectedOwnerState,
                 recipientState = sampleRecipientState(),
+                showOwnerReveal = true,
                 enableVault3D = true,
             )
             assertVisibleText("Your documents. Your control.", timeoutMillis = 15_000L)
-            SystemClock.sleep(450L)
+            assertVisibleText("Owner workspace", timeoutMillis = 15_000L)
             captureDisplay("welcome-3d-vault")
+
+            // Exercise the same in-Activity route transition a real Owner uses.
+            // The Welcome SceneView leaves the tree before the authorized reveal
+            // appears; no second Activity or overlapping engine is created.
+            clickVisibleText("Owner workspace")
+            assertVisibleText("Owner vault", timeoutMillis = 8_000L)
+            SystemClock.sleep(2_000L)
+            captureDisplay("owner-authorized-vault-3d-reveal")
+            assertVisibleText("Your vault, at a glance", timeoutMillis = 7_000L)
         } finally {
             runCatching {
-                welcomeScenario.onActivity { activity ->
+                scenario.onActivity { activity ->
                     activity.window.removeOnFrameMetricsAvailableListener(frameListener)
                 }
             }
-            welcomeScenario.close()
+            scenario.close()
         }
 
         val sortedFrameDurations = synchronized(frameDurationsNs) {
@@ -309,25 +319,6 @@ class FolioVaultUiAcceptanceInstrumentedTest {
             )
         } else {
             Log.w("FOLIO_3D_FRAME_METRICS", "No Window FrameMetrics samples were delivered during the 3D Welcome capture.")
-        }
-
-        val ownerScenario = launchAcceptanceActivity(enableVault3D = true)
-        try {
-            installHarness(
-                scenario = ownerScenario,
-                role = "owner",
-                ownerState = sampleOwnerState(),
-                recipientState = sampleRecipientState(),
-                showOwnerReveal = true,
-                enableVault3D = true,
-            )
-            assertVisibleText("Owner vault", timeoutMillis = 8_000L)
-            // Capture while the authorized chamber reveal is still opening.
-            SystemClock.sleep(2_000L)
-            captureDisplay("owner-authorized-vault-3d-reveal")
-            assertVisibleText("Your vault, at a glance", timeoutMillis = 7_000L)
-        } finally {
-            ownerScenario.close()
         }
     }
 
