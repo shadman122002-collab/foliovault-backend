@@ -791,6 +791,26 @@ async def upload_document(
         db.commit()
     except Exception as exc:
         db.rollback()
+        # A database connection can lose the commit acknowledgement after the
+        # server has durably committed. Read the generated ID back before
+        # scheduling object deletion or asking the Owner to repeat the upload.
+        try:
+            committed_doc = db.scalar(select(Document).where(Document.id == document_id))
+            if committed_doc is not None:
+                db.refresh(committed_doc)
+                return OwnerDocumentUploadResponse(
+                    document_id=committed_doc.id,
+                    title=committed_doc.title,
+                    recipient_label=committed_doc.recipient_label,
+                    folder_id=committed_doc.folder_id,
+                    folder_name=committed_doc.folder.name if committed_doc.folder else None,
+                    file_size_bytes=committed_doc.file_size_bytes,
+                    page_count=committed_doc.page_count,
+                    is_enabled=committed_doc.is_enabled,
+                    created_at=ensure_utc(committed_doc.created_at),
+                )
+        except Exception:
+            db.rollback()
         try:
             schedule_source_blob_cleanup(db, blob_key, "DOCUMENT_COMMIT_FAILED")
             process_source_blob_cleanup(db, blob_store, limit=1)
