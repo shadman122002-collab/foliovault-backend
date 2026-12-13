@@ -6,10 +6,15 @@ import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.graphics.Rect
+import android.util.Log
+import android.view.FrameMetrics
 import android.view.KeyEvent
+import android.view.Window
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.activity.compose.setContent
@@ -51,6 +56,7 @@ import com.example.ui.viewmodel.RecipientViewModel
 import com.example.ui.viewmodel.ViewerState
 import java.io.ByteArrayOutputStream
 import java.io.FileInputStream
+import java.util.Collections
 import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -231,6 +237,95 @@ class FolioVaultUiAcceptanceInstrumentedTest {
             )
             assertVisibleText("Owner vault", timeoutMillis = 8_000L)
             captureDisplay("owner-authorized-vault-reveal")
+        } finally {
+            ownerScenario.close()
+        }
+    }
+
+    @Test
+    fun connectedWelcomeAndAuthorizedRevealRenderTheReal3DVault() {
+        enableInteractiveWindowRetrieval()
+        val frameDurationsNs = Collections.synchronizedList(mutableListOf<Long>())
+        val welcomeScenario = launchAcceptanceActivity(enableVault3D = true)
+        val frameListener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
+            val totalDurationNs = metrics.getMetric(FrameMetrics.TOTAL_DURATION)
+            if (totalDurationNs > 0L) frameDurationsNs.add(totalDurationNs)
+        }
+        try {
+            welcomeScenario.onActivity { activity ->
+                activity.window.addOnFrameMetricsAvailableListener(
+                    frameListener,
+                    Handler(Looper.getMainLooper()),
+                )
+            }
+            val connectedOwnerState = sampleOwnerState().copy(
+                serviceHealth = HealthDto(
+                    status = "ok",
+                    storageBackend = "synthetic-test",
+                    serverTime = "2026-12-13T12:00:00Z",
+                    serverEpochSeconds = 1_797_178_000L,
+                ),
+            )
+            installHarness(
+                scenario = welcomeScenario,
+                role = "welcome",
+                ownerState = connectedOwnerState,
+                recipientState = sampleRecipientState(),
+                enableVault3D = true,
+            )
+            assertVisibleText("Your documents. Your control.", timeoutMillis = 15_000L)
+            SystemClock.sleep(450L)
+            captureDisplay("welcome-3d-vault")
+        } finally {
+            runCatching {
+                welcomeScenario.onActivity { activity ->
+                    activity.window.removeOnFrameMetricsAvailableListener(frameListener)
+                }
+            }
+            welcomeScenario.close()
+        }
+
+        val sortedFrameDurations = synchronized(frameDurationsNs) {
+            frameDurationsNs.filter { it > 0L }.sorted()
+        }
+        if (sortedFrameDurations.isNotEmpty()) {
+            fun percentile(fraction: Double): Double {
+                val index = ((sortedFrameDurations.size - 1) * fraction)
+                    .toInt()
+                    .coerceIn(0, sortedFrameDurations.lastIndex)
+                return sortedFrameDurations[index] / 1_000_000.0
+            }
+            val summary = String.format(
+                Locale.US,
+                "windowFrames=%d, p50=%.2fms, p95=%.2fms, max=%.2fms",
+                sortedFrameDurations.size,
+                percentile(0.50),
+                percentile(0.95),
+                sortedFrameDurations.last() / 1_000_000.0,
+            )
+            Log.i(
+                "FOLIO_3D_FRAME_METRICS",
+                "$summary. Window frame duration is a UI diagnostic, not a physical-GPU benchmark.",
+            )
+        } else {
+            Log.w("FOLIO_3D_FRAME_METRICS", "No Window FrameMetrics samples were delivered during the 3D Welcome capture.")
+        }
+
+        val ownerScenario = launchAcceptanceActivity(enableVault3D = true)
+        try {
+            installHarness(
+                scenario = ownerScenario,
+                role = "owner",
+                ownerState = sampleOwnerState(),
+                recipientState = sampleRecipientState(),
+                showOwnerReveal = true,
+                enableVault3D = true,
+            )
+            assertVisibleText("Owner vault", timeoutMillis = 8_000L)
+            // Capture while the authorized chamber reveal is still opening.
+            SystemClock.sleep(2_000L)
+            captureDisplay("owner-authorized-vault-3d-reveal")
+            assertVisibleText("Your vault, at a glance", timeoutMillis = 7_000L)
         } finally {
             ownerScenario.close()
         }
@@ -447,9 +542,11 @@ class FolioVaultUiAcceptanceInstrumentedTest {
         }
     }
 
-    private fun launchAcceptanceActivity(): ActivityScenario<MainActivity> {
+    private fun launchAcceptanceActivity(enableVault3D: Boolean = false): ActivityScenario<MainActivity> {
         val intent = Intent(instrumentation.targetContext, MainActivity::class.java).apply {
-            putExtra(MainActivity.EXTRA_DISABLE_VAULT_3D_FOR_UI_ACCEPTANCE, true)
+            if (!enableVault3D) {
+                putExtra(MainActivity.EXTRA_DISABLE_VAULT_3D_FOR_UI_ACCEPTANCE, true)
+            }
         }
         return ActivityScenario.launch(intent)
     }
@@ -462,6 +559,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
         ownerTab: String = "Overview",
         recipientTab: String = "Library",
         showOwnerReveal: Boolean = false,
+        enableVault3D: Boolean = false,
     ) {
         scenario.onActivity { activity ->
             val repository = VaultRepository(
@@ -495,7 +593,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
                     initialRecipientTab = recipientTab,
                     enableWorkspaceRefreshEffects = false,
                     showOwnerAuthorizationReveal = showOwnerReveal,
-                    enableVault3D = false,
+                    enableVault3D = enableVault3D,
                 )
             }
         }
