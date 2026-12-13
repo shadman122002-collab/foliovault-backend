@@ -2349,3 +2349,50 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - Gate 6 independent security assessment: not completed; source review and CI tests are not a professional penetration test.
 - Gate 7 final release: not complete; production application ID, existing production signer/key custody, physical-device acceptance and release-signed APK are unverified.
 - Do not merge PR #8, deploy production, run live migrations, alter production secrets, enable paid services, generate/rotate a production signing key, select the Render workspace, or delete storage objects without separate explicit approval.
+
+
+## 13 December 2026 — source-PDF cleanup outbox, managed storage cap and Owner dashboard integration
+
+### Source durability: source-PDF object cleanup
+- Added `SourceBlobCleanup` and Alembic revision `0013_source_blob_cleanup_outbox`. A source object gets a durable exact-key cleanup reservation before the storage write; the reservation remains locked across the object write and the final Document transaction.
+- On a failed source write or Document commit, the reservation is scheduled for bounded retry. The processor uses `FOR UPDATE SKIP LOCKED`, validates only generated `documents/<UUID>.enc` keys, checks for a surviving Document reference, deletes one exact key, and retains generic retry state on provider failure. It never sweeps a prefix or returns object keys to clients.
+- Added an authenticated Owner-only `POST /api/v1/owner/storage/cleanup` maintenance route with a bounded batch of 25; the route is rate-limited to 10/minute to accommodate dashboard-triggered retry without broadening it into a public cleanup interface.
+- Added backend regression coverage for Document commit failure, failed object deletion with later retry, preservation of referenced objects, invalid-key refusal, Owner authorization and successful upload leaving no stale cleanup intent.
+
+### Managed storage capacity enforcement
+- Added `StorageQuotaLock` and Alembic revision `0014_storage_quota_lock`, with a seeded singleton row to serialize source-PDF and prepared-page object writes across server workers.
+- Added a default application cap of **4,000,000,000 bytes** for managed `documents/` and `prepared-pages/` objects, with a 60-second object-store inventory reconciliation window. The cap is intentionally below the currently documented 5 GB Neon Free per-project object-storage allowance; it is an application guard with headroom, not a claim about account-wide billing or any other objects outside these prefixes.
+- Inventory failure is fail-closed: uploads and page preparation stop rather than guessing available storage. Successful writes update the serialized counter in the same SQL transaction as their document/prepared-page metadata.
+- Added tests for over-cap upload rejection, writer serialization/counter behavior, stale inventory reconciliation and ListBucket/inventory failure. These new tests and migrations are **not yet CI-validated** on the current combined head.
+
+### Owner dashboard integration
+- Added `OwnerStorageCleanupDto`, Retrofit API contract and authenticated repository operation for the cleanup endpoint.
+- Owner Dashboard's existing Storage refresh now attempts the bounded cleanup operation before measuring the current inventory. It still retrieves and displays inventory when a cleanup retry is unavailable; an expired Owner session is handled through the existing session invalidation flow.
+- Dashboard reports the cleanup result without exposing object keys and clears that status when the Owner session or server origin is reset.
+
+### Exact implementation commits (source changes after Run #807 checkout)
+- Welcome/UI acceptance remediation and its test-script change were part of the earlier run #807 checkout: `FolioVaultRoot.kt` accessibility label, Welcome app-window probing/screenshot export and `.github/scripts/android-emulator-validation.sh` shared-storage screenshot collection.
+- Source cleanup/outbox core: `15c3aad5edd8adaf402d78a447b4c661fdf91ee6`, `e772cd1b991c91b6023a0fcd5b9f7e4e4c51d8a1`, `88f917d34c144505f787bb77d0bd29a9d81079d1`, `fdc57f6abf8a71f05906f9886fd8d71104ca8014`, `8ee2fee3d471c8c2427abdc3dd528527f207d0c2`, `fc2da7cdd98780fa3907030def52edfd9b6cf97a`, `e15a7f04080afb23671de4e00eaa370e2212c319`.
+- Capacity model/config/migration/helper/integration/tests: `c59c41aa6cf9fa4c19f5c989ac55822fda7fda4e`, `e4b7dd6a15d2582bb1852b3f1c9fd544b117ece7`, `53d3012f5a6bd7029292acc34aae5e1aac4dc92e`, `0aab8dada3bfe2fe0d0a0ce6ffe9bbf16138eb65`, `bf96282b4bb11ebae23c2ea672b482e9588e5ea3`, `e91d03265db556748ae4cd21b5d47a65a7b20a6c`, `9696379501b27c1163a498d1a93eb423ec6ab9ec`, `cd05a6ffb07fdc5344eeea4789f98043ce3f4e04`, `9d52225997c1e6f8194a6b695fdd2d82ec1d9605`.
+- Android Owner Dashboard cleanup integration: `02862b640e69ca13d0c992dc2461d32dc25e2ff1`, `beb68b603fec237bd86d34bf068abf2ad4cb26e9`, `37a34df345db1c5de0b683750ef0dfa650eee9cc`, `1e58dfdc308e32b1fa6275d71cb761a3d431d10b`, `9ca64c4438fcc44f62578dccc76020c74ce165ac`, `1463c060c6c16984b7e2d4543cfcff98d8d4a356`, `a8136995ec9c5681e716ee2aa186e541141c24c7`, `a1cec25b359dc638db495997ce0f477a502e2442`.
+
+### CI evidence and exact boundary
+- Run #807 / ID `49083928743` checked out `f0aadee1f27426217665dee6d0489801c80ac9af`, before the source cleanup, storage cap and dashboard integration commits listed above.
+- At the latest poll recorded here: SQLite backend compile/API-security tests/Alembic migration lane **passed**; PostgreSQL 18 compile/API-security/concurrency tests/Alembic migration lane **passed**; Android lint + unit/Robolectric + debug APK assembly **passed**; Android 16 instrumentation remained **in progress**. The APK was uploaded by that run, but no final artifact hash or instrumented outcome is claimed here.
+- Run #807 therefore cannot validate any source change committed after its checked-out head. It is not the verification run for the new 0013/0014 migrations or the Owner cleanup API/DTO integration.
+
+### Current state immediately before this record update
+- Working branch head: `a1cec25b359dc638db495997ce0f477a502e2442`; PR #8 is still open, draft and unmerged.
+- Gate 1: cross-OS/Liquid Glass research and 29-image traceability documentation exists. The raw user design text remains truncated at its supplied end; no missing text is invented. Production rights for external background photographs remain to be proven.
+- Gate 2: the Liquid Glass Mother Theme, separate Milky Opal vault shell, FAV natural-scene gradient and Blue System Core remain separate; Owner/Recipient source work continues. Full route/state/action audit and final source completeness review remain.
+- Gate 3: not accepted. Run #803 Welcome instrumentation failed; #807 is running against the Welcome test/screenshot remediation. Even a successful Welcome screenshot does not substitute for full screen-by-screen visuals, fold/landscape, font-scale, TalkBack, contrast, reduced motion and performance acceptance.
+- Gate 4: staging API and real S3-compatible provider read/write/list/latency/session/renewal paths remain unverified. No Render workspace was selected and no staging/production service was changed.
+- Gate 5: Run #807 provides pre-quota-change evidence only. The current head requires a fresh full CI run including revisions 0013/0014 and cleanup/quota tests. Debug signing is not production release signing.
+- Gate 6: no independent professional security assessment or remediation retest has been completed. Bot challenge/privileged step-up/MFA and comprehensive chat abuse moderation remain security gaps to assess; do not claim them closed.
+- Gate 7: production App ID and existing signing-key custody are not confirmed; no physical Android acceptance or production-signed APK is available. AI provider integration remains a separate disabled workstream until privacy, age-eligibility and zero-spend gates are satisfied.
+- No production merge, deployment, live SQL migration, production secret edit, paid service enablement, signing-key generation/rotation or broad storage deletion was performed.
+
+### Next required validation
+- Run a new tagged `[gate3]` full workflow on the combined current source, including Android lint/unit/Robolectric/instrumentation, screenshot PNG validation and debug APK artifact, plus SQLite/PostgreSQL 18 backend tests and the complete migration chain through `0014_storage_quota_lock`.
+- Inspect the exact Android instrumentation XML, actual screenshot pixels and APK artifact; inspect new backend regression counts and both migration logs before updating any gate status.
+- Continue staging/API/security/release work only within the authorization and credential/device prerequisites above.
