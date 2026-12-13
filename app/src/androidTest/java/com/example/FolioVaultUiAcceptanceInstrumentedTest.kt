@@ -8,6 +8,8 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.graphics.Rect
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.activity.compose.setContent
@@ -16,6 +18,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.window.layout.FoldingFeature
+import androidx.window.testing.layout.FoldingFeature as TestFoldingFeature
+import androidx.window.testing.layout.TestWindowLayoutInfo
+import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
 import com.example.data.ChatConversationItemDto
 import com.example.data.ChatMessageItemDto
 import com.example.data.ChatMessagePreviewDto
@@ -47,6 +53,7 @@ import java.io.ByteArrayOutputStream
 import java.io.FileInputStream
 import java.util.Locale
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -60,6 +67,9 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FolioVaultUiAcceptanceInstrumentedTest {
+
+    @get:Rule
+    val windowLayoutInfoPublisherRule = WindowLayoutInfoPublisherRule()
 
     private val instrumentation
         get() = InstrumentationRegistry.getInstrumentation()
@@ -302,6 +312,126 @@ class FolioVaultUiAcceptanceInstrumentedTest {
         }
     }
 
+    @Test
+    fun ownerWorkspaceSupportsHardwareTabFocusTraversal() {
+        enableInteractiveWindowRetrieval()
+        val scenario = launchAcceptanceActivity()
+        try {
+            installHarness(
+                scenario = scenario,
+                role = "owner",
+                ownerState = sampleOwnerState(),
+                recipientState = sampleRecipientState(),
+            )
+            scenario.onActivity { activity -> activity.window.decorView.requestFocus() }
+            injectKey(KeyEvent.KEYCODE_TAB)
+            val firstFocus = focusedControlLabel()
+            assertTrue("First Tab did not focus a named interactive control.", !firstFocus.isNullOrBlank())
+
+            injectKey(KeyEvent.KEYCODE_TAB)
+            val secondFocus = focusedControlLabel()
+            assertTrue("A second Tab did not advance to a different named control.", !secondFocus.isNullOrBlank() && secondFocus != firstFocus)
+            captureDisplay("owner-keyboard-focus")
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun authorizedVaultRevealCompletesWithSystemReducedMotionEnabled() {
+        val previousScale = readShellOutput("settings get global animator_duration_scale").trim()
+        var scenario: ActivityScenario<MainActivity>? = null
+        try {
+            readShellOutput("settings put global animator_duration_scale 0")
+            scenario = launchAcceptanceActivity()
+            installHarness(
+                scenario = scenario,
+                role = "owner",
+                ownerState = sampleOwnerState(),
+                recipientState = sampleRecipientState(),
+                showOwnerReveal = true,
+            )
+            assertVisibleText("Your vault, at a glance", timeoutMillis = 2_000L)
+            captureDisplay("owner-authorized-vault-reduced-motion")
+        } finally {
+            val restoreScale = previousScale.takeIf { it.isNotBlank() && it != "null" } ?: "1.0"
+            readShellOutput("settings put global animator_duration_scale $restoreScale")
+            scenario?.close()
+        }
+    }
+
+    @Test
+    fun ownerWorkspaceRespectsVerticalBookAndHorizontalTabletopHinges() {
+        val originalSize = Regex("Override size: (\\d+x\\d+)")
+            .find(readShellOutput("wm size"))?.groupValues?.get(1)
+        val originalDensity = Regex("Override density: (\\d+)")
+            .find(readShellOutput("wm density"))?.groupValues?.get(1)
+        var scenario: ActivityScenario<MainActivity>? = null
+        try {
+            // A 640 x 800 dp logical display is large enough for both adaptive
+            // hinge layouts. Restore emulator overrides even if an assertion fails.
+            readShellOutput("wm size 1280x1600")
+            readShellOutput("wm density 320")
+            SystemClock.sleep(500L)
+            scenario = launchAcceptanceActivity()
+            installHarness(
+                scenario = scenario,
+                role = "owner",
+                ownerState = sampleOwnerState(),
+                recipientState = sampleRecipientState(),
+            )
+            scenario.onActivity { activity ->
+                assertTrue(
+                    "The emulator display override did not produce a large-screen window.",
+                    activity.resources.configuration.screenWidthDp >= 600 &&
+                        activity.resources.configuration.screenHeightDp >= 520,
+                )
+                val hinge = TestFoldingFeature(
+                    activity = activity,
+                    size = 4,
+                    state = FoldingFeature.State.HALF_OPENED,
+                    orientation = FoldingFeature.Orientation.VERTICAL,
+                )
+                val hingeBounds = Rect(hinge.bounds)
+                windowLayoutInfoPublisherRule.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(hinge)))
+                verticalHingeBounds.set(hingeBounds)
+            }
+            SystemClock.sleep(800L)
+            assertVisibleText("Your vault, at a glance")
+            val verticalNavigation = visibleLabelBounds("Overview")
+            val verticalContent = visibleLabelBounds("Your vault, at a glance")
+            assertTrue("Vertical book posture did not keep Overview navigation on the left side of the hinge.",
+                verticalNavigation != null && verticalNavigation.right <= verticalHingeBounds.left + 16)
+            assertTrue("Vertical book posture did not keep workspace content on the right side of the hinge.",
+                verticalContent != null && verticalContent.left >= verticalHingeBounds.right - 16)
+            captureDisplay("owner-book-fold")
+
+            scenario.onActivity { activity ->
+                val hinge = TestFoldingFeature(
+                    activity = activity,
+                    size = 4,
+                    state = FoldingFeature.State.HALF_OPENED,
+                    orientation = FoldingFeature.Orientation.HORIZONTAL,
+                )
+                val hingeBounds = Rect(hinge.bounds)
+                windowLayoutInfoPublisherRule.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(hinge)))
+                horizontalHingeBounds.set(hingeBounds)
+            }
+            SystemClock.sleep(800L)
+            val horizontalNavigation = visibleLabelBounds("Overview")
+            val horizontalContent = visibleLabelBounds("Your vault, at a glance")
+            assertTrue("Horizontal tabletop posture did not keep workspace content above the hinge.",
+                horizontalContent != null && horizontalContent.bottom <= horizontalHingeBounds.top + 16)
+            assertTrue("Horizontal tabletop posture did not keep navigation below the hinge.",
+                horizontalNavigation != null && horizontalNavigation.top >= horizontalHingeBounds.bottom - 16)
+            captureDisplay("owner-tabletop")
+        } finally {
+            scenario?.close()
+            readShellOutput(if (originalSize != null) "wm size $originalSize" else "wm size reset")
+            readShellOutput(if (originalDensity != null) "wm density $originalDensity" else "wm density reset")
+        }
+    }
+
     private fun launchAcceptanceActivity(): ActivityScenario<MainActivity> {
         val intent = Intent(instrumentation.targetContext, MainActivity::class.java).apply {
             putExtra(MainActivity.EXTRA_DISABLE_VAULT_3D_FOR_UI_ACCEPTANCE, true)
@@ -355,6 +485,70 @@ class FolioVaultUiAcceptanceInstrumentedTest {
             }
         }
         SystemClock.sleep(900L)
+    }
+
+    private val verticalHingeBounds = Rect()
+    private val horizontalHingeBounds = Rect()
+
+    private fun injectKey(keyCode: Int) {
+        val downTime = SystemClock.uptimeMillis()
+        val down = KeyEvent(downTime, downTime, KeyEvent.ACTION_DOWN, keyCode, 0)
+        val up = KeyEvent(downTime, downTime + 1L, KeyEvent.ACTION_UP, keyCode, 0)
+        assertTrue("Could not inject key-down event $keyCode.", instrumentation.uiAutomation.injectInputEvent(down, true))
+        assertTrue("Could not inject key-up event $keyCode.", instrumentation.uiAutomation.injectInputEvent(up, true))
+        SystemClock.sleep(120L)
+    }
+
+    private fun findFocusedLabel(node: AccessibilityNodeInfo): String? {
+        if (node.isFocused) {
+            val label = node.text?.toString()?.trim().takeUnless { it.isNullOrBlank() }
+                ?: node.contentDescription?.toString()?.trim().takeUnless { it.isNullOrBlank() }
+            if (!label.isNullOrBlank()) return label
+        }
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            try {
+                val label = findFocusedLabel(child)
+                if (!label.isNullOrBlank()) return label
+            } finally {
+                child.recycle()
+            }
+        }
+        return null
+    }
+
+    private fun focusedControlLabel(): String? {
+        val roots = accessibilityRoots()
+        return try {
+            roots.firstNotNullOfOrNull(::findFocusedLabel)
+        } finally {
+            roots.forEach(AccessibilityNodeInfo::recycle)
+        }
+    }
+
+    private fun findVisibleLabelBounds(node: AccessibilityNodeInfo, expected: String): Rect? {
+        if (matchesLabel(node, expected)) {
+            return Rect().also(node::getBoundsInScreen)
+        }
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            try {
+                val bounds = findVisibleLabelBounds(child, expected)
+                if (bounds != null) return bounds
+            } finally {
+                child.recycle()
+            }
+        }
+        return null
+    }
+
+    private fun visibleLabelBounds(expected: String): Rect? {
+        val roots = accessibilityRoots()
+        return try {
+            roots.firstNotNullOfOrNull { findVisibleLabelBounds(it, expected) }
+        } finally {
+            roots.forEach(AccessibilityNodeInfo::recycle)
+        }
     }
 
     private fun sampleBinding() = PersistedDeviceBinding(
