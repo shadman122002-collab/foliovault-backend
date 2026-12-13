@@ -6,13 +6,88 @@ import re
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Document, SourceBlobCleanup
+from app.models import Document, SourceBlobCleanup, StorageQuotaLock
 
 _SOURCE_BLOB_KEY_RE = re.compile(
     r"^documents/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})[.]enc$"
 )
 UPLOAD_INTENT_LEASE = timedelta(minutes=15)
 CLEANUP_BATCH_LIMIT = 25
+
+STORAGE_INVENTORY_REFRESH_INTERVAL = timedelta(seconds=60)
+
+
+class StorageQuotaExceeded(RuntimeError):
+    """A managed-object write would exceed the configured zero-spend storage cap."""
+
+
+class StorageQuotaUnavailable(RuntimeError):
+    """The live managed-object inventory could not be measured safely."""
+
+
+def lock_storage_capacity(
+    db: Session,
+    store,
+    additional_bytes: int,
+    max_managed_bytes: int,
+    *,
+    now: datetime | None = None,
+) -> StorageQuotaLock:
+    """Lock quota writers, refresh inventory when stale, and reject over-cap writes.
+
+    Callers must keep this SQL transaction open through object write and metadata
+    commit. The singleton row serializes source-PDF uploads and prepared-page writes
+    across server workers; only managed prefixes count toward the 4 GB application
+    cap, deliberately leaving provider quota headroom.
+    """
+    if additional_bytes < 0 or max_managed_bytes <= 0:
+        raise ValueError("Storage quota limits and reservation sizes must be positive.")
+    current = now or datetime.now(timezone.utc)
+    quota_lock = db.scalar(
+        select(StorageQuotaLock)
+        .where(StorageQuotaLock.id == 1)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if quota_lock is None:
+        quota_lock = StorageQuotaLock(
+            id=1,
+            managed_bytes=0,
+            last_reconciled_at=None,
+            updated_at=current,
+        )
+        db.add(quota_lock)
+        db.flush()
+
+    last_reconciled = quota_lock.last_reconciled_at
+    if last_reconciled is not None and last_reconciled.tzinfo is None:
+        last_reconciled = last_reconciled.replace(tzinfo=timezone.utc)
+    refresh_required = (
+        last_reconciled is None
+        or current - last_reconciled >= STORAGE_INVENTORY_REFRESH_INTERVAL
+    )
+    if refresh_required:
+        try:
+            inventory = store.get_inventory(("documents/", "prepared-pages/"))
+            measured_bytes = sum(max(0, int(byte_count)) for _, byte_count in inventory.values())
+        except Exception as exc:
+            raise StorageQuotaUnavailable("Managed object storage usage could not be measured.") from exc
+        quota_lock.managed_bytes = measured_bytes
+        quota_lock.last_reconciled_at = current
+
+    if quota_lock.managed_bytes + additional_bytes > max_managed_bytes:
+        raise StorageQuotaExceeded("Managed object storage has reached its configured limit.")
+
+    quota_lock.updated_at = current
+    return quota_lock
+
+
+def record_managed_storage_write(quota_lock: StorageQuotaLock, stored_bytes: int) -> None:
+    """Update the locked counter in the same transaction as the object metadata row."""
+    if stored_bytes < 0:
+        raise ValueError("Stored byte count cannot be negative.")
+    quota_lock.managed_bytes += stored_bytes
+    quota_lock.updated_at = datetime.now(timezone.utc)
 
 
 def is_managed_source_blob_key(blob_key: str) -> bool:
