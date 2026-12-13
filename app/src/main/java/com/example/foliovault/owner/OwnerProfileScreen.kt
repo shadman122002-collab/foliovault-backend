@@ -140,32 +140,48 @@ fun OwnerProfileScreen(
                 Slider(value = horizontal, onValueChange = { horizontal = it }, valueRange = -1f..1f, modifier = Modifier.semantics { contentDescription = "Horizontal portrait crop"; stateDescription = "${(horizontal * 100).toInt()} percent" })
                 Text("Vertical crop", color = ProfileInk, fontSize = 12.sp)
                 Slider(value = vertical, onValueChange = { vertical = it }, valueRange = -1f..1f, modifier = Modifier.semantics { contentDescription = "Vertical portrait crop"; stateDescription = "${(vertical * 100).toInt()} percent" })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { pending?.takeIf { !it.isRecycled }?.recycle(); pending = null; status = null }) { Text("Cancel") }
-                    Button(
-                        onClick = {
-                            val source = pending ?: return@Button
-                            saving = true
-                            error = null
-                            scope.launch {
-                                try {
-                                    withContext(Dispatchers.IO) { saveCroppedAvatar(source, zoom, horizontal, vertical, avatarFile) }
-                                    val updated = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(avatarFile.absolutePath) }
-                                    avatar?.takeIf { !it.isRecycled }?.recycle()
-                                    avatar = updated
-                                    pending?.takeIf { !it.isRecycled }?.recycle()
-                                    pending = null
-                                    status = "Portrait saved locally."
-                                } catch (failure: Exception) {
-                                    error = failure.message ?: "Could not save the portrait."
-                                } finally {
-                                    saving = false
-                                }
+                val cancelCrop: () -> Unit = {
+                    pending?.takeIf { !it.isRecycled }?.recycle()
+                    pending = null
+                    status = null
+                }
+                val saveCrop: () -> Unit = {
+                    pending?.let { source ->
+                        saving = true
+                        error = null
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { saveCroppedAvatar(source, zoom, horizontal, vertical, avatarFile) }
+                                val updated = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(avatarFile.absolutePath) }
+                                avatar?.takeIf { !it.isRecycled }?.recycle()
+                                avatar = updated
+                                pending?.takeIf { !it.isRecycled }?.recycle()
+                                pending = null
+                                status = "Portrait saved locally."
+                            } catch (failure: Exception) {
+                                error = failure.message ?: "Could not save the portrait."
+                            } finally {
+                                saving = false
                             }
-                        },
-                        enabled = !saving,
-                    ) {
-                        if (saving) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("Save portrait")
+                        }
+                    }
+                }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val stackCropActions = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.5f
+                    if (stackCropActions) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(onClick = cancelCrop, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+                            Button(onClick = saveCrop, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
+                                if (saving) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("Save portrait")
+                            }
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = cancelCrop) { Text("Cancel") }
+                            Button(onClick = saveCrop, enabled = !saving) {
+                                if (saving) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("Save portrait")
+                            }
+                        }
                     }
                 }
             } else {
