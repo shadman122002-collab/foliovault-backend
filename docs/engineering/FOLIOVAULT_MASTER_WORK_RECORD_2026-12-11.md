@@ -3209,3 +3209,13 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Confirmed workflow policy: on the isolated work branch only, both Android and backend jobs run when the push head commit message includes `[gate3]`; workflow-dispatch runs require the corresponding boolean inputs. This does not apply to production/main.
 - The ActivityScenario route isolation fix, `/data/local/tmp` screenshot export fix and their CI script changes are present in the current source branch. This documentation checkpoint carries the required `[gate3]` commit marker so the latest head is eligible for Gate 3 CI.
 - No pass status is inferred from the skipped run. Gate 3 remains OPEN until the newly triggered exact-head workflow completes, screenshots are reviewed, and manual/physical-device checks are recorded.
+
+
+## 2026-12-14 — Real SceneView/Filament rendered acceptance
+
+- Run #977 artifact inspection confirmed that its standalone Welcome screenshot was the initial server-connection form, not the connected 3D chamber. All synthetic route captures in that run suppressed SceneView. Therefore no actual 3D vault frame had yet been accepted.
+- Added a dedicated current instrumentation path that launches the real debug MainActivity without the renderer-suppression extra, injects only synthetic, test-local connected state, and renders the connected Welcome camera approach with SceneView/Filament enabled.
+- Added a second production-composable render using the same actual 3D renderer inside the authenticated Owner authorization reveal. The test captures while the chamber animation is still opening, then verifies the reveal completes into Owner Overview.
+- Added actual rendered artifacts `welcome-3d-vault.png` and `owner-authorized-vault-3d-reveal.png` to the mandatory screenshot manifest. Total required images: 22.
+- Added Android `Window.OnFrameMetricsAvailableListener` sampling around the Welcome 3D render. It logs sample count, p50, p95 and maximum Android window frame duration. This is a CI UI-frame diagnostic only; it is not represented as a GPU benchmark and cannot substitute for physical-handset GPU/frame-time/thermal profiling.
+- The two new real-renderer test paths and 22-image manifest await exact-head CI. A CI renderer failure will be diagnosed from the test report and emulator logcat; it will not be converted into a pass by disabling the production default renderer.
