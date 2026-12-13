@@ -2574,3 +2574,38 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 - Backend Gate 5 remains open until both SQL lanes pass with the corrected tests, revisions `0013` and `0014`, and the new storage quota/cache invalidation/deletion coverage.
 - Android screenshot pipeline and UI acceptance remain pending. No PNG pixels, current-head instrumentation result or release APK have yet been verified.
 - No production merge/deployment/live migration or production secret/signing change was performed.
+
+
+## 13 December 2026 — cleanup audit event, full action-call-site check and Gate 3 queue state
+
+### Owner storage cleanup security audit
+- The Owner-only `POST /api/v1/owner/storage/cleanup` route now emits `SOURCE_OBJECT_CLEANUP_RUN` after a completed bounded cleanup pass.
+- The audit record stores a generated run UUID, the authenticated Owner session, and aggregate counts only (`checked`, `deleted`, `preserved`, `retry_pending`, `blocked`). It does not store object keys, bucket names, object metadata or raw provider errors.
+- If the audit write fails, the endpoint returns HTTP 503 `SOURCE_OBJECT_CLEANUP_AUDIT_FAILED` with retry-safe wording. Exact-key cleanup remains idempotent.
+- Backend regression test asserts the Owner-attributed audit event exists, contains the aggregate deletion count, and does not contain the storage object key.
+- Source/test commits: `7a21ed3fc00d57a4a7d1c40ffdb1a3efa6906c5e`, `c97d6d6b5455724ab80d4d509e74f75efd84af04`.
+
+### Owner/Recipient public action cross-check
+- A fresh source read compared the public methods declared by the active ViewModels against the active presentation and lifecycle files:
+  - OwnerViewModel: **43 public methods, 43 with an active call-site reference; 0 unmatched**.
+  - RecipientViewModel: **26 public methods, 26 with an active call-site reference; 0 unmatched**.
+- Owner UI references are in the active Root, Owner Profile and Owner Security composables; Recipient references are in Root and Protected Reader; viewer pause/resume lifecycle is referenced by MainActivity.
+- The full names/hashes and evidence boundary were added to `FOLIOVAULT_VIEWMODEL_UI_ACTION_TRACEABILITY_MATRIX_2026-12-11.md` (commit `8aa98b63273f937666cbb3e759b4dba114f186d4`).
+- This is a lexical declaration/call-site audit only. It is not proof of Kotlin compilation, reachability in every UI state, API success, runtime concurrency, TalkBack or physical-device acceptance.
+
+### Latest workflow / queue state
+- PR #8 exact head at the latest status fetch: `8aa98b63273f937666cbb3e759b4dba114f186d4`; state **open**, draft=true, merged=false.
+- Gate 3 run #871 / ID `49087309846` was queued on checkout `8aa98b63273f937666cbb3e759b4dba114f186d4` and had no jobs allocated at the latest poll. It is exact-head for the action-call-site matrix and the Owner storage cleanup audit implementation/test.
+- A stale Run #857 / ID `49086462573` still holds the earlier Gate 3 workflow's concurrency group while Android 16 instrumented execution is in progress. Its backend lanes failed on the older checkout for the two test expectation/configuration issues already recorded above. A GitHub workflow cancellation action is not exposed in the connected toolset; no unsupported cancellation request was sent.
+- Current test fixes in source: 1 MiB over-quota fixture plus one Settings cache reset, and the lost-commit-acknowledgement test expects HTTP 201 Created and confirms the single committed document/object remains. These changes are on the current head only after #857's checkout and still require a new backend pass.
+- The pending #871 run has not produced a success/failure result. Do not claim that the current code, audit event or latest tests passed yet.
+
+### Current gate status
+- Gate 1: research and 29-reference map are documented; the user-supplied UI text is truncated at its provided end, and missing text is not invented.
+- Gate 2: public Owner/Recipient action references have no lexical orphans; complete visual/state/API reachability and remaining source completeness are not yet accepted.
+- Gate 3: not accepted. The Welcome capture pipeline was corrected after Run #807 and must be validated on a current run; the old #857 emulator is still in progress. Even a valid Welcome screenshot does not establish whole-app visual, fold, font-scale, TalkBack, reduced-motion, Reader or performance acceptance.
+- Gate 4: Render/Neon staging service and real S3-compatible operation remain unverified; workspace selection is not authorised.
+- Gate 5: current combined SQLite/PostgreSQL18 migrations/tests and Android instrumentation/lint/Robolectric/APK have no completed exact-head passing run yet.
+- Gate 6: independent professional security assessment/retest remains absent; server-side bot challenge, privileged MFA/step-up and production attestation are open.
+- Gate 7: production App ID/signer custody, physical Android acceptance and production-signed APK remain unverified. AI provider integrations remain disabled until privacy, age-eligibility and cost approval.
+- No merge, production deployment, live migration, production secret/signer edit, paid enablement or broad storage deletion occurred.
