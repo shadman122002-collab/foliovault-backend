@@ -2683,3 +2683,12 @@ No merge, production deployment, live migration, production secret/signing edit,
 8. AI remains design/research only until intended audience enforcement, provider eligibility/terms, privacy/retention/region, hard zero-spend, evaluation and explicit provider-integration approval are all satisfied. Protected PDF data remains excluded.
 
 No source runtime change, test pass, production action, PR merge or release was claimed in this checkpoint.
+
+
+## 13 December 2026 — Android CI timeout hardening
+
+- Inspected the checked-in reusable workflow `.github/workflows/android-validation.yml` and the live Android job from run #872. The job had no explicit job or long-step timeout; it remained in the combined lint/Robolectric/debug APK step, while emulator instrumentation had not started. The active job log endpoint returned `BlobNotFound` while the step was running, so no root cause for the long execution is claimed.
+- Added bounded CI execution limits in `.github/workflows/android-validation.yml` (commit `48692d776effa7f647b99b88e1eb2f79bd00b880`): Android job 90 minutes; Gradle lint/Robolectric/debug APK step 45 minutes; Android emulator instrumentation step 30 minutes. These limits make future runs fail visibly rather than remaining indefinitely in a single long step. They do not repair or cancel the already-running #872 job.
+- Run #872 / ID `49087663906` remains in progress on older HEAD `9f9a2341fe5355f66f71557d192b057f6a9e1de6`. Its SQLite and PostgreSQL 18 jobs both completed successfully; Android step 9 remains in progress and step 15 (instrumentation) has not started. Its backend success is historical partial evidence only.
+- Runs #874–#876 were cancelled as newer commits arrived. Run #877 / ID `49088921890` was pending on workflow-timeout hardening HEAD `48692d776effa7f647b99b88e1eb2f79bd00b880` at the latest poll. The exact current head still has no passing Android or backend result.
+- No app source code, production configuration, provider key, billing setting, production database or deployment was changed by this CI hardening commit.
