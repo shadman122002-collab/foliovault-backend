@@ -2650,17 +2650,17 @@ private fun RecipientChatConversationPane(
                     val stackActions = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.5f
                     if (stackActions) {
                         Column(Modifier.fillMaxWidth()) {
-                            if (timeline.isClosed) TextButton(onClick = { vm.manageChatConversation(binding, "reopen") }, enabled = !state.isChatBusy, modifier = Modifier.fillMaxWidth()) { Text("Reopen") }
-                            else TextButton(onClick = { vm.manageChatConversation(binding, "close") }, enabled = !state.isChatBusy, modifier = Modifier.fillMaxWidth()) { Text("Close") }
-                            if (timeline.blockedByRecipient) TextButton(onClick = { vm.manageChatConversation(binding, "unblock") }, enabled = !state.isChatBusy, modifier = Modifier.fillMaxWidth()) { Text("Unblock") }
-                            else TextButton(onClick = { vm.manageChatConversation(binding, "block") }, enabled = !state.isChatBusy, modifier = Modifier.fillMaxWidth()) { Text("Block") }
+                            if (timeline.isClosed) TextButton(onClick = { vm.manageChatConversation(binding, "reopen") }, enabled = !state.isChatBusy && !state.chatTimelineLoadFailed, modifier = Modifier.fillMaxWidth()) { Text("Reopen") }
+                            else TextButton(onClick = { vm.manageChatConversation(binding, "close") }, enabled = !state.isChatBusy && !state.chatTimelineLoadFailed, modifier = Modifier.fillMaxWidth()) { Text("Close") }
+                            if (timeline.blockedByRecipient) TextButton(onClick = { vm.manageChatConversation(binding, "unblock") }, enabled = !state.isChatBusy && !state.chatTimelineLoadFailed, modifier = Modifier.fillMaxWidth()) { Text("Unblock") }
+                            else TextButton(onClick = { vm.manageChatConversation(binding, "block") }, enabled = !state.isChatBusy && !state.chatTimelineLoadFailed, modifier = Modifier.fillMaxWidth()) { Text("Block") }
                         }
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (timeline.isClosed) TextButton(onClick = { vm.manageChatConversation(binding, "reopen") }, enabled = !state.isChatBusy) { Text("Reopen") }
-                            else TextButton(onClick = { vm.manageChatConversation(binding, "close") }, enabled = !state.isChatBusy) { Text("Close") }
-                            if (timeline.blockedByRecipient) TextButton(onClick = { vm.manageChatConversation(binding, "unblock") }, enabled = !state.isChatBusy) { Text("Unblock") }
-                            else TextButton(onClick = { vm.manageChatConversation(binding, "block") }, enabled = !state.isChatBusy) { Text("Block") }
+                            if (timeline.isClosed) TextButton(onClick = { vm.manageChatConversation(binding, "reopen") }, enabled = !state.isChatBusy && !state.chatTimelineLoadFailed) { Text("Reopen") }
+                            else TextButton(onClick = { vm.manageChatConversation(binding, "close") }, enabled = !state.isChatBusy && !state.chatTimelineLoadFailed) { Text("Close") }
+                            if (timeline.blockedByRecipient) TextButton(onClick = { vm.manageChatConversation(binding, "unblock") }, enabled = !state.isChatBusy && !state.chatTimelineLoadFailed) { Text("Unblock") }
+                            else TextButton(onClick = { vm.manageChatConversation(binding, "block") }, enabled = !state.isChatBusy && !state.chatTimelineLoadFailed) { Text("Block") }
                         }
                     }
                 }
@@ -2680,12 +2680,12 @@ private fun RecipientChatConversationPane(
                         moderationStatus = message.moderationStatus,
                         isSeen = message.senderRole.equals("recipient", true) && message.readAt != null,
                         onReport = { vm.reportChatMessage(binding, message.id) },
-                        reportEnabled = !state.isChatBusy,
+                        reportEnabled = !state.isChatBusy && !state.chatTimelineLoadFailed,
                     )
                 }
             }
             val canSend = timeline.requestStatus.equals("accepted", true) && !timeline.isClosed &&
-                !timeline.blockedByOwner && !timeline.blockedByRecipient
+                !timeline.blockedByOwner && !timeline.blockedByRecipient && !state.chatTimelineLoadFailed
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = draft,
