@@ -18,9 +18,61 @@ TEST_STATUS=0
 ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest || TEST_STATUS=$?
 
 SCREENSHOT_STATUS=0
-rm -f "$SCREENSHOT_DIR/welcome-api36.png" "$SCREENSHOT_DIR/screenshot-pull-error.txt"
-adb pull "$DEVICE_SCREENSHOT" "$SCREENSHOT_DIR/welcome-api36.png" \
-  2> "$SCREENSHOT_DIR/screenshot-pull-error.txt" || SCREENSHOT_STATUS=$?
+rm -f "$SCREENSHOT_DIR/welcome-api36.png" "$SCREENSHOT_DIR/screenshot-pull-error.txt" \
+  "$SCREENSHOT_DIR/screenshot-install-error.txt" "$SCREENSHOT_DIR/screenshot-launch-error.txt"
+
+APP_ID=""
+if ! APP_ID="$(python3 - <<'PY'
+from pathlib import Path
+import re
+
+content = Path("app/build.gradle.kts").read_text(encoding="utf-8")
+match = re.search(r'(?m)^\\s*applicationId\\s*=\\s*"([^"]+)"', content)
+if match is None:
+    raise SystemExit("Could not derive applicationId from app/build.gradle.kts.")
+print(match.group(1))
+PY
+)"; then
+  echo "Could not determine the debug application ID."
+  SCREENSHOT_STATUS=1
+fi
+
+DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
+if [[ -n "$APP_ID" && "$SCREENSHOT_STATUS" -eq 0 ]]; then
+  if [[ ! -s "$DEBUG_APK" ]]; then
+    echo "The debug APK is missing; cannot relaunch the production Activity for screenshot capture."
+    SCREENSHOT_STATUS=1
+  else
+    # connectedDebugAndroidTest may remove the target APK during runner teardown.
+    # Reinstall the same validated debug APK, launch the real Welcome Activity,
+    # then let adb (shell identity) capture the rendered display. No app storage
+    # permission or app-side shell-command handoff is required.
+    adb install -r "$DEBUG_APK" > "$SCREENSHOT_DIR/screenshot-install-error.txt" 2>&1 || SCREENSHOT_STATUS=$?
+    if [[ "$SCREENSHOT_STATUS" -eq 0 ]]; then
+      adb shell am force-stop "$APP_ID" || SCREENSHOT_STATUS=$?
+    fi
+    if [[ "$SCREENSHOT_STATUS" -eq 0 ]]; then
+      adb shell am start -W -n "$APP_ID/com.example.MainActivity" \
+        > "$SCREENSHOT_DIR/screenshot-launch-error.txt" 2>&1 || SCREENSHOT_STATUS=$?
+    fi
+    if [[ "$SCREENSHOT_STATUS" -eq 0 ]]; then
+      # SceneView/Filament needs a few real frames after cold process launch.
+      sleep 12
+      adb shell dumpsys activity activities > "$OUTPUT_DIR/activity-before-screenshot.txt" 2>&1 || true
+      if ! grep -q "$APP_ID/com.example.MainActivity" "$OUTPUT_DIR/activity-before-screenshot.txt"; then
+        echo "The FolioVault MainActivity was not the resumed activity at screenshot time."
+        SCREENSHOT_STATUS=1
+      fi
+    fi
+    if [[ "$SCREENSHOT_STATUS" -eq 0 ]]; then
+      adb shell screencap -p "$DEVICE_SCREENSHOT" || SCREENSHOT_STATUS=$?
+    fi
+    if [[ "$SCREENSHOT_STATUS" -eq 0 ]]; then
+      adb pull "$DEVICE_SCREENSHOT" "$SCREENSHOT_DIR/welcome-api36.png" \
+        2> "$SCREENSHOT_DIR/screenshot-pull-error.txt" || SCREENSHOT_STATUS=$?
+    fi
+  fi
+fi
 if [[ "$SCREENSHOT_STATUS" -ne 0 || ! -s "$SCREENSHOT_DIR/welcome-api36.png" ]]; then
   echo "The instrumented test did not produce a readable Welcome screenshot artifact."
   if [[ "$TEST_STATUS" -eq 0 ]]; then TEST_STATUS=1; fi
