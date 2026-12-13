@@ -356,7 +356,7 @@ def owner_storage_check(
 @limiter.limit("10/minute")
 def owner_storage_cleanup(
     request: Request,
-    _owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
@@ -372,6 +372,36 @@ def owner_storage_cleanup(
                 "message": "Source-object cleanup could not be completed. Pending exact-key intents were retained for retry.",
             },
         ) from exc
+
+    # Audit only aggregate counts and the authenticated Owner session; never
+    # persist raw storage keys, bucket names, object metadata or provider errors.
+    try:
+        db.add(
+            SecurityAuditEvent(
+                event_type="SOURCE_OBJECT_CLEANUP_RUN",
+                subject_type="storage_cleanup",
+                subject_id=str(uuid.uuid4()),
+                reason=(
+                    "Owner retried exact-key storage cleanup: "
+                    f"checked={summary['checked']}, deleted={summary['deleted']}, "
+                    f"preserved={summary['preserved']}, retry_pending={summary['retry_pending']}, "
+                    f"blocked={summary['blocked']}."
+                ),
+                owner_session_id=owner.session.id,
+                created_at=datetime.now(timezone.utc),
+            )
+        )
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "SOURCE_OBJECT_CLEANUP_AUDIT_FAILED",
+                "message": "The cleanup attempt completed or was safely retried, but its audit record could not be saved. Retry is safe.",
+            },
+        ) from exc
+
     return {"status": "completed", **summary}
 
 
