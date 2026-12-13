@@ -1749,10 +1749,24 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
         else if (state.isActivityBusy) item { LoadingState("Loading notifications") }
         else if (state.activityNotificationsError == null) item { EmptyState("No notifications yet", "Owner activity notifications will appear here when available.") }
         items(state.activityNotifications, key = { it.id }) { note ->
+            val linkedRequest = state.renewalRequests.firstOrNull { it.id == note.relatedId }
             StableSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
                 Text(note.title, color = Ink, fontWeight = FontWeight.SemiBold)
                 Text(note.body, color = MutedInk, fontSize = 12.sp)
                 Text(note.createdAt, color = MutedInk, fontSize = 10.sp)
+                if (note.notificationType == "RENEWAL_REQUESTED") {
+                    TextButton(
+                        onClick = {
+                            if (linkedRequest?.status.equals("pending", ignoreCase = true)) {
+                                pendingDescription = linkedRequest!!.documentTitle + " for " + linkedRequest.recipientLabel
+                                pendingDecision = linkedRequest.id to true
+                            } else {
+                                vm.refreshActivity()
+                            }
+                        },
+                        enabled = !state.isActivityBusy,
+                    ) { Text(if (linkedRequest?.status.equals("pending", true)) "Review renewal request" else "Refresh request status") }
+                }
                 if (!note.isRead) TextButton(onClick = { vm.markActivityNotificationRead(note.id) }, enabled = !state.isActivityBusy) { Text("Mark as read") }
             }
         }
@@ -2434,10 +2448,17 @@ private fun RecipientNotifications(state: RecipientUiState, bindings: List<Persi
             }
         }
         items(state.notifications, key = { it.id }) { n ->
+            val linkedBinding = activeBindings.firstOrNull { it.deviceId == n.deviceId }
             StableSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
                 Text(n.title, color = Ink, fontWeight = FontWeight.SemiBold)
                 Text(n.body, color = MutedInk, fontSize = 12.sp)
                 Text(n.createdAt, color = MutedInk, fontSize = 10.sp)
+                if (linkedBinding != null && n.relatedId != null) {
+                    TextButton(
+                        onClick = { vm.openProtectedDocument(linkedBinding) },
+                        enabled = !state.isBusy && !state.isPreparingDocument,
+                    ) { Text("Open related protected PDF") }
+                }
                 if (!n.isRead) TextButton(onClick = { vm.markNotificationRead(activeBindings, n) }, enabled = !state.isNotificationsBusy) { Text("Mark as read") }
             }
         }
