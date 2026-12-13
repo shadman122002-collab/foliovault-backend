@@ -352,7 +352,7 @@ def owner_storage_check(
 
 
 @app.post("/api/v1/owner/storage/cleanup")
-@limiter.limit("3/hour")
+@limiter.limit("10/minute")
 def owner_storage_cleanup(
     request: Request,
     _owner: AuthorizedOwnerContext = Depends(require_owner_session),
