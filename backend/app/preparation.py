@@ -11,6 +11,12 @@ from app.database import SessionLocal
 from app.models import DeviceBinding, Document, DocumentPreparation, PreparedPage, PreparedPageCleanup, VaultNotification
 from app.renderer import render_watermarked_page_png
 from app.storage import get_blob_store
+from app.source_blob_cleanup import (
+    StorageQuotaExceeded,
+    StorageQuotaUnavailable,
+    lock_storage_capacity,
+    record_managed_storage_write,
+)
 
 
 def _delete_or_track_orphan(
@@ -288,8 +294,15 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 _delete_or_track_orphan(db, store, device_id, document_id, blob_key)
                 return
 
+            quota_lock = lock_storage_capacity(
+                db,
+                store,
+                len(encrypted_png),
+                settings.MAX_MANAGED_STORAGE_BYTES,
+            )
             progress_at = datetime.now(timezone.utc)
             store.put_encrypted_blob(blob_key, encrypted_png)
+            record_managed_storage_write(quota_lock, len(encrypted_png))
             db.add(
                 PreparedPage(
                     device_id=device_id,
@@ -342,6 +355,28 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 )
             db.commit()
 
+    except StorageQuotaExceeded:
+        db.rollback()
+        job = db.scalar(
+            select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
+        )
+        if job is not None and job.status == "processing" and job.worker_token == worker_token:
+            job.status = "failed"
+            job.worker_token = None
+            job.last_error = "The managed encrypted-storage allowance is full. Contact the Owner before retrying PDF preparation."
+            job.updated_at = datetime.now(timezone.utc)
+            db.commit()
+    except StorageQuotaUnavailable:
+        db.rollback()
+        job = db.scalar(
+            select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
+        )
+        if job is not None and job.status == "processing" and job.worker_token == worker_token:
+            job.status = "failed"
+            job.worker_token = None
+            job.last_error = "Encrypted storage usage could not be verified. Retry PDF preparation after storage health is restored."
+            job.updated_at = datetime.now(timezone.utc)
+            db.commit()
     except Exception:
         db.rollback()
         job = db.scalar(
