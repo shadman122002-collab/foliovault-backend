@@ -2881,3 +2881,12 @@ No merge, deployment, live migration, production secret/signer edit, paid-servic
 - Re-fetched Root and OwnerViewModel source for the hydration and independent refresh paths. This is source-level lifecycle reasoning only; no Kotlin compilation or runtime scheduling/race test was performed.
 - Continue the final Gate 2 route × state × action reconciliation, checking the active ViewModel/API response contract and visible UI state without inventing new product behavior.
 - No build, lint, test, screenshot, APK, staging request, migration or deployment was run. Gate 2 remains **in progress**.
+
+
+## 13 December 2026 — Owner Profile crop save lifecycle guard
+
+- The portrait crop's zoom/horizontal/vertical sliders and Cancel button are now disabled while asynchronous Save is active. This prevents the pending bitmap from being recycled by Cancel while the background save operation is reading it, and prevents crop parameters changing mid-save.
+- Both compact and wide action layouts apply the same Cancel guard; Save already remained disabled while saving.
+- The bitmap crop/save algorithm, local file path, error reporting and bitmap disposal on success remain unchanged.
+- Commit: `c886075ab2b51edd881899bbe7168f3b82f1a500`.
+- Source read-back and commit diff confirm the guard. No compile, test, memory/race instrumentation or runtime profile was run. Gate 2 remains in progress.
