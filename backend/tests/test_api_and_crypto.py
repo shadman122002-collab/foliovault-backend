@@ -2203,6 +2203,41 @@ def test_storage_quota_serializes_writes_and_reconciles_stale_inventory():
         assert persisted.managed_bytes == 10
 
 
+def test_exact_key_cleanup_invalidates_cached_storage_inventory():
+    store = _FailingDeleteBlobStore()
+    store.fail_deletes = False
+    now = datetime.now(timezone.utc)
+    blob_key = f"documents/{uuid.uuid4()}.enc"
+    store.objects[blob_key] = b"expired-source-object"
+
+    with SessionLocal() as db:
+        db.add(
+            StorageQuotaLock(
+                id=1,
+                managed_bytes=len(store.objects[blob_key]),
+                last_reconciled_at=now,
+                updated_at=now,
+            )
+        )
+        db.add(
+            SourceBlobCleanup(
+                blob_key=blob_key,
+                attempt_count=0,
+                cleanup_after=now - timedelta(seconds=1),
+                created_at=now - timedelta(minutes=1),
+                updated_at=now,
+            )
+        )
+        db.commit()
+
+        summary = process_source_blob_cleanup(db, store, limit=5, now=now)
+        assert summary["deleted"] == 1
+        quota = db.get(StorageQuotaLock, 1)
+        assert quota is not None
+        assert quota.last_reconciled_at is None
+        assert blob_key not in store.objects
+
+
 def test_storage_quota_fails_closed_when_inventory_is_unavailable():
     class UnavailableInventoryStore(_FailingDeleteBlobStore):
         def get_inventory(self, prefixes):
