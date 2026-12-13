@@ -98,6 +98,7 @@ from app.storage import get_blob_store
 from app.source_blob_cleanup import (
     StorageQuotaExceeded,
     StorageQuotaUnavailable,
+    invalidate_storage_inventory,
     lock_storage_capacity,
     process_source_blob_cleanup,
     record_managed_storage_write,
@@ -1195,6 +1196,7 @@ def revoke_device(
         blob_store = None
 
     cleanup_failures = 0
+    deleted_any_prepared = False
     for prepared in prepared_pages:
         if blob_store is None:
             cleanup_failures += 1
@@ -1205,6 +1207,7 @@ def revoke_device(
             cleanup_failures += 1
         else:
             db.delete(prepared)
+            deleted_any_prepared = True
 
     # Also purge page objects from stale workers whose PreparedPage insert was fenced.
     for orphan in orphaned_pages:
@@ -1217,6 +1220,10 @@ def revoke_device(
             cleanup_failures += 1
         else:
             db.delete(orphan)
+            deleted_any_prepared = True
+
+    if deleted_any_prepared:
+        invalidate_storage_inventory(db)
 
     prep = db.scalar(
         select(DocumentPreparation).where(
