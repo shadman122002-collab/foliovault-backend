@@ -2782,3 +2782,28 @@ No merge, deployment, live migration, production secret/signer edit, paid-servic
 ### Verification truth
 - No Gradle/Kotlin compile, lint, unit/Robolectric/UI/instrumentation test, emulator screenshot, device run, TalkBack session, APK, staging request, migration, deployment or physical-device acceptance was performed in this work block.
 - Gate 2 is still **in progress**. The code changes above are not a Gate 2 completion certificate or Gate 3 pass.
+
+
+## 13 December 2026 — Owner overview and security heading semantics / large-text wrapping
+
+### Source corrections
+- Owner Overview now marks the Storage footprint, Folder inventory and Recent documents section titles as Compose headings for screen-reader heading navigation.
+- Owner Overview `MetricTile` labels no longer force a single line; labels can wrap under enlarged system text instead of clipping.
+- Owner Security now marks Bound Recipient devices, Installation-wide bans, Credential rotation and Owner sessions as headings. The main Security centre heading and confirmation dialog titles retain heading semantics.
+- Recent Owner dashboard document titles now support two lines with explicit ellipsis. Owner conversation-card last-message previews now use ellipsis rather than hard clipping on their one-line preview.
+- The primary title of `FolioVaultAuthorizedReveal` now exposes heading semantics. Its reduced-motion behavior already uses the lifecycle-aware `rememberSystemAnimationsEnabled()` helper; authorization/transition logic was not altered.
+
+### Exact commits
+- `2701d93703c9e91efb33a2c8b1c8546fe938d85f` — Owner Overview headings and wrapping metric labels.
+- `94eb9b39778eca1dcc48443b2a9d3060a07a6973` — Owner Security section headings.
+- `eeb910074be3962e54a9d92aac4063502d3ae79b` — long document title and message-preview overflow behavior.
+- `64816e04feff0b0b38bf8d62ffff51cce1a1cc8f` — authorized reveal title heading semantics.
+
+### Read-back / next Gate 2 action
+- Re-fetched active Root, Owner Security, Reader and 3D component sources. Confirmed all listed section headings, wrapping behavior, ellipsis behavior, Reader toggle state descriptions and reveal heading are in the current branch.
+- Next Gate 2 work remains the source-level route × state × action and keyboard/focus restoration review. Do not mark focus traversal complete from default Compose ordering alone.
+- Continue to record any true state/interaction gap against the actual ViewModel/API contract; do not invent controls, features or product requirements.
+
+### Verification boundary
+- No compile, Gradle build, lint, unit/Robolectric/UI/instrumentation tests, screenshot, TalkBack session, keyboard traversal, font-scale device session, foldable hardware, GPU profile, APK, deployment or migration was run.
+- Gate 2 remains **in progress**; no visual/runtime acceptance is claimed.
