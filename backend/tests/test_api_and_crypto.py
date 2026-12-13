@@ -2206,6 +2206,7 @@ def test_owner_upload_fails_closed_when_managed_storage_quota_is_reached(monkeyp
     monkeypatch.setattr(main_module, "get_blob_store", lambda _settings: store)
     monkeypatch.setenv("MAX_MANAGED_STORAGE_BYTES", "1048576")
     get_settings.cache_clear()
+    get_settings.cache_clear()
 
     with TestClient(app) as client:
         owner_token = _owner_login(client)
