@@ -3504,3 +3504,28 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 
 ### Current constraints
 - UI/design/appearance remains deferred. PR #8 is Open / Draft / Unmerged. No merge, deployment, production migration, secrets change, or destructive storage operation has occurred.
+
+## Functional evidence update — 2026-12-14 (Android pass + final key-retention regression)
+
+### Android validation evidence — Run #314
+- Run #314 (`49331588481`) on source commit `83960e4046f13c5b4ac59d157ecaf66c55f2b529` completed all three jobs successfully: backend SQLite, backend PostgreSQL 18, and Android lint/Robolectric/debug APK.
+- Downloaded Android diagnostics artifact `android-validation-diagnostics` and inspected its JUnit XML: **30 Android unit/Robolectric tests passed, 0 failures, 0 errors, 0 skipped**. `:app:lintDebug` reported **0 errors and 41 warnings**. `:app:assembleDebug` succeeded and a debug APK artifact was uploaded (debug-signed only; not a release APK).
+- This validates the DataStore marker-read/write fault-injection tests and related local marker recovery paths on commit `83960e4`.
+
+### Repository-level key-retention regression — latest source
+- Added `unlinkingLastGrantDuringGlobalBanRetainsOriginalSigningKey` to verify unlinking the final local grant does not delete the signing key while the installation-wide marker exists.
+- Added `unrecoverableLocalVaultResetIsRejectedWhileGlobalBanMarkerExists` to verify the local reset operation fails closed before deleting grants or the signing key while the marker is present.
+- Corrected the expected persisted grant state to retain `isGlobalBanRevoked=true` after reset rejection.
+- Source commits: `8a6e13c201b215cba24894e03ec57ca35a1dd084`, `017ece3fd7521a4129072d2ef80f6852779cd141` (latest source/test head).
+- Exact-head Run #319 (`49332700290`) on `017ece3fd7521a4129072d2ef80f6852779cd141`: backend SQLite **66 passed, 1 skipped, 1 warning**; PostgreSQL 18 **67 passed, 1 warning**. Android lint/Robolectric/debug APK is still in progress at latest poll. Do not claim these two newest tests have passed until this Android job terminates successfully.
+- Run #318 (`49332669026`) on parent commit `8a6e13c...` also has its Android job in progress; Run #319 is the final corrected exact-head check.
+
+### Staging schema/runtime blocker — clarified evidence
+- Read-only Neon table inspection reports `capture_policy_states` columns (`capture_count`, `temporary_banned_until`, `permanently_banned`, `last_capture_at`), `device_policy_states` columns (`violation_count`, `permanently_banned`, `last_violation_at`), and a legacy `recipient_grants` table. These tables are from a different schema lineage than the current source models.
+- `alembic_version` is `0015_capture_policy_state`, but current authorized Git branch has no 0015 migration and ends at `0014_storage_quota_lock`. Current source tables `global_device_bans`, `security_audit_events`, `document_preparations`, `prepared_pages`, `prepared_page_cleanups`, `source_blob_cleanups`, and `storage_quota_locks` are missing from the staging inventory.
+- Staging is therefore **not safe to use for current-source integration or migration** until its deployed service/repository lineage is identified. No staging writes, migration, or storage actions were run.
+- Render workspace identity differs from the canonical GitHub account identity. No services, environment variables, logs, or deploys were accessed; explicit user confirmation is needed before using that workspace.
+
+### Current PR and execution boundaries
+- PR #8 remains Open / Draft / Unmerged, latest branch and PR head `017ece3fd7521a4129072d2ef80f6852779cd141`.
+- UI/appearance remains deferred until core functionality is accepted. No merge, deployment, production migration, secret change, or destructive storage action has occurred.
