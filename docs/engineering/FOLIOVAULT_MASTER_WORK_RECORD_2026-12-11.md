@@ -3437,3 +3437,12 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Workflow change commit: a2dff735ff9a0492b9d743d1e81f08191a1ca5a2.
 - The immediate workflow-run lookup returned no run yet. Do not claim the new push-triggered workflow has passed until a run is observed and its exact head is checked.
 - Updated .project-control/TASK_LEDGER.md with the Run #1008 evidence and remaining functional gaps (commit 380fd8bcbd3ef93afaf39ed2879ffa4beed94b68).
+
+
+## 2026-12-14 — Run #300 launched for core functionality validation
+
+- Push-triggered Main branch validation Run #300 (GitHub run ID 49272835578) was observed on work-branch commit ea09fd373b8add39f65b9ac21906694270abb3c1.
+- Backend SQLite, PostgreSQL 18, and Android lint/Robolectric/unit/debug-build jobs were all observed in progress. Emulator instrumentation is intentionally excluded from this functionality-phase run.
+- The separate Android UI acceptance workflow jobs were skipped for this non-[gate3] push, consistent with the current UI deferral.
+- No pass/fail conclusion is claimed while Run #300 is active. Inspect terminal job results and exact artifacts before updating functional acceptance statuses.
+- Session handoff records this active run; this addendum preserves the exact run ID, head SHA, and scope.
