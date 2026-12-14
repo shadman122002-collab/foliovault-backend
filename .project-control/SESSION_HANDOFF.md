@@ -330,7 +330,7 @@ This section is the latest authority and supersedes earlier execution-order inst
 
 
 ## 2026-12-15 — Gate 5 only: exact validation checkpoint
-- Current PR #8 head must be re-read before the next write; at this checkpoint it is `a8c33e11eaf367f4d7fe05c2c931f1` (verify live SHA; do not use this shortened/transcribed value as a commit reference).
+- PR #8 head at the source comparison was `a8c33e11eaf367f4d7fe05c2c931bce8c2fcdf04` (full 40-character SHA). Re-read live PR #8 before any later write; subsequent record-only commits may advance the branch.
 - Main Run #346 at `786f9f4c142970cac73d07c78afe599e0b0d05f1`: SQLite 66 passed/1 skipped; PostgreSQL 18 67 passed; Android unit/Robolectric 34 passed, lint 0 errors/41 warnings, instrumentation Kotlin compile and debug APK assembly succeeded. Process-death job skipped.
 - APK artifact #16793995055 inspected: APK SHA-256 `9193f06a2cb0c01e55fa04ce763bf5eaa7a8d599a46c9bf33f0618bacaf33595`; debug only, not release signed.
 - Corrected Global Device Ban script remains syntax-checked only. Run #6 attempt 2, Run #349 attempt 2, and Run #350 failed before runner allocation (runner_id 0, zero steps); no test ran.
