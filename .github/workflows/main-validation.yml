@@ -2,7 +2,8 @@ name: Main branch validation
 
 on:
   # Core backend and Android unit/Robolectric validation run on each push to the authorized work branch.
-  # Emulator/UI acceptance remains manual and is deferred until the later UI phase.
+  # Security-only process-death acceptance is triggered by changes to the Global Device Ban boundary.
+  # UI screenshot/appearance acceptance remains deferred until the later UI phase.
   push:
     branches:
       - work/folio-ui-source-completion-20261209
@@ -50,3 +51,78 @@ jobs:
     with:
       run_unit_tests: ${{ github.event_name == 'push' || inputs.run_android_unit_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true }}
       run_instrumented_tests: ${{ github.event_name == 'workflow_dispatch' && (inputs.run_android_instrumented_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true) }}
+
+  android-security-runtime:
+    if: >-
+      github.event_name == 'push' &&
+      (
+        contains(toJSON(github.event.head_commit.added), 'FolioVaultGlobalBanProcessDeathInstrumentedTest.kt') ||
+        contains(toJSON(github.event.head_commit.added), 'android-global-ban-process-death-validation.sh') ||
+        contains(toJSON(github.event.head_commit.modified), 'VaultRepository.kt') ||
+        contains(toJSON(github.event.head_commit.modified), 'RecipientViewModel.kt') ||
+        contains(toJSON(github.event.head_commit.modified), 'SecureBindingStore.kt') ||
+        contains(toJSON(github.event.head_commit.modified), 'main-validation.yml') ||
+        contains(toJSON(github.event.head_commit.modified), 'android-validation.yml')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up checked-in Gradle wrapper
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "wrapper"
+          validate-wrappers: true
+
+      - name: Create ephemeral CI debug signing key
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Install Android build SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          set -o pipefail
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
+      - name: Run security-only process-death acceptance on Android 16 emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 2048M
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
+          script: |
+            bash .github/scripts/android-global-ban-process-death-validation.sh
+
+      - name: Upload security-only emulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-global-ban-process-death-diagnostics
+          path: |
+            app/build/outputs/global-ban-process-death-acceptance/**
+            app/build/reports/androidTests/connected/**
+            app/build/outputs/androidTest-results/connected/**
+          if-no-files-found: warn
+          retention-days: 14

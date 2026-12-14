@@ -71,7 +71,7 @@ jobs:
         if: inputs.run_unit_tests == true
         timeout-minutes: 45
         run: |
-          ./gradlew --no-daemon --stacktrace :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+          ./gradlew --no-daemon --stacktrace :app:lintDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug
 
       - name: Upload Android diagnostics
         if: always() && inputs.run_unit_tests == true
