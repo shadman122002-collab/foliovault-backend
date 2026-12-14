@@ -3446,3 +3446,21 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - The separate Android UI acceptance workflow jobs were skipped for this non-[gate3] push, consistent with the current UI deferral.
 - No pass/fail conclusion is claimed while Run #300 is active. Inspect terminal job results and exact artifacts before updating functional acceptance statuses.
 - Session handoff records this active run; this addendum preserves the exact run ID, head SHA, and scope.
+
+
+## Functional continuation addendum — 2026-12-14
+
+### Owner session expiry regression
+- Confirmed canonical branch ref and PR #8: `work/folio-ui-source-completion-20261209`, PR #8 Open / Draft / Unmerged.
+- Added `test_owner_session_has_fixed_24_hour_expiry_and_rejects_expired_token` in `backend/tests/test_api_and_crypto.py`, commit `9e815edc41f7c961be802080e9b07607abb0f467`.
+- The test checks the issued Owner session expiry is exactly the observed login time plus 24 hours (within the request interval), then simulates expiry and asserts both a protected Owner documents request and credential rotation fail with `401 OWNER_SESSION_EXPIRED`.
+- Current-head CI Run #303 (`49329992233`) is in progress. This test remains pending verification until the exact-head run succeeds.
+
+### Current CI evidence
+- Run #300 (`49272835578`, head `ea09fd373b8add39f65b9ac21906694270abb3c1`) completed successfully: backend SQLite, backend PostgreSQL 18, and Android lint/Robolectric/unit/debug APK jobs all passed. Emulator instrumentation was skipped by design.
+- Run #303 is the first CI run on the new Owner-session regression commit. UI acceptance Run #1037 was skipped as expected because UI work is deferred.
+
+### Next actions and constraints
+- Poll Run #303 and inspect job steps/logs; update the regression status only after terminal evidence.
+- Continue Android Global Device Ban durable persistence/restart/failure-recovery validation using source-backed tests; do not claim physical-device acceptance from Robolectric.
+- Keep UI/appearance work deferred until core functionality acceptance. No merge, production deployment/migration, or destructive storage operation is authorized or performed.
