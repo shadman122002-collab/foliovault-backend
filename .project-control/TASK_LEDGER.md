@@ -208,3 +208,11 @@ No PR merge, Render deployment/config mutation, Neon SQL mutation/migration, pro
 - Render staging services still use the legacy SH55052 repository/branch; staging-test is missing all five Neon S3 environment-variable keys. No secret values were read or changed. Staging health-check paths remain unset.
 - Neon staging branch is ready; separate production branch is archived. No SQL or production mutation.
 - No merge/deploy/migration/destructive storage operation. Outstanding gates remain recorded in the Master Work Record.
+
+
+## 2026-12-15 — staging storage and Render source correction
+- Neon staging credential: created branch-scoped `storage:read/write` credential (expires 2027-12-14) and saved its values directly into both staging Render services.
+- Both staging services now have all required Neon S3 environment-variable keys, with `STORAGE_BACKEND=neon`; variables were saved without deploying.
+- Added root `render.yaml` in commit `efc085067c97f1ed79848b4545a9681410db880d`, declaring only the two staging services, canonical source branch, free Ohio Docker configuration, health-check path, and auto-deploy off.
+- Render Blueprint creation was blocked: Render cannot access the private canonical GitHub repo/branch. Connect `shadman122007/foliovault-backend` under Render Git Deployment Credentials, then plan/adopt the two existing staging services. No deploy occurred.
+- PR #8 remains Open / Draft / Unmerged. Run #350 had no available job steps/logs; UI acceptance Run #1087 skipped. No production or destructive action.
