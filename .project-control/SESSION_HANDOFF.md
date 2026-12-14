@@ -156,3 +156,12 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Main validation Run #303 (`49329992233`) is in progress on the exact new head; do not call the test passed until the run completes and its logs confirm it.
 - UI/design/appearance work remains deferred. No production, staging migration, merge, deployment, or destructive storage action was performed.
 - Immediate next action: poll Run #303; if successful, mark the Owner-session regression as test-verified. Then inspect Android Global Device Ban persistence/recovery source and tests for any concrete untested restart/failure paths.
+
+
+## Functional continuation — 2026-12-14 (session expiry + global-ban recovery)
+
+- Run #303 (`49329992233`) backend tests passed on the Owner-session regression source: SQLite **66 passed, 1 skipped, 1 warning**; PostgreSQL 18 **67 passed, 1 warning**. The new Owner-session test checks the 24-hour issued expiry and rejects expired protected access and credential rotation. The Android job was still running at last poll; do not claim full run success.
+- Inspected `SecureBindingStore` and its Robolectric recovery tests. Existing tests already cover marker durability across store recreation, best-effort encrypted-grant relabel failure, failed atomic recovery save, successful old-grant tombstoning, malformed marker, and identity mismatch.
+- Added a repeated-ban regression test: `aNewGlobalBanAfterSuccessfulRecoveryPersistsAgainAndRevokesRecoveredGrant`, commit `bfc115146ecf35b7c8a46eea0eec9e8015ed3180`. It verifies that after successful recovery clears the marker, a later global ban persists a fresh marker and revokes the recovered grant.
+- Exact-head Main validation Run #307 (`49330385345`) is queued/in progress for the new Android test. Keep FV-BAN-001 open until this run passes; real OS process-death and physical-device validation are still needed.
+- Current priority unchanged: core functionality first; UI/appearance last. No production or staging mutation, merge, deployment, or destructive storage operation.
