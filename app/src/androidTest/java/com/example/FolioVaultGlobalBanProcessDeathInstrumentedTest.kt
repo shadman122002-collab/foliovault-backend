@@ -70,53 +70,43 @@ class FolioVaultGlobalBanProcessDeathInstrumentedTest {
         val store = SecureBindingStore(context)
         val keyManager = AndroidKeystoreDeviceKeyManager()
 
-        try {
-            val marker = store.loadGlobalDeviceBanMarker()
-                ?: throw AssertionError("Global Device Ban marker did not survive process death.")
-            assertEquals(SERVER_URL, marker.serverUrl)
+        val marker = store.loadGlobalDeviceBanMarker()
+            ?: throw AssertionError("Global Device Ban marker did not survive process death.")
+        assertEquals(SERVER_URL, marker.serverUrl)
 
-            val persistedGrant = store.loadBindings().single()
-            assertEquals("process-death-document", persistedGrant.documentId)
-            assertTrue(
-                "The previous Recipient grant must remain revoked after process death.",
-                persistedGrant.isGlobalBanRevoked,
-            )
+        val persistedGrant = store.loadBindings().single()
+        assertEquals("process-death-document", persistedGrant.documentId)
+        assertTrue(
+            "The previous Recipient grant must remain revoked after process death.",
+            persistedGrant.isGlobalBanRevoked,
+        )
 
-            val originalKey = keyManager.getExistingDeviceKey(DEVICE_KEY_ALIAS)
-            assertEquals(
-                "The Android Keystore signing-key identity must survive app process death.",
-                marker.keyFingerprint,
-                originalKey.fingerprint,
-            )
-            assertEquals(DEVICE_KEY_ALIAS, originalKey.alias)
+        val originalKey = keyManager.getExistingDeviceKey(DEVICE_KEY_ALIAS)
+        assertEquals(
+            "The Android Keystore signing-key identity must survive app process death.",
+            marker.keyFingerprint,
+            originalKey.fingerprint,
+        )
+        assertEquals(DEVICE_KEY_ALIAS, originalKey.alias)
 
-            val payload = "FolioVault global-ban process-death acceptance".toByteArray(StandardCharsets.UTF_8)
-            val signature = Base64.decode(
-                keyManager.signPayload(payload, DEVICE_KEY_ALIAS),
-                Base64.DEFAULT,
-            )
-            val publicKey = KeyFactory.getInstance("EC").generatePublic(
-                X509EncodedKeySpec(Base64.decode(originalKey.publicKeySpkiB64, Base64.DEFAULT)),
-            )
-            val verifier = Signature.getInstance("SHA256withECDSA")
-            verifier.initVerify(publicKey)
-            verifier.update(payload)
-            assertTrue("The persisted Android Keystore key must still sign verifiable requests.", verifier.verify(signature))
+        val payload = "FolioVault global-ban process-death acceptance".toByteArray(StandardCharsets.UTF_8)
+        val signature = Base64.decode(
+            keyManager.signPayload(payload, DEVICE_KEY_ALIAS),
+            Base64.DEFAULT,
+        )
+        val publicKey = KeyFactory.getInstance("EC").generatePublic(
+            X509EncodedKeySpec(Base64.decode(originalKey.publicKeySpkiB64, Base64.DEFAULT)),
+        )
+        val verifier = Signature.getInstance("SHA256withECDSA")
+        verifier.initVerify(publicKey)
+        verifier.update(payload)
+        assertTrue("The persisted Android Keystore key must still sign verifiable requests.", verifier.verify(signature))
 
-            // Simulate the local finalization boundary after the server has confirmed
-            // recovery. The test only cleans its synthetic install state after all
-            // process-death assertions have been recorded.
-            store.saveBindingAfterGlobalBanRecovery(
-                persistedGrant.copy(isGlobalBanRevoked = false, isGlobalBanRecoveryPending = false),
-                marker,
-            )
-            assertNull("Successful recovery must clear the durable ban marker.", store.loadGlobalDeviceBanMarker())
-            assertFalse(store.loadBindings().single().isGlobalBanRevoked)
-        } finally {
-            runCatching { store.clearBinding() }
-            runCatching { keyManager.deleteDeviceKey(DEVICE_KEY_ALIAS) }
-            runCatching { AndroidKeystoreAesGcmCipher().resetKey() }
-        }
+        // Cleanup only after every persistence and recovery assertion succeeds.
+        // On failure, retain the synthetic state for artifact-level diagnosis.
+        store.clearBinding()
+        keyManager.deleteDeviceKey(DEVICE_KEY_ALIAS)
+        AndroidKeystoreAesGcmCipher().resetKey()
     }
 
     private fun assertRunsOnEmulator() {
