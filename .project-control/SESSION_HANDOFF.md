@@ -175,3 +175,19 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Read-only Neon audit of `foliovault-staging` branch `staging` found `alembic_version=0015_capture_policy_state`, but current authorized work branch migration chain stops at `0014_storage_quota_lock` and contains no 0015 file. The staging schema lacks several current-source tables (global bans, security audit, preparations/prepared pages, blob cleanup and quota lock). This is source/schema drift; no SQL writes or migrations were performed.
 - Render workspace listing showed a workspace associated with an identity different from the canonical GitHub connection. Do not inspect its service configuration, variables, logs or deployments until user confirms that workspace is intended.
 - UI/design remains deferred. PR #8 stays Open / Draft / Unmerged. No merge, deployment, production migration, secrets change or destructive storage operation.
+
+## Latest verified checkpoint — 2026-12-14 (Run #319)
+
+- Latest code/test head: `017ece3fd7521a4129072d2ef80f6852779cd141`. PR #8 remains Open / Draft / Unmerged.
+- Run #319 (`49332700290`) completed success in all three jobs: backend SQLite **66 passed, 1 skipped, 1 warning**; PostgreSQL 18 **67 passed, 1 warning**; Android **32 tests passed, 0 failures, 0 errors, 0 skipped**; lint **0 errors / 41 warnings**; debug APK assembled and uploaded.
+- Android tests include 13 `SecureBindingStoreRecoveryTest` cases, including DataStore read/write failure injection, repeated global ban, unlink/reset marker persistence, last-grant unlink preserving the signing key, and local reset rejection while globally banned.
+- Run #318 (`49332669026`) failed one test assertion because it expected the grant to be unrevoked after global ban. The actual persisted state correctly had `isGlobalBanRevoked=true`; commit `017ece3f` corrected the expectation and Run #319 passed on exact head.
+- Owner 24-hour expiry regression is included in backend CI results: expired protected Owner API access and credential rotation are rejected.
+- Run #314 (`49331588481`) also passed all three jobs on prior source with DataStore read/write fault injection: Android 30 tests passed, lint 0 errors / 41 warnings, debug APK produced.
+
+### Remaining functional/release blockers
+- FV-BAN-001 remains implemented but unverified for real-world OS process-death/physical-device acceptance. Robolectric and DataStore recreation are not substitutes for a real device restart test.
+- Neon `foliovault-staging` branch `staging` is schema/source mismatched: DB revision `0015_capture_policy_state`, while current source migrations stop at `0014_storage_quota_lock`; staging contains legacy policy/grant tables and lacks multiple current-source tables. No SQL write or migration was performed. Reconcile deployed lineage before staging validation.
+- Render workspace discovery returned a workspace associated with an identity different from the canonical GitHub connection. Do not inspect service configuration/environment/logs until the user confirms that workspace is intended.
+- Android/client-to-live-API integration and deployed storage/API behavior remain unverified; independent security review and production release signing/physical acceptance remain later gates.
+- UI/design/appearance remains deferred. No merge, production deployment, production migration, secret change or destructive storage action.
