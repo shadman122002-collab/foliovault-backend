@@ -3352,3 +3352,12 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - GitHub read-back verification of `SESSION_HANDOFF.md` succeeded: the binding protocol, legacy containment rules, resource evidence requirements, and requirement state machine were present. Verified file blob SHA: `af275bcfe6ba8c6694d9a5889ccfbbfc59a3ee84`.
 - Commit for the handoff update: `fbcc7c0b1ba85279d85f2660d39c1efe7d68553c`. Master Work Record update follows in this commit.
 - This is a documentation/control milestone only. No resource audit, legacy UI deletion, UI implementation, or Gate 2 acceptance is claimed.
+
+
+## 2026-12-14 — Explicit all-text-source inspection requirement recorded
+
+- Clarified the durable resource register so the FolioVault source audit is explicitly **not image-only**. Every original text-based resource in `/FolioVault/Source Materials/` is mandatory, including all TXT notes, research documents/addenda, A-to-Z guidelines, UI specifications, completion-gate PDFs/latest discussions, and the latest Master Work Record/addenda.
+- The currently named resources are a starting inventory only. The complete source folder must be enumerated, every additional file registered by exact filename, and every original text source inspected with precise page/line/section coverage and truncation status.
+- Text-derived requirements and image-derived references must be reconciled into one traceability matrix. Summaries cannot replace original text; the 29 images cannot replace text instructions; neither class of source is optional.
+- Register update commit: `95f3554522bf5be6aead1c7d184b23ad0f95f5f7`.
+- This is a control/documentation correction only. It does not claim that all text files have now been read, all images inspected, or any UI requirement implemented.
