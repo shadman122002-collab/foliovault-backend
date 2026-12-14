@@ -3788,3 +3788,8 @@ A plain `alembic upgrade head` would not replay migrations 0008–0014 because t
 Current PR #8 head observed: `d322c3058e1341f654377385a62beb958a2e7100` (documentation-only). PR remains Open / Draft / Unmerged. Exact-head push result: UI acceptance Run #1095 skipped by workflow policy; combined status empty. This is not CI acceptance.
 
 Render list-workspaces returned only `My Workspace` (`tea-dc5v5uei0phs73f8njjg`). No service inspection was performed in this session pending explicit workspace confirmation. No Render mutation, deployment, secret access, Neon write/migration, object operation, merge, production action, or UI/design work occurred.
+
+
+## 2026-12-15 — staging data-footprint addendum (read-only)
+
+A read-only count across all 18 existing public tables found 17 empty tables and exactly one row in `owner_credentials`; credential contents were not inspected. The legacy `recipient_grants`, `renewal_requests`, `app_notifications`, `chat_message_requests`, `device_bindings`, `documents`, and `chat_conversations` tables are empty in staging. Preserve the single Owner credential and retain legacy tables. Current source `ChatConversation.grant_id` references `device_bindings.id`, while the live staging FK references `recipient_grants.id`; therefore reconciliation must address constraints and legacy required columns as well as missing tables. This is staging-only evidence and does not imply production is empty. No migration/write/reset occurred.
