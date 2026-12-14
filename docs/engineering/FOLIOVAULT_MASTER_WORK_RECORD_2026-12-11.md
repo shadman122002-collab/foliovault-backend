@@ -3370,3 +3370,14 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Stale evidence must be labeled stale, not treated as lost work. Existing completed milestones remain recorded; new corrections are appended and do not erase failed attempts or prior milestones.
 - Handoff update commit: `006d7f154560298304f58de40ed6c2a5cd8a9162`.
 - This records the preservation/resumption rule; it does not claim that the historical source implementation has just been re-audited or that any open gate is complete.
+
+
+## 2026-12-14 — Scope correction: rebuild UI only; retain existing functionality
+
+- User clarified that the previous UI is rejected and the UI work must start from the beginning. The old presentation layer is not to be reused, reskinned, polished, rearranged, or treated as the base for the new UI.
+- This does **not** mean restarting the whole app or assuming the app's functionality is defective. Existing functional behavior and valid prior functional work are to be preserved, including authentication, API contracts, backend behavior, PDF processing, security/ban rules, storage/data behavior, and business logic.
+- Functional changes are limited to integration needed by the new UI or concrete, independently evidenced defects within the authorized scope. Do not invent functional issues or broaden the work into speculative backend changes.
+- The history of the rejected UI remains recorded for traceability, but its presentation implementation is not a design or code foundation for the fresh UI. Existing functional work and its applicable evidence remain valid unless changed source makes that evidence stale.
+- Recorded in `.project-control/DECISION_LOG.md` as DEC-010 and in `.project-control/SESSION_HANDOFF.md` as the authoritative UI rebuild scope clarification.
+- Decision log commit: `12e7db0c6e8f306c6f4c9d32e9bff681bd978b8a`. Session handoff commit: `fa4f3d08d156093f87a99b3f3622aecd6d5d2614`.
+- This is a scope clarification/documentation milestone, not a claim that the new UI has been implemented or that Gate 2 is complete.
