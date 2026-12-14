@@ -335,3 +335,14 @@ This section is the latest authority and supersedes earlier execution-order inst
 - APK artifact #16793995055 inspected: APK SHA-256 `9193f06a2cb0c01e55fa04ce763bf5eaa7a8d599a46c9bf33f0618bacaf33595`; debug only, not release signed.
 - Corrected Global Device Ban script remains syntax-checked only. Run #6 attempt 2, Run #349 attempt 2, and Run #350 failed before runner allocation (runner_id 0, zero steps); no test ran.
 - No next gate work until GitHub Actions job-start rejection is resolved and the direct-install + fresh-process instrumentation acceptance passes. The actual account billing/annotation cause is not available via current tools; inspect the failed-run annotation and Billing/Actions account controls. No paid-budget adjustment was made.
+
+
+## 2026-12-15 — latest staging lineage handoff (read-only)
+
+- PR #8 remains Open / Draft / Unmerged. Observed head before this documentation update: `d322c3058e1341f654377385a62beb958a2e7100` (docs-only).
+- Correction: canonical source branch contains migration 0015 `capture_policy_state` after 0014. The prior handoff claim that source stopped at 0014 is stale.
+- Neon staging project `foliovault-staging`, branch `staging` (`br-quiet-wave-bdrn6bir`), PostgreSQL 18, database `foliovault`: live revision is 0015; public schema has 19 tables. However current source-required tables and columns are absent, while legacy `recipient_grants`, `app_notifications`, and legacy renewal/chat structures remain. See Task Ledger and Master Work Record for the exact missing-object list.
+- Root cause: matching Alembic revision strings do not establish schema equivalence; migration contents/legacy schema lineage have drifted. A plain `alembic upgrade head` will be a no-op at 0015 and is not a repair. Next step is read-only data-shape mapping, followed by a forward-only data-preserving reconciliation design or clean isolated staging database. Do not drop/rename/truncate or assume grant/notification/renewal mappings.
+- Render account lists only `My Workspace`; service inspection has not been performed in this session. No workspace selection, service mutation, secret read/change, or deployment occurred.
+- Current-head CI evidence: PR head d322... had empty combined status; push event returned only UI acceptance Run #1095, skipped by policy. No exact-head build/test acceptance is inferred.
+- No Neon SQL write/migration, storage object operation, production action, merge, or UI/design work. UI remains deferred.
