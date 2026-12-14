@@ -3342,3 +3342,13 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Live PR #8 recheck: Open / Draft / Unmerged; working branch unchanged. This workspace is a continuity/control mechanism, not proof that the app tasks or UI gates are complete.
 - Initial ledger deliberately marks the resource audit and visual acceptance as incomplete pending renewed direct inspection/evidence. It does not assume that prior summaries prove every image/document was inspected.
 - Next action: re-establish exact Library references for the original user resources, inspect them against the register, then execute the highest-priority open task. Every subsequent meaningful change must update both the ledger and this Master Work Record.
+
+
+## 2026-12-14 — Cross-chat UI rebuild protocol made binding
+
+- Updated `.project-control/SESSION_HANDOFF.md` with a binding Gate 2 protocol covering the current Liquid Glass design authority, legacy UI dependency audit/removal boundaries, original-resource evidence requirements, requirement state machine, execution order, and anti-false-progress rules.
+- The protocol explicitly prevents indiscriminate deletion of shared application logic and prohibits using rejected legacy UI as design inspiration. It requires preserving backend, authentication, PDF, security, data, and business logic while replacing legacy presentation paths safely.
+- The protocol requires every new chat/session to read the handoff and control files before work, revalidate live PR/head/CI, and resume from the highest-priority incomplete ledger item.
+- GitHub read-back verification of `SESSION_HANDOFF.md` succeeded: the binding protocol, legacy containment rules, resource evidence requirements, and requirement state machine were present. Verified file blob SHA: `af275bcfe6ba8c6694d9a5889ccfbbfc59a3ee84`.
+- Commit for the handoff update: `fbcc7c0b1ba85279d85f2660d39c1efe7d68553c`. Master Work Record update follows in this commit.
+- This is a documentation/control milestone only. No resource audit, legacy UI deletion, UI implementation, or Gate 2 acceptance is claimed.
