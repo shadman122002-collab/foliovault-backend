@@ -50,6 +50,7 @@ from app.models import (  # noqa: E402
     GlobalDeviceBan,
     DocumentPreparation,
     OwnerCredential,
+    OwnerSession,
     PreparedPage,
     PreparedPageCleanup,
     SourceBlobCleanup,
@@ -271,6 +272,49 @@ def test_owner_bootstrap_never_overwrites_db_and_rotates_atomically(monkeypatch)
         assert "OWNER_LOGIN_FAILED" in audit_types
         assert "OWNER_CREDENTIAL_ROTATED" in audit_types
         assert "OWNER_LOGOUT" in audit_types
+
+
+
+def test_owner_session_has_fixed_24_hour_expiry_and_rejects_expired_token():
+    with TestClient(app) as client:
+        issued_before = datetime.now(timezone.utc)
+        token = _owner_login(client)
+        issued_after = datetime.now(timezone.utc)
+
+        with SessionLocal() as db:
+            session = db.scalar(
+                select(OwnerSession).order_by(OwnerSession.created_at.desc())
+            )
+            assert session is not None
+            expected_min = issued_before + timedelta(hours=24)
+            expected_max = issued_after + timedelta(hours=24)
+            actual_expiry = session.expires_at
+            if actual_expiry.tzinfo is None:
+                actual_expiry = actual_expiry.replace(tzinfo=timezone.utc)
+            assert expected_min <= actual_expiry <= expected_max
+
+            # Simulate the 24-hour boundary having elapsed without waiting a day.
+            session.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+            db.commit()
+
+        expired_use = client.get(
+            "/api/v1/owner/documents",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert expired_use.status_code == 401
+        assert expired_use.json()["detail"]["code"] == "OWNER_SESSION_EXPIRED"
+
+        # Expiry must also prevent privileged session-management actions.
+        expired_rotation = client.post(
+            "/api/v1/owner/auth/rotate",
+            headers={"Authorization": f"Bearer {token}"},
+            json={
+                "current_passphrase": "Correct-Horse-Battery-Staple-2026!",
+                "new_passphrase": "Another-Strong-Passphrase-2026!",
+            },
+        )
+        assert expired_rotation.status_code == 401
+        assert expired_rotation.json()["detail"]["code"] == "OWNER_SESSION_EXPIRED"
 
 
 def test_activation_reuse_rejection_and_hashed_code_storage():
