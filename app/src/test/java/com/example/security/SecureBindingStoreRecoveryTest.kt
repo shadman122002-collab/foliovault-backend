@@ -237,6 +237,54 @@ class SecureBindingStoreRecoveryTest {
     }
 
 
+
+    @Test
+    fun unlinkAndLocalGrantResetNeverClearInstallationWideBanMarker() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        clearPreviousState(store, cipher)
+
+        try {
+            store.saveBinding(binding("document-before-reset"))
+            store.markGlobalDeviceBan(serverUrl, fingerprint)
+            val marker = store.loadGlobalDeviceBanMarker()
+                ?: throw AssertionError("Global-ban marker was not persisted.")
+
+            // User unlink and local grant cleanup are not Owner unban operations.
+            store.clearBinding()
+            assertEquals(marker, store.loadGlobalDeviceBanMarker())
+            assertTrue(store.loadBindings().isEmpty())
+
+            store.saveBinding(binding("document-before-vault-reset"))
+            store.resetUnrecoverableLocalData()
+
+            val recreatedStore = SecureBindingStore(context, cipher)
+            assertEquals(marker, recreatedStore.loadGlobalDeviceBanMarker())
+            assertTrue(recreatedStore.loadBindings().isEmpty())
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }
+
+    @Test
+    fun invalidGlobalBanIdentityCannotCreateARecoveryMarker() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        clearPreviousState(store, cipher)
+
+        try {
+            assertThrows(GlobalDeviceBanMarkerUnavailableException::class.java) {
+                runBlocking { store.markGlobalDeviceBan(serverUrl, "not-a-fingerprint") }
+            }
+            assertNull(store.loadGlobalDeviceBanMarker())
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }
+
+
     @Test
     fun malformedPersistedMarkerFailsClosedAsUnavailable() {
         runBlocking {
