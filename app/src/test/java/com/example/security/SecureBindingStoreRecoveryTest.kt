@@ -440,7 +440,7 @@ class SecureBindingStoreRecoveryTest {
             }
 
             assertEquals(marker, store.loadGlobalDeviceBanMarker())
-            assertEquals(listOf(grant), store.loadBindings())
+            assertEquals(listOf(grant.copy(isGlobalBanRevoked = true)), store.loadBindings())
             assertNull(repository.pendingLocalRecoveryReason())
             assertTrue(keyManager.deletedAliases.isEmpty())
         } finally {
