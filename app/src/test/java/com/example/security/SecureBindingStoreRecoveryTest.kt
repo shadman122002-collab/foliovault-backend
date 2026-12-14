@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.data.VaultRepository
+import com.example.data.VaultResult
 import com.example.security.BindingCipher
 import com.example.security.PersistedDeviceBinding
 import com.example.security.PersistedGlobalDeviceBanMarker
@@ -495,6 +496,87 @@ class SecureBindingStoreRecoveryTest {
             assertFalse(store.loadBindings().any { it.documentId == "document-mismatch" })
         } finally {
             clearPreviousState(store, cipher)
+        }
+    }
+
+
+    @Test
+    fun protectedRecipientBanResponsePersistsMarkerAndClearsEveryInMemoryToken() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        val tokenVault = InMemoryTokenVault()
+        val repository = VaultRepository(store, RecordingDeviceSigningBackend(), tokenVault)
+        clearPreviousState(store, cipher)
+
+        val firstGrant = binding("document-protected-ban-one")
+        val secondGrant = binding("document-protected-ban-two")
+        try {
+            store.saveBinding(firstGrant)
+            store.saveBinding(secondGrant)
+            val tokenExpiry = System.currentTimeMillis() / 1000L + 3_600L
+            tokenVault.setRecipientToken(firstGrant.deviceId, "first-recipient-token", tokenExpiry)
+            tokenVault.setRecipientToken(secondGrant.deviceId, "second-recipient-token", tokenExpiry)
+
+            val result = repository.persistGlobalBanOnRecipientFailure(
+                firstGrant,
+                VaultResult.Failure(
+                    code = "DEVICE_POLICY_BANNED",
+                    message = "This device is blocked by the Owner.",
+                    httpStatus = 403,
+                ),
+            )
+
+            assertEquals("DEVICE_POLICY_BANNED", result.code)
+            assertEquals(
+                PersistedGlobalDeviceBanMarker(serverUrl, fingerprint),
+                store.loadGlobalDeviceBanMarker(),
+            )
+            assertTrue(store.loadBindings().all { it.isGlobalBanRevoked })
+            assertNull(tokenVault.recipientToken(firstGrant.deviceId))
+            assertNull(tokenVault.recipientToken(secondGrant.deviceId))
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }
+
+    @Test
+    fun protectedRecipientBanResponseClearsMemoryTokensWhenMarkerWriteFails() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val normalStore = SecureBindingStore(context, cipher)
+        clearPreviousState(normalStore, cipher)
+
+        val grant = binding("document-protected-ban-storage-failure")
+        try {
+            normalStore.saveBinding(grant)
+            val tokenVault = InMemoryTokenVault()
+            tokenVault.setRecipientToken(
+                grant.deviceId,
+                "recipient-token",
+                System.currentTimeMillis() / 1000L + 3_600L,
+            )
+            val failingStore = SecureBindingStore(
+                context,
+                cipher,
+                FaultInjectingPreferencesDataStore(context.folioVaultDataStore, failWrites = true),
+            )
+            val repository = VaultRepository(failingStore, RecordingDeviceSigningBackend(), tokenVault)
+
+            val result = repository.persistGlobalBanOnRecipientFailure(
+                grant,
+                VaultResult.Failure(
+                    code = "DEVICE_POLICY_BANNED",
+                    message = "This device is blocked by the Owner.",
+                    httpStatus = 403,
+                ),
+            )
+
+            assertEquals("GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED", result.code)
+            assertNull(tokenVault.recipientToken(grant.deviceId))
+            assertNull(normalStore.loadGlobalDeviceBanMarker())
+        } finally {
+            clearPreviousState(normalStore, cipher)
         }
     }
 }
