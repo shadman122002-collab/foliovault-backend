@@ -191,3 +191,12 @@ For each task update: record date, prior status, new status, exact commit SHA, f
 | UI/design/appearance | DEFERRED | Current user priority is core functionality first. |
 
 No PR merge, Render deployment/config mutation, Neon SQL mutation/migration, production action, secret read/change, object listing/content access, or destructive action occurred. PR #8 remains Open / Draft / Unmerged at source head `2fafc9329f55dc67716b6c2af9b9dac8b872d769`.
+
+
+## 2026-12-15 follow-up — exact validation boundaries
+
+- Process-death harness commit `2fafc9329f55dc67716b6c2af9b9dac8b872d769`: local `bash -n` passed. This is shell syntax validation only, not emulator or application acceptance.
+- Standalone Run #6 attempt 2, Main Run #347, and Main Run #348 all failed before a runner was assigned (`runner_id=0`, empty steps, no logs/artifacts); do not count them as executed tests. Official GitHub Status on Dec 14 showed no general Actions incident. The exact private account/repository runner-allocation cause remains unknown.
+- Render staging health logs contained no `/health` or `/api/v1/health` requests in the queried time window. The canonical health handler validates configuration construction and DB reachability only; it does not prove S3 object-store connectivity. Neon object round-trip remains unverified.
+- Main validation push trigger now skips documentation-only Markdown and `docs/**` / `.project-control/**` changes, while retaining all source/workflow/script changes and manual dispatch. No test coverage was removed.
+- Branch tracking head before this follow-up: `b57e9846ed07be14bf31f3bad1e5e2c76f1e746a` (docs-only). Last source/test change remains `2fafc9329f55dc67716b6c2af9b9dac8b872d769`. PR #8 remains Open / Draft / Unmerged.

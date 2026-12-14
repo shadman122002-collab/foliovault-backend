@@ -7,6 +7,11 @@ on:
   push:
     branches:
       - work/folio-ui-source-completion-20261209
+    # Keep documentation-only record updates from consuming full validation jobs.
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.project-control/**'
   workflow_dispatch:
     inputs:
       run_backend_tests:

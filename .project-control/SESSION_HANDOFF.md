@@ -300,3 +300,13 @@ This section is the latest authority and supersedes earlier execution-order inst
 
 ### Record state
 - Master Work Record and Task Ledger now need the 2026-12-15 append from this checkpoint; preserve all history. Keep session handoff aligned after each meaningful change.
+
+
+## 2026-12-15 follow-up — runner diagnostics and record correction
+
+- Last application-source/test change remains `2fafc9329f55dc67716b6c2af9b9dac8b872d769`; the previous tracking-only commit was `b57e9846ed07be14bf31f3bad1e5e2c76f1e746a`. The PR branch head may advance with record/workflow commits without changing the application-source checkpoint.
+- The process-death script passes local `bash -n` syntax validation only. No local Gradle/ADB/emulator execution was performed.
+- GitHub Main Runs #347/#348 and standalone Run #6 retry all failed before runner allocation (`runner_id=0`, zero steps, no logs/artifacts). Official GitHub Status on Dec 14 showed no general Actions incident. Exact repo/account runner-allocation cause is unresolved; do not mark CI or process-death acceptance complete. Check GitHub run annotations and account/repository Actions restrictions/usage through the account owner or GitHub support when available.
+- Render staging log query returned no health-route requests for staging API/test services in the checked period. Canonical health handler checks settings construction and DB `SELECT 1` only; it is not an object-store round-trip acceptance test.
+- Main validation now ignores docs-only Markdown, `docs/**`, and `.project-control/**` pushes; application/backend/test/config/workflow/script changes still trigger it, and manual dispatch remains enabled.
+- Project records (Master Work Record, Task Ledger and Session Handoff) were updated in the previous tracking commit, and are updated again in this follow-up. The earlier sentence claiming they still needed the append is superseded by this note.
