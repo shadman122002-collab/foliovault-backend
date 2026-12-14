@@ -97,3 +97,12 @@ Do not skip states. Do not mark a requirement `IMPLEMENTED` from documentation-o
 - A new resource-inspection requirement does not invalidate earlier implementation. It means verify the earlier implementation against the newly confirmed complete requirements, then fix only demonstrated gaps. Do not overwrite or delete earlier work merely because it predates this register update.
 - Continue from the highest-priority genuinely incomplete or invalidated task. Keep completed work recorded; distinguish `VERIFIED` from `IMPLEMENTED_UNVERIFIED`, and distinguish stale evidence from lost work.
 - Preserve all existing Master Work Record history. Append dated corrections/addenda; never replace the record with a new summary or erase failed attempts and previous milestones.
+
+
+## User clarification — UI rebuild scope (2026-12-14; authoritative)
+
+- The user's statement is specifically that **the UI/presentation work must start from the beginning**. The previously rejected UI is not a foundation: do not reuse its layouts, components, styling, screen composition, or visual patterns; do not reskin, polish, or rearrange it. Build a genuinely new presentation layer from the approved original source materials.
+- This is **not** an instruction to restart the whole application. The user is not reporting that existing app functionality is broadly broken and has not requested a functional rewrite. Preserve existing authentication, API contracts, backend behavior, PDF processing, security/ban rules, storage/data behavior, and other working business logic.
+- Functional code may be changed only where required to connect the new UI to existing functionality, or where a concrete defect is independently demonstrated and belongs to the authorized scope. Do not invent functional problems or expand scope into speculative backend fixes.
+- Prior functional implementation and its valid evidence remain part of the project history. Prior UI implementation is rejected as a design/base, but its history must remain recorded; do not erase commits or documentation. Rebuild the UI source paths cleanly and verify the new UI against all original text/research/guideline sources and all applicable image references.
+- This clarification supersedes any ambiguous reading of the generic "preserve prior work" rule: preserve functional work and history; **do not preserve/reuse the rejected UI design or presentation implementation as the new UI starting point**.
