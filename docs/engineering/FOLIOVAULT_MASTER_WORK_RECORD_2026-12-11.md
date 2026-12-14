@@ -3648,3 +3648,14 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Neon staging still reports Alembic revision 0015_capture_policy_state while current source migrations end at 0014_storage_quota_lock; no write/migration was run.
 - Render still lists only My Workspace and no workspace is selected; services/configuration/logs/secrets remain uninspected pending explicit user confirmation that it is the intended FolioVault staging workspace.
 - No merge/deploy, production operation, destructive storage action or UI/design change was performed.
+
+
+## 2026-12-14 — Process-death emulator infrastructure failure and KVM retry
+
+- Standalone process-death Run #2 (`49347871944`), job `151860644659`, completed failure at emulator startup, before either instrumentation method ran. The log states `x86_64 emulation currently requires hardware acceleration`, the runner user lacked permission for `/dev/kvm`, repeated ADB checks returned `device 'emulator-5554' not found`, and the emulator action ended with `Timeout waiting for emulator to boot`. No test reports or diagnostics artifact were produced. This is an emulator-host infrastructure failure, not a failing DataStore/Keystore assertion.
+- The cause was that the new security-only workflows omitted the KVM permission setup already present in the existing Android validation workflow.
+- Commit `f39138a14eef4a02de8d3bd1b565503b3de323ed` added the same `Enable KVM when available` udev rule and permission verification step before emulator launch in both `.github/workflows/android-global-ban-process-death-validation.yml` and the `android-security-runtime` job in `.github/workflows/main-validation.yml`.
+- Retry standalone Run #3 (`49350491653`) and Main validation Run #338 (`49350491463`) are running on the KVM-corrected head. At this update, SDK install and the KVM permission step both succeeded; emulator startup/test step remains in progress. No test assertion has yet been reported.
+- Main Run #338 backend SQLite and PostgreSQL 18 jobs are success; standard Android and security-only emulator lane are still running. UI acceptance Run #1072 is skipped.
+- Continue to keep FV-BAN-001 IMPLEMENTED_UNVERIFIED and FV-CI-001 IN_PROGRESS until the corrected emulator run provides terminal test evidence. Physical-device/TEE/StrongBox acceptance remains separate.
+- No app/business logic was changed in the KVM correction. No merge, deployment, staging SQL write/migration, production secret change, destructive action, or UI/design work was performed.

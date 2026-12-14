@@ -238,3 +238,15 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Standalone Android Global Device Ban process-death Run #2 (49347871944), job 151860644659: SDK setup succeeded, emulator test step still in progress; no failure/artifact yet. Active job log endpoint returns 404 until the job completes. Poll and inspect artifacts/logs; set FV-BAN-001 or FV-CI-001 only from actual terminal evidence.
 - Neon staging remains blocked by 0015_capture_policy_state vs source 0014_storage_quota_lock. No migration/write. Render lists only My Workspace and no workspace is selected; do not inspect services/config/secrets until user explicitly confirms it is FolioVault's intended staging workspace.
 - UI/design/appearance remains deferred; no UI screenshot route was included in security acceptance. No merge/deploy/production change or destructive storage operation.
+
+
+## 2026-12-14 resume checkpoint — KVM-corrected Global Device Ban emulator retry
+
+- Latest branch source/workflow head: f39138a14eef4a02de8d3bd1b565503b3de323ed; PR #8 remains Open / Draft / Unmerged.
+- Standalone process-death Run #2 (49347871944) failed at emulator startup before tests: runner did not have permission for /dev/kvm; x86_64 emulator required hardware acceleration; ADB device was not found; final error was emulator boot timeout. No test method ran, so this is not a product-code test failure.
+- Commit f39138a adds existing workflow's KVM udev/permission setup to both security-only workflows.
+- Corrected Standalone Run #3 (49350491653) and Main Run #338 (49350491463) are in progress. SDK and KVM setup steps passed; emulator test step remains active. Main backend SQLite/PostgreSQL are success; Main Android unit/build also in progress. UI acceptance Run #1072 skipped.
+- Next action: poll standalone Run #3 artifacts/logs. Accept process-death only after both seed and verify instrumentation methods pass; if runner still cannot use KVM, inspect whether /dev/kvm exists/permissions and configure a supported software-emulation fallback rather than masking the error.
+- Keep FV-BAN-001 IMPLEMENTED_UNVERIFIED, FV-CI-001 IN_PROGRESS pending acceptance; physical TEE/StrongBox/real-device evidence remains open.
+- Neon staging remains blocked by revision 0015_capture_policy_state vs source 0014_storage_quota_lock; no SQL write/migration. Render only lists My Workspace, no workspace selected; await user confirmation before service/config inspection.
+- UI/design remains DEFERRED. No merge/deploy/production changes/secret mutation/destructive storage action.
