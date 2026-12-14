@@ -211,7 +211,7 @@ class AndroidKeystoreAesGcmCipher(
 class SecureBindingStore(
     private val context: Context,
     private val cipher: BindingCipher = AndroidKeystoreAesGcmCipher(),
-    private val dataStore: DataStore<Preferences> = dataStore,
+    private val dataStore: DataStore<Preferences> = context.folioVaultDataStore,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
