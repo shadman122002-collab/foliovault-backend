@@ -139,3 +139,10 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Run #1008 backend coverage already includes Recipient-first chat request direction, activation expiry/Owner-approved renewal, document-vs-global ban enforcement, PDF upload size/page limits, storage cleanup/quota and PostgreSQL same-key ban concurrency. Do not duplicate those tasks; extend only where the tests leave a documented gap.
 - PDF AI Assistant remains deferred/disabled. All UI, visual design, old appearance deletion and emulator screenshot acceptance remain deferred until after core functionality.
 - Workflow change commit: a2dff735ff9a0492b9d743d1e81f08191a1ca5a2. The first run lookup returned no run; verify whether the push trigger fired before relying on it. Do not claim CI passed on the new workflow until a run is found.
+
+
+### Functional CI launch update — 2026-12-14
+- The push-triggered Main branch validation workflow was observed on the current work-branch push: Run #300, ID 49272835578, head commit ea09fd373b8add39f65b9ac21906694270abb3c1.
+- Jobs observed: backend SQLite, backend PostgreSQL 18, and Android lint/Robolectric/unit/debug build are all in progress. This run deliberately excludes emulator instrumentation.
+- The separate Android UI acceptance workflow's jobs were skipped for this non-[gate3] push. UI/emulator acceptance remains deferred.
+- Poll Run #300 to terminal status, inspect job logs/artifacts, and record exact results before marking any task verified.
