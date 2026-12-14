@@ -3483,3 +3483,24 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Run #303 backend lanes passed; Android lane still pending terminal status at the last check.
 - Run #307 is the current source-head validation for the added re-ban cycle test.
 - UI/design/appearance work remains deferred. PR #8 remains Open / Draft / Unmerged. No merge, production deployment/migration, or destructive storage operation was performed.
+
+
+## Functional continuation addendum — 2026-12-14 (DataStore fault handling + staging audit)
+
+### Global Device Ban persistence
+- `SecureBindingStore` now accepts an injectable `DataStore<Preferences>` while defaulting to the existing application DataStore. `loadGlobalDeviceBanMarker()` includes the DataStore read itself inside the fail-closed boundary; read/decoding errors become `GlobalDeviceBanMarkerUnavailableException`, and `CancellationException` propagates unchanged.
+- Regression tests added for DataStore read failure and marker-write failure, preservation of the installation marker through unlink/local grant reset, invalid identity rejection, and a second ban after successful recovery.
+- Source commit `83960e4046f13c5b4ac59d157ecaf66c55f2b529` is under exact-head Run #314 (`49331588481`). Backend SQLite: **66 passed, 1 skipped, 1 warning**; PostgreSQL 18: **67 passed, 1 warning**. Android lint/Robolectric/debug APK step is still running at the latest poll; do not mark this test suite verified until terminal success.
+
+### Owner session lifecycle
+- The 24-hour expiry regression in `backend/tests/test_api_and_crypto.py` is included in the Run #314 backend results above. It verifies issued expiry and rejection of expired protected API access and credential rotation.
+
+### Read-only staging environment audit
+- Neon project `foliovault-staging` (`calm-wind-67639945`), branch `staging` (`br-quiet-wave-bdrn6bir`) is present and Ready. No data was changed.
+- Read-only query of `alembic_version` reports `0015_capture_policy_state`. Current work-branch source includes migrations through `0014_storage_quota_lock` only; no `0015_capture_policy_state` migration file exists in the current branch or `main`.
+- Staging table inventory differs from current source's model/migration inventory. Current source expects tables including `global_device_bans`, `security_audit_events`, `document_preparations`, `prepared_pages`, `prepared_page_cleanups`, `source_blob_cleanups`, and `storage_quota_locks`, which were absent from the inspected staging schema table list. Staging instead contains `capture_policy_states`, `device_policy_states`, and `recipient_grants`, which do not align with current source model table names.
+- This is a validated schema/source mismatch. Do not apply current migrations or run write tests against this DB until its deployment lineage and service connection are reconciled. No staging SQL writes/migrations occurred.
+- Render workspace discovery exposed a single workspace associated with a login identity different from the canonical GitHub connection. No service list, environment values, logs, or deployments were inspected; user confirmation is required before accessing that workspace.
+
+### Current constraints
+- UI/design/appearance remains deferred. PR #8 is Open / Draft / Unmerged. No merge, deployment, production migration, secrets change, or destructive storage operation has occurred.
