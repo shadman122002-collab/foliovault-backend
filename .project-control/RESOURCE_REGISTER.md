@@ -34,3 +34,21 @@ For each of the 29 ZIP images record:
 - Blue System Core and futuristic cyber-forensic vault references remain distinct visual assets/concepts.
 
 No item is considered fully implemented until its source requirement is traced to code and verified in rendered output.
+
+
+## Binding rule: complete text-source coverage (not image-only)
+
+The resource audit is **not** an image-only exercise. Every original text-based source in `/FolioVault/Source Materials/` is mandatory and must be read and accounted for before design decisions or UI implementation are considered source-grounded. This includes, without limitation:
+
+- `Pasted text(2).txt` and every other supplied TXT/text note;
+- Cross-OS research documents and research addenda;
+- A-to-Z / master guidelines and design instructions;
+- UI research/design specifications;
+- Completion gates, latest-discussion documents, PDFs and their text/visual contents;
+- the latest Master Work Record and all relevant dated addenda.
+
+The named rows above are a known starting inventory, **not permission to ignore additional files** in the source-material folder. First enumerate the complete folder inventory, then add one register row per original file (exact filename, format, accessible reference, inspection coverage, truncation/unreadable status, extracted requirement IDs, and downstream evidence). If any file is missing from the known list, register and inspect it rather than silently omitting it.
+
+For every text document, record the exact pages/lines/sections actually read and whether the extraction is complete. A partial/truncated extraction must remain PARTIAL or BLOCKED; do not infer the missing content. Extract all applicable requirements, constraints, exceptions, sequencing instructions, and acceptance criteria. Reconcile conflicts using the latest explicit user decision, while preserving the older source as historical context.
+
+**Cross-reference is mandatory:** text-derived requirements and image-derived references must be reconciled into one requirement-to-screen-to-component-to-source traceability matrix. Neither the text documents nor the 29 images may be treated as optional, secondary, or replaceable by a summary. No UI implementation may be called resource-complete until the entire source folder inventory is accounted for and all relevant original text sources have documented inspection coverage.
