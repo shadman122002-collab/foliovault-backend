@@ -1,0 +1,20 @@
+# FolioVault Decision Log
+
+This file records explicit user decisions and constraints. It is not permission for the assistant to invent additional product decisions.
+
+| Decision ID | Decision / constraint | Authority | Implementation consequence |
+|---|---|---|---|
+| DEC-001 | Liquid Glass is the mother theme; do not reframe the project as a Light Mode task. | User's later explicit direction | All UI research and acceptance use Liquid Glass as the primary design system. |
+| DEC-002 | FAV natural photo + scene-matched gradient + glass composition is a distinct required treatment. | User direction and supplied FAV reference | Do not replace with generic pale gradient or obscure the natural image. |
+| DEC-003 | Milky Opal is separate from Liquid Glass. | User direction | No mixing the two visual systems. |
+| DEC-004 | Previous rejected UI must not be used as a design foundation; zero UI design reuse. | User's explicit instruction | Preserve necessary backend/API/security behavior, but do not reskin/polish/rearrange rejected presentation. |
+| DEC-005 | Inspect all 29 reference images and all supplied text/research before claiming compliance. | User's explicit instruction | Per-item resource register and evidence are mandatory. |
+| DEC-006 | No product-wide 18+ audience restriction is approved. | User correction | Do not add such a product restriction. Provider eligibility/consent remains a separate compliance question. |
+| DEC-007 | Do not merge to main, deploy, migrate production, change production secrets, or perform destructive storage actions without explicit approval. | User authorization boundary | Keep work on the authorized PR branch; staging and production are separate gates. |
+| DEC-008 | No paid hosting or personal PC required to run 24/7. | User requirement | Hosting architecture must respect this constraint. |
+| DEC-009 | No interim APK or premature "ready" claim. | User requirement | APK/debug build output is evidence only, not completion. |
+
+## Change control
+- A new decision requires explicit user approval when it changes product behavior, design direction, security posture, cost, privacy, data retention, deployment, or scope.
+- If source documents conflict, preserve both source references, identify the conflict, apply the latest explicit user instruction where clear, and ask for a decision where not clear.
+- Never silently reinterpret a user instruction to fit an implementation already written.
