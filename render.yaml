@@ -1,0 +1,23 @@
+previews:
+  generation: off
+
+services:
+  - type: web
+    name: foliovault-staging-api
+    runtime: docker
+    plan: free
+    region: ohio
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: "off"
+
+  - type: web
+    name: foliovault-staging-test-api
+    runtime: docker
+    plan: free
+    region: ohio
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: "off"
