@@ -310,3 +310,12 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Render staging log query returned no health-route requests for staging API/test services in the checked period. Canonical health handler checks settings construction and DB `SELECT 1` only; it is not an object-store round-trip acceptance test.
 - Main validation now ignores docs-only Markdown, `docs/**`, and `.project-control/**` pushes; application/backend/test/config/workflow/script changes still trigger it, and manual dispatch remains enabled.
 - Project records (Master Work Record, Task Ledger and Session Handoff) were updated in the previous tracking commit, and are updated again in this follow-up. The earlier sentence claiming they still needed the append is superseded by this note.
+
+
+## 2026-12-15 — latest handoff
+- Read the current PR, Render services/deploys/environment key names, and Neon branches at 00:40 Asia/Dhaka.
+- PR #8 remains Open / Draft / Unmerged at `2330f2d35ec9e06a4f80c07875836f6cef6abd7a`; last application-source/test change remains `2fafc9329f55dc67716b6c2af9b9dac8b872d769`.
+- Run #349 failed before a runner/steps were available; Run #1083 UI acceptance was skipped. Do not count either as test acceptance.
+- Render staging API and staging-test API remain on the legacy SH55052 repository/branch; staging-test lacks the five Neon S3 key names; health-check paths are empty. No secrets were read or changed.
+- Neon staging branch is ready; separate production branch is archived. No database writes/migrations or production operations.
+- Continue with the independent source/security/test tasks; do not merge or touch production. The detailed blockers are in the Master Work Record.
