@@ -229,20 +229,52 @@ class VaultRepository(
         bindingStore.loadGlobalDeviceBanMarker()
 
     suspend fun persistGlobalDeviceBan(binding: PersistedDeviceBinding): VaultResult<Unit> =
+        persistGlobalDeviceBan(binding.serverUrl, binding.keyFingerprint)
+
+    private suspend fun persistGlobalDeviceBan(serverUrl: String, keyFingerprint: String): VaultResult<Unit> =
         withContext(Dispatchers.IO) {
+            // Revoke every in-memory Recipient token before persistence. Even if
+            // DataStore fails, this process must not continue using a token after
+            // the server has confirmed an installation-wide ban.
+            tokenVault.clearRecipientTokens()
             try {
-                bindingStore.markGlobalDeviceBan(binding.serverUrl, binding.keyFingerprint)
-                tokenVault.clearRecipientTokens()
+                bindingStore.markGlobalDeviceBan(serverUrl, keyFingerprint)
                 VaultResult.Success(Unit)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 VaultResult.Failure(
                     "GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED",
-                    error.message ?: "The installation-wide restriction could not be persisted. Keep access blocked and retry local storage.",
+                    error.message ?: "The installation-wide restriction could not be persisted. Access remains blocked in this process; retry local storage.",
                 )
             }
         }
+
+    /**
+     * Every authenticated Recipient endpoint can surface a server-side Global
+     * Device Ban, not only activation/challenge/token exchange. Persist that
+     * policy immediately so local unlink/recovery cannot discard the signing key.
+     */
+    internal suspend fun persistGlobalBanOnRecipientFailure(
+        binding: PersistedDeviceBinding,
+        failure: VaultResult.Failure,
+    ): VaultResult.Failure {
+        if (failure.code != "DEVICE_POLICY_BANNED") return failure
+        return when (val markerResult = persistGlobalDeviceBan(binding)) {
+            is VaultResult.Failure -> markerResult
+            is VaultResult.Success -> failure
+        }
+    }
+
+    private suspend fun <T> safeRecipientApiCall(
+        binding: PersistedDeviceBinding,
+        block: suspend () -> Response<T>,
+    ): VaultResult<T> {
+        return when (val result = safeApiCall(block)) {
+            is VaultResult.Failure -> persistGlobalBanOnRecipientFailure(binding, result)
+            is VaultResult.Success -> result
+        }
+    }
 
     suspend fun activateDevice(
         serverUrl: String,
@@ -347,15 +379,8 @@ class VaultRepository(
         when (response) {
             is VaultResult.Failure -> {
                 if (response.code == "DEVICE_POLICY_BANNED") {
-                    try {
-                        bindingStore.markGlobalDeviceBan(normalizedUrl, keyMeta.fingerprint)
-                        tokenVault.clearRecipientTokens()
-                    } catch (error: Exception) {
-                        return@withContext VaultResult.Failure(
-                            "GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED",
-                            error.message ?: "The server blocked this device, but the restriction could not be saved locally. Keep the app blocked.",
-                        )
-                    }
+                    val markerResult = persistGlobalDeviceBan(normalizedUrl, keyMeta.fingerprint)
+                    if (markerResult is VaultResult.Failure) return@withContext markerResult
                 }
                 response
             }
@@ -634,7 +659,7 @@ class VaultRepository(
             }
 
             val api = buildApi(binding.serverUrl)
-            val metaRes = safeApiCall {
+            val metaRes = safeRecipientApiCall(binding) {
                 api.getDocumentMeta(
                     documentId = binding.documentId,
                     authorization = "Bearer $token",
@@ -746,7 +771,7 @@ class VaultRepository(
         return@withContext try {
             httpClient.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) {
-                    val err = parseErrorBody(resp.body?.string(), resp.code)
+                    val err = persistGlobalBanOnRecipientFailure(\n                        binding,\n                        parseErrorBody(resp.body?.string(), resp.code),\n                    )
                     if (!retriedAfterRefresh &&
                         (err.code == "TOKEN_EXPIRED" || err.code == "REQUEST_TIMESTAMP_EXPIRED")
                     ) {
@@ -1341,7 +1366,7 @@ class VaultRepository(
         val proof = recipientChatProof(binding, "POST", "/api/v1/documents/" + binding.documentId + "/chat/requests")
         if (proof is VaultResult.Failure) return@withContext proof
         proof as VaultResult.Success
-        safeApiCall {
+        safeRecipientApiCall(binding) {
             buildApi(binding.serverUrl).recipientCreateChatRequest(
                 binding.documentId, ChatRequestCreateDto(initialMessage.trim()),
                 proof.data.authorization, proof.data.deviceId, proof.data.timestamp, proof.data.nonce, proof.data.signature,
@@ -1354,7 +1379,7 @@ class VaultRepository(
             val proof = recipientChatProof(binding, "GET", "/api/v1/documents/" + binding.documentId + "/chat")
             if (proof is VaultResult.Failure) return@withContext proof
             proof as VaultResult.Success
-            safeApiCall {
+            safeRecipientApiCall(binding) {
                 buildApi(binding.serverUrl).recipientChatTimeline(
                     binding.documentId, proof.data.authorization, proof.data.deviceId,
                     proof.data.timestamp, proof.data.nonce, proof.data.signature,
@@ -1370,7 +1395,7 @@ class VaultRepository(
         val proof = recipientChatProof(binding, "POST", path)
         if (proof is VaultResult.Failure) return@withContext proof
         proof as VaultResult.Success
-        safeApiCall {
+        safeRecipientApiCall(binding) {
             buildApi(binding.serverUrl).recipientSendChatMessage(
                 binding.documentId, ChatMessageCreateDto(body.trim()),
                 proof.data.authorization, proof.data.deviceId, proof.data.timestamp,
@@ -1389,7 +1414,7 @@ class VaultRepository(
         val proof = recipientChatProof(binding, "POST", path)
         if (proof is VaultResult.Failure) return@withContext proof
         proof as VaultResult.Success
-        safeApiCall {
+        safeRecipientApiCall(binding) {
             buildApi(binding.serverUrl).recipientReportChat(
                 binding.documentId,
                 ChatReportCreateDto(messageId, category, details.trim()),
@@ -1416,7 +1441,7 @@ class VaultRepository(
         val proof = recipientChatProof(binding, "POST", path)
         if (proof is VaultResult.Failure) return@withContext proof
         proof as VaultResult.Success
-        safeApiCall {
+        safeRecipientApiCall(binding) {
             buildApi(binding.serverUrl).recipientChatLifecycle(
                 binding.documentId,
                 action,
@@ -1436,7 +1461,7 @@ class VaultRepository(
         val proof = recipientChatProof(binding, "GET", path)
         if (proof is VaultResult.Failure) return@withContext proof
         proof as VaultResult.Success
-        safeApiCall {
+        safeRecipientApiCall(binding) {
             buildApi(binding.serverUrl).getDocumentPreparation(
                 binding.documentId,
                 proof.data.authorization,
@@ -1455,7 +1480,7 @@ class VaultRepository(
         val proof = recipientChatProof(binding, "POST", path)
         if (proof is VaultResult.Failure) return@withContext proof
         proof as VaultResult.Success
-        safeApiCall {
+        safeRecipientApiCall(binding) {
             buildApi(binding.serverUrl).retryDocumentPreparation(
                 binding.documentId,
                 proof.data.authorization,
@@ -1474,7 +1499,7 @@ class VaultRepository(
         val proof = recipientChatProof(binding, "GET", path)
         if (proof is VaultResult.Failure) return@withContext proof
         proof as VaultResult.Success
-        when (val result = safeApiCall {
+        when (val result = safeRecipientApiCall(binding) {
             buildApi(binding.serverUrl).recipientNotifications(
                 binding.documentId,
                 proof.data.authorization,
@@ -1497,7 +1522,7 @@ class VaultRepository(
         val proof = recipientChatProof(binding, "POST", path)
         if (proof is VaultResult.Failure) return@withContext proof
         proof as VaultResult.Success
-        safeApiCall {
+        safeRecipientApiCall(binding) {
             buildApi(binding.serverUrl).recipientMarkNotificationRead(
                 binding.documentId,
                 notificationId,
