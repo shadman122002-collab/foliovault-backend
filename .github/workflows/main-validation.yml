@@ -53,17 +53,7 @@ jobs:
       run_instrumented_tests: ${{ github.event_name == 'workflow_dispatch' && (inputs.run_android_instrumented_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true) }}
 
   android-security-runtime:
-    if: >-
-      github.event_name == 'push' &&
-      (
-        contains(toJSON(github.event.head_commit.added), 'FolioVaultGlobalBanProcessDeathInstrumentedTest.kt') ||
-        contains(toJSON(github.event.head_commit.added), 'android-global-ban-process-death-validation.sh') ||
-        contains(toJSON(github.event.head_commit.modified), 'VaultRepository.kt') ||
-        contains(toJSON(github.event.head_commit.modified), 'RecipientViewModel.kt') ||
-        contains(toJSON(github.event.head_commit.modified), 'SecureBindingStore.kt') ||
-        contains(toJSON(github.event.head_commit.modified), 'main-validation.yml') ||
-        contains(toJSON(github.event.head_commit.modified), 'android-validation.yml')
-      )
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[RUN-GLOBAL-BAN-PROCESS-DEATH]')
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:

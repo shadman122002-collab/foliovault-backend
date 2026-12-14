@@ -1,5 +1,6 @@
 package com.example
 
+import android.os.Build
 import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -30,6 +31,7 @@ class FolioVaultGlobalBanProcessDeathInstrumentedTest {
 
     @Test
     fun seedGlobalBanMarkerAndSigningKey() = runBlocking {
+        assertRunsOnEmulator()
         val context = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext
         val store = SecureBindingStore(context)
         val keyManager = AndroidKeystoreDeviceKeyManager()
@@ -63,6 +65,7 @@ class FolioVaultGlobalBanProcessDeathInstrumentedTest {
 
     @Test
     fun verifyGlobalBanMarkerAndSigningKeyAfterProcessDeath() = runBlocking {
+        assertRunsOnEmulator()
         val context = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext
         val store = SecureBindingStore(context)
         val keyManager = AndroidKeystoreDeviceKeyManager()
@@ -114,6 +117,21 @@ class FolioVaultGlobalBanProcessDeathInstrumentedTest {
             runCatching { keyManager.deleteDeviceKey(DEVICE_KEY_ALIAS) }
             runCatching { AndroidKeystoreAesGcmCipher().resetKey() }
         }
+    }
+
+    private fun assertRunsOnEmulator() {
+        val fingerprint = Build.FINGERPRINT.lowercase()
+        val model = Build.MODEL.lowercase()
+        val hardware = Build.HARDWARE.lowercase()
+        val isEmulator =
+            fingerprint.contains("generic") ||
+                model.contains("sdk_gphone") ||
+                hardware == "ranchu" ||
+                hardware == "goldfish"
+        assertTrue(
+            "This destructive install-state acceptance test is restricted to a clean Android Emulator.",
+            isEmulator,
+        )
     }
 
     private companion object {
