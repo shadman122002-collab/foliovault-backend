@@ -3361,3 +3361,12 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Text-derived requirements and image-derived references must be reconciled into one traceability matrix. Summaries cannot replace original text; the 29 images cannot replace text instructions; neither class of source is optional.
 - Register update commit: `95f3554522bf5be6aead1c7d184b23ad0f95f5f7`.
 - This is a control/documentation correction only. It does not claim that all text files have now been read, all images inspected, or any UI requirement implemented.
+
+
+## 2026-12-14 — Prior work preservation and evidence-led resumption
+
+- Added a binding rule to `.project-control/SESSION_HANDOFF.md`: do not restart FolioVault from zero or discard prior source changes, commits, PR history, tests, screenshots, audits, decisions, or Master Work Record history.
+- The next execution must inspect the existing ledger, Master Work Record/addenda, Git history/PR diff, and available test/evidence artifacts before repeating work. Earlier implementation is to be checked against the now-explicit full resource requirements; only demonstrated gaps should trigger changes.
+- Stale evidence must be labeled stale, not treated as lost work. Existing completed milestones remain recorded; new corrections are appended and do not erase failed attempts or prior milestones.
+- Handoff update commit: `006d7f154560298304f58de40ed6c2a5cd8a9162`.
+- This records the preservation/resumption rule; it does not claim that the historical source implementation has just been re-audited or that any open gate is complete.
