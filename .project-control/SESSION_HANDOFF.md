@@ -129,3 +129,13 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Revalidate current PR/head and CI before choosing the next functional task. Reuse prior valid evidence; mark stale evidence stale rather than treating completed work as lost.
 - Move UI-specific tasks to DEFERRED, not deleted. Their history and requirements remain recorded, but they are not current execution blockers for the functionality phase.
 - Update this handoff, task ledger, and Master Work Record after meaningful functional changes. Do not claim the app or any gate complete without current evidence.
+
+
+## Current functional checkpoint and next execution targets (2026-12-14)
+
+- Last backend + Android unit/Robolectric source checkpoint: 696c6841dd586975fd787d99cbae3ea48ab51491, Run #1008. SQLite 65 passed / 1 skipped; PostgreSQL 18 66 passed; both migration chains reached 0014_storage_quota_lock. Android lint/Robolectric/debug assembly passed; emulator instrumentation failed in the UI/emulator path.
+- Current branch changes after 696c6841 contain no backend or Android application source changes; they are control/docs and the Android emulator validation script. The Run #1008 application-source results remain applicable to the covered tests.
+- Immediate next functional tasks: (1) add a dedicated Owner-session 24-hour expiry/invalid-session regression test and validate refresh/credential-rotation semantics; (2) strengthen Android Global Device Ban restart, DataStore failure, re-ban/unban and fresh-activation recovery tests; (3) run current-head backend + Android unit/Robolectric CI after the workflow trigger is observed; (4) verify API/client integration and stage-only storage/API behavior when the correct staging workspace is explicitly available.
+- Run #1008 backend coverage already includes Recipient-first chat request direction, activation expiry/Owner-approved renewal, document-vs-global ban enforcement, PDF upload size/page limits, storage cleanup/quota and PostgreSQL same-key ban concurrency. Do not duplicate those tasks; extend only where the tests leave a documented gap.
+- PDF AI Assistant remains deferred/disabled. All UI, visual design, old appearance deletion and emulator screenshot acceptance remain deferred until after core functionality.
+- Workflow change commit: a2dff735ff9a0492b9d743d1e81f08191a1ca5a2. The first run lookup returned no run; verify whether the push trigger fired before relying on it. Do not claim CI passed on the new workflow until a run is found.
