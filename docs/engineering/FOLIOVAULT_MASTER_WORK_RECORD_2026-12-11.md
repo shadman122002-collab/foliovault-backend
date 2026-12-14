@@ -3731,3 +3731,42 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Render workspace still lists only the pre-existing `FolioVault Backend` Blueprint, tied to legacy `SH55052/foliovault-backend` branch `main`, path `backend/render.yaml`, auto-sync enabled, status `error`. The staging services were created after that Blueprint's last sync; no alteration to that old Blueprint was made.
 - **Next required external prerequisite:** grant Render Git Deployment Credentials access to the private canonical repository `shadman122007/foliovault-backend` (Render Account Settings → Git Deployment Credentials / connected GitHub account). Then rerun Blueprint planning and review the exact two-service adoption plan before approval. Connected Render tools cannot grant that GitHub repository permission.
 - Canonical PR #8 remains Open / Draft / Unmerged at head `efc085067c97f1ed79848b4545a9681410db880d`. Main validation Run #350 (`49365581957`) failed with no available job steps/logs; UI acceptance Run #1087 (`49365582042`) was skipped. No code tests were run in Run #350. No deployment, migration, production action, PR merge, object read/list/delete, or destructive operation occurred.
+
+
+## 2026-12-15 — Gate 5 isolated verification checkpoint
+
+**Scope of this checkpoint:** Gate 5 software verification only. No Gate 3 UI acceptance, Gate 4 staging integration, or later gate was executed as part of this block.
+
+### Evidence verified from Run #346
+
+- GitHub Actions Main Run #346: `49354812575`, exact tested commit `786f9f4c142970cac73d07c78afe599e0b0d05f1`, conclusion **success**.
+- Backend SQLite job `151885633260`: **66 passed, 1 skipped, 1 warning**; Alembic chain validation passed.
+- Backend PostgreSQL 18 job `151885632323`: **67 passed, 1 warning**; API/security/concurrency tests and PostgreSQL 18 Alembic chain validation passed.
+- Android job `151885632959`: lint, Robolectric/unit tests, instrumentation-test Kotlin source compilation, and debug APK assembly all succeeded. JUnit XML artifacts were independently parsed: **34 passed, 0 failures, 0 errors, 0 skipped**. Lint reported **0 errors and 41 warnings**.
+- Debug APK artifact `16793995055` was downloaded and inspected. It contains `app-debug.apk`, 58,039,080 bytes. Extracted APK SHA-256: `9193f06a2cb0c01e55fa04ce763bf5eaa7a8d599a46c9bf33f0618bacaf33595`. This is a CI **debug** APK, not the final release-signed APK and is not marked as a final handoff.
+- The Main Run #346 Android security-only process-death job was **skipped**, not passed. The successful Android job compiled instrumentation source but did not execute the process-death scenario.
+
+### Tested-source equivalence
+
+GitHub compare from Run #346's tested commit `786f9f4c142970cac73d07c78afe599e0b0d05f1` to PR branch head at this checkpoint `a8c33e11eaf367f4d7fe05c2c931f1` returned only these changed paths: process-death driver script, Main workflow path-filter, project-control records, Master Work Record, and root `render.yaml`. No Android application, backend application, or automated test source file changed in that interval. Therefore Run #346 is relevant evidence for the unchanged app/backend/test source; it is **not** exact-head evidence for the corrected process-death driver or changed workflow configuration.
+
+### Global Device Ban process-death acceptance remains open
+
+- Standalone process-death Run #6, attempt 2 (`49359625991`): job `151904512277` failed after about two seconds with `runner_id=0`, blank runner name, and zero steps.
+- Main Run #349, attempt 2 (`49361335176`): its three required jobs all failed with `runner_id=0`, blank runner name, zero steps, and roughly two-second duration. No runner executed a command.
+- Main Run #350 (`49365581957`): backend SQLite, PostgreSQL 18 and Android jobs all failed after about two seconds with `runner_id=0`, blank runner name, zero steps. Its security-only job was skipped.
+- These job payloads establish a pre-runner failure, not a source/test failure. Logs are unavailable (`BlobNotFound`); no code or test assertion ran in these jobs.
+- The corrected direct-install/direct-instrumentation script has only passed shell syntax validation. APK install, seed, force-stop, fresh instrumentation process, DataStore marker/tombstone persistence, and Keystore sign/verify remain **unexecuted** on that corrected script. FV-BAN-001 stays **IMPLEMENTED_UNVERIFIED**.
+
+### Runner-blocker diagnostic boundary
+
+GitHub's current official billing documentation says private-repository standard hosted-runner usage consumes the account's included compute usage, GitHub Free currently includes USD $12/month (not a fixed minute allowance), and additional usage is blocked after the included allowance is exhausted when no valid payment method is on file. This is a possible cause only; the account's actual usage, payment state and failed-job annotation could not be read through the connected GitHub actions. Source: https://docs.github.com/en/billing/concepts/product-billing/github-actions
+
+**Required to close this gate:** resolve the GitHub run-start rejection shown in the failed run annotation / account Billing and Actions settings, then re-run the exact corrected process-death workflow and inspect both JUnit stages plus diagnostics. Do not change workflow source again merely to retry runner allocation. No paid budget, payment method, or public-repository change was made.
+
+### Exact branch and gate state
+
+- Current PR #8 head: `a8c33e11eaf367f4d7fe05c2c931f1` is not a valid full SHA; use the GitHub-reported head recorded in this checkpoint: `a8c33e11eaf367f4d7fe05c2c931f1` — verify against the live PR before any later write.
+- PR #8 remains **Open / Draft / Unmerged**.
+- Gate 5 is **PARTIALLY VERIFIED / BLOCKED**: backend SQLite/PostgreSQL and Android lint/Robolectric/debug build are evidenced at the source-equivalent Run #346 commit; corrected Global Device Ban process-death runtime acceptance and exact-head rerun are not accepted.
+- No merge, production deployment, production migration, staging deployment, secret rotation, destructive storage action, or final release signing was performed in this Gate 5 block.
