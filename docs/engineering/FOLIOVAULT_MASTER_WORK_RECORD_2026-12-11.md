@@ -3770,3 +3770,21 @@ GitHub's current official billing documentation says private-repository standard
 - PR #8 remains **Open / Draft / Unmerged**.
 - Gate 5 is **PARTIALLY VERIFIED / BLOCKED**: backend SQLite/PostgreSQL and Android lint/Robolectric/debug build are evidenced at the source-equivalent Run #346 commit; corrected Global Device Ban process-death runtime acceptance and exact-head rerun are not accepted.
 - No merge, production deployment, production migration, staging deployment, secret rotation, destructive storage action, or final release signing was performed in this Gate 5 block.
+
+
+## 2026-12-15 — staging schema-drift revalidation (read-only)
+
+The earlier notes describing a simple Neon 0015-versus-source-0014 mismatch are superseded. The current PR branch includes `0015_capture_policy_state.py` (revision 0015, down-revision 0014); the live staging application database `foliovault` also reports 0015. The revision identifiers match, but the schemas do not.
+
+Read-only Neon inspection:
+- Project `foliovault-staging` / PostgreSQL 18 / ready branch `staging` (`br-quiet-wave-bdrn6bir`).
+- `alembic_version` = `0015_capture_policy_state`; public schema table inventory = 19 tables.
+- Missing source-required tables: `global_device_bans`, `security_audit_events`, `chat_reports`, `document_preparations`, `prepared_pages`, `prepared_page_cleanups`, `source_blob_cleanups`, `storage_quota_locks`, `vault_notifications`.
+- Missing source migration columns include the document-ban/global-recovery fields on `documents` and `device_bindings`, `required_key_fingerprint` on `activation_codes`, and closure/block fields on `chat_conversations`.
+- Legacy `recipient_grants`, `app_notifications`, and old `renewal_requests` / chat shapes remain. This indicates migration-content/schema-lineage drift, not a simple version-number mismatch.
+
+A plain `alembic upgrade head` would not replay migrations 0008–0014 because the version table already says 0015. Do not run it as a repair. First complete a read-only schema and data-shape comparison, then design a forward-only data-preserving reconciliation or an isolated clean staging database. Preserve existing grant, renewal, chat and notification data; do not drop/rename/truncate or invent mappings.
+
+Current PR #8 head observed: `d322c3058e1341f654377385a62beb958a2e7100` (documentation-only). PR remains Open / Draft / Unmerged. Exact-head push result: UI acceptance Run #1095 skipped by workflow policy; combined status empty. This is not CI acceptance.
+
+Render list-workspaces returned only `My Workspace` (`tea-dc5v5uei0phs73f8njjg`). No service inspection was performed in this session pending explicit workspace confirmation. No Render mutation, deployment, secret access, Neon write/migration, object operation, merge, production action, or UI/design work occurred.
