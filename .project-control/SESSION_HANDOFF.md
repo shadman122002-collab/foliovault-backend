@@ -106,3 +106,26 @@ Do not skip states. Do not mark a requirement `IMPLEMENTED` from documentation-o
 - Functional code may be changed only where required to connect the new UI to existing functionality, or where a concrete defect is independently demonstrated and belongs to the authorized scope. Do not invent functional problems or expand scope into speculative backend fixes.
 - Prior functional implementation and its valid evidence remain part of the project history. Prior UI implementation is rejected as a design/base, but its history must remain recorded; do not erase commits or documentation. Rebuild the UI source paths cleanly and verify the new UI against all original text/research/guideline sources and all applicable image references.
 - This clarification supersedes any ambiguous reading of the generic "preserve prior work" rule: preserve functional work and history; **do not preserve/reuse the rejected UI design or presentation implementation as the new UI starting point**.
+
+
+## Latest user priority change — core functionality first; all appearance work deferred (2026-12-14)
+
+This section is the latest authority and supersedes earlier execution-order instructions that prioritized Liquid Glass research, image inspection, or Gate 2 UI work.
+
+### Current execution priority
+1. **Stop UI/design/appearance work for now.** Do not perform visual research, reference-image analysis, theme design, screen design, UI implementation, visual acceptance, or appearance cleanup in the current phase.
+2. Resume the app's **main functionality** work. Audit the existing implementation and historical evidence, then finish only genuine outstanding functional requirements and functional defects. Do not invent defects or rewrite working functionality.
+3. Validate core functionality with targeted tests, integration checks, security checks, and current-head CI. Keep staging/production actions behind existing authorization gates.
+4. Only after core functionality is completed and accepted, return to the UI phase. At that later phase, remove the rejected old appearance/presentation implementation and its appearance-only assets from the application source, then build a wholly new UI. Do not reuse or follow the old UI, its appearance, layouts, styles, themes, components, assets, or prior design references.
+
+### Appearance deletion boundaries
+- The user's instruction to delete all old appearance-related items applies to the **application's old presentation layer and app-owned appearance assets**, not to backend/business/security/PDF/storage/authentication code.
+- Do not delete a file until it is classified as presentation-only and its dependency/consumer impact is checked. Preserve shared code and functional behavior; extract functional logic before removing any mixed-purpose presentation file.
+- Do not delete the user's original Library/source-material files or historical Git commits/records. They remain archival project evidence; however, old appearance references are not to be followed or reused as the new design.
+- No old UI visual/design reference is authoritative for the future redesign. The future UI direction must be explicitly established afresh when that phase begins; do not silently carry forward earlier Liquid Glass/FAV/Milky Opal choices as binding design decisions under this latest instruction.
+
+### Functional work control
+- Existing functionality is presumed to be retained unless a concrete test, source trace, or user requirement demonstrates a gap. Focus on outstanding core requirements already recorded in the Master Work Record and project ledger, including the known ban/session/activation/chat/PDF/storage/quota/security/CI items where still open.
+- Revalidate current PR/head and CI before choosing the next functional task. Reuse prior valid evidence; mark stale evidence stale rather than treating completed work as lost.
+- Move UI-specific tasks to DEFERRED, not deleted. Their history and requirements remain recorded, but they are not current execution blockers for the functionality phase.
+- Update this handoff, task ledger, and Master Work Record after meaningful functional changes. Do not claim the app or any gate complete without current evidence.
