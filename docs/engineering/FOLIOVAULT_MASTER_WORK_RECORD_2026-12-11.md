@@ -3529,3 +3529,20 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 ### Current PR and execution boundaries
 - PR #8 remains Open / Draft / Unmerged, latest branch and PR head `017ece3fd7521a4129072d2ef80f6852779cd141`.
 - UI/appearance remains deferred until core functionality is accepted. No merge, deployment, production migration, secret change, or destructive storage action has occurred.
+
+## Terminal verification correction — latest source Run #319 (2026-12-14)
+
+- Current source/test head `017ece3fd7521a4129072d2ef80f6852779cd141`, Run #319 (`49332700290`), completed **successfully across all three jobs**: backend SQLite, backend PostgreSQL 18, and Android lint/Robolectric/debug APK.
+- Backend SQLite: **66 passed, 1 skipped, 1 warning**; PostgreSQL 18: **67 passed, 1 warning**. Both Alembic validation jobs succeeded.
+- Android diagnostics JUnit XML: **32 tests passed, 0 failures, 0 errors, 0 skipped**, including all **13** `SecureBindingStoreRecoveryTest` cases. `:app:lintDebug`: **0 errors, 41 warnings**. `:app:assembleDebug` succeeded and the `foliovault-debug-apk` artifact was uploaded. It is an ephemeral debug-signed APK, not a release-signed APK.
+- The two newest repository-level tests now pass: last-grant unlink during global ban retains the original Android signing key; unrecoverable local vault reset is rejected while a global-ban marker exists.
+- Historical failure preserved: Run #318 (`49332669026`) on parent commit `8a6e13c201b215cba24894e03ec57ca35a1dd084` failed one assertion in `unrecoverableLocalVaultResetIsRejectedWhileGlobalBanMarkerExists`. The code correctly retained the revoked grant tombstone (`isGlobalBanRevoked=true`), but the initial assertion expected the pre-ban (`false`) state. Commit `017ece3fd7521a4129072d2ef80f6852779cd141` corrected only that expected state; Run #319 then passed the complete Android suite.
+- Run #314 (`49331588481`) on earlier source commit `83960e4046f13c5b4ac59d157ecaf66c55f2b529` also passed all three jobs: 30 Android tests passed, lint 0 errors/41 warnings, debug APK built; this separately verifies DataStore read/write fault injection.
+- Evidence boundary: CI/Robolectric verifies current Android software/unit behavior; it does **not** prove actual Android OS process-death, real handset Keystore persistence, physical-device acceptance, external API/deployed staging behavior or production release signing.
+
+### Latest open completion gates
+- `FV-BAN-001` remains `IMPLEMENTED_UNVERIFIED` until a real device/process-death acceptance test confirms durable ban state and key retention across restart. CI/Robolectric is not substituted for that evidence.
+- `FV-FUNC-001..005` backend contracts are covered by passing SQLite/PostgreSQL tests, but full Android client-to-live-API behavior and deployed service behavior remain unverified.
+- Staging remains blocked by a confirmed schema/source lineage mismatch: Neon staging `alembic_version=0015_capture_policy_state`, while current source ends at `0014_storage_quota_lock` and lacks the deployed staging table lineage. Do not migrate or write until the matching service/repository version is identified.
+- Render's single discovered workspace is tied to an identity different from the canonical GitHub connection. No Render services/configuration/secrets/logs were inspected pending user confirmation that this is the intended FolioVault workspace.
+- PR #8 remains Open / Draft / Unmerged at head `017ece3fd7521a4129072d2ef80f6852779cd141`. UI/design/appearance remains deferred; no merge, deployment, production migration, secret change or destructive storage action occurred.
