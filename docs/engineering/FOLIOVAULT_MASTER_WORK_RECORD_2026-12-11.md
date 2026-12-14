@@ -3618,3 +3618,33 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - The ViewModel addition in f403a7d that classifies GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED as an installation-wide blocked-state boundary is now covered by the current-head Android build/Robolectric pass. Combined with Run #329's directly parsed new regression tests, all 15 SecureBindingStoreRecoveryTest cases remain green.
 - FV-FUNC-007 current-source CI is now VERIFIED at f403a7d. FV-BAN-001 remains IMPLEMENTED_UNVERIFIED until real runtime/process-death and Android Keystore acceptance. FV-CI-001 remains IN_PROGRESS for instrumented/physical acceptance.
 - PR #8 remains Open / Draft / Unmerged. No merge/deployment, staging migration/write, production secret change, destructive storage operation, or UI/design work was performed.
+
+
+## 2026-12-14 — Android security-only process-death acceptance setup
+
+### Test scope added
+- Added FolioVaultGlobalBanProcessDeathInstrumentedTest.kt with two isolated instrumentation methods:
+  - seedGlobalBanMarkerAndSigningKey: creates a synthetic local Recipient grant, obtains the app's default Android Keystore signing-key identity, persists the app DataStore Global Device Ban marker, and asserts the grant tombstone.
+  - verifyGlobalBanMarkerAndSigningKeyAfterProcessDeath: in a fresh instrumentation process, reopens the app DataStore, verifies the marker and revoked grant persisted, reopens the same Android Keystore alias, verifies the fingerprint and signs/verifies a payload; then exercises successful local recovery finalization and confirms the marker clears.
+- The driver runs only the two named methods through the Android instrumentation runner's class/method filter. It force-stops target and test packages between seed and verify. No MainActivity, UI route, screenshot, or appearance acceptance is launched.
+- An emulator-only guard checks Android build fingerprint/model/hardware before touching the synthetic grant/default signing-key state. The test refuses to run on a physical device, preventing accidental changes to a user's personal install.
+- Added .github/scripts/android-global-ban-process-death-validation.sh and .github/workflows/android-global-ban-process-death-validation.yml for a clean Android 16 API 36 AOSP emulator. Added a security-only job to Main validation for the marked security acceptance commit. Updated Android unit workflow to compile :app:compileDebugAndroidTestKotlin so instrumented test source is compiled on ordinary push CI without running UI acceptance.
+- Source/test/workflow commits:
+  - c94b90889daf4e6ca45c9cc6db496a8d62d95473: security-only instrumentation test, script and workflow.
+  - 2fd79915f732f17b6ad86d02578e6a9bf360c1cc: Main validation security job and instrumentation Kotlin compile step.
+  - 265941b33a48f892d942ef1f51c8ecbc08add30d: emulator-only guard and simplified explicit workflow trigger.
+- Standard UI acceptance remains skipped; this test does not use the old UI screenshot matrix.
+
+### Current CI state at record time
+- Branch/source-workflow head: 265941b33a48f892d942ef1f51c8ecbc08add30d; PR #8 remains Open / Draft / Unmerged.
+- Standalone Android Global Device Ban process-death Run #2 (49347871944), job 151860644659: SDK setup passed; the Android 16 emulator test step was still in_progress. No failure was reported, but no diagnostic artifact or terminal result was available yet. Do not record process-death acceptance as passed until both seed and verify results are inspected.
+- Main validation Run #336 (49347872147): backend SQLite and PostgreSQL 18 jobs completed successfully; Android lint/Robolectric/debug APK and the security-only emulator job remained in progress at last poll.
+- Previous Run #335 (49347423626) on source/workflow head 2fd79915f732f17b6ad86d02578e6a9bf360c1cc completed all configured jobs successfully. Android diagnostics artifact 16789695176 was downloaded; JUnit XML showed 34 passed, 0 failures, 0 errors, 0 skipped, including 15 SecureBindingStoreRecoveryTest passed. The Android build command, including :app:compileDebugAndroidTestKotlin, succeeded. Debug APK artifact 16789268080 uploaded (debug-signed, not release). Run #335 predates only the emulator-only test guard in 265941b; Run #336 is the exact latest-head validation.
+- GitHub job-log download returned 404 while the emulator step was active; this is not a reported test failure. Artifacts are uploaded by the workflow only after the job reaches terminal state.
+
+### Remaining acceptance boundary
+- The test proves app DataStore marker and Android Keystore signing identity survive a force-stopped instrumentation process on an Android 16 emulator only if Run #2 terminal diagnostics show both methods passed.
+- Even after emulator acceptance, this does not prove physical-device TEE/StrongBox backing or physical-device restart acceptance. FV-BAN-001 therefore remains IMPLEMENTED_UNVERIFIED until appropriate physical-device acceptance is available.
+- Neon staging still reports Alembic revision 0015_capture_policy_state while current source migrations end at 0014_storage_quota_lock; no write/migration was run.
+- Render still lists only My Workspace and no workspace is selected; services/configuration/logs/secrets remain uninspected pending explicit user confirmation that it is the intended FolioVault staging workspace.
+- No merge/deploy, production operation, destructive storage action or UI/design change was performed.
