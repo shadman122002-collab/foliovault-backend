@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.example.data.VaultRepository
 import com.example.security.BindingCipher
 import com.example.security.PersistedDeviceBinding
 import com.example.security.PersistedGlobalDeviceBanMarker
@@ -45,6 +46,27 @@ class SecureBindingStoreRecoveryTest {
         ): Preferences {
             if (failWrites) throw IOException("Simulated DataStore write failure.")
             return delegate.updateData(transform)
+        }
+    }
+
+    private class RecordingDeviceSigningBackend : DeviceSigningBackend {
+        val deletedAliases = mutableListOf<String>()
+
+        private fun metadata(alias: String) = DeviceKeyMetadata(
+            alias = alias,
+            publicKeySpkiB64 = "AA==",
+            fingerprint = "A1B2C3D4E5F60708",
+            securityLevel = KeySecurityLevel.TEE,
+        )
+
+        override fun getOrCreateDeviceKey(alias: String): DeviceKeyMetadata = metadata(alias)
+
+        override fun getExistingDeviceKey(alias: String): DeviceKeyMetadata = metadata(alias)
+
+        override fun signPayload(payload: ByteArray, alias: String): String = "test-signature"
+
+        override fun deleteDeviceKey(alias: String) {
+            deletedAliases += alias
         }
     }
 
@@ -359,6 +381,70 @@ class SecureBindingStoreRecoveryTest {
             assertNull(normalStore.loadGlobalDeviceBanMarker())
         } finally {
             clearPreviousState(normalStore, cipher)
+        }
+    }
+
+
+
+    @Test
+    fun unlinkingLastGrantDuringGlobalBanRetainsOriginalSigningKey() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        val keyManager = RecordingDeviceSigningBackend()
+        val repository = VaultRepository(store, keyManager, InMemoryTokenVault())
+        clearPreviousState(store, cipher)
+
+        val grant = binding("document-unlink-during-ban")
+        try {
+            store.saveBinding(grant)
+            store.markGlobalDeviceBan(serverUrl, fingerprint)
+            val marker = store.loadGlobalDeviceBanMarker()
+                ?: throw AssertionError("Global-ban marker was not persisted.")
+
+            repository.unlinkBinding(grant)
+
+            assertTrue(store.loadBindings().isEmpty())
+            assertEquals(marker, store.loadGlobalDeviceBanMarker())
+            assertTrue(
+                "The signing key must be retained for key-bound global-ban recovery.",
+                keyManager.deletedAliases.isEmpty(),
+            )
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }
+
+    @Test
+    fun unrecoverableLocalVaultResetIsRejectedWhileGlobalBanMarkerExists() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        val keyManager = RecordingDeviceSigningBackend()
+        val repository = VaultRepository(store, keyManager, InMemoryTokenVault())
+        clearPreviousState(store, cipher)
+
+        val grant = binding("document-reset-during-ban")
+        try {
+            store.saveBinding(grant)
+            store.markGlobalDeviceBan(serverUrl, fingerprint)
+            val marker = store.loadGlobalDeviceBanMarker()
+                ?: throw AssertionError("Global-ban marker was not persisted.")
+
+            assertThrows(GlobalDeviceBanMarkerMismatchException::class.java) {
+                runBlocking {
+                    repository.resetUnrecoverableLocalRecipientVault(
+                        LocalRecoveryPendingReason.DATA_UNAVAILABLE,
+                    )
+                }
+            }
+
+            assertEquals(marker, store.loadGlobalDeviceBanMarker())
+            assertEquals(listOf(grant), store.loadBindings())
+            assertNull(repository.pendingLocalRecoveryReason())
+            assertTrue(keyManager.deletedAliases.isEmpty())
+        } finally {
+            clearPreviousState(store, cipher)
         }
     }
 
