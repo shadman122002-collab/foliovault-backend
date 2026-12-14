@@ -237,3 +237,11 @@ No PR merge, Render deployment/config mutation, Neon SQL mutation/migration, pro
 - Required next work: complete a full read-only column/constraint/data-shape comparison, then design a forward-only, data-preserving reconciliation (or isolated clean staging database) that preserves legacy grant, renewal, chat and notification records. Do not drop, rename, truncate, or infer mappings. Any staging migration/deployment must be separately authorized and verified; production remains untouched.
 - Render discovery in this session found only workspace `My Workspace` (`tea-dc5v5uei0phs73f8njjg`). No services were inspected because current user context had not confirmed this workspace for service access. No Render configuration, secrets, deployment, or service state was changed.
 - No database write/migration, storage object listing/read/delete, production action, merge, or UI/design work occurred. UI/design remains deferred.
+
+
+## 2026-12-15 — staging legacy-data footprint (read-only)
+
+- Counted rows across all 18 existing public tables in Neon staging database `foliovault`: 17 tables contain 0 rows; `owner_credentials` contains exactly 1 row. Credential contents were not read.
+- Specifically, `recipient_grants`, `renewal_requests`, `app_notifications`, `chat_message_requests`, `device_bindings`, `documents`, and `chat_conversations` all contain 0 rows. No existing grant/chat/renewal/document records need mapping in this staging database at this checkpoint.
+- This makes an additive, forward-only staging reconciliation technically more tractable, but does not establish production emptiness. Preserve the one Owner credential and all legacy tables; do not reset/drop the database or infer production data shape.
+- Additional confirmed incompatibility: live `chat_conversations.grant_id` FK targets `recipient_grants.id`, while current source `ChatConversation.grant_id` FK targets `device_bindings.id`. A schema-only create-missing-tables patch is insufficient; constraints and legacy required columns must be reconciled deliberately.
