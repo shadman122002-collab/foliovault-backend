@@ -274,3 +274,29 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Neon object storage is enabled on the staging branch. A private bucket named `uploads` exists. Only bucket metadata was inspected; object keys and document contents were not listed or read. The Render service environment was not inspected for secret values, so backend-to-bucket credential/endpoint wiring remains unverified.
 - Render workspace `My Workspace` is confirmed as the FolioVault workspace by its three FolioVault service names. `foliovault-staging-api` and `foliovault-staging-test-api` point to the old `SH55052/foliovault-backend` repository on `feature/chat-ai-foundation`; `foliovault-api` points to the same old repository on `feature/multi-recipient-grants`. Auto-deploy is off. Both staging services have no configured Render health-check path; the main API service has `/api/v1/health`. No service settings, environment variables, deployment, or secrets were changed/read. Render source-lineage and staging health-check configuration remain blockers; do not deploy the old repository.
 - UI acceptance remains skipped/deferred by instruction. Remaining hard gates: terminal Run #345 Android and process-death results; physical-device Keystore/TEE/StrongBox acceptance; Render repository/branch correction and API health validation; staging API-to-Neon private uploads integration; end-to-end live API/storage tests; independent security assessment; release signing and final device acceptance. No production migration, merge, deployment, secret change, or destructive storage action.
+
+
+## Latest continuation — 2026-12-15 (Global Device Ban + staging)
+
+### Canonical state
+- Repo: `shadman122007/foliovault-backend`; PR #8 Open / Draft / Unmerged.
+- Branch: `work/folio-ui-source-completion-20261209`.
+- Last source commit: `2fafc9329f55dc67716b6c2af9b9dac8b872d769` (process-death harness only).
+- Do not merge, deploy production, migrate production, inspect/copy secret values, or modify/delete stored objects.
+- UI/design/appearance remains deferred. Continue core functionality only.
+
+### Global Device Ban process-death
+- Run #5 artifact showed seed passed 1/1, but after Gradle `:app:connectedDebugAndroidTest` the shell's `run-as` reported the target package unknown; verify never ran. This identifies a test install/package lifecycle failure before the process-death boundary, not a completed persistence assertion.
+- Commit `2fafc9329f55dc67716b6c2af9b9dac8b872d769` changes the harness to assemble target/test APKs, explicitly install both, and call both instrumentation methods directly via `adb shell am instrument`; force-stop occurs between seed and verification without an install cycle.
+- Standalone Run #6 and Main Run #347 plus their retries all failed before runner allocation: `runner_id=0`, `steps=[]`, no artifacts; job-log URL returned BlobNotFound. Do not claim the changed script was run. The Actions runner allocation issue is unresolved; no test result can be derived from these runs.
+- Main Run #346 on the preceding source-equivalent application head passed backend SQLite, PostgreSQL 18 and Android lint/Robolectric/debug APK. Its security-only emulator job was skipped. This is not process-death acceptance.
+- Immediate next: resolve runner-allocation problem through available GitHub Actions account/workflow diagnostics; when runner can be allocated, run standalone workflow and inspect both seed and verify logs/artifacts. Keep FV-BAN-001 IMPLEMENTED_UNVERIFIED until fresh-process marker, revoked grant, stable signing-key fingerprint and signature checks pass. Physical handset/TEE/StrongBox acceptance remains separate.
+
+### Staging / Render / Neon
+- Neon staging project `foliovault-staging` / branch `staging`: PostgreSQL 18, live Alembic revision 0015. Read-only column/constraint/index inspection matches canonical `0015_capture_policy_state`; SQLite and PostgreSQL migration-chain tests passed in Run #345. Private `uploads` bucket exists. No DB write/migration or object operations performed.
+- Render workspace `My Workspace`, three FolioVault services. Both staging services still source old repository `SH55052/foliovault-backend` branch `feature/chat-ai-foundation`; latest listed live commits: staging API `c6a5021d22cd5c186b2b72ea46f388803b9d22f3`, staging-test `e0e248ebfb9ab55ae804827c64f0068996815377`. Auto-deploy is off; neither staging service has health-check path. Canonical backend supports `/health` and `/api/v1/health`.
+- The staging API has the required Neon S3 environment-variable key names; staging-test does not have `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, or `NEON_STORAGE_BUCKET`. Values remain private/unread. No config or secret changes occurred. No connected Render action currently supports updating an existing service's source/branch; don't use a deployment or environment mutation as a workaround.
+- Next staging action: reconcile the old repository/branch mapping through supported Render service configuration, preserve auto-deploy off, add correct private storage settings to staging-test without exposing values, configure the health path, and only then carry out controlled staging deployment plus end-to-end API/object-storage tests. No production migration/deploy.
+
+### Record state
+- Master Work Record and Task Ledger now need the 2026-12-15 append from this checkpoint; preserve all history. Keep session handoff aligned after each meaningful change.
