@@ -346,3 +346,11 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Render account lists only `My Workspace`; service inspection has not been performed in this session. No workspace selection, service mutation, secret read/change, or deployment occurred.
 - Current-head CI evidence: PR head d322... had empty combined status; push event returned only UI acceptance Run #1095, skipped by policy. No exact-head build/test acceptance is inferred.
 - No Neon SQL write/migration, storage object operation, production action, merge, or UI/design work. UI remains deferred.
+
+
+## 2026-12-15 — staging data-footprint addendum
+
+- Read-only counts across all 18 existing staging public tables: 17 are empty; `owner_credentials` has 1 row. No credential content was read.
+- Legacy `recipient_grants`, `renewal_requests`, `app_notifications`, `chat_message_requests`, `device_bindings`, `documents`, and `chat_conversations` are all empty. Preserve the single Owner credential and retain legacy tables.
+- Current source `ChatConversation.grant_id` references `device_bindings.id`; live staging FK references `recipient_grants.id`. Schema reconciliation must handle FK/legacy-column incompatibilities, not only create missing tables.
+- Empty staging data does not imply empty production. No migration/write/reset was run.
