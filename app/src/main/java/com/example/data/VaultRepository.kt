@@ -771,7 +771,10 @@ class VaultRepository(
         return@withContext try {
             httpClient.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) {
-                    val err = persistGlobalBanOnRecipientFailure(\n                        binding,\n                        parseErrorBody(resp.body?.string(), resp.code),\n                    )
+                    val err = persistGlobalBanOnRecipientFailure(
+                        binding,
+                        parseErrorBody(resp.body?.string(), resp.code),
+                    )
                     if (!retriedAfterRefresh &&
                         (err.code == "TOKEN_EXPIRED" || err.code == "REQUEST_TIMESTAMP_EXPIRED")
                     ) {
