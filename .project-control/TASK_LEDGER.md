@@ -200,3 +200,11 @@ No PR merge, Render deployment/config mutation, Neon SQL mutation/migration, pro
 - Render staging health logs contained no `/health` or `/api/v1/health` requests in the queried time window. The canonical health handler validates configuration construction and DB reachability only; it does not prove S3 object-store connectivity. Neon object round-trip remains unverified.
 - Main validation push trigger now skips documentation-only Markdown and `docs/**` / `.project-control/**` changes, while retaining all source/workflow/script changes and manual dispatch. No test coverage was removed.
 - Branch tracking head before this follow-up: `b57e9846ed07be14bf31f3bad1e5e2c76f1e746a` (docs-only). Last source/test change remains `2fafc9329f55dc67716b6c2af9b9dac8b872d769`. PR #8 remains Open / Draft / Unmerged.
+
+
+## 2026-12-15 live recheck
+- PR #8 current head: `2330f2d35ec9e06a4f80c07875836f6cef6abd7a`, Open / Draft / Unmerged.
+- Main validation Run #349 failed before runner/steps were available; UI acceptance Run #1083 skipped. No current process-death acceptance.
+- Render staging services still use the legacy SH55052 repository/branch; staging-test is missing all five Neon S3 environment-variable keys. No secret values were read or changed. Staging health-check paths remain unset.
+- Neon staging branch is ready; separate production branch is archived. No SQL or production mutation.
+- No merge/deploy/migration/destructive storage operation. Outstanding gates remain recorded in the Master Work Record.
