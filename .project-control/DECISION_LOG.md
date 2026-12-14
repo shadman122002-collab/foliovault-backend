@@ -18,3 +18,6 @@ This file records explicit user decisions and constraints. It is not permission 
 - A new decision requires explicit user approval when it changes product behavior, design direction, security posture, cost, privacy, data retention, deployment, or scope.
 - If source documents conflict, preserve both source references, identify the conflict, apply the latest explicit user instruction where clear, and ask for a decision where not clear.
 - Never silently reinterpret a user instruction to fit an implementation already written.
+
+
+| DEC-010 | The UI/presentation layer must be rebuilt from the beginning; the previous UI is rejected and is not a base to preserve, reskin, polish, rearrange, or reuse. Existing application functionality is not being declared defective or in need of a functional rewrite. | User's clarification on 2026-12-14 | Start UI work from a clean presentation layer using the complete approved source materials. Preserve existing functional behavior and backend/API/security/data logic; change functional code only when a specific UI integration requirement or independently evidenced defect requires it. Do not treat the UI reset as an app-wide reset. |
