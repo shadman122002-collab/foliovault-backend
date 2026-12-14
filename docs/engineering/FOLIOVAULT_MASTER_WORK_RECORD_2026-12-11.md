@@ -3464,3 +3464,22 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Poll Run #303 and inspect job steps/logs; update the regression status only after terminal evidence.
 - Continue Android Global Device Ban durable persistence/restart/failure-recovery validation using source-backed tests; do not claim physical-device acceptance from Robolectric.
 - Keep UI/appearance work deferred until core functionality acceptance. No merge, production deployment/migration, or destructive storage operation is authorized or performed.
+
+
+## Functional continuation addendum — 2026-12-14 (Owner session + Global Device Ban)
+
+### Owner session lifecycle
+- Added `test_owner_session_has_fixed_24_hour_expiry_and_rejects_expired_token` in commit `9e815edc41f7c961be802080e9b07607abb0f467`.
+- Run #303 (`49329992233`) backend logs confirm SQLite **66 passed, 1 skipped, 1 warning** and PostgreSQL 18 **67 passed, 1 warning**. These counts include the new Owner session regression. The Android job remained in progress at the last poll, so this run is not yet fully green.
+
+### Global Device Ban local recovery
+- Source review confirmed the durable marker is stored in Android DataStore and recovery save atomically preserves old-grant tombstones before clearing the marker.
+- Existing Robolectric tests cover store recreation, marker persistence, encrypted-grant metadata write failure, failed atomic recovery save, successful recovery tombstones, malformed marker and marker identity mismatch.
+- Added `aNewGlobalBanAfterSuccessfulRecoveryPersistsAgainAndRevokesRecoveredGrant` in `app/src/test/java/com/example/security/SecureBindingStoreRecoveryTest.kt`, commit `bfc115146ecf35b7c8a46eea0eec9e8015ed3180`. Run #307 (`49330385345`) is queued/in progress for exact-head verification.
+- Remaining limitation: store recreation in Robolectric is not proof of a real OS process-death/physical-device restart. Provider-level DataStore read/write fault injection and physical-device recovery acceptance remain open.
+
+### CI and scope
+- Run #300 passed backend SQLite, PostgreSQL 18 and Android lint/Robolectric/debug APK lanes; emulator instrumentation was skipped by workflow design.
+- Run #303 backend lanes passed; Android lane still pending terminal status at the last check.
+- Run #307 is the current source-head validation for the added re-ban cycle test.
+- UI/design/appearance work remains deferred. PR #8 remains Open / Draft / Unmerged. No merge, production deployment/migration, or destructive storage operation was performed.
