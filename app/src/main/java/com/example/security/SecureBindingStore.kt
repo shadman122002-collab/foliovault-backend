@@ -211,6 +211,7 @@ class AndroidKeystoreAesGcmCipher(
 class SecureBindingStore(
     private val context: Context,
     private val cipher: BindingCipher = AndroidKeystoreAesGcmCipher(),
+    private val dataStore: DataStore<Preferences> = dataStore,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -234,11 +235,11 @@ class SecureBindingStore(
         // Commit the installation-wide marker first. Even if encrypted grant
         // metadata is unreadable or a later re-encryption fails, startup remains
         // blocked and cannot silently discard the original device identity.
-        context.folioVaultDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[globalDeviceBanMarkerKey] = json.encodeToString(marker)
         }
         try {
-            context.folioVaultDataStore.edit { prefs ->
+            dataStore.edit { prefs ->
                 val existing = try {
                     readBindings(prefs)
                 } catch (_: LocalBindingKeyUnavailableException) {
@@ -271,8 +272,8 @@ class SecureBindingStore(
     }
 
     suspend fun loadGlobalDeviceBanMarker(): PersistedGlobalDeviceBanMarker? {
-        val raw = context.folioVaultDataStore.data.first()[globalDeviceBanMarkerKey] ?: return null
         return try {
+            val raw = dataStore.data.first()[globalDeviceBanMarkerKey] ?: return null
             val marker = json.decodeFromString<PersistedGlobalDeviceBanMarker>(raw)
             val fingerprint = marker.keyFingerprint.trim().uppercase()
             if (
@@ -285,6 +286,8 @@ class SecureBindingStore(
                 serverUrl = marker.serverUrl.trim().trimEnd('/'),
                 keyFingerprint = fingerprint,
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             throw GlobalDeviceBanMarkerUnavailableException(cause = error)
         }
@@ -299,7 +302,7 @@ class SecureBindingStore(
         binding: PersistedDeviceBinding,
         expectedMarker: PersistedGlobalDeviceBanMarker,
     ) {
-        context.folioVaultDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             val rawMarker = prefs[globalDeviceBanMarkerKey]
                 ?: throw GlobalDeviceBanMarkerUnavailableException(
                     "The installation-wide device restriction marker is missing; recovery cannot be finalized.",
@@ -348,25 +351,25 @@ class SecureBindingStore(
 
 
     suspend fun markUnrecoverableLocalRecoveryPending(reason: LocalRecoveryPendingReason) {
-        context.folioVaultDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[localRecoveryPendingKey] = reason.name
         }
     }
 
     suspend fun loadUnrecoverableLocalRecoveryPending(): LocalRecoveryPendingReason? {
-        val value = context.folioVaultDataStore.data.first()[localRecoveryPendingKey] ?: return null
+        val value = dataStore.data.first()[localRecoveryPendingKey] ?: return null
         return runCatching { LocalRecoveryPendingReason.valueOf(value) }
             .getOrDefault(LocalRecoveryPendingReason.UNKNOWN)
     }
 
     suspend fun clearUnrecoverableLocalRecoveryPending() {
-        context.folioVaultDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs.remove(localRecoveryPendingKey)
         }
     }
 
     suspend fun saveBinding(binding: PersistedDeviceBinding) {
-        context.folioVaultDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             val existing = readBindings(prefs)
             // A replacement binding for the same document replaces its previous local grant.
             val updated = existing.filterNot {
@@ -384,7 +387,7 @@ class SecureBindingStore(
      * refresh from resurrecting a grant after local unlink or recovery reset.
      */
     suspend fun updateExistingBinding(binding: PersistedDeviceBinding) {
-        context.folioVaultDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             val existing = readBindings(prefs)
             val index = existing.indexOfFirst {
                 it.deviceId == binding.deviceId &&
@@ -402,7 +405,7 @@ class SecureBindingStore(
     }
 
     suspend fun loadBindings(): List<PersistedDeviceBinding> {
-        val preferences = context.folioVaultDataStore.data.first()
+        val preferences = dataStore.data.first()
         val currentPayload = preferences[encryptedBindingsKey]
         if (currentPayload != null) {
             return decryptBindings(currentPayload)
@@ -411,7 +414,7 @@ class SecureBindingStore(
         // Migrate the old single-binding record without ever storing it in plaintext.
         val legacyPayload = preferences[legacyEncryptedBindingKey] ?: return emptyList()
         val legacy = decryptLegacyBinding(legacyPayload)
-        context.folioVaultDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             if (prefs[encryptedBindingsKey] == null && prefs[legacyEncryptedBindingKey] == legacyPayload) {
                 prefs[encryptedBindingsKey] = encryptBindings(listOf(legacy))
                 prefs.remove(legacyEncryptedBindingKey)
@@ -419,7 +422,7 @@ class SecureBindingStore(
             }
         }
         // Re-read after the atomic edit so a concurrent save cannot leave callers with a stale list.
-        val migratedPreferences = context.folioVaultDataStore.data.first()
+        val migratedPreferences = dataStore.data.first()
         val migratedPayload = migratedPreferences[encryptedBindingsKey]
         return if (migratedPayload != null) {
             decryptBindings(migratedPayload)
@@ -433,7 +436,7 @@ class SecureBindingStore(
     suspend fun loadBinding(): PersistedDeviceBinding? = loadBindings().firstOrNull()
 
     suspend fun removeBinding(deviceId: String) {
-        context.folioVaultDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             val updated = readBindings(prefs).filterNot { it.deviceId == deviceId }
             if (updated.isEmpty()) {
                 prefs.remove(encryptedBindingsKey)
@@ -445,7 +448,7 @@ class SecureBindingStore(
     }
 
     suspend fun clearBinding() {
-        context.folioVaultDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs.remove(encryptedBindingsKey)
             prefs.remove(legacyEncryptedBindingKey)
         }
@@ -456,7 +459,7 @@ class SecureBindingStore(
      * encrypted local grant records cannot be recovered. Server grants are not revoked.
      */
     suspend fun resetUnrecoverableLocalData() {
-        context.folioVaultDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs.remove(encryptedBindingsKey)
             prefs.remove(legacyEncryptedBindingKey)
         }
@@ -549,13 +552,13 @@ class SecureBindingStore(
     }
 
     suspend fun saveServerUrl(url: String) {
-        context.folioVaultDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[lastServerUrlKey] = url
         }
     }
 
     suspend fun updateServerUrlForAllBindings(url: String) {
-        context.folioVaultDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             val existing = readBindings(prefs)
             if (existing.isNotEmpty()) {
                 val updated = existing.map { it.copy(serverUrl = url) }
@@ -567,7 +570,7 @@ class SecureBindingStore(
     }
 
     suspend fun loadServerUrl(): String? {
-        return context.folioVaultDataStore.data.map { it[lastServerUrlKey] }.first()
+        return dataStore.data.map { it[lastServerUrlKey] }.first()
     }
 }
 
