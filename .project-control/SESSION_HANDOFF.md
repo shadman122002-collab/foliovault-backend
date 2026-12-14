@@ -13,14 +13,75 @@ At the beginning of every new chat/session:
 8. After each meaningful change, update task status and Master Work Record with commit/evidence.
 9. At session end, update this file with exact checkpoint, completed work, blockers, and next task.
 
+## Binding UI rebuild protocol — Gate 2
+
+This protocol is durable project instruction, not optional advice. It applies in every chat until Gate 2 is accepted.
+
+### Authority and design source of truth
+- The current approved mother theme is **Liquid Glass**. Do not revive or reinterpret the superseded Light Mode direction from older documents.
+- FAV natural-background treatment, its scene-matched gradient, and glass layering must follow the original FAV asset and its source instructions.
+- Milky Opal is a separate visual identity; do not merge it into Liquid Glass.
+- The futuristic cyber-forensic Vault experience is a distinct screen experience and must follow its own approved references.
+- Original user-provided resources and the latest explicit user decisions outrank stale implementation choices, screenshots of rejected UI, and older conflicting notes.
+- Rejected/legacy UI is not a design reference. Do not copy, reskin, polish, rearrange, or use it as inspiration.
+
+### Legacy UI containment and removal
+- Do not indiscriminately delete application code. Preserve authentication, API, PDF handling, security, data, navigation/business rules, and other required non-presentation logic.
+- Audit the dependency chain for legacy themes, tokens, styles, layouts, composables/views, drawables, screen implementations, navigation destinations, and default/fallback theme selection.
+- Classify each legacy item as presentation-only, shared logic, or uncertain. Remove/replace presentation-only legacy implementation only after its consumers and required behavior are understood.
+- For shared or uncertain code, isolate presentation dependencies and preserve behavior; do not delete until impact is verified.
+- Establish a clean new design-system boundary. New screens must consume approved Liquid Glass design tokens/components, not legacy theme defaults.
+- Add source-level checks/tests where practical to detect reintroduction of rejected legacy theme identifiers or fallback paths.
+- Keep changes on the authorized working branch/PR. No merge, production deployment, migration, secrets change, or destructive data/storage operation without explicit approval.
+
+### Original resource evidence requirements
+- Inspect original documents, not just summaries. Record exact filename, readable range/pages, and any truncation or unreadable sections.
+- Inspect every image in `refimg.zip` individually (all 29 expected images); record filename/index, visible design role, target screen/component, and implementation acceptance criteria. Do not infer unseen image contents.
+- Inspect the original FAV image independently and record its background/gradient/glass requirements.
+- For each requirement create a stable ID and trace:
+  `source resource -> requirement -> screen/component -> source file(s) -> verification evidence`.
+- A resource register or analysis report is not implementation. Analysis alone never earns an Applied/Complete status.
+
+### Requirement state machine
+Use only these statuses, with evidence:
+- `NOT_INSPECTED`: original source has not been examined.
+- `ANALYSED`: source inspected and requirement extracted.
+- `MAPPED`: target screen/component/source files identified.
+- `IMPLEMENTED`: actual source change exists on the working branch.
+- `VERIFIED`: required tests/rendered evidence pass and match the acceptance criteria.
+- `BLOCKED`: a specific external dependency or missing authorization prevents progress.
+
+Do not skip states. Do not mark a requirement `IMPLEMENTED` from documentation-only changes. Do not mark it `VERIFIED` from a build pass alone when visual/runtime evidence is required. Every status change must cite an artifact, file path, commit SHA, test, or screenshot.
+
+### Execution order
+1. Revalidate repository/PR/branch/CI and current Master Work Record.
+2. Inspect original resource inventory and verify access to each source file.
+3. Complete text-document inspection and per-image audit with evidence.
+4. Build the requirement-to-screen-to-source traceability matrix.
+5. Audit legacy UI dependencies and classify safe removal/replacement boundaries.
+6. Define the new Liquid Glass design-system contract from approved resources.
+7. Remove/disable legacy presentation paths safely; preserve non-UI logic.
+8. Implement mapped screens/components directly in source, in priority order.
+9. Run targeted source checks, build/tests, and visual/accessibility/responsive verification.
+10. Update the task ledger, resource register, decision log, and Master Work Record after meaningful work; update this handoff before ending the session.
+
+### Anti-false-progress rules
+- Never claim resource analysis unless the original file/image was actually opened and inspected in this session or supported by explicit prior evidence.
+- Never claim application unless the relevant source diff exists.
+- Never claim visual verification without rendered screenshots or equivalent runtime evidence.
+- Never report all 29 images inspected unless all 29 have individual audit entries.
+- Never report legacy UI removed until dependency scans and relevant regression checks show no active legacy path.
+- If a resource is inaccessible, record it as BLOCKED with the exact reason; do not substitute a guessed summary.
+- Do not create repeated analysis-only reports while an actionable mapped implementation task remains.
+
 ## Current checkpoint at initialization
 - Repository: `shadman122007/foliovault-backend`
-- PR: #8 (open, draft, unmerged at last live check)
+- PR: #8 (open, draft, unmerged at last recorded check; recheck live)
 - Branch: `work/folio-ui-source-completion-20261209`
-- Head observed: `3e41c062bc072f9fa57fbf8aa27dee542e135c45`
+- Head last observed in earlier handoff: `3e41c062bc072f9fa57fbf8aa27dee542e135c45` (must recheck live; later project-control commit may supersede it)
 - No merge/deployment/production migration performed.
 - Latest remembered CI evidence: Run #1010, with 5 Android instrumentation failures; this must be rechecked live.
-- Immediate next task: verify these control files on the branch, then re-establish exact Library source file references and inspect source materials; do not claim the image/document audit complete until every item has evidence.
+- Immediate next task: revalidate live PR/head, then verify source-material access and perform the first evidence-backed resource/legacy dependency audit. Do not claim the image/document audit complete until every item has evidence.
 
 ## Never do
 - Never rely on conversational memory as the sole task ledger.
