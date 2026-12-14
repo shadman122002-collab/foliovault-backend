@@ -3546,3 +3546,30 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Staging remains blocked by a confirmed schema/source lineage mismatch: Neon staging `alembic_version=0015_capture_policy_state`, while current source ends at `0014_storage_quota_lock` and lacks the deployed staging table lineage. Do not migrate or write until the matching service/repository version is identified.
 - Render's single discovered workspace is tied to an identity different from the canonical GitHub connection. No Render services/configuration/secrets/logs were inspected pending user confirmation that this is the intended FolioVault workspace.
 - PR #8 remains Open / Draft / Unmerged at head `017ece3fd7521a4129072d2ef80f6852779cd141`. UI/design/appearance remains deferred; no merge, deployment, production migration, secret change or destructive storage action occurred.
+
+## 2026-12-14 — Latest branch CI revalidation and Android/backend route audit
+
+### Exact latest branch and CI evidence
+- Canonical repository: `shadman122007/foliovault-backend`; working branch: `work/folio-ui-source-completion-20261209`.
+- PR #8 remains **Open / Draft / Unmerged**. Latest observed PR/branch head: `a83f03e4086459f8fcde433eb52e092fb0c39c55`.
+- Compared `017ece3fd7521a4129072d2ef80f6852779cd141` (the latest app/backend source and test commit) to `a83f03e4086459f8fcde433eb52e092fb0c39c55`: four commits, with changes limited to the three project-control/engineering record files (`.project-control/SESSION_HANDOFF.md`, `.project-control/TASK_LEDGER.md`, and `docs/engineering/FOLIOVAULT_MASTER_WORK_RECORD_2026-12-11.md`). No Android or backend application source changed.
+- Main validation Run #323 (GitHub run `49334962647`) checked out the exact latest branch head `a83f03e...`; all three configured jobs completed successfully:
+  - Backend SQLite job `151814118255`: **66 passed, 1 skipped, 1 warning**; temporary SQLite Alembic upgrade to head succeeded through `0014_storage_quota_lock`.
+  - Backend PostgreSQL 18 job `151814118162`: **67 passed, 1 warning**; PostgreSQL 18 API/security/concurrency tests and temporary PostgreSQL Alembic upgrade to head succeeded through `0014_storage_quota_lock`.
+  - Android job `151814117758`: lint/Robolectric/unit/debug APK step succeeded. Downloaded diagnostics artifact `16782052844` and parsed all JUnit XML files: **32 tests passed, 0 failures, 0 errors, 0 skipped**. The 13 `SecureBindingStoreRecoveryTest` cases all passed. Lint report: **0 errors, 41 warnings**.
+- Debug APK artifact `16782383014` was assembled and uploaded (41,509,821 bytes; SHA-256 `3acd44063493a34437cbcbf62003148818570ff30b647fbf01cb6d4fd49ef856`). It is an ephemeral CI debug-signed artifact, not a production/release APK; this record is evidence only and is not a user-ready APK handoff.
+- Android instrumented emulator steps were **skipped by the push-workflow policy**. UI acceptance workflow Run #1057 (`49334963174`) was also skipped. Neither is treated as physical-device, process-death, rendered UI or accessibility acceptance.
+
+### Android client ↔ backend route-path compatibility audit
+- Compared the 52 HTTP method/path declarations in `app/src/main/java/com/example/data/FolioVaultApi.kt` against backend route declarations in `backend/app/main.py`, `chat_routes.py`, `folder_routes.py`, `preparation_routes.py`, and `renewal.py`; confirmed all four routers are registered by `main.py`.
+- 50 declarations directly match a registered backend method/path after normalizing path-parameter names.
+- The remaining two declarations are deliberately generic chat-lifecycle paths. `VaultRepository.ownerChatLifecycle` and `recipientChatLifecycle` enforce the action allowlist `close`, `reopen`, `block`, `unblock`; each corresponds to the backend's explicit lifecycle routes. No client/server route-path mismatch was found.
+- This is static route-surface verification only. It does not prove HTTP serialization compatibility, deployed service parity, live API availability, authentication in a real installation, or object-storage behavior. Those remain integration acceptance items; no source change was justified by this audit.
+
+### Current completion boundaries
+- Exact latest-branch software CI is green on Run #323. The previously validated functional source remains unchanged since `017ece3f`.
+- `FV-BAN-001` remains `IMPLEMENTED_UNVERIFIED` pending real Android OS process-death/physical-device restart and Keystore persistence acceptance.
+- `FV-FUNC-001..005` retain their backend contract test evidence; Android client-to-live-API and deployed API/storage end-to-end acceptance remain unverified.
+- Staging remains blocked by the previously read-only-verified schema/source lineage mismatch (`0015_capture_policy_state` in Neon versus current source migration head `0014_storage_quota_lock`). Do not run migrations or write tests against that staging database until its service/repository lineage is identified.
+- Render service inspection remains gated on confirmation that the discovered `My Workspace` is the intended FolioVault staging workspace. No Render service/configuration/log/secret was accessed.
+- UI, design and appearance work remains deferred until core functionality and its acceptance gates are complete. No merge, deploy, production migration, production-secret modification or destructive storage operation was performed.
