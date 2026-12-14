@@ -319,3 +319,11 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Render staging API and staging-test API remain on the legacy SH55052 repository/branch; staging-test lacks the five Neon S3 key names; health-check paths are empty. No secrets were read or changed.
 - Neon staging branch is ready; separate production branch is archived. No database writes/migrations or production operations.
 - Continue with the independent source/security/test tasks; do not merge or touch production. The detailed blockers are in the Master Work Record.
+
+
+## 2026-12-15 — current staging integration handoff
+- Neon staging storage credential created, branch-scoped to `br-quiet-wave-bdrn6bir` with read/write; secrets were stored directly in both staging Render service env configs. No secret value is in Git or this handoff.
+- Both `foliovault-staging-api` and `foliovault-staging-test-api` now have the six Neon storage settings and `STORAGE_BACKEND=neon`; updated with deploy disabled.
+- Canonical root `render.yaml` committed as `efc085067c97f1ed79848b4545a9681410db880d`; defines only the two staging services, canonical branch, free/Ohio/Docker, `/api/v1/health`, auto-deploy off.
+- Render Blueprint creation failed because Render cannot access the private canonical GitHub repository. Required: connect the correct GitHub account/repository under Render Account Settings → Git Deployment Credentials, then create/review the Blueprint plan. Do not approve a plan containing anything beyond the two staging services.
+- PR #8 Open / Draft / Unmerged. Main Run #350 produced no step/log evidence; UI Run #1087 skipped. No service deployed, DB migration, production change or PR merge.
