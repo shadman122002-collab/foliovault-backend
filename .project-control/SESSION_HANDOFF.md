@@ -88,3 +88,12 @@ Do not skip states. Do not mark a requirement `IMPLEMENTED` from documentation-o
 - Never claim a file, image, test, screen, or requirement was inspected unless there is a corresponding artifact/evidence.
 - Never mark a gate complete based on PR prose, an old workflow, or source code alone when rendered/runtime acceptance is required.
 - Never overwrite the Master Work Record with a shortened summary; append evidence and preserve history.
+
+
+## Historical-work preservation and resume rule (binding)
+
+- **Do not restart FolioVault from zero and do not discard prior work or its evidence.** All earlier source changes, commits, PR history, test runs, screenshots, audits, decisions, and Master Work Record entries remain part of the project history.
+- Before repeating any task, inspect the existing task ledger, Master Work Record/addenda, Git history/PR diff, and available test/evidence artifacts. Reuse valid prior evidence when it applies to the exact current source state; explicitly mark evidence stale when the relevant source has changed.
+- A new resource-inspection requirement does not invalidate earlier implementation. It means verify the earlier implementation against the newly confirmed complete requirements, then fix only demonstrated gaps. Do not overwrite or delete earlier work merely because it predates this register update.
+- Continue from the highest-priority genuinely incomplete or invalidated task. Keep completed work recorded; distinguish `VERIFIED` from `IMPLEMENTED_UNVERIFIED`, and distinguish stale evidence from lost work.
+- Preserve all existing Master Work Record history. Append dated corrections/addenda; never replace the record with a new summary or erase failed attempts and previous milestones.
