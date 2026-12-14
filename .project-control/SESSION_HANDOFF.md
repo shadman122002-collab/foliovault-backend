@@ -191,3 +191,14 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Render workspace discovery returned a workspace associated with an identity different from the canonical GitHub connection. Do not inspect service configuration/environment/logs until the user confirms that workspace is intended.
 - Android/client-to-live-API integration and deployed storage/API behavior remain unverified; independent security review and production release signing/physical acceptance remain later gates.
 - UI/design/appearance remains deferred. No merge, production deployment, production migration, secret change or destructive storage action.
+
+## Latest resume checkpoint — 14 December 2026, Run #323
+
+- Live PR #8 / working branch head is `a83f03e4086459f8fcde433eb52e092fb0c39c55`, Open / Draft / Unmerged.
+- Exact code/test head remains `017ece3fd7521a4129072d2ef80f6852779cd141`; the four commits after it changed only the three project-control/engineering tracking documents.
+- Run #323 (`49334962647`) checked out the exact latest branch head and all configured jobs passed: SQLite 66 passed / 1 skipped, PostgreSQL 18 67 passed, Android JUnit 32 passed / 0 failures, lint 0 errors / 41 warnings, debug APK uploaded. JUnit XML was inspected from artifact `16782052844`; Android instrumented steps and UI acceptance Run #1057 were skipped. Debug artifact is not a release build.
+- Static route-path audit checked all 52 Retrofit declarations against the FastAPI route modules. 50 directly matched; the two generic chat-lifecycle calls have an enforced `close/reopen/block/unblock` allowlist and match the backend's explicit routes. No route-path mismatch was found; live HTTP and deployed-service compatibility remain unverified.
+- Do not invent more source changes absent a concrete defect. The API route audit found none. Continue only with independent, evidence-backed core-functional tasks.
+- Remaining: real physical-device process-death/Keystore acceptance for Global Device Ban; Android client-to-live-API and deployed storage integration for FV-FUNC-001..005; reconcile Neon staging's `0015_capture_policy_state` schema lineage against source migration head `0014_storage_quota_lock`; independent security assessment; production identity/signing and eventual release acceptance.
+- Render workspace inspection is still gated on the user's confirmation that the discovered `My Workspace` is the intended FolioVault staging workspace. Do not access its services, configuration, environment values, logs or deployments before that confirmation.
+- UI/design/appearance remains deferred until core functionality is accepted. Do not inspect/reuse old design references or remove appearance files during this phase. No merge, deploy, production migration, secret change or destructive storage action.
