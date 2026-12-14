@@ -10,6 +10,12 @@ mkdir -p "$OUTPUT_DIR" "$SCREENSHOT_DIR" || {
   exit 1
 }
 
+# Avoid the AOSP Quickstep launcher animation/focus-transition backlog seen on
+# headless CI. Keep animator_duration_scale untouched so Compose/SceneView motion
+# remains testable; only window/task transition animations are disabled.
+adb shell settings put global window_animation_scale 0.0 || true
+adb shell settings put global transition_animation_scale 0.0 || true
+
 # Clear stale output before launching the test. The instrumentation test exports
 # the screenshot while the target package is still installed, then this step
 # retrieves the shared-storage copy after Gradle tears down the test packages.
