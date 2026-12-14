@@ -216,3 +216,12 @@ No PR merge, Render deployment/config mutation, Neon SQL mutation/migration, pro
 - Added root `render.yaml` in commit `efc085067c97f1ed79848b4545a9681410db880d`, declaring only the two staging services, canonical source branch, free Ohio Docker configuration, health-check path, and auto-deploy off.
 - Render Blueprint creation was blocked: Render cannot access the private canonical GitHub repo/branch. Connect `shadman122007/foliovault-backend` under Render Git Deployment Credentials, then plan/adopt the two existing staging services. No deploy occurred.
 - PR #8 remains Open / Draft / Unmerged. Run #350 had no available job steps/logs; UI acceptance Run #1087 skipped. No production or destructive action.
+
+
+## 2026-12-15 — Gate 5 verification-only checkpoint
+- Run #346 (`49354812575`, commit `786f9f4c142970cac73d07c78afe599e0b0d05f1`) succeeded: SQLite 66 passed/1 skipped; PostgreSQL 18 67 passed; Android Robolectric/unit 34 passed, lint 0 errors/41 warnings, instrumentation source compiled, debug APK assembled.
+- Run #346 security-only process-death job was skipped. Corrected direct instrumentation driver remains unexecuted.
+- Run #6 attempt 2, Main Run #349 attempt 2 and Main Run #350 all show `runner_id=0`, blank runner, zero steps and ~2-second failure. These are runner-start failures, not test results. No source/test assertion ran.
+- Compared Run #346's source to the live PR branch head: only the process-death driver, Main workflow docs-only filter, project-control/master record files and `render.yaml` changed; no app/backend/test source changed. Run #346 is source-equivalent evidence, not exact-head CI.
+- Gate 5 remains PARTIALLY VERIFIED / BLOCKED until GitHub runner rejection is cleared and corrected Global Device Ban seed + fresh-process verification pass.
+- Do not move to another gate until this one is accepted. No paid budget change, production action, merge, migration, deploy or destructive operation.
