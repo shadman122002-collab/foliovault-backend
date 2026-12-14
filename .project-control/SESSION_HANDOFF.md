@@ -165,3 +165,13 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Added a repeated-ban regression test: `aNewGlobalBanAfterSuccessfulRecoveryPersistsAgainAndRevokesRecoveredGrant`, commit `bfc115146ecf35b7c8a46eea0eec9e8015ed3180`. It verifies that after successful recovery clears the marker, a later global ban persists a fresh marker and revokes the recovered grant.
 - Exact-head Main validation Run #307 (`49330385345`) is queued/in progress for the new Android test. Keep FV-BAN-001 open until this run passes; real OS process-death and physical-device validation are still needed.
 - Current priority unchanged: core functionality first; UI/appearance last. No production or staging mutation, merge, deployment, or destructive storage operation.
+
+
+## Functional execution checkpoint — 2026-12-14 (DataStore faults + staging schema)
+
+- `SecureBindingStore` now accepts injectable `DataStore<Preferences>` with the existing app DataStore as its default. Global-ban marker reads now put the entire DataStore read inside the fail-closed boundary, return `GlobalDeviceBanMarkerUnavailableException` on read/decode failure, and preserve coroutine cancellation.
+- Added Android Robolectric coverage for DataStore read failure and marker-write failure, plus persistence through unlink/local grant reset, invalid key fingerprint rejection, and re-ban after a successful recovery. Source head: `83960e4046f13c5b4ac59d157ecaf66c55f2b529`.
+- Run #314 (`49331588481`) is the exact-head CI run: SQLite **66 passed, 1 skipped**; PostgreSQL 18 **67 passed**. Android lint/Robolectric/debug APK remains in progress at last poll. Do not mark FV-BAN-001 complete until Android terminal success; physical-device process-death acceptance still remains open.
+- Read-only Neon audit of `foliovault-staging` branch `staging` found `alembic_version=0015_capture_policy_state`, but current authorized work branch migration chain stops at `0014_storage_quota_lock` and contains no 0015 file. The staging schema lacks several current-source tables (global bans, security audit, preparations/prepared pages, blob cleanup and quota lock). This is source/schema drift; no SQL writes or migrations were performed.
+- Render workspace listing showed a workspace associated with an identity different from the canonical GitHub connection. Do not inspect its service configuration, variables, logs or deployments until user confirms that workspace is intended.
+- UI/design remains deferred. PR #8 stays Open / Draft / Unmerged. No merge, deployment, production migration, secrets change or destructive storage operation.
