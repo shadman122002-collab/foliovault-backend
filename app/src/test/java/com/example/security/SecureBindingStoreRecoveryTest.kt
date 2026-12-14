@@ -1,6 +1,8 @@
 package com.example.security
 
 import android.util.Base64
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.security.BindingCipher
@@ -8,6 +10,9 @@ import com.example.security.PersistedDeviceBinding
 import com.example.security.PersistedGlobalDeviceBanMarker
 import com.example.security.SecureBindingStore
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -22,6 +27,26 @@ import org.robolectric.RuntimeEnvironment
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class SecureBindingStoreRecoveryTest {
+
+    private class FaultInjectingPreferencesDataStore(
+        private val delegate: DataStore<Preferences>,
+        var failReads: Boolean = false,
+        var failWrites: Boolean = false,
+    ) : DataStore<Preferences> {
+        override val data: Flow<Preferences>
+            get() = if (failReads) {
+                flow { throw IOException("Simulated DataStore read failure.") }
+            } else {
+                delegate.data
+            }
+
+        override suspend fun updateData(
+            transform: suspend (t: Preferences) -> Preferences,
+        ): Preferences {
+            if (failWrites) throw IOException("Simulated DataStore write failure.")
+            return delegate.updateData(transform)
+        }
+    }
 
     private class ToggleBindingCipher : BindingCipher {
         var failEncrypt: Boolean = false
@@ -281,6 +306,59 @@ class SecureBindingStoreRecoveryTest {
             assertNull(store.loadGlobalDeviceBanMarker())
         } finally {
             clearPreviousState(store, cipher)
+        }
+    }
+
+
+
+    @Test
+    fun dataStoreReadFailureIsReportedAsUnavailableAndPreservesFailClosedMarker() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val backingStore = context.folioVaultDataStore
+        val normalStore = SecureBindingStore(context, cipher, backingStore)
+        clearPreviousState(normalStore, cipher)
+
+        try {
+            normalStore.markGlobalDeviceBan(serverUrl, fingerprint)
+            val expectedMarker = normalStore.loadGlobalDeviceBanMarker()
+                ?: throw AssertionError("Global-ban marker was not persisted.")
+
+            val failingStore = SecureBindingStore(
+                context,
+                cipher,
+                FaultInjectingPreferencesDataStore(backingStore, failReads = true),
+            )
+            assertThrows(GlobalDeviceBanMarkerUnavailableException::class.java) {
+                runBlocking { failingStore.loadGlobalDeviceBanMarker() }
+            }
+
+            assertEquals(expectedMarker, normalStore.loadGlobalDeviceBanMarker())
+        } finally {
+            clearPreviousState(normalStore, cipher)
+        }
+    }
+
+    @Test
+    fun dataStoreWriteFailureIsPropagatedAndDoesNotPretendTheBanWasPersisted() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val backingStore = context.folioVaultDataStore
+        val normalStore = SecureBindingStore(context, cipher, backingStore)
+        clearPreviousState(normalStore, cipher)
+
+        try {
+            val failingStore = SecureBindingStore(
+                context,
+                cipher,
+                FaultInjectingPreferencesDataStore(backingStore, failWrites = true),
+            )
+            assertThrows(IOException::class.java) {
+                runBlocking { failingStore.markGlobalDeviceBan(serverUrl, fingerprint) }
+            }
+            assertNull(normalStore.loadGlobalDeviceBanMarker())
+        } finally {
+            clearPreviousState(normalStore, cipher)
         }
     }
 
