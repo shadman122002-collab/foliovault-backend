@@ -3573,3 +3573,34 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Staging remains blocked by the previously read-only-verified schema/source lineage mismatch (`0015_capture_policy_state` in Neon versus current source migration head `0014_storage_quota_lock`). Do not run migrations or write tests against that staging database until its service/repository lineage is identified.
 - Render service inspection remains gated on confirmation that the discovered `My Workspace` is the intended FolioVault staging workspace. No Render service/configuration/log/secret was accessed.
 - UI, design and appearance work remains deferred until core functionality and its acceptance gates are complete. No merge, deploy, production migration, production-secret modification or destructive storage operation was performed.
+
+
+## 2026-12-14 — Recipient Global Device Ban propagation across protected requests
+
+### Concrete defect
+- Backend security enforces installation-wide Global Device Ban on authenticated protected Recipient requests and returns 403 DEVICE_POLICY_BANNED.
+- Before this update, Android persisted the durable marker on activation/renewal-related flows, but protected PDF page (raw OkHttp) and protected Recipient Retrofit calls could return the server ban without persisting the installation-wide marker. This left a gap when an otherwise valid in-memory 24-hour Recipient token was used after the Owner applied a global device ban.
+- The risk was receiving an authoritative global-ban response without recording the DataStore marker required to retain the original signing-key identity through later unlink/recovery.
+
+### Source changes
+- bf29bde50ac69f6ec553485592d1209c9fa3e361: centralized protected Recipient ban-response persistence in VaultRepository. All 10 protected Retrofit call sites use safeRecipientApiCall; the raw PDF page request also routes parsed failures through the same handler.
+- The central routine clears all in-memory Recipient tokens before attempting the DataStore write. It persists only the exact DEVICE_POLICY_BANNED code; unrelated per-document failures remain unchanged. A marker write failure returns GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED rather than pretending it was saved.
+- 5faa9e5502a7fbc86a71614c20a410426f2ddec4: added two Robolectric regression tests. One verifies marker persistence, all grant tombstones, and clearing multiple in-memory Recipient tokens. The second injects a DataStore write failure and verifies tokens are still cleared and no marker is falsely reported.
+- 1d48cc5d1979dd01e5cd9b2f62aba4a75504f050: corrected formatting in the raw PDF-page handler before the verified Run #329 source head.
+- f403a7d854f2b09b7f8592a947f0f5607304dfae: updated RecipientViewModel so GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED is treated as an installation-wide security boundary; the app enters the blocked state and keeps recovery disabled if the marker cannot be persisted.
+
+### Exact-source CI evidence
+- Run #329 (49341636780) on source/test commit 1d48cc5...: all three jobs completed successfully. SQLite 66 passed, 1 skipped, 1 warning; PostgreSQL 18 67 passed, 1 warning; Android JUnit 34 passed, 0 failures, 0 errors, 0 skipped. Parsed the downloaded Android diagnostics JUnit XML directly; SecureBindingStoreRecoveryTest contained 15 passed, 0 failed, 0 skipped. Android lint XML reports 41 warnings, 0 errors. Debug APK artifact 16784708118, 41,511,075 bytes, SHA-256 a4cfda470ce6058f55806e2437d6f65d3c44ef3559a292a71629097f7930f2c9; ephemeral debug-signed only, not release.
+- Run #330 (49342232995) checks subsequent latest source head f403a7d...: backend SQLite 66 passed, 1 skipped, 1 warning and PostgreSQL 18 67 passed, 1 warning; both temporary migration checks reached 0014_storage_quota_lock. At this record checkpoint, the Android lint/Robolectric/debug-APK step was still in progress, with no reported failure. Do not mark latest full CI green until that Android job reaches terminal success.
+- UI acceptance Run #1064 (49342233355) was skipped. No UI acceptance or visual work was started.
+
+### Adjacent core-contract source audit
+- Activation-code issuance and folder-batch activation-code issuance both hardcode a 24-hour expiry. Regression test test_activation_code_expires_24_hours_after_issuance deliberately sets stale ACTIVATION_CODE_TTL_HOURS=168 and confirms remaining validity is no more than 24 hours.
+- Current settings confirm PDF upload maximum 20,971,520 bytes (20 MiB), 100 pages, managed object storage cap 4,000,000,000 bytes (4 GB), and Recipient token TTL 86,400 seconds (24 hours). These values agree with current server-side limits and test coverage already recorded above.
+
+### Acceptance boundaries and next actions
+- Protected-request ban propagation is Android source/test verified at Run #329. The additional ViewModel fail-closed transition in f403a7d awaits the Android lane of Run #330.
+- FV-BAN-001 remains IMPLEMENTED_UNVERIFIED until actual Android OS process-death, DataStore durability, and Android Keystore key persistence are accepted on a physical device or appropriate runtime path.
+- Staging remains blocked by the previously verified Neon/source migration-lineage mismatch (0015_capture_policy_state in staging versus source head 0014_storage_quota_lock). No staging write or migration was run.
+- Render workspace service inspection remains pending user confirmation that the discovered My Workspace is the intended FolioVault staging workspace.
+- No merge, deployment, production migration/secret change, destructive storage operation, or UI/design work was performed.
