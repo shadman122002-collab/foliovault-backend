@@ -3404,3 +3404,36 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - .project-control/TASK_LEDGER.md now marks UI/design/image work as DEFERRED and lists the functional workstreams as the current priority.
 - Relevant commits: Decision log 16b4b2afa450c31ee8ce1cc23b5ac2587048d70e; Session handoff 0767a8911bd3bb424e461d5c46170d7a7e5e1752; Task ledger efc9aa155126304a92af0990e66cb179db74be7e.
 - These are project-control updates only. They do not claim that any functional task has been completed or that the old UI files have already been deleted.
+
+
+## 2026-12-14 — Core functionality evidence revalidated; continuous functional CI enabled
+
+### Exact source comparison
+- Compared source commit 696c6841dd586975fd787d99cbae3ea48ab51491 (validated by Run #1008) with the current authorized working branch.
+- The 22 commits after that source checkpoint change only .github/scripts/android-emulator-validation.sh, project-control files, and documentation. No backend or Android application source files changed. Run #1008 therefore remains applicable to the current application source for the test coverage it exercised; it does not validate later workflow-only changes.
+
+### Run #1008 functional results
+- Backend PostgreSQL 18: **66 passed, 1 warning**; Alembic migration chain reached 0014_storage_quota_lock.
+- Backend SQLite: **65 passed, 1 skipped, 1 warning**; Alembic migration chain reached 0014_storage_quota_lock.
+- Android lint/Robolectric/debug APK step: **passed**.
+- Android emulator instrumentation: **failed**. The recorded failure is in the emulator/UI acceptance path; do not misclassify it as a backend functional test failure. Gate 3 visual/emulator acceptance is now deferred by the user's latest priority instruction, while any independently identified functional regression remains actionable.
+
+### Functional contracts covered by the passing backend suite
+- Recipient-originated chat request and Owner-only accept/reject direction.
+- 24-hour activation-code expiry and Owner-approved renewal behavior.
+- Individual document/grant ban isolation from global device-key ban, including cross-document blocking and activation restriction.
+- PDF upload size/page validation, storage inventory, source-object cleanup/retry, managed storage cap, serialized quota writes and fail-closed inventory behavior.
+- PostgreSQL 18 concurrency coverage for same-key global-device-ban activation.
+- These results are test evidence for the backend contracts above, not proof of deployed staging behavior or physical-device acceptance.
+
+### Remaining core functional gaps
+- Owner session expiry is set to 24 hours in source, but the current backend suite does not contain a dedicated Owner-session-expiry regression test; add and run one.
+- Global Device Ban Android persistence/recovery still needs explicit restart/fault-injection and re-ban/unban acceptance; source implementation alone is insufficient.
+- Full Android client-to-API functional integration and real staging storage/API behavior remain unverified. Do not apply production migrations or deploy.
+- PDF AI Assistant remains disabled/deferred until core functionality is accepted and a separate privacy/provider/cost decision is made.
+
+### Continuous functional CI change
+- Updated .github/workflows/main-validation.yml so pushes to work/folio-ui-source-completion-20261209 run backend SQLite/PostgreSQL validation plus Android lint/Robolectric/unit tests and debug assembly. Emulator instrumentation is excluded from push-triggered checks and remains a later UI/device acceptance task; it can still be selected manually through workflow_dispatch.
+- Workflow change commit: a2dff735ff9a0492b9d743d1e81f08191a1ca5a2.
+- The immediate workflow-run lookup returned no run yet. Do not claim the new push-triggered workflow has passed until a run is observed and its exact head is checked.
+- Updated .project-control/TASK_LEDGER.md with the Run #1008 evidence and remaining functional gaps (commit 380fd8bcbd3ef93afaf39ed2879ffa4beed94b68).
