@@ -198,6 +198,45 @@ class SecureBindingStoreRecoveryTest {
     }
 
 
+
+    @Test
+    fun aNewGlobalBanAfterSuccessfulRecoveryPersistsAgainAndRevokesRecoveredGrant() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        clearPreviousState(store, cipher)
+
+        try {
+            store.saveBinding(binding("document-before-first-ban"))
+            store.markGlobalDeviceBan(serverUrl, fingerprint)
+            val firstMarker = store.loadGlobalDeviceBanMarker()
+                ?: throw AssertionError("First global-ban marker was not persisted.")
+
+            store.saveBindingAfterGlobalBanRecovery(
+                binding("document-after-first-recovery"),
+                firstMarker,
+            )
+            assertNull(store.loadGlobalDeviceBanMarker())
+
+            // A later server-confirmed ban must create a fresh durable marker and
+            // revoke the grant created by the earlier successful recovery.
+            store.markGlobalDeviceBan(serverUrl, fingerprint)
+            val recreatedStore = SecureBindingStore(context, cipher)
+            val secondMarker = recreatedStore.loadGlobalDeviceBanMarker()
+                ?: throw AssertionError("Re-ban marker was not persisted.")
+            assertEquals(firstMarker.serverUrl, secondMarker.serverUrl)
+            assertEquals(firstMarker.keyFingerprint, secondMarker.keyFingerprint)
+            assertTrue(
+                recreatedStore.loadBindings()
+                    .single { it.documentId == "document-after-first-recovery" }
+                    .isGlobalBanRevoked,
+            )
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }
+
+
     @Test
     fun malformedPersistedMarkerFailsClosedAsUnavailable() {
         runBlocking {
