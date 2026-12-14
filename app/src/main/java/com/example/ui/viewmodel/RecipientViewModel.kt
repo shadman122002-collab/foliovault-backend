@@ -693,6 +693,7 @@ class RecipientViewModel(
 
     private fun isVaultBoundaryFailure(code: String): Boolean = code in setOf(
         "DEVICE_POLICY_BANNED",
+        "GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED",
         "DEVICE_REVOKED",
         "DOCUMENT_GRANT_BANNED",
         "DOCUMENT_DISABLED",
@@ -1856,7 +1857,7 @@ class RecipientViewModel(
     }
 
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
-        if (failure.code == "DEVICE_POLICY_BANNED") {
+        if (failure.code in setOf("DEVICE_POLICY_BANNED", "GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED")) {
             // Persist the installation-level restriction before any coroutine or
             // UI cleanup can be interrupted by process death.
             val markerResult = repository.persistGlobalDeviceBan(binding)
