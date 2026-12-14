@@ -13,14 +13,14 @@ A task may move to `VERIFIED` only when its acceptance evidence is linked. A CI 
 | FV-UI-001 | Fresh UI/design requirements | DEFERRED | UI/design is last phase. Establish new direction afresh; do not follow or reuse prior appearance/design references. |
 | FV-UI-002 | Remove old appearance layer and implement new UI | DEFERRED | Later phase: remove confirmed presentation-only old UI code/assets and build new UI from a fresh direction. Preserve all functional logic. |
 | FV-UI-003 | Rendered UI/accessibility/responsiveness/performance | DEFERRED | Run only after the new UI phase begins and implementation is ready. |
-| FV-BAN-001 | Global Device Ban persistence across restart | IN_PROGRESS | Verify persisted server/device state and Android restart/recovery tests on exact current head. |
-| FV-FUNC-001 | Activation-code lifecycle and expiry | NOT_STARTED | Verify and complete 24-hour TTL, single-use/renewal rules, owner/admin approval, and API/client consistency. |
-| FV-FUNC-002 | Owner session lifecycle | NOT_STARTED | Verify 24-hour owner session expiry, refresh/renewal behavior, and error propagation across server and Android client. |
-| FV-FUNC-003 | Recipient-first chat workflow | NOT_STARTED | Verify recipient initiates chat; owner accepts/rejects; enforce policy consistently in API and app. |
-| FV-FUNC-004 | PDF upload, page processing, storage and quota accounting | NOT_STARTED | Trace upload-to-storage-to-page-processing lifecycle, limits, quota accounting, failures, and recovery. |
-| FV-FUNC-005 | Document ban vs global device/system ban | NOT_STARTED | Verify document-only restriction is isolated from persistent device/system ban and owner/admin restoration. |
-| FV-FUNC-006 | PDF AI Assistant privacy/provider/cost gate | NOT_STARTED | Verify consent, data minimization, provider controls, cost limits, and that protected PDF content/keys/tokens are not exposed without explicit approved design. |
-| FV-FUNC-007 | Functional regression and current-head CI | IN_PROGRESS | Revalidate current PR/head/workflows; run targeted backend/Android tests and fix only evidenced functional regressions. |
+| FV-BAN-001 | Global Device Ban persistence across restart | IMPLEMENTED_UNVERIFIED | Backend global-ban cross-document/activation and concurrency tests pass in Run #1008; Android marker/recovery source exists, but full restart/fault-injection/re-ban/unban acceptance is still unverified. |
+| FV-FUNC-001 | Activation-code lifecycle and expiry | IMPLEMENTED_UNVERIFIED | Backend 24-hour activation expiry and owner-approved renewal tests pass in Run #1008; complete Android/API end-to-end and deployed-service behavior still needs confirmation. |
+| FV-FUNC-002 | Owner session lifecycle | IMPLEMENTED_UNVERIFIED | Source sets Owner login/credential-rotation expiry to 24 hours; a dedicated expiry/renewal regression test and client end-to-end verification are still missing. |
+| FV-FUNC-003 | Recipient-first chat workflow | IMPLEMENTED_UNVERIFIED | Backend route-direction and request/accept/message/presence tests pass in Run #1008; full Android interaction/API integration still needs verification. |
+| FV-FUNC-004 | PDF upload, page processing, storage and quota accounting | IMPLEMENTED_UNVERIFIED | Backend upload/20 MiB/100-page, managed-storage 4 GB cap, serialized quota, fail-closed inventory and cleanup-retry tests pass in Run #1008; deployed storage and staging behavior remain unverified. |
+| FV-FUNC-005 | Document ban vs global device/system ban | IMPLEMENTED_UNVERIFIED | Backend document-ban isolation, global cross-document ban, activation blocking and chat-moderation separation tests pass in Run #1008; full Android recovery lifecycle remains unverified. |
+| FV-FUNC-006 | PDF AI Assistant privacy/provider/cost gate | DEFERRED | Not part of the current core-functionality pass; remains disabled until core functionality is accepted and a separate privacy/provider/cost decision is authorized. |
+| FV-FUNC-007 | Functional regression and current-head CI | IN_PROGRESS | Run #1008 validates current backend and Android unit/Robolectric source (65 SQLite / 66 PostgreSQL tests; Android unit/Robolectric/debug build passed). Emulator instrumentation failed. Push-triggered backend + Android unit validation was enabled in commit a2dff735ff9a0492b9d743d1e81f08191a1ca5a2; confirm its exact-head run. |
 | FV-CI-001 | Gate 5 current-head build/test/CI | IN_PROGRESS | Resolve current failing instrumentation tests; record exact workflow run and tested SHA. |
 | FV-STAGE-001 | Staging/backend integration | NOT_STARTED | Separate authorized staging validation; no production mutation. |
 | FV-SEC-001 | Independent security assessment | NOT_STARTED | Scoped independent assessment and retest evidence. |
@@ -51,3 +51,12 @@ For each task update: record date, prior status, new status, exact commit SHA, f
 - Old application appearance/presentation implementation is to be removed in the later UI phase, after classifying presentation-only files and checking dependencies. No old appearance/design reference is to be followed or reused.
 - Do not delete original Library materials or historical Git records. They are retained as archive/evidence, not as current design authority.
 - Functional task rows FV-BAN-001 and FV-FUNC-001..007 are the current workstream. Validate live state before assuming any listed item remains open; prior completed evidence must be retained and stale evidence clearly marked.
+
+
+## Functional evidence checkpoint — Run #1008 (source commit 696c6841dd586975fd787d99cbae3ea48ab51491)
+
+- Backend PostgreSQL 18 lane: 66 passed, 1 warning; migration chain reached 0014_storage_quota_lock.
+- Backend SQLite lane: 65 passed, 1 skipped, 1 warning; migration chain reached 0014_storage_quota_lock.
+- Android lint/Robolectric/debug APK step: passed. Emulator instrumentation: failed; see Master Work Record diagnostics. Do not treat this as a backend functional failure.
+- Compared source commit 696c6841 with the current work branch: 22 later commits affect only .github/scripts/android-emulator-validation.sh, project-control files, and documentation; no backend or Android application source files changed. Therefore Run #1008 remains applicable to the current application source for the covered tests, but not to later workflow-only changes.
+- This evidence verifies the listed backend test contracts only. Owner session expiry still lacks a dedicated test; Android global-ban persistence/recovery and deployed staging integration remain open.
