@@ -146,3 +146,13 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Jobs observed: backend SQLite, backend PostgreSQL 18, and Android lint/Robolectric/unit/debug build are all in progress. This run deliberately excludes emulator instrumentation.
 - The separate Android UI acceptance workflow's jobs were skipped for this non-[gate3] push. UI/emulator acceptance remains deferred.
 - Poll Run #300 to terminal status, inspect job logs/artifacts, and record exact results before marking any task verified.
+
+
+## Execution continuation — 2026-12-14 (Owner session expiry)
+
+- Confirmed Run #300 (`49272835578`) completed successfully: backend SQLite, backend PostgreSQL 18, and Android lint/Robolectric/unit/debug APK jobs passed. Emulator instrumentation was skipped by workflow configuration.
+- Confirmed canonical work branch and PR #8 are still `work/folio-ui-source-completion-20261209`, Open / Draft / Unmerged. Current branch head after the latest test commit: `9e815edc41f7c961be802080e9b07607abb0f467`.
+- Added `test_owner_session_has_fixed_24_hour_expiry_and_rejects_expired_token` to `backend/tests/test_api_and_crypto.py`. The regression checks the login-issued 24-hour expiry window, then verifies expired tokens cannot access protected Owner documents or rotate credentials (`401 OWNER_SESSION_EXPIRED`).
+- Main validation Run #303 (`49329992233`) is in progress on the exact new head; do not call the test passed until the run completes and its logs confirm it.
+- UI/design/appearance work remains deferred. No production, staging migration, merge, deployment, or destructive storage action was performed.
+- Immediate next action: poll Run #303; if successful, mark the Owner-session regression as test-verified. Then inspect Android Global Device Ban persistence/recovery source and tests for any concrete untested restart/failure paths.
