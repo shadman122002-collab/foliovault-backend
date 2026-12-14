@@ -3381,3 +3381,26 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Recorded in `.project-control/DECISION_LOG.md` as DEC-010 and in `.project-control/SESSION_HANDOFF.md` as the authoritative UI rebuild scope clarification.
 - Decision log commit: `12e7db0c6e8f306c6f4c9d32e9bff681bd978b8a`. Session handoff commit: `fa4f3d08d156093f87a99b3f3622aecd6d5d2614`.
 - This is a scope clarification/documentation milestone, not a claim that the new UI has been implemented or that Gate 2 is complete.
+
+
+## 2026-12-14 — Priority reset: finish core functionality before any UI/appearance work
+
+### Latest user instruction
+- Current priority is the application's **main functionality**, not UI design. Defer UI/design/appearance work until the core app functionality is complete and accepted.
+- All old app appearance/presentation implementation is rejected and must be removed in the later UI phase. Do not follow or reuse previous layouts, styling, themes, components, visual assets, or design references.
+- This is not permission to delete functional code. Preserve authentication, API/backend behavior, PDF processing, security/ban logic, storage/database behavior, and business rules. Remove only confirmed presentation-only legacy implementation after dependency checks.
+- Do not delete original Library source materials or historical Git records. Keep them as archival evidence, but do not treat old appearance references as the design authority for the later UI phase. Establish the future UI direction afresh when that phase begins.
+
+### Execution order now in force
+1. Revalidate live PR #8, working branch head, changed files, and current CI/workflow evidence.
+2. Reconcile historical Master Record entries and functional implementation/tests against the exact current source. Preserve valid completed work; mark stale evidence rather than repeating or discarding it.
+3. Complete outstanding core functional requirements only: Global Device Ban persistence; activation-code lifecycle/24-hour TTL; Owner session lifecycle/24-hour expiry and renewal; recipient-first chat; PDF upload/page processing/storage/quota; document-ban versus global device/system-ban isolation; PDF AI Assistant privacy/provider/cost gates; and functional regression/current-head CI, subject to live evidence confirming what remains open.
+4. Run targeted functional/security/integration tests and fix evidenced defects. No speculative backend rewrite.
+5. Only after functional completion/acceptance, begin the UI phase: remove the old appearance-only source/assets safely, then design and implement a completely new UI without reusing old appearance references.
+
+### GitHub control-file updates
+- DEC-011 added to .project-control/DECISION_LOG.md.
+- .project-control/SESSION_HANDOFF.md now makes core functionality the immediate priority and supersedes earlier UI-first execution instructions.
+- .project-control/TASK_LEDGER.md now marks UI/design/image work as DEFERRED and lists the functional workstreams as the current priority.
+- Relevant commits: Decision log 16b4b2afa450c31ee8ce1cc23b5ac2587048d70e; Session handoff 0767a8911bd3bb424e461d5c46170d7a7e5e1752; Task ledger efc9aa155126304a92af0990e66cb179db74be7e.
+- These are project-control updates only. They do not claim that any functional task has been completed or that the old UI files have already been deleted.
