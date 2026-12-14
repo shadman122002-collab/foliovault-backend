@@ -215,3 +215,14 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Next: poll Run #330 Android job and inspect diagnostics/JUnit XML when uploaded. Set FV-FUNC-007 to VERIFIED only if latest full run succeeds. Keep FV-BAN-001 IMPLEMENTED_UNVERIFIED until physical OS process-death/Keystore acceptance.
 - Render workspace inspection remains gated on confirmation that My Workspace is intended FolioVault staging. Neon staging remains blocked by migration/schema lineage mismatch. Live API/storage integration, independent security assessment, production signer/release acceptance remain open.
 - UI/design/appearance remains DEFERRED. Do not run the instrumented route screenshot/UI-acceptance script in this phase. No merge, deployment, production migration, secret mutation or destructive storage action.
+
+
+## 2026-12-14 resume checkpoint — Run #330 terminal success
+
+- App/backend source head: f403a7d854f2b09b7f8592a947f0f5607304dfae. Branch head after documentation-only update: b1e5a1eb37198c658f474338d41ea7b23c04c510. PR #8 remains Open / Draft / Unmerged.
+- Run #330 (49342232995) on exact source head f403a7d completed success in all configured lanes: SQLite 66 passed / 1 skipped / 1 warning; PostgreSQL 18 67 passed / 1 warning; Android 34 passed / 0 failures / 0 errors / 0 skipped; lint 0 errors / 41 warnings; debug APK assembled/uploaded.
+- Run #330 diagnostics artifact 16788560054 was downloaded and directly parsed. SecureBindingStoreRecoveryTest: 15 passed, 0 failures, 0 errors, 0 skipped. Debug APK artifact 16788025184, 41,511,156 bytes, SHA-256 ebc0c19f28882f3e447661016170b317265c666bfd9342d3e99d110a0ea91a49c; debug-signed only, not release.
+- This includes the protected Recipient response ban-handler and RecipientViewModel fail-closed state transition when a global-ban marker cannot be persisted. Backend migration checks reached 0014_storage_quota_lock.
+- FV-FUNC-007 is VERIFIED at f403a7d. FV-BAN-001 remains IMPLEMENTED_UNVERIFIED: the push workflow skips instrumented Android tests, and physical OS process-death/Android Keystore persistence acceptance has not been completed. FV-CI-001 remains IN_PROGRESS until those instrumented/physical gates are accepted.
+- Run #1064 UI acceptance skipped. UI/design/appearance remains DEFERRED; do not run route-screenshot/UI acceptance as part of core functionality. Neon staging remains blocked by schema lineage mismatch; Render workspace access remains gated on user confirmation. Live API/storage, independent security review, production signer/release acceptance remain open.
+- No merge, deployment, production migration, secret change, destructive storage operation, or UI/design change.
