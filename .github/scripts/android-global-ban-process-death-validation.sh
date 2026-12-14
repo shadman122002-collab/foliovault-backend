@@ -15,6 +15,8 @@ PY
 TEST_APP_ID="${APP_ID}.test"
 TEST_CLASS="com.example.FolioVaultGlobalBanProcessDeathInstrumentedTest"
 DATASTORE_FILE="files/datastore/foliovault_encrypted_prefs.preferences_pb"
+APP_APK="app/build/outputs/apk/debug/app-debug.apk"
+TEST_APK="app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
 OUTPUT_DIR="app/build/outputs/global-ban-process-death-acceptance"
 mkdir -p "$OUTPUT_DIR"
 
@@ -23,25 +25,53 @@ echo "Instrumentation package: $TEST_APP_ID"
 adb devices -l | tee "$OUTPUT_DIR/adb-devices.txt"
 adb shell getprop ro.build.version.sdk | tee "$OUTPUT_DIR/android-api-level.txt"
 
-# Install/build once and seed the real target application's DataStore and Keystore.
-echo "Starting security-only seed instrumentation stage."
-./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest \
-  "-Pandroid.testInstrumentationRunnerArguments.class=${TEST_CLASS}#seedGlobalBanMarkerAndSigningKey" \
-  2>&1 | tee "$OUTPUT_DIR/01-seed-gradle.log"
-mkdir -p "$OUTPUT_DIR/01-seed-reports"
-if [[ -d app/build/outputs/androidTest-results/connected ]]; then
-  cp -a app/build/outputs/androidTest-results/connected/. "$OUTPUT_DIR/01-seed-reports/" || true
+# Build only. The connectedDebugAndroidTest task may clean up its installed
+# target package when it exits, which would erase app data before the
+# process-death boundary can be inspected. Install both APKs explicitly and
+# drive the runner directly so the target package and its DataStore stay put.
+echo "Building target and instrumentation APKs without the connected-test lifecycle."
+./gradlew --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest \
+  2>&1 | tee "$OUTPUT_DIR/00-build-apks.log"
+
+[[ -s "$APP_APK" ]] || { echo "Target APK is missing: $APP_APK" >&2; exit 1; }
+[[ -s "$TEST_APK" ]] || { echo "Instrumentation APK is missing: $TEST_APK" >&2; exit 1; }
+
+echo "Installing target APK."
+adb install -r "$APP_APK" | tee "$OUTPUT_DIR/01-install-target.log"
+echo "Installing instrumentation APK."
+adb install -r "$TEST_APK" | tee "$OUTPUT_DIR/02-install-instrumentation.log"
+
+# Assert both packages remain installed before touching their private state.
+adb shell pm path "$APP_ID" | tee "$OUTPUT_DIR/target-package-path.txt"
+adb shell pm path "$TEST_APP_ID" | tee "$OUTPUT_DIR/instrumentation-package-path.txt"
+
+INSTRUMENTATION_COMPONENT="$(adb shell pm list instrumentation | tr -d '\r' | sed -n 's/^instrumentation:\([^ ]*\/[^ ]*\).*/\1/p' | grep -F "$TEST_APP_ID/" | head -n 1 || true)"
+if [[ -z "$INSTRUMENTATION_COMPONENT" ]]; then
+  echo "Could not resolve the installed AndroidX instrumentation component for $TEST_APP_ID." >&2
+  exit 1
 fi
 
-# Record the durable file before and after process death. This distinguishes a
-# package/data reset from a DataStore read or serialization defect.
+# Seed the app-owned DataStore and Android Keystore through the real
+# instrumentation target context. The host package remains installed.
+echo "Starting security-only seed instrumentation stage: $INSTRUMENTATION_COMPONENT"
+adb shell am instrument -w \
+  -e class "${TEST_CLASS}#seedGlobalBanMarkerAndSigningKey" \
+  "$INSTRUMENTATION_COMPONENT" 2>&1 | tee "$OUTPUT_DIR/03-seed-instrumentation.log"
+
+if grep -q "FAILURES!!!" "$OUTPUT_DIR/03-seed-instrumentation.log" || \
+   ! grep -Eq 'OK \([1-9][0-9]* tests?\)' "$OUTPUT_DIR/03-seed-instrumentation.log"; then
+  echo "Seed instrumentation did not report a passing JUnit summary." >&2
+  exit 1
+fi
+
+# Record the durable file before and after process death. This also verifies
+# run-as can access the same debuggable target package after instrumentation.
 {
   echo "DataStore file immediately after seed:"
   adb shell run-as "$APP_ID" ls -l "$DATASTORE_FILE"
 } | tee "$OUTPUT_DIR/datastore-before-force-stop.txt"
 
-# Force-stop both packages without reinstalling either APK or invoking Gradle's
-# connected-test install lifecycle a second time.
+# Force-stop both packages without uninstalling either APK or clearing app data.
 adb shell am force-stop "$APP_ID"
 adb shell am force-stop "$TEST_APP_ID"
 sleep 2
@@ -56,21 +86,15 @@ sleep 2
   adb shell pm list instrumentation
 } | tee "$OUTPUT_DIR/process-death-boundary.txt"
 
-INSTRUMENTATION_COMPONENT="$(adb shell pm list instrumentation | tr -d '\r' | sed -n 's/^instrumentation:\([^ ]*\/[^ ]*\).*/\1/p' | grep -F "$TEST_APP_ID/" | head -n 1 || true)"
-if [[ -z "$INSTRUMENTATION_COMPONENT" ]]; then
-  echo "Could not resolve the installed AndroidX instrumentation component for $TEST_APP_ID." >&2
-  exit 1
-fi
-
-# Invoke the already-installed runner directly. A second Gradle connected-test
-# invocation can re-enter the install lifecycle and confound a persistence test.
-echo "Starting fresh instrumentation process: $INSTRUMENTATION_COMPONENT"
+# The second invocation is a new instrumentation process against the same
+# installed target package; no Gradle install/uninstall cycle occurs.
+echo "Starting fresh instrumentation verification process."
 adb shell am instrument -w \
   -e class "${TEST_CLASS}#verifyGlobalBanMarkerAndSigningKeyAfterProcessDeath" \
-  "$INSTRUMENTATION_COMPONENT" 2>&1 | tee "$OUTPUT_DIR/02-verify-instrumentation.log"
+  "$INSTRUMENTATION_COMPONENT" 2>&1 | tee "$OUTPUT_DIR/04-verify-instrumentation.log"
 
-if grep -q "FAILURES!!!" "$OUTPUT_DIR/02-verify-instrumentation.log" || \
-   ! grep -Eq 'OK \([0-9]+ tests?\)' "$OUTPUT_DIR/02-verify-instrumentation.log"; then
+if grep -q "FAILURES!!!" "$OUTPUT_DIR/04-verify-instrumentation.log" || \
+   ! grep -Eq 'OK \([1-9][0-9]* tests?\)' "$OUTPUT_DIR/04-verify-instrumentation.log"; then
   echo "Fresh-process instrumentation did not report a passing JUnit summary." >&2
   exit 1
 fi
