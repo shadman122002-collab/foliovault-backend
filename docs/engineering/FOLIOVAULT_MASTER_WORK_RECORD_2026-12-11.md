@@ -3766,7 +3766,7 @@ GitHub's current official billing documentation says private-repository standard
 
 ### Exact branch and gate state
 
-- Current PR #8 head: `a8c33e11eaf367f4d7fe05c2c931f1` is not a valid full SHA; use the GitHub-reported head recorded in this checkpoint: `a8c33e11eaf367f4d7fe05c2c931f1` — verify against the live PR before any later write.
+- PR #8 head at the time of the source comparison: `a8c33e11eaf367f4d7fe05c2c931bce8c2fcdf04` (the full, live-verified 40-character SHA). Subsequent record-only commits advanced the branch; re-read the live PR head before any later write.
 - PR #8 remains **Open / Draft / Unmerged**.
 - Gate 5 is **PARTIALLY VERIFIED / BLOCKED**: backend SQLite/PostgreSQL and Android lint/Robolectric/debug build are evidenced at the source-equivalent Run #346 commit; corrected Global Device Ban process-death runtime acceptance and exact-head rerun are not accepted.
 - No merge, production deployment, production migration, staging deployment, secret rotation, destructive storage action, or final release signing was performed in this Gate 5 block.
