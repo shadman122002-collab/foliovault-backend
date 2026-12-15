@@ -362,18 +362,6 @@ def upgrade() -> None:
     _add_column("renewal_requests", sa.Column("document_id", sa.String(36), nullable=True))
     _add_column("renewal_requests", sa.Column("decision_deadline", sa.DateTime(timezone=True), nullable=True))
     _add_column("renewal_requests", sa.Column("approved_until", sa.DateTime(timezone=True), nullable=True))
-    _add_column("renewal_requests", sa.Column("decided_by_owner_session_id", sa.String(36), nullable=True))able=True))
-    _add_column("chat_conversations", sa.Column("closed_at", sa.DateTime(timezone=True), nullable=True))
-    _add_column("chat_conversations", sa.Column("blocked_by_owner", sa.Boolean(), nullable=False, server_default=sa.false()))
-    _add_column("chat_conversations", sa.Column("blocked_by_recipient", sa.Boolean(), nullable=False, server_default=sa.false()))
-
-    _add_column("chat_message_requests", sa.Column("sender_role", sa.String(16), nullable=False, server_default="recipient"))
-    _add_column("chat_message_requests", sa.Column("reviewed_by_role", sa.String(16), nullable=True))
-    _add_column("chat_message_requests", sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True))
-
-    _add_column("renewal_requests", sa.Column("document_id", sa.String(36), nullable=True))
-    _add_column("renewal_requests", sa.Column("decision_deadline", sa.DateTime(timezone=True), nullable=True))
-    _add_column("renewal_requests", sa.Column("approved_until", sa.DateTime(timezone=True), nullable=True))
     _add_column("renewal_requests", sa.Column("decided_by_owner_session_id", sa.String(36), nullable=True))
 
     # Current ORM columns must not be blocked by legacy required columns.
