@@ -403,3 +403,12 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Read-only Neon recheck: staging version remains `0015_capture_policy_state`, one Owner credential remains, other guarded document/device/chat/renewal/ban tables are empty. No migration or write was performed.
 - Render staging API/test API remain on `feature/chat-ai-foundation`, auto-deploy off, health path empty. Production-named service remains untouched. Render private-repo Git Deployment Credentials are an account-side prerequisite.
 - PR #8 is Open/Draft/Unmerged. Keep the production environment untouched. Remaining gates: GitHub runner allocation/Actions account setting diagnosis; Render Git access; exact-head SQLite + PostgreSQL migration CI; Global Device Ban fresh-process runtime acceptance; staging service/health/storage E2E and approved staging migration; independent security assessment; release signing/physical acceptance. UI redesign remains deferred.
+
+
+## 2026-12-15 — auth challenge compatibility pass
+
+- Fixed the legacy `auth_challenges.grant_id NOT NULL` insert blocker. 0016 now includes it in its nullable-legacy list; the regression fixture contains the old NOT NULL FK and inserts a new auth challenge with null grant after upgrade. It is also a legacy-lineage detector/guard marker.
+- Read-only schema diff: 22 ORM tables vs 19 current DB tables; 9 missing canonical tables and 21 missing canonical columns. Static diff shows no remaining model-column / extra required legacy column mismatches after bridge definitions. No live DB writes.
+- Targeted SQLite helper checks passed: auth_challenge grant nullable change + null insert retaining legacy FK; chat_conversations FK retarget to DeviceBinding. These are not the full migration suite.
+- Main Validation Run #362 on `07b42b7760b64d927746b0928af2b62b3be32927` again failed before runner allocation: runner_id 0, empty steps, no logs for backend, PG18 and Android. Android security runtime skipped because trigger marker absent. No tests executed. Don't blind retry unchanged.
+- PR #8 remains open/draft/unmerged. Staging and production database/services unchanged. Next hard gates remain current-head PostgreSQL/SQLite CI, Global Device Ban fresh-process test, Render private Git credentials, staging migration/API/storage E2E (authorization needed), independent security assessment and release signing/acceptance.
