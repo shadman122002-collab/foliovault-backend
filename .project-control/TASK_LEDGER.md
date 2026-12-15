@@ -274,3 +274,10 @@ No PR merge, Render deployment/config mutation, Neon SQL mutation/migration, pro
 - Added `backend/tests/test_migration_0016_reconciliation.py`: the legacy SQLite fixture, Owner credential preservation, non-empty legacy security-state abort-before-DDL, canonical metadata no-op coverage, and forward-only downgrade guard. Local run in the partial backend fixture: **3 passed, 1 skipped** because that checkout does not contain the `app` package; the canonical metadata test is expected to run in CI.
 - PR branch updated with these source and test changes. GitHub Actions returned no workflow run for the latest commit via the connected integration, so CI validation on this exact head is **not established**. Earlier runner-allocation failures remain separate evidence and do not prove this migration passes CI.
 - No Neon staging or production migration was executed; no Render service was deployed; no credentials, production settings, owner credentials, or storage objects were changed. PR #8 remains open/draft/unmerged.
+
+
+## 2026-12-15 — Current-head CI retry result
+
+- Source commit `b065a34cf245fdc477777c792111b1afbc6dbf94` triggered Main Validation Run #352 (run ID `49512511410`). First attempt and retry attempt 2 both ended in failure before any job step executed. Backend SQLite, PostgreSQL 18, Android, and Global Device Ban process-death jobs had empty step arrays and `logs_url=null`; no source test ran, so there is no current-head CI pass/fail verdict for the code itself.
+- GitHub's public status page reports Actions operational at the time of the check; this does not identify the repository-specific pre-runner failure cause. Do not label it a confirmed GitHub-wide outage.
+- Local isolated SQLite bridge tests remain 3 passed, 1 skipped (canonical-model no-op test requires the full app package). Neon/production remains unchanged. Render private-repository Git Deployment Credentials and real process-death acceptance remain open blockers.
