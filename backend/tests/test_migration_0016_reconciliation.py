@@ -85,3 +85,109 @@ def _legacy_engine():
             id VARCHAR(36) PRIMARY KEY, conversation_id VARCHAR(36) NOT NULL,
             message_request_id VARCHAR(36) NULL, sender_role VARCHAR(16) NOT NULL,
             sender_label VARCHAR(120) NOT NULL, body TEXT NOT NULL,
+            moderation_status VARCHAR(24) NOT NULL DEFAULT 'approved',
+            moderation_reason VARCHAR(120) NULL, read_at DATETIME NULL,
+            created_at DATETIME NOT NULL,
+            CONSTRAINT fk_cm_conversation FOREIGN KEY(conversation_id)
+            REFERENCES chat_conversations(id) ON DELETE CASCADE,
+            CONSTRAINT fk_cm_request FOREIGN KEY(message_request_id)
+            REFERENCES chat_message_requests(id) ON DELETE SET NULL)""",
+        """CREATE TABLE chat_moderation_states (
+            id VARCHAR(36) PRIMARY KEY, grant_id VARCHAR(36) NOT NULL,
+            sender_role VARCHAR(16) NOT NULL, violation_count INTEGER NOT NULL DEFAULT 0,
+            permanently_banned BOOLEAN NOT NULL DEFAULT 0, last_violation_at DATETIME NULL,
+            created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL,
+            device_key_fingerprint VARCHAR(64) NULL,
+            CONSTRAINT chat_moderation_states_grant_id_fkey FOREIGN KEY(grant_id)
+            REFERENCES recipient_grants(id) ON DELETE CASCADE,
+            CONSTRAINT uq_chat_moderation_grant_role UNIQUE(grant_id,sender_role))""",
+        """CREATE TABLE renewal_requests (
+            id VARCHAR(36) PRIMARY KEY, grant_id VARCHAR(36) NOT NULL,
+            device_id VARCHAR(36) NOT NULL, status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
+            requested_at DATETIME NOT NULL, decided_at DATETIME NULL, decided_by VARCHAR(16) NULL,
+            CONSTRAINT fk_rr_grant FOREIGN KEY(grant_id)
+            REFERENCES recipient_grants(id) ON DELETE CASCADE,
+            CONSTRAINT fk_rr_device FOREIGN KEY(device_id)
+            REFERENCES device_bindings(id) ON DELETE CASCADE)""",
+    )
+    with engine.begin() as connection:
+        for statement in legacy_ddl:
+            connection.exec_driver_sql(statement)
+        # This row is the only live application-data row in the known staging fixture.
+        connection.exec_driver_sql(
+            "INSERT INTO owner_credentials(id,version,password_hash,created_at) "
+            "VALUES ('owner-1',1,'preserve-this-hash',CURRENT_TIMESTAMP)"
+        )
+    return engine
+
+
+def test_legacy_lineage_is_reconciled_without_dropping_legacy_tables_or_owner():
+    engine = _legacy_engine()
+    _run_bridge(engine)
+    inspector = sa.inspect(engine)
+
+    expected_tables = {
+        "global_device_bans", "security_audit_events", "document_preparations",
+        "prepared_pages", "prepared_page_cleanups", "chat_reports",
+        "vault_notifications", "source_blob_cleanups", "storage_quota_locks",
+    }
+    assert expected_tables <= set(inspector.get_table_names())
+    assert {"recipient_grants", "app_notifications"} <= set(inspector.get_table_names())
+
+    document_columns = {column["name"] for column in inspector.get_columns("documents")}
+    assert {
+        "is_recipient_banned", "recipient_banned_at", "recipient_ban_reason",
+        "global_ban_recovery_fingerprint",
+    } <= document_columns
+    assert "required_key_fingerprint" in {
+        column["name"] for column in inspector.get_columns("activation_codes")
+    }
+
+    for table, column in (
+        ("activation_codes", "grant_id"),
+        ("device_bindings", "grant_id"),
+        ("device_bindings", "access_expires_at"),
+        ("chat_message_requests", "grant_id"),
+        ("chat_message_requests", "initial_message"),
+        ("renewal_requests", "grant_id"),
+    ):
+        assert next(item for item in inspector.get_columns(table) if item["name"] == column)["nullable"]
+
+    for table in ("chat_conversations", "chat_moderation_states"):
+        grant_fk = next(
+            item for item in inspector.get_foreign_keys(table)
+            if item["constrained_columns"] == ["grant_id"]
+        )
+        assert grant_fk["referred_table"] == "device_bindings"
+
+    renewal_columns = {item["name"]: item for item in inspector.get_columns("renewal_requests")}
+    assert renewal_columns["document_id"]["nullable"] is False
+    assert renewal_columns["decision_deadline"]["nullable"] is False
+    assert engine.connect().execute(
+        sa.text("SELECT password_hash FROM owner_credentials WHERE id='owner-1'")
+    ).scalar_one() == "preserve-this-hash"
+    engine.dispose()
+
+
+def test_legacy_security_rows_abort_before_any_schema_change():
+    engine = _legacy_engine()
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TABLE device_policy_states (id VARCHAR(36) PRIMARY KEY)"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO device_policy_states(id) VALUES ('legacy-ban-state')"
+        )
+
+    with pytest.raises(RuntimeError, match="device_policy_states.*contains 1 row"):
+        _run_bridge(engine)
+
+    inspector = sa.inspect(engine)
+    assert "is_recipient_banned" not in {
+        item["name"] for item in inspector.get_columns("documents")
+    }
+    assert not inspector.has_table("global_device_bans")
+    engine.dispose()
+
+
+def test_current_canonical_schema_accepts_the_bridge_as_a_noop_compatibility_step():
