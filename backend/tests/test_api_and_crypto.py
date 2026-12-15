@@ -1372,6 +1372,55 @@ def test_recipient_first_chat_request_accept_message_and_presence_flow():
 
 
 
+def test_postgres_concurrent_first_chat_requests_create_one_conversation():
+    # The unique grant_id constraint must recover the losing first-insert race.
+    # SQLite does not provide PostgreSQL's row/advisory-lock semantics for this case.
+    if engine.dialect.name != "postgresql":
+        pytest.skip("PostgreSQL unique-insert race test")
+
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        document_id, device_id, recipient_token, private_key = _activate_recipient_grant(
+            client, owner_token
+        )
+        request_path = f"/api/v1/documents/{document_id}/chat/requests"
+        barrier = Barrier(3)
+
+        def create_request(label: str):
+            headers = _sign_pop_headers(
+                private_key, device_id, recipient_token, "POST", request_path
+            )
+            barrier.wait(timeout=20)
+            return client.post(
+                request_path,
+                headers=headers,
+                json={"initial_message": f"Concurrent first request from {label}."},
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(create_request, "first worker")
+            second = pool.submit(create_request, "second worker")
+            barrier.wait(timeout=20)
+            responses = [first.result(timeout=45), second.result(timeout=45)]
+
+        assert sorted(response.status_code for response in responses) == [201, 409]
+        conflict = next(response for response in responses if response.status_code == 409)
+        assert conflict.json()["detail"]["code"] == "CHAT_REQUEST_PENDING"
+        with SessionLocal() as db:
+            conversations = db.scalars(
+                select(ChatConversation).where(ChatConversation.grant_id == device_id)
+            ).all()
+            assert len(conversations) == 1
+            requests = db.scalars(
+                select(ChatMessageRequest).where(
+                    ChatMessageRequest.conversation_id == conversations[0].id,
+                    ChatMessageRequest.sender_role == "recipient",
+                    ChatMessageRequest.status == "pending",
+                )
+            ).all()
+            assert len(requests) == 1
+
+
 def test_recipient_chat_requires_existing_grant_conversation_and_rejects_document_mismatch():
     with TestClient(app) as client:
         owner_token = _owner_login(client)
