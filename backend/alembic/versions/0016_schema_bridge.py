@@ -362,4 +362,112 @@ def upgrade() -> None:
     _add_column("renewal_requests", sa.Column("document_id", sa.String(36), nullable=True))
     _add_column("renewal_requests", sa.Column("decision_deadline", sa.DateTime(timezone=True), nullable=True))
     _add_column("renewal_requests", sa.Column("approved_until", sa.DateTime(timezone=True), nullable=True))
+    _add_column("renewal_requests", sa.Column("decided_by_owner_session_id", sa.String(36), nullable=True))able=True))
+    _add_column("chat_conversations", sa.Column("closed_at", sa.DateTime(timezone=True), nullable=True))
+    _add_column("chat_conversations", sa.Column("blocked_by_owner", sa.Boolean(), nullable=False, server_default=sa.false()))
+    _add_column("chat_conversations", sa.Column("blocked_by_recipient", sa.Boolean(), nullable=False, server_default=sa.false()))
+
+    _add_column("chat_message_requests", sa.Column("sender_role", sa.String(16), nullable=False, server_default="recipient"))
+    _add_column("chat_message_requests", sa.Column("reviewed_by_role", sa.String(16), nullable=True))
+    _add_column("chat_message_requests", sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True))
+
+    _add_column("renewal_requests", sa.Column("document_id", sa.String(36), nullable=True))
+    _add_column("renewal_requests", sa.Column("decision_deadline", sa.DateTime(timezone=True), nullable=True))
+    _add_column("renewal_requests", sa.Column("approved_until", sa.DateTime(timezone=True), nullable=True))
     _add_column("renewal_requests", sa.Column("decided_by_owner_session_id", sa.String(36), nullable=True))
+
+    # Current ORM columns must not be blocked by legacy required columns.
+    for table, column in (
+        ("activation_codes", "grant_id"),
+        ("device_bindings", "grant_id"),
+        ("chat_message_requests", "grant_id"),
+        ("chat_message_requests", "initial_message"),
+        ("renewal_requests", "grant_id"),
+        ("device_bindings", "access_expires_at"),
+    ):
+        if column in _columns(table):
+            _set_nullable(table, column, True)
+
+    # The new renewal workflow uses document identity and a deadline; old
+    # grant/decision columns remain present but no longer constrain new rows.
+    _ensure_foreign_key(
+        "renewal_requests", "document_id", "documents",
+        "fk_renewal_requests_document_id_documents",
+    )
+    _ensure_foreign_key(
+        "renewal_requests", "decided_by_owner_session_id", "owner_sessions",
+        "fk_renewal_requests_decided_by_owner_session_id_owner_sessions",
+        ondelete="SET NULL",
+    )
+    _set_nullable("renewal_requests", "document_id", False)
+    _set_nullable("renewal_requests", "decision_deadline", False)
+
+    # Chat historical grant_id now identifies the current DeviceBinding.
+    _ensure_foreign_key(
+        "chat_conversations", "grant_id", "device_bindings",
+        "fk_chat_conversations_grant_id_device_bindings",
+    )
+    _ensure_foreign_key(
+        "chat_moderation_states", "grant_id", "device_bindings",
+        "fk_chat_moderation_states_grant_id_device_bindings",
+    )
+
+    # Replace the obsolete per-recipient-grant uniqueness rule with the
+    # canonical one-active-device-per-document invariant.
+    indexes = {item["name"] for item in _inspector().get_indexes("device_bindings")}
+    if "uq_device_bindings_one_active_per_grant" in indexes:
+        op.drop_index("uq_device_bindings_one_active_per_grant", table_name="device_bindings")
+    _ensure_index(
+        "uq_device_bindings_one_active_per_document",
+        "device_bindings",
+        ["document_id"],
+        unique=True,
+        postgresql_where=sa.text("is_revoked = false"),
+        sqlite_where=sa.text("is_revoked = 0"),
+    )
+
+    _ensure_index("ix_folders_created_at", "folders", ["created_at"])
+    _ensure_index("ix_chat_conversations_grant_id", "chat_conversations", ["grant_id"])
+    _ensure_index("ix_chat_message_requests_conversation_id", "chat_message_requests", ["conversation_id"])
+    _ensure_index(
+        "ix_chat_message_requests_conversation_status",
+        "chat_message_requests",
+        ["conversation_id", "status"],
+    )
+    _ensure_index("ix_chat_moderation_states_grant_id", "chat_moderation_states", ["grant_id"])
+    _ensure_index(
+        "ix_chat_moderation_device_fingerprint",
+        "chat_moderation_states",
+        ["device_key_fingerprint"],
+    )
+    _ensure_index("ix_renewal_requests_device_id", "renewal_requests", ["device_id"])
+    _ensure_index("ix_renewal_requests_document_id", "renewal_requests", ["document_id"])
+    _ensure_index(
+        "ix_renewal_requests_status_deadline",
+        "renewal_requests",
+        ["status", "decision_deadline"],
+    )
+    _ensure_index(
+        "uq_renewal_one_pending_per_device",
+        "renewal_requests",
+        ["device_id"],
+        unique=True,
+        postgresql_where=sa.text("status = 'pending'"),
+        sqlite_where=sa.text("status = 'pending'"),
+    )
+    _ensure_index("ix_chat_messages_conversation_id", "chat_messages", ["conversation_id"])
+    _ensure_index("ix_chat_messages_message_request_id", "chat_messages", ["message_request_id"])
+    _ensure_index(
+        "ix_chat_messages_conversation_created",
+        "chat_messages",
+        ["conversation_id", "created_at"],
+    )
+
+    _create_missing_tables()
+
+
+def downgrade() -> None:
+    raise RuntimeError(
+        "0016_schema_bridge is forward-only. Reversing it could reactivate legacy "
+        "grant/ban semantics or remove the canonical schema; use a separately reviewed forward repair."
+    )
