@@ -63,7 +63,13 @@ def _legacy_engine():
             CONSTRAINT fk_device_bindings_document FOREIGN KEY(document_id)
             REFERENCES documents(id) ON DELETE CASCADE)""",
         "CREATE UNIQUE INDEX uq_device_bindings_one_active_per_grant ON device_bindings(grant_id) WHERE is_revoked=0",
-        "CREATE TABLE auth_challenges (id VARCHAR(36) PRIMARY KEY, device_id VARCHAR(36) NOT NULL)",
+        """CREATE TABLE auth_challenges (
+            id VARCHAR(36) PRIMARY KEY, device_id VARCHAR(36) NOT NULL,
+            grant_id VARCHAR(36) NOT NULL,
+            CONSTRAINT fk_auth_challenges_device FOREIGN KEY(device_id)
+            REFERENCES device_bindings(id) ON DELETE CASCADE,
+            CONSTRAINT fk_auth_challenges_grant FOREIGN KEY(grant_id)
+            REFERENCES recipient_grants(id) ON DELETE CASCADE)""",
         "CREATE TABLE used_request_nonces (id VARCHAR(36) PRIMARY KEY, device_id VARCHAR(36) NOT NULL)",
         """CREATE TABLE chat_conversations (
             id VARCHAR(36) PRIMARY KEY, grant_id VARCHAR(36) NOT NULL,
@@ -146,6 +152,7 @@ def test_legacy_lineage_is_reconciled_without_dropping_legacy_tables_or_owner():
 
     for table, column in (
         ("activation_codes", "grant_id"),
+        ("auth_challenges", "grant_id"),
         ("device_bindings", "grant_id"),
         ("device_bindings", "access_expires_at"),
         ("chat_message_requests", "grant_id"),
