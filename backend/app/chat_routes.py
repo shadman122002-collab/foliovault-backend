@@ -56,10 +56,18 @@ def _enforce_language(db: Session, grant_id: str, sender_role: str, body: str, f
         raise ValueError("Invalid chat sender role.")
     if not has_prohibited_language(body):
         return
-    state = db.scalar(select(ChatModerationState).where(
-        ChatModerationState.grant_id == grant_id,
-        ChatModerationState.sender_role == sender_role,
-    ))
+    # Serialize the counter update with Owner policy-reset UPDATEs. Without
+    # this row lock, an in-flight violation could write a stale count after the
+    # Owner reset commits and unexpectedly re-ban chat.
+    state = db.scalar(
+        select(ChatModerationState)
+        .where(
+            ChatModerationState.grant_id == grant_id,
+            ChatModerationState.sender_role == sender_role,
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     now = _now()
     if state is None:
         state = ChatModerationState(
