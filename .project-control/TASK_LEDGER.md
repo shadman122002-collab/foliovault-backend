@@ -341,3 +341,8 @@ No PR merge, Render deployment/config mutation, Neon SQL mutation/migration, pro
 
 
 - Follow-up test commit `0442ad60785b05895fa3d39cd27e7725e49e9a60` adds an explicit 64-character `device_bindings.key_fingerprint` width assertion to both SQLite and PostgreSQL legacy bridge tests. This records that the bridge must not narrow the legacy fingerprint column. Still unexecuted pending Actions runner availability.
+
+
+- Follow-up core security race fix: commit `de0d384e9081bbb8001c4a3bdde4cf763f1aaa20` adds `SELECT FOR UPDATE` / populate-existing on ChatModerationState before incrementing prohibited-language violation counts. This serializes Recipient violation writes with the Owner's device chat-policy reset UPDATE and prevents a stale in-flight counter from re-banning after reset. Commit `30623c71959a2a106e7252fc518ededca5df1ce0` adds a PostgreSQL-dialect `FOR UPDATE` SQL assertion to the moderation regression test.
+- Main Run #370 on that commit failed before runner allocation; no steps/logs, no tests executed. Do not mark validation passed.
+- The dated Master Work Record addendum now contains this finding and evidence: `docs/engineering/FOLIOVAULT_MASTER_WORK_RECORD_ADDENDUM_2026-12-15_CHAT_MIGRATION.md`.
