@@ -116,6 +116,7 @@ def _is_legacy_lineage() -> bool:
         ("auth_challenges", "grant_id"),
         ("device_bindings", "grant_id"),
         ("chat_message_requests", "initial_message"),
+        ("renewal_requests", "grant_id"),
     )
     for table, column in legacy_columns:
         if inspector.has_table(table) and column in _columns(table):
