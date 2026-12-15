@@ -412,3 +412,16 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Targeted SQLite helper checks passed: auth_challenge grant nullable change + null insert retaining legacy FK; chat_conversations FK retarget to DeviceBinding. These are not the full migration suite.
 - Main Validation Run #362 on `07b42b7760b64d927746b0928af2b62b3be32927` again failed before runner allocation: runner_id 0, empty steps, no logs for backend, PG18 and Android. Android security runtime skipped because trigger marker absent. No tests executed. Don't blind retry unchanged.
 - PR #8 remains open/draft/unmerged. Staging and production database/services unchanged. Next hard gates remain current-head PostgreSQL/SQLite CI, Global Device Ban fresh-process test, Render private Git credentials, staging migration/API/storage E2E (authorization needed), independent security assessment and release signing/acceptance.
+
+
+## Current continuation checkpoint — 2026-12-15 17:20 Asia/Dhaka
+
+- Repository `shadman122007/foliovault-backend`; work branch `work/folio-ui-source-completion-20261209`; PR #8 Open / Draft / Unmerged.
+- PR head before this handoff append: `259c5c5ca6fbe4cc2a5d35c5db0dfe6b63efce4f` (docs-only). Latest migration-test source commit: `07b42b7760b64d927746b0928af2b62b3be32927`.
+- Main Validation Run #362 retry attempt again failed before runner allocation. Latest jobs: backend `152485869874`, Android `152485870186`, PostgreSQL 18 `152485870410`; all have empty steps and no log URLs. No code tests ran. Avoid another identical blind retry.
+- 0016 bridge/test source has been reviewed against canonical migration 0004 and current RenewalRequest ORM fields. No additional concrete source defect was established; do not modify migration logic speculatively. The final 0016 suite still needs execution on SQLite and PostgreSQL 18.
+- Global Device Ban fresh-process emulator test remains unverified. Need a working runner to execute seed + force-stop + fresh-process verify.
+- Render private-repository access remains an external blocker. Keep both staging services and the production-named service unchanged until access is restored and a separately authorized staging plan is reviewed.
+- Neon staging remains at `0015_capture_policy_state`; do not apply migration 0016 without explicit staging migration authorization. Production remains untouched.
+- Continue independent core-functionality source/test work only where a concrete gap is demonstrated. Do not restart completed work, do not repeat stale checks without new evidence, and do not resume UI/design/appearance work in this phase.
+- After the next meaningful change, append evidence to this handoff, the Task Ledger, and the Master Work Record. No merge, deployment, production mutation, or interim APK claim.
