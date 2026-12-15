@@ -1,0 +1,95 @@
+# FolioVault — staging schema-lineage root cause
+Date: 15 December 2026 (Asia/Dhaka)
+Repository: `shadman122007/foliovault-backend`
+PR: #8 — Open / Draft / Unmerged
+Working branch: `work/folio-ui-source-completion-20261209`
+
+## Executive finding
+
+The Neon staging mismatch is caused by **two incompatible Alembic histories reusing the same revision identifier `0015_capture_policy_state`**. Render's live staging API was deployed from `feature/chat-ai-foundation`; the checked-in PR source is a later, different migration lineage. Both histories stamp the database with the same string, but their parent revisions, prior migrations, table definitions and application models differ. Therefore a normal `alembic upgrade head` on the canonical source sees revision `0015_capture_policy_state` and does not replay the canonical migrations 0008–0014. This is a lineage collision, not a simple missing migration file.
+
+## Evidence — deployed Render lineage
+
+Read-only Render inspection of workspace `My Workspace` (`tea-dc5v5uei0phs73f8njjg`) found three FolioVault services.
+
+- `foliovault-staging-api` — service `srv-dc6h3ou1egvs73f4112g`; repo setting `https://github.com/SH55052/foliovault-backend`; branch `feature/chat-ai-foundation`; live deploy commit `c6a5021d22cd5c186b2b72ea46f388803b9d22f3`; auto-deploy off; health-check path unset; Docker context `backend`, Dockerfile path `Dockerfile`.
+- `foliovault-staging-test-api` — service `srv-dc6h42p7lnhs73f56ajg`; same repo/branch; live deploy commit `e0e248ebfb9ab55ae804827c64f0068996815377`; auto-deploy off; health-check path unset; Docker context `backend`, Dockerfile path `backend/Dockerfile`.
+- `foliovault-api` — production-named service, left untouched.
+
+GitHub resolves the Render owner spelling `SH55052` to the same repository ID `1476442292`, canonical owner `shadman122007`. This is **the same GitHub repository on a legacy branch**, not a separate repository. The problem is the branch/source lineage.
+
+The staging API's live deploy commit contains:
+- Legacy `backend/alembic/versions/0015_capture_policy_state.py`, blob `6631cf3c84015ac25f402892e5ba30c57e21603b`.
+- Its header says `Revises: 0014_folder_renewal`.
+- Its `upgrade()` defines `capture_policy_states.key_fingerprint` as `String(length=64)`.
+- Legacy `0014_folders_renewal_notifications.py` is revision `0014_folder_renewal`, revising `0013_device_policy_state`.
+- Legacy `0013_device_policy_state.py` changes device key fingerprints to full 64-character SHA-256 hex and backfills legacy ban state.
+
+## Evidence — current canonical PR source
+
+The current PR branch has a different file at the identical migration path:
+- `backend/alembic/versions/0015_capture_policy_state.py`, blob `c0c3dbb70569095f678df625707bb3e8a6bbec2a`.
+- Its header says `Revises: 0014_storage_quota_lock`.
+- Its parent is canonical `0014_storage_quota_lock`, which revises `0013_source_blob_cleanup_outbox`.
+- Its 0015 migration declares an unbounded `sa.String()` fingerprint field; it is a schema-history compatibility table and is not read by the current application.
+- The current canonical lineage has distinct migrations 0008–0014 for security bans, audit, folders, chat management, global-ban recovery identity, source-blob cleanup outbox and storage quota locking.
+
+The migration version table contains only the revision text; it cannot distinguish these two different migration bodies. The staging database reports `0015_capture_policy_state`, but that value is from the legacy chain.
+
+## Evidence — live Neon staging schema
+
+Project: `foliovault-staging` (`calm-wind-67639945`)
+Branch: `staging` (`br-quiet-wave-bdrn6bir`), PostgreSQL 18, state `ready`
+Database: `foliovault`
+Read-only query: `alembic_version = 0015_capture_policy_state`.
+
+The public schema has 19 tables including `alembic_version` (18 application tables). Nine current-source tables are absent:
+- `global_device_bans`
+- `security_audit_events`
+- `chat_reports`
+- `document_preparations`
+- `prepared_pages`
+- `prepared_page_cleanups`
+- `source_blob_cleanups`
+- `storage_quota_locks`
+- `vault_notifications`
+
+Current-source migration columns are also absent:
+- `documents`: recipient-ban fields and `global_ban_recovery_fingerprint`.
+- `activation_codes`: `required_key_fingerprint`.
+- `device_bindings`: document-ban fields and global-ban recovery fields.
+- `chat_conversations`: close actor/time and Owner/Recipient block fields.
+
+Foreign-key differences are material:
+- Live `chat_conversations.grant_id` references `recipient_grants.id`; current source expects `device_bindings.id`.
+- Live `chat_moderation_states.grant_id` references `recipient_grants.id`; current source expects `device_bindings.id`.
+- Legacy `device_bindings.grant_id` and `activation_codes.grant_id` are mandatory; the current models no longer define these fields.
+- Legacy `chat_message_requests` has mandatory `grant_id` and `initial_message`; the current model uses `sender_role`, `reviewed_by_role`, and `reviewed_at` instead.
+
+The staging `device_bindings.key_fingerprint` and `capture_policy_states.key_fingerprint` columns are both `varchar(64)`. The old app produced full 64-character fingerprints; the current Android source computes SHA-256 and retains the first 16 uppercase hex characters, while current backend models allow 32 characters. This identity transition must be handled deliberately; do not blindly truncate or map existing bans/devices.
+
+## Data footprint — read-only
+
+A count across all 18 existing application tables (excluding `alembic_version`) found 17 empty tables and one row in `owner_credentials`. In particular, `recipient_grants`, `documents`, `activation_codes`, `device_bindings`, `chat_conversations`, `chat_messages`, `chat_message_requests`, `chat_moderation_states`, `renewal_requests`, `app_notifications`, `device_policy_states`, and `capture_policy_states` contain zero rows at the time of inspection. The Owner credential row exists; its value was not read. This is staging-only evidence and says nothing about production data.
+
+## Correct repair path
+
+1. Do not run plain `alembic upgrade head` as a repair: the colliding revision stamp would make it a no-op.
+2. Design a **new, forward-only canonical revision** after 0015 (for example 0016) that explicitly recognizes the legacy 0015 schema and the clean canonical schema. Make the migration idempotent across both expected shapes.
+3. Keep legacy tables and columns unless a separately reviewed data migration proves removal safe. Preserve the one Owner credential.
+4. Before changing foreign-key meaning or nullable legacy columns, add explicit preflight guards. If any legacy grant/device/chat/renewal or ban-state rows exist, abort rather than inventing mappings. The current staging row counts make staging reconciliation feasible, but do not authorize production assumptions.
+5. Handle the 64-character legacy fingerprint semantics explicitly. Add tests for legacy fingerprint collision detection and ban-history preservation; never silently truncate or merge identity records.
+6. Test both paths: a fresh canonical migration chain and an isolated PostgreSQL fixture upgraded using the legacy `feature/chat-ai-foundation` migration chain through 0015. Add SQLite compatibility where supported.
+7. Only after the migration passes PostgreSQL/SQLite tests, obtain explicit staging mutation/deployment authorization, take a recoverable staging backup/snapshot, apply the forward migration to staging, then compare schema, authenticate Owner without changing the existing credential, and run API/storage end-to-end acceptance.
+
+## Render integration boundary
+
+Both staging services have the six Neon object-storage setting names, plus database/application setting names; only variable **names** were inspected, never values. No deployment occurred. Auto-deploy is off. The connected Render tools expose no action to edit an existing service's repository/branch/health-check settings. A root `render.yaml` exists on the canonical PR branch and declares the two staging services with auto-deploy off and `/api/v1/health`; the earlier Blueprint attempt could not access the private canonical repository. Private Git deployment access must be corrected before planning/adopting the intended services. Do not deploy the legacy branch.
+
+## Safety and completion status
+
+- Root cause: **VERIFIED** by exact deployed and canonical migration files plus live schema inspection.
+- Neon staging schema reconciliation: **BLOCKED / NOT APPLIED**.
+- Render staging source/health-check correction: **BLOCKED / NOT APPLIED**.
+- Live API and private-object-storage round-trip: **NOT ACCEPTED**.
+- Production database, production service, secrets, storage objects, PR merge and UI/design: untouched/deferred.
