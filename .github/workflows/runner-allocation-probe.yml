@@ -23,3 +23,5 @@ jobs:
           echo "RUNNER_OS=$RUNNER_OS"
           echo "RUNNER_ARCH=$RUNNER_ARCH"
           echo "FolioVault runner allocation probe passed."
+
+# Minimal runner probe; no checkout, secrets, or external actions.
