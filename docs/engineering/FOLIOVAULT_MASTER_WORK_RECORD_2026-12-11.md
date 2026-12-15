@@ -3847,3 +3847,10 @@ Safety gates in 0016 require the expected core tables and abort before DDL when 
 Main Validation Run #352 (source commit `b065a34cf245fdc477777c792111b1afbc6dbf94`) was retried once. Both attempts failed before job steps: Android, backend SQLite, backend PostgreSQL 18, and Android security runtime jobs had no step records and no logs URL. This is a workflow/job-start infrastructure failure, not a test assertion result. The retry did not execute the migration tests, so no CI validation is claimed for 0016. The public GitHub status page showed Actions operational during the check; the specific repo/account job-start cause remains undetermined.
 
 Local fixture result remains 3 passed and 1 skipped because the full app package was not in the partial local checkout. 0016 is committed but unapplied. No database or service deployment changes. Keep the Global Device Ban process-death acceptance, PostgreSQL CI validation, Render private repository access, and explicit staging migration authorization as separate release gates.
+
+
+## 2026-12-15 follow-up — canonical populated-schema guard
+
+The 0016 bridge now distinguishes legacy lineage from canonical schema before invoking the non-empty-data guard. This prevents a canonical database that already contains valid documents/devices/chat rows from being blocked by a migration guard designed only for legacy identity/FK/ban data. Legacy lineage is detected from legacy-only grant/message columns or chat foreign keys to `recipient_grants`; for that lineage, the guarded table check still happens before DDL. The canonical compatibility test now seeds a current-model Document and asserts that the row survives the bridge.
+
+Exact-head workflow runs #353 and #354 failed pre-step with empty job arrays and no log URLs, same as #351/#352; no source tests ran. The final canonical populated-schema test update therefore has no GitHub CI evidence yet. Keep PostgreSQL 18 validation and Global Device Ban process-death acceptance open. The bridge remains unapplied, and no staging/production service was changed.
