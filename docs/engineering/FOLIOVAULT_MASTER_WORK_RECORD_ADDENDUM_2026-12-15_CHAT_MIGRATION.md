@@ -1,0 +1,50 @@
+# FolioVault Master Work Record — Addendum
+Date: 15 December 2026 (Asia/Dhaka)
+Canonical detailed record: [FOLIOVAULT_MASTER_WORK_RECORD_2026-12-11.md](FOLIOVAULT_MASTER_WORK_RECORD_2026-12-11.md)
+PR: #8 — Open / Draft / Unmerged
+Branch: `work/folio-ui-source-completion-20261209`
+
+## Core engineering changes
+
+### First-chat conversation creation race
+
+Source commit: `b71824e0c4f4683593db6c73e066c556b2675502`
+
+The first Recipient chat request used `SELECT ... FOR UPDATE` to find a conversation, then inserted when no row existed. A missing row cannot be row-locked. Simultaneous first requests could therefore collide on the unique `chat_conversations.grant_id` constraint and let one request fail with an unhandled integrity error.
+
+The losing insert now catches `IntegrityError`, rolls back the losing transaction, reloads the winning conversation under a row lock, and continues into the existing pending-request guard. If no winning conversation exists, the original error is re-raised; unrelated integrity faults are not hidden.
+
+Regression test source commit: `950986314d0e8024f18d6c327754c4a775ddb500`
+- PostgreSQL-only concurrent test sends two first requests for one device.
+- Expected result: one `201`, one `409 CHAT_REQUEST_PENDING`, one conversation and one pending request.
+- The test module explicitly imports `ChatConversation` and `ChatMessageRequest`.
+
+### Migration 0016 regression fixture hardening
+
+Test source commit: `91f80b4346c5dcd8248854d7a740b202996a8388`
+
+The previous auth-challenge insert used a nonexistent `device_id`. SQLite's default foreign-key-off setting allowed this invalid insert, so it did not prove the parent DeviceBinding existed. The fixture now enables SQLite FK enforcement and inserts a valid Document → ActivationCode → DeviceBinding chain before inserting AuthChallenge with `grant_id=NULL`. Owner credential retention is asserted afterward.
+
+### PostgreSQL legacy-schema migration coverage
+
+Test source commit: `5ce12d85a007ada42d7b31ce3fed891211c73ffb`
+
+Added a PostgreSQL-only integration test that creates a uniquely named disposable schema in the CI PostgreSQL database, constructs the legacy 0015 table shape, invokes the actual `0016_schema_bridge` revision, checks the new tables and retargeted chat FKs, verifies `auth_challenges.grant_id` is nullable and the Owner credential is preserved, then inserts through the migrated FK chain. The schema is removed in a `finally` cleanup path. This test does not connect to Neon staging or production.
+
+## Validation boundary
+
+- These newly added tests have not yet executed.
+- Main Run #366 on `950986314d0e8024f18d6c327754c4a775ddb500` failed before runner allocation. Backend SQLite, PostgreSQL 18 and Android jobs had no steps or logs. This is not a source test failure and not a pass.
+- No workflow run was returned for `5ce12d85a007ada42d7b31ce3fed891211c73ffb` at the last lookup.
+- PR #8 remains Open / Draft / Unmerged.
+- Migration 0016 remains unapplied. No Neon staging/production mutation, Render deployment/config mutation, merge, secret change, production action, or UI work occurred.
+
+## Current remaining gates
+
+1. Execute the migration regression suite on SQLite and PostgreSQL 18, including the new disposable legacy-schema test.
+2. Execute the PostgreSQL concurrent first-chat regression and the full backend suite.
+3. Resolve GitHub Actions runner allocation, then execute Global Device Ban fresh-process emulator acceptance.
+4. Resolve Render private Git Deployment Credentials and canonical staging service source lineage.
+5. Only after tests and separate authorization, perform staging migration/API/storage end-to-end acceptance.
+6. Independent security assessment, release signing and physical-device acceptance remain open.
+7. UI/design/appearance remains deferred behind core functionality.
