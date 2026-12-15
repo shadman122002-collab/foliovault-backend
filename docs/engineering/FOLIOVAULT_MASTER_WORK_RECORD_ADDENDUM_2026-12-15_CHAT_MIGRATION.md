@@ -88,3 +88,12 @@ Validation remains pending. Main Run #370 on commit `30623c71959a2a106e7252fc518
 - Temporary branch was discarded with `apply_changes=false`; Neon reports it deleted. Re-read confirms the project now has only the original `staging` branch, parent `alembic_version` remains `0015_capture_policy_state`, and parent row counts remain unchanged (one Owner credential; zero documents/devices/chat/grants/device-policy/capture-policy rows).
 - Validation boundary: this proves PostgreSQL 18 execution of the translated DDL and representative FK/insert paths on a disposable Neon branch. It is **not** execution of the Alembic Python migration itself, not GitHub PostgreSQL CI, and not authorization to apply 0016 to staging. The exact Alembic/PostgreSQL test remains pending runner allocation.
 - GitHub Main Runs #367/#370 still failed before runner assignment (runner_id 0, empty steps/logs); no test process ran. The backend check reported one annotation but the connected GitHub read endpoint does not expose it. The runner-start root cause remains undetermined.
+
+
+## 2026-12-15 — minimal hosted-runner control experiment
+
+- Added `.github/workflows/runner-allocation-probe.yml` (`ef25bc6a90d69dfdde96811e21117bd735e7224b`). It uses only `ubuntu-latest`, empty permissions, no checkout, no third-party actions, and a single shell `echo` step.
+- The workflow is registered/active (workflow ID `455030150`) and the push event was recorded as Run `49534695457`, job `152507827629`.
+- This control job also failed before execution: completed in about two seconds, `runner_id=0`, blank runner name, empty steps, no logs. Check-run metadata contains one annotation, but the connected GitHub integration does not expose the annotation body.
+- Because the minimal workflow has no app build, checkout, secrets or third-party actions, the failure is not attributable to FolioVault build/test commands. It is a hosted-runner assignment/orchestration rejection affecting this private repo/account context. The exact rejection (billing/account policy/repository policy/platform side) is not determined. Do not assume billing/quota or change payment settings without the annotation.
+- Related current GitHub community reports describe the same `runner_id=0` / empty-steps pre-runner pattern and recommend inspecting the run annotation to distinguish billing/policy from other dispatch failures; community reports do not establish this account's cause. The current run and job IDs are available for GitHub Support if the annotation is inaccessible.
