@@ -434,3 +434,14 @@ This section is the latest authority and supersedes earlier execution-order inst
 - The fixture now enables SQLite foreign-key enforcement after the migration, inserts a valid Document, ActivationCode and DeviceBinding chain, then inserts AuthChallenge with `grant_id=NULL`. It asserts the inserted challenge and preserves the Owner credential.
 - This is a regression-test quality correction, not a product-source change and not a test pass. The new test has not yet been executed. The commit lookup returned only the UI-acceptance workflow (deferred by current priority); no Main/backend run was present in that lookup.
 - PR #8 remains Open / Draft / Unmerged. Neon staging remains at `0015_capture_policy_state`; migration 0016 is unapplied. No Render deploy, staging/production database write, merge or production operation occurred.
+
+
+## 2026-12-15 — functional engineering continuation after migration review
+
+- PR #8 remains Open / Draft / Unmerged. The first-chat conversation creation race is fixed in `backend/app/chat_routes.py` (`b71824e0c4f4683593db6c73e066c556b2675502`): when concurrent first requests collide on the unique conversation grant, the losing transaction rolls back and reloads the winner's row; unexpected integrity errors still propagate.
+- PostgreSQL-only concurrency regression added to `backend/tests/test_api_and_crypto.py` (`950986314d0e8024f18d6c327754c4a775ddb500`): one first request should return 201, the duplicate should return 409 `CHAT_REQUEST_PENDING`, and only one conversation/pending request should exist.
+- Migration 0016 SQLite fixture hardened in `91f80b4346c5dcd8248854d7a740b202996a8388`: explicit FK enforcement plus a valid Document → ActivationCode → DeviceBinding parent chain before the null-grant AuthChallenge insert.
+- Added disposable PostgreSQL legacy-schema migration coverage in `backend/tests/test_migration_0016_reconciliation.py` (`5ce12d85a007ada42d7b31ce3fed891211c73ffb`). It runs the actual bridge in a unique CI-only schema and checks FKs, nullable legacy grant, Owner credential retention and a valid insert chain; cleanup drops the schema.
+- Validation remains pending: these tests have not executed. Main Run #366 at `950986314d0e8024f18d6c327754c4a775ddb500` failed before runner allocation with no steps/logs on backend SQLite, PostgreSQL 18 and Android. The later migration-test commit had no workflow run available in the last lookup. No identical retry was started.
+- Detailed implementation and gate notes: `docs/engineering/FOLIOVAULT_MASTER_WORK_RECORD_ADDENDUM_2026-12-15_CHAT_MIGRATION.md`. The large original Master Work Record remains the historical detailed record.
+- No Neon staging or production writes/migration, Render deployment/config mutation, PR merge, secret change, production operation or UI/design work occurred.
