@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState, ChatReport
@@ -191,10 +192,28 @@ def _set_conversation_block(db: Session, conversation: ChatConversation, role: s
 
 def _get_conversation(db: Session, device: DeviceBinding, now: datetime) -> ChatConversation:
     record = db.scalar(select(ChatConversation).where(ChatConversation.grant_id == device.id).with_for_update())
-    if record is None:
-        record = ChatConversation(grant_id=device.id, created_at=now, updated_at=now)
-        db.add(record)
+    if record is not None:
+        return record
+
+    # SELECT FOR UPDATE cannot lock a row that does not exist. Two first-chat
+    # requests can therefore both observe the missing conversation and race to
+    # insert the unique grant_id. Recover the losing insert by loading the
+    # winner's row, rather than returning an avoidable HTTP 500.
+    record = ChatConversation(grant_id=device.id, created_at=now, updated_at=now)
+    db.add(record)
+    try:
         db.flush()
+    except IntegrityError as error:
+        db.rollback()
+        existing = db.scalar(
+            select(ChatConversation)
+            .where(ChatConversation.grant_id == device.id)
+            .with_for_update()
+        )
+        if existing is None:
+            # The integrity failure was not the expected first-conversation race.
+            raise error
+        return existing
     return record
 
 
