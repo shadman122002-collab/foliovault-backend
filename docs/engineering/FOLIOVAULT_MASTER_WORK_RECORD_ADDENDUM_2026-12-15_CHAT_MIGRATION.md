@@ -61,3 +61,18 @@ Regression source commit: `30623c71959a2a106e7252fc518ededca5df1ce0`
 Recipient/Owner prohibited-message handling now loads its `ChatModerationState` row with `SELECT FOR UPDATE` and `populate_existing=True`. This serializes an in-flight violation counter update with the Owner's policy-reset bulk UPDATE. Without the lock, a violation that read the old count could commit after the reset and unexpectedly re-ban the chat policy. The existing moderation test now compiles the query with the PostgreSQL dialect and asserts `FOR UPDATE`.
 
 Validation remains pending. Main Run #370 on commit `30623c71959a2a106e7252fc518ededca5df1ce0` failed before runner allocation; the backend SQLite, PostgreSQL 18 and Android jobs had no steps/logs. No test assertion ran.
+
+
+## 2026-12-15 — exact-source SQLite execution for migration 0016
+
+- Retrieved the current GitHub blobs for `backend/alembic/versions/0016_schema_bridge.py` and `backend/tests/test_migration_0016_reconciliation.py` from the work branch and reproduced them in an isolated local validation workspace.
+- Verified byte-for-byte Git blob identity before execution:
+  - Migration source: `6c7b2b870f69e7f9bee7a105158265a722cd73f7`.
+  - Regression test source: `a62fcaea4f23fa58d61449d913e658fd91faf070`.
+- Executed the checked-in test module against its SQLite legacy fixture:
+  `pytest -q tests/test_migration_0016_reconciliation.py -k 'legacy_lineage_is_reconciled or legacy_security_rows_abort or recipient_grants_table_alone or bridge_is_forward_only'`
+  Result: **4 passed, 2 deselected**.
+- Passed coverage includes actual 0016 schema reconciliation, preservation of legacy tables/Owner credential/64-char fingerprint, FK retargeting to DeviceBinding, nullable legacy grant insertion with SQLite FK enforcement enabled, abort-before-DDL when legacy security rows exist, detection by recipient_grants table, and forward-only downgrade guard.
+- The two deselected tests are the canonical-model compatibility test and PostgreSQL isolated-schema test. The local checkout did not contain the application `app` package or a PostgreSQL server. This is **SQLite local execution evidence only**, not PostgreSQL CI validation.
+- GitHub Main Runs #367/#370 remain pre-runner failures: job payloads report `runner_id=0`, empty steps and no logs. The backend job's check-run metadata exposes one annotation, but the connected GitHub fetch interface rejects the annotations subresource; exact platform rejection text remains unavailable. Do not infer billing/quota as its cause.
+- Migration 0016 remains unapplied to Neon. No staging/production DB write, Render change/deploy, PR merge, production action or UI work occurred.
