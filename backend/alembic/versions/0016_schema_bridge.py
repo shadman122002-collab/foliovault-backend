@@ -398,6 +398,7 @@ def upgrade() -> None:
     # Current ORM columns must not be blocked by legacy required columns.
     for table, column in (
         ("activation_codes", "grant_id"),
+        ("auth_challenges", "grant_id"),
         ("device_bindings", "grant_id"),
         ("chat_message_requests", "grant_id"),
         ("chat_message_requests", "initial_message"),
