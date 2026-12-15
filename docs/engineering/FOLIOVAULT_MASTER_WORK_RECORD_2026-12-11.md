@@ -3820,3 +3820,15 @@ Live differences confirmed by read-only SQL:
 Data footprint: 18 application tables were counted read-only; 17 are empty and owner_credentials has one row. The Owner credential value was not read. The legacy grant, document, activation, device, chat, renewal, notification, capture-policy and device-policy tables are currently empty on staging. This does not imply production is empty.
 
 The detailed evidence and proposed repair gate are in docs/engineering/FOLIOVAULT_STAGING_LINEAGE_ROOT_CAUSE_2026-12-15.md. Next action is a new forward-only canonical revision after 0015 with explicit legacy-shape detection, abort-on-unknown/non-empty legacy relationships, identity-safe fingerprint handling, and tests for both clean canonical and legacy-stamped PostgreSQL states. Preserve Owner credentials and legacy tables. Do not run alembic upgrade head as a repair. No staging SQL write/migration, Render config mutation/deployment, secret access, object operation, production action, merge or UI/design work occurred.
+## 2026-12-15 — Render Blueprint access and CI runner-start diagnostics
+
+Read-only/plan-only Render follow-up:
+- Existing Blueprint exs-dc5v8g97lnhs73dfi3og appears in list_blueprints. Both get_blueprint and update_blueprint returned HTTP 404; update explicitly confirmed no Blueprint update and no plan were started.
+- A canonical staging Blueprint creation attempt used the same repository URL spelling already held by the Render services, branch work/folio-ui-source-completion-20261209, root render.yaml, existingResources=adopt, autoSync=false. Render returned HTTP 400 because the private repository/branch/Blueprint file could not be accessed. The required external prerequisite is to connect/grant the canonical private repository under Render Account Settings → Git Deployment Credentials. No Blueprint, plan, service update, or deployment resulted.
+- No deployment or setting was applied; auto-deploy remains off on both staging services.
+
+GitHub Actions follow-up:
+- Job details for Main Runs #349 (49361335176), #350 (49365581957), and #348 (49360545926) show completed failures with null logs URLs and null steps. A direct job-steps query for one Run #350 job returned an empty array. Their Android security runtime jobs were skipped. No test process ran, so these runs are pre-runner infrastructure failures, not source assertion results.
+- No billing/payment settings or workflow configuration were changed. Run #346 remains the last source-equivalent positive evidence and did not execute the OS process-death security lane.
+
+Current next steps: external Render Git Deployment Credentials access; forward-only canonical 0016 migration design/test against legacy and fresh histories; staging-only migration/deployment after explicit approval; independent resolution of GitHub runner allocation before rerunning the corrected Global Device Ban fresh-process test.
