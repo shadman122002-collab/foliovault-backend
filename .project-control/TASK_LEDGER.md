@@ -319,3 +319,12 @@ No PR merge, Render deployment/config mutation, Neon SQL mutation/migration, pro
 - No further unchanged workflow retry is planned. The repository/account-specific runner-allocation cause remains unresolved; absence of steps/logs is not evidence of a source-code pass or failure.
 - 0016 remains committed but **not applied**. Neon staging and production databases were not written. Render configuration/deployment, PR merge, production changes, secrets, storage objects, and UI/appearance work remain untouched/deferred.
 - Active gates remain: exact-head SQLite/PostgreSQL migration execution; Global Device Ban fresh-process emulator acceptance; Render private Git access and canonical staging service lineage; staging API/object-storage E2E plus separately authorized staging migration; independent security assessment; release signing and physical-device acceptance.
+
+
+## 2026-12-15 — migration 0016 foreign-key regression fixture hardening
+
+- Updated `backend/tests/test_migration_0016_reconciliation.py` in commit `91f80b4346c5dcd8248854d7a740b202996a8388`.
+- The prior auth-challenge insert used a nonexistent `device_id`; SQLite's default foreign-key-off mode allowed it, so it did not prove the referenced DeviceBinding existed.
+- The fixture now enables SQLite foreign-key enforcement after the migration, inserts a valid Document, ActivationCode and DeviceBinding chain, then inserts AuthChallenge with `grant_id=NULL`. It asserts the inserted challenge and preserves the Owner credential.
+- This is a regression-test quality correction, not a product-source change and not a test pass. The new test has not yet been executed. The commit lookup returned only the UI-acceptance workflow (deferred by current priority); no Main/backend run was present in that lookup.
+- PR #8 remains Open / Draft / Unmerged. Neon staging remains at `0015_capture_policy_state`; migration 0016 is unapplied. No Render deploy, staging/production database write, merge or production operation occurred.
