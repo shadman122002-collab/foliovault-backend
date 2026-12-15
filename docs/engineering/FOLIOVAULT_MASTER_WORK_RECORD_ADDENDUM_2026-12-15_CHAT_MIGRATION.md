@@ -51,3 +51,13 @@ Added a PostgreSQL-only integration test that creates a uniquely named disposabl
 
 
 Follow-up regression assertion (test commit `0442ad60785b05895fa3d39cd27e7725e49e9a60`): both SQLite and PostgreSQL legacy-schema bridge tests now assert that `device_bindings.key_fingerprint` remains 64 characters wide. This guards against silently narrowing the legacy fingerprint storage representation during reconciliation. The assertion is source-only until the tests execute.
+
+
+## Chat moderation reset/violation concurrency
+
+Source commit: `de0d384e9081bbb8001c4a3bdde4cf763f1aaa20`
+Regression source commit: `30623c71959a2a106e7252fc518ededca5df1ce0`
+
+Recipient/Owner prohibited-message handling now loads its `ChatModerationState` row with `SELECT FOR UPDATE` and `populate_existing=True`. This serializes an in-flight violation counter update with the Owner's policy-reset bulk UPDATE. Without the lock, a violation that read the old count could commit after the reset and unexpectedly re-ban the chat policy. The existing moderation test now compiles the query with the PostgreSQL dialect and asserts `FOR UPDATE`.
+
+Validation remains pending. Main Run #370 on commit `30623c71959a2a106e7252fc518ededca5df1ce0` failed before runner allocation; the backend SQLite, PostgreSQL 18 and Android jobs had no steps/logs. No test assertion ran.
