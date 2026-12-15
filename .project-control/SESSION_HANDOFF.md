@@ -445,3 +445,6 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Validation remains pending: these tests have not executed. Main Run #366 at `950986314d0e8024f18d6c327754c4a775ddb500` failed before runner allocation with no steps/logs on backend SQLite, PostgreSQL 18 and Android. The later migration-test commit had no workflow run available in the last lookup. No identical retry was started.
 - Detailed implementation and gate notes: `docs/engineering/FOLIOVAULT_MASTER_WORK_RECORD_ADDENDUM_2026-12-15_CHAT_MIGRATION.md`. The large original Master Work Record remains the historical detailed record.
 - No Neon staging or production writes/migration, Render deployment/config mutation, PR merge, secret change, production operation or UI/design work occurred.
+
+
+- Follow-up test commit `0442ad60785b05895fa3d39cd27e7725e49e9a60` adds an explicit 64-character `device_bindings.key_fingerprint` width assertion to both SQLite and PostgreSQL legacy bridge tests. This records that the bridge must not narrow the legacy fingerprint column. Still unexecuted pending Actions runner availability.
