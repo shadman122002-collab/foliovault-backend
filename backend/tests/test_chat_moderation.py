@@ -27,11 +27,14 @@ def test_chat_route_language_violations_use_chat_policy_scope():
     from fastapi import HTTPException
     from app.chat_models import ChatModerationState
     from app.chat_routes import _enforce_language
+    from sqlalchemy.dialects import postgresql
 
     class FakeDb:
         def __init__(self):
             self.state = None
-        def scalar(self, _statement):
+            self.statement = None
+        def scalar(self, statement):
+            self.statement = statement
             return self.state
         def add(self, value):
             self.state = value
@@ -66,6 +69,7 @@ def test_chat_route_language_violations_use_chat_policy_scope():
     assert db.state.violation_count == 3
     assert db.state.permanently_banned is True
     assert db.state.device_key_fingerprint == "A1B2C3D4E5F60718293A4B5C6D7E8F90"
+    assert "FOR UPDATE" in str(db.statement.compile(dialect=postgresql.dialect()))
 
 
 def test_device_policy_ban_dependency_rejects_banned_fingerprint():
