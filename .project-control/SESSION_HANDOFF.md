@@ -354,3 +354,15 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Legacy `recipient_grants`, `renewal_requests`, `app_notifications`, `chat_message_requests`, `device_bindings`, `documents`, and `chat_conversations` are all empty. Preserve the single Owner credential and retain legacy tables.
 - Current source `ChatConversation.grant_id` references `device_bindings.id`; live staging FK references `recipient_grants.id`. Schema reconciliation must handle FK/legacy-column incompatibilities, not only create missing tables.
 - Empty staging data does not imply empty production. No migration/write/reset was run.
+
+## 2026-12-15 — resumed execution: staging lineage diagnosis
+
+- PR #8 remains Open / Draft / Unmerged. Working branch: work/folio-ui-source-completion-20261209.
+- Render read-only inspection confirms My Workspace as the FolioVault workspace (three FolioVault service names). Do not ask the user to confirm it again.
+- Staging API and staging-test API both point to canonical repository ID 1476442292 via Render's SH55052 owner spelling, but they use legacy branch feature/chat-ai-foundation. Live deploy SHAs: API c6a5021d22cd5c186b2b72ea46f388803b9d22f3; test API e0e248ebfb9ab55ae804827c64f0068996815377. Auto-deploy off; health-check paths empty. Both staging services expose required Neon storage key names; no values inspected.
+- Exact blocker: Render's deployed legacy 0015 migration revises 0014_folder_renewal; current canonical PR 0015 revises 0014_storage_quota_lock. Both use revision ID 0015_capture_policy_state, so version-string equality hides a migration-history collision. Legacy schema lacks nine current-source tables and several columns; chat FKs still target recipient_grants, current code expects device_bindings. The old branch also uses 64-hex device fingerprints; current client keeps 16 uppercase hex chars.
+- Neon staging row count: 18 application tables, 17 empty, owner_credentials exactly one row; value not inspected. This is not production evidence.
+- RCA document: docs/engineering/FOLIOVAULT_STAGING_LINEAGE_ROOT_CAUSE_2026-12-15.md.
+- Root cause VERIFIED; schema reconciliation still BLOCKED / NOT APPLIED. Next work: create and test a forward-only 0016 reconciliation migration with safe preflight and explicit legacy fingerprint/FK handling. If legacy relational/device/ban rows are found outside the verified staging fixture, abort pending a specific data mapping. Preserve existing Owner credential and all legacy tables.
+- No Render service/config update, deployment, Neon write/migration, secrets read/change, object access, production operation, PR merge, or UI/design work.
+- Gate 5 remains PARTIALLY VERIFIED / BLOCKED pending GitHub runner-allocation resolution and Global Device Ban fresh-process acceptance; do not use historical skipped/runner-start-failed runs as test results.
