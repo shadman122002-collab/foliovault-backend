@@ -213,6 +213,15 @@ def test_current_canonical_schema_accepts_the_bridge_as_a_noop_compatibility_ste
     engine.dispose()
 
 
+def test_recipient_grants_table_alone_marks_legacy_lineage():
+    engine = sa.create_engine("sqlite:///:memory:")
+    with engine.begin() as connection:
+        connection.exec_driver_sql("CREATE TABLE recipient_grants (id VARCHAR(36) PRIMARY KEY)")
+        MIGRATION.op = Operations(MigrationContext.configure(connection))
+        assert MIGRATION._is_legacy_lineage() is True
+    engine.dispose()
+
+
 def test_bridge_is_forward_only():
     with pytest.raises(RuntimeError, match="forward-only"):
         MIGRATION.downgrade()
