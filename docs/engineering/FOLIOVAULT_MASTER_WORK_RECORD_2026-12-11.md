@@ -3874,3 +3874,25 @@ Compared the current `models.py` and `chat_models.py` mappings against a fresh r
 The legacy SQLite fixture now has `auth_challenges.grant_id NOT NULL` with its legacy FK; the test asserts it becomes nullable and inserts a new challenge without that deprecated grant field. Targeted SQLite helper smoke tests passed: auth-challenge null-grant insert after nullable alter while retaining legacy FK, and chat-conversation FK retarget from `recipient_grants` to `device_bindings`. These tests do not substitute for running the full Alembic revision or PostgreSQL CI.
 
 Main Validation Run #362 on commit `07b42b7760b64d927746b0928af2b62b3be32927` again failed before runner allocation (runner_id 0, empty steps, no logs) for backend, PostgreSQL 18 and Android jobs; Android security runtime was skipped because no trigger marker was present on this commit. The exact-head 0016 suite remains unexecuted in GitHub Actions. No Neon writes/migration, Render deploy, production action, or PR merge occurred. PR #8 remains Open/Draft/Unmerged.
+
+
+## 2026-12-15 — Run #362 retry and schema-bridge continuation (17:20 Asia/Dhaka)
+
+### Live repository / workflow evidence
+- Canonical repository: `shadman122007/foliovault-backend`; branch: `work/folio-ui-source-completion-20261209`; PR #8 remains Open / Draft / Unmerged.
+- PR head immediately before this append: `259c5c5ca6fbe4cc2a5d35c5db0dfe6b63efce4f` (documentation-only staging RCA update). Latest migration regression-test source commit: `07b42b7760b64d927746b0928af2b62b3be32927`.
+- Main Validation Run #362 (run ID `49525346887`) was re-run once using the failed-jobs retry operation. The latest attempt created backend, Android and PostgreSQL 18 job IDs `152485869874`, `152485870186`, and `152485870410`; all completed with failure before any runner steps, with empty step records and no log URLs. The Android security runtime was skipped because the commit did not carry the process-death trigger marker.
+- This result is a runner-start failure, not a migration/test assertion failure and not a pass. No source test was executed. Do not infer a cause such as billing, quota, or policy without runner annotations. Do not repeat unchanged retries.
+
+### Source review performed
+- Read the current 0016 schema bridge and its full regression fixture, then compared the renewal contract against canonical migration `0004_renewal_approval_notifications` and the current `RenewalRequest` ORM mapping.
+- Canonical revision 0004 already creates `renewal_requests.document_id` and `decision_deadline` as NOT NULL. The 0016 bridge adds these fields only when absent; for detected legacy lineage, the pre-DDL guard rejects any non-empty `renewal_requests` table before schema mutation. No concrete defect was demonstrated in this path, so no speculative migration change was made.
+- The legacy `auth_challenges.grant_id NOT NULL` compatibility correction is present in the current bridge and its fixture. The fixture exercises insertion with a NULL retired grant field after the nullable alter. This remains source-level regression coverage only until the complete Alembic suite executes on SQLite and PostgreSQL 18.
+- Current bridge blob: `6c7b2b870f69e7f9bee7a105158265a722cd73f7`; current regression-test blob: `229fb59d2e42395d83c4adaad50a5763a9a68cec`.
+
+### Boundary / next work
+- Migration `0016_schema_bridge` remains committed and unapplied. Neon staging is still at `0015_capture_policy_state`; no SQL write or migration was executed. Production remains untouched.
+- Global Device Ban process-death acceptance remains unverified; the corrected driver and test source still require a working emulator runner and seed + fresh-process verification evidence.
+- Render private Git Deployment Credentials and canonical staging source/health configuration remain external prerequisites; no Render configuration or deployment was changed.
+- Staging API/storage end-to-end tests, separately authorized staging migration, independent security assessment, production release signing, and physical-device acceptance remain open. UI/design/appearance work remains deferred under the user's latest functional-first instruction.
+- No PR merge, production action, secret mutation, destructive storage operation, or paid-resource change was performed.
