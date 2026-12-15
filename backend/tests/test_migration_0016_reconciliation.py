@@ -171,6 +171,13 @@ def test_legacy_lineage_is_reconciled_without_dropping_legacy_tables_or_owner():
     renewal_columns = {item["name"]: item for item in inspector.get_columns("renewal_requests")}
     assert renewal_columns["document_id"]["nullable"] is False
     assert renewal_columns["decision_deadline"]["nullable"] is False
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                "INSERT INTO auth_challenges (id, device_id, grant_id) "
+                "VALUES ('challenge-without-legacy-grant', 'device-1', NULL)"
+            )
+        )
     assert engine.connect().execute(
         sa.text("SELECT password_hash FROM owner_credentials WHERE id='owner-1'")
     ).scalar_one() == "preserve-this-hash"
