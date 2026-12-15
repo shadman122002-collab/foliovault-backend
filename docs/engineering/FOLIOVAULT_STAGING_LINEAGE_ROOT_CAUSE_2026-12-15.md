@@ -121,3 +121,12 @@ The canonical test-fixture omission was corrected: the canonical-schema test now
 Exact-head Main Validation Run #357 on `8513c78e5929264387dc5af2932bf244960bd021` failed before runner execution. The SQLite, PostgreSQL 18 and Android jobs each have runner_id 0, no runner name, empty steps and no logs; Run #356 is identical. This confirms the workflow did not execute source tests. GitHub Status showed All Systems Operational at the time of the check; the repo/account-specific cause remains unknown because the integration does not expose check-run annotations. No assumption is made that billing or account policy is the cause.
 
 Neon staging remains unmodified at version `0015_capture_policy_state`, with one Owner credential and no document/device/chat/renewal/legacy ban rows in the guarded tables. Render's two staging services remain on the legacy feature branch, auto-deploy off and health-check path blank. Render private Git access is still missing. Production remains untouched. The migration is committed but unapplied; final test suite, exact-head PostgreSQL CI and Android process-death acceptance remain open.
+
+
+## Additional schema mismatch found and corrected — auth challenge inserts
+
+A full column comparison between the current 22 SQLAlchemy ORM tables and live staging public schema found an additional legacy-only mandatory `auth_challenges.grant_id` column. The current `AuthChallenge` model no longer sends that field, so the legacy NOT NULL constraint would have broken challenge creation after service source correction. Revision 0016 now makes this field nullable while retaining the old FK/index, includes it in legacy-lineage detection and the pre-DDL data guard, and the test fixture verifies a null-grant challenge insert after the alter.
+
+The read-only diff also confirms 9 missing canonical tables and 21 missing canonical model columns; the bridge definitions cover them. All legacy-only mandatory columns surfaced by this comparison and the old non-null access-expiry column are covered by the migration's nullable compatibility list. No unresolved column mismatch remains in the static comparison. Targeted SQLite helper smoke tests passed for the auth challenge alter/insert and chat FK retarget; these are not full migration execution proof.
+
+Run #362 on the latest code commit still failed before runner allocation (runner_id 0, empty steps and no logs for backend, PG18 and Android). No source tests ran. No migration has been applied to Neon.
