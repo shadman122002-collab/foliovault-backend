@@ -425,3 +425,12 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Neon staging remains at `0015_capture_policy_state`; do not apply migration 0016 without explicit staging migration authorization. Production remains untouched.
 - Continue independent core-functionality source/test work only where a concrete gap is demonstrated. Do not restart completed work, do not repeat stale checks without new evidence, and do not resume UI/design/appearance work in this phase.
 - After the next meaningful change, append evidence to this handoff, the Task Ledger, and the Master Work Record. No merge, deployment, production mutation, or interim APK claim.
+
+
+## 2026-12-15 — migration 0016 foreign-key regression fixture hardening
+
+- Updated `backend/tests/test_migration_0016_reconciliation.py` in commit `91f80b4346c5dcd8248854d7a740b202996a8388`.
+- The prior auth-challenge insert used a nonexistent `device_id`; SQLite's default foreign-key-off mode allowed it, so it did not prove the referenced DeviceBinding existed.
+- The fixture now enables SQLite foreign-key enforcement after the migration, inserts a valid Document, ActivationCode and DeviceBinding chain, then inserts AuthChallenge with `grant_id=NULL`. It asserts the inserted challenge and preserves the Owner credential.
+- This is a regression-test quality correction, not a product-source change and not a test pass. The new test has not yet been executed. The commit lookup returned only the UI-acceptance workflow (deferred by current priority); no Main/backend run was present in that lookup.
+- PR #8 remains Open / Draft / Unmerged. Neon staging remains at `0015_capture_policy_state`; migration 0016 is unapplied. No Render deploy, staging/production database write, merge or production operation occurred.
