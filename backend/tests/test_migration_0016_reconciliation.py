@@ -195,10 +195,29 @@ def test_current_canonical_schema_accepts_the_bridge_as_a_noop_compatibility_ste
     database_module = pytest.importorskip("app.database")
     from app import models  # noqa: F401
     from app import chat_models  # noqa: F401
-    Base = database_module.Base
+    from app.models import Document
+    from sqlalchemy.orm import Session
 
+    Base = database_module.Base
     engine = sa.create_engine("sqlite:///:memory:")
     Base.metadata.create_all(bind=engine)
+    with Session(engine) as session:
+        session.add(
+            Document(
+                id="canonical-document",
+                title="Already migrated",
+                recipient_label="Recipient",
+                owner_note="",
+                blob_key="documents/already-migrated.enc",
+                wrapped_dek_b64="wrapped",
+                dek_nonce_b64="nonce",
+                pdf_nonce_b64="nonce",
+                file_size_bytes=128,
+                page_count=1,
+                plaintext_sha256="a" * 64,
+            )
+        )
+        session.commit()
     _run_bridge(engine)
     inspector = sa.inspect(engine)
     assert inspector.has_table("global_device_bans")
