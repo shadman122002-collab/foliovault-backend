@@ -281,3 +281,11 @@ No PR merge, Render deployment/config mutation, Neon SQL mutation/migration, pro
 - Source commit `b065a34cf245fdc477777c792111b1afbc6dbf94` triggered Main Validation Run #352 (run ID `49512511410`). First attempt and retry attempt 2 both ended in failure before any job step executed. Backend SQLite, PostgreSQL 18, Android, and Global Device Ban process-death jobs had empty step arrays and `logs_url=null`; no source test ran, so there is no current-head CI pass/fail verdict for the code itself.
 - GitHub's public status page reports Actions operational at the time of the check; this does not identify the repository-specific pre-runner failure cause. Do not label it a confirmed GitHub-wide outage.
 - Local isolated SQLite bridge tests remain 3 passed, 1 skipped (canonical-model no-op test requires the full app package). Neon/production remains unchanged. Render private-repository Git Deployment Credentials and real process-death acceptance remain open blockers.
+
+
+## 2026-12-15 — 0016 canonical-lineage safety correction
+
+- Refined `0016_schema_bridge` so the non-empty-data abort guard runs only when legacy-lineage markers are present (legacy grant columns or chat FKs to `recipient_grants`). Canonical databases already containing documents/devices/chat data are not treated as legacy and are not rejected merely for having valid live rows.
+- Extended canonical-schema regression coverage to seed and verify preservation of an existing document through the bridge. The legacy data guard still executes before any DDL on detected legacy schema.
+- Runs #353 and #354 for commits `4c303b5...` and `5a0e3f6...` again failed before any steps (empty job step lists and no log URLs). No migration/test code executed in GitHub Actions. The local test evidence (3 passed / 1 skipped on partial checkout) predates this final canonical-data regression extension; updated exact-head tests remain unexecuted.
+- PR #8 remains Open/Draft/Unmerged. No Neon staging or production migration, Render deployment, or production change was performed.
