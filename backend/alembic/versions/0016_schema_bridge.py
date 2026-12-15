@@ -163,4 +163,94 @@ def _create_missing_tables() -> None:
             "global_device_bans",
             sa.Column("id", sa.String(36), primary_key=True),
             sa.Column("key_fingerprint", sa.String(32), nullable=False, unique=True),
-            sa.Column("reason", sa.String(240), nullable=False, server_default="Owner security policy"
+            sa.Column("reason", sa.String(240), nullable=False, server_default="Owner security policy"),
+            sa.Column("banned_at", sa.DateTime(timezone=True), nullable=False),
+            sa.Column("unbanned_at", sa.DateTime(timezone=True), nullable=True),
+            sa.Column(
+                "banned_by_owner_session_id", sa.String(36),
+                sa.ForeignKey("owner_sessions.id", ondelete="SET NULL"), nullable=True,
+            ),
+        )
+    _ensure_index(
+        "ix_global_device_bans_key_fingerprint",
+        "global_device_bans",
+        ["key_fingerprint"],
+        unique=True,
+    )
+
+    if not _has_table("security_audit_events"):
+        op.create_table(
+            "security_audit_events",
+            sa.Column("id", sa.String(36), primary_key=True),
+            sa.Column("event_type", sa.String(48), nullable=False),
+            sa.Column("subject_type", sa.String(24), nullable=False),
+            sa.Column("subject_id", sa.String(36), nullable=False),
+            sa.Column("key_fingerprint", sa.String(32), nullable=True),
+            sa.Column("reason", sa.String(240), nullable=False),
+            sa.Column(
+                "owner_session_id", sa.String(36),
+                sa.ForeignKey("owner_sessions.id", ondelete="SET NULL"), nullable=True,
+            ),
+            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        )
+    _ensure_index("ix_security_audit_events_created_at", "security_audit_events", ["created_at"])
+    _ensure_index(
+        "ix_security_audit_events_subject", "security_audit_events", ["subject_type", "subject_id"]
+    )
+
+    if not _has_table("document_preparations"):
+        op.create_table(
+            "document_preparations",
+            sa.Column("id", sa.String(36), primary_key=True),
+            sa.Column("device_id", sa.String(36), sa.ForeignKey("device_bindings.id", ondelete="CASCADE"), nullable=False, unique=True),
+            sa.Column("document_id", sa.String(36), sa.ForeignKey("documents.id", ondelete="CASCADE"), nullable=False),
+            sa.Column("status", sa.String(16), nullable=False, server_default="pending"),
+            sa.Column("total_pages", sa.Integer(), nullable=False),
+            sa.Column("prepared_pages", sa.Integer(), nullable=False, server_default="0"),
+            sa.Column("attempt_count", sa.Integer(), nullable=False, server_default="0"),
+            sa.Column("worker_token", sa.String(36), nullable=True),
+            sa.Column("last_error", sa.String(500), nullable=True),
+            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+            sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        )
+    _ensure_index("ix_document_preparations_document_id", "document_preparations", ["document_id"])
+
+    if not _has_table("prepared_pages"):
+        op.create_table(
+            "prepared_pages",
+            sa.Column("id", sa.String(36), primary_key=True),
+            sa.Column("device_id", sa.String(36), sa.ForeignKey("device_bindings.id", ondelete="CASCADE"), nullable=False),
+            sa.Column("document_id", sa.String(36), sa.ForeignKey("documents.id", ondelete="CASCADE"), nullable=False),
+            sa.Column("page_number", sa.Integer(), nullable=False),
+            sa.Column("blob_key", sa.String(255), nullable=False, unique=True),
+            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+            sa.UniqueConstraint("device_id", "page_number", name="uq_prepared_pages_device_page"),
+        )
+    _ensure_index("ix_prepared_pages_device_id", "prepared_pages", ["device_id"])
+    _ensure_index("ix_prepared_pages_document_id", "prepared_pages", ["document_id"])
+    _ensure_index(
+        "ix_prepared_pages_document_device", "prepared_pages", ["document_id", "device_id"]
+    )
+
+    if not _has_table("prepared_page_cleanups"):
+        op.create_table(
+            "prepared_page_cleanups",
+            sa.Column("id", sa.String(36), primary_key=True),
+            sa.Column("device_id", sa.String(36), sa.ForeignKey("device_bindings.id", ondelete="CASCADE"), nullable=False),
+            sa.Column("document_id", sa.String(36), sa.ForeignKey("documents.id", ondelete="CASCADE"), nullable=False),
+            sa.Column("blob_key", sa.String(255), nullable=False, unique=True),
+            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        )
+    _ensure_index(
+        "ix_prepared_page_cleanups_device", "prepared_page_cleanups", ["device_id"]
+    )
+
+    if not _has_table("chat_reports"):
+        op.create_table(
+            "chat_reports",
+            sa.Column("id", sa.String(36), primary_key=True),
+            sa.Column("conversation_id", sa.String(36), sa.ForeignKey("chat_conversations.id", ondelete="CASCADE"), nullable=False),
+            sa.Column("message_id", sa.String(36), sa.ForeignKey("chat_messages.id", ondelete="SET NULL"), nullable=True),
+            sa.Column("reporter_role", sa.String(16), nullable=False),
+            sa.Column("category", sa.String(32), nullable=False),
+            sa.Column("deta
