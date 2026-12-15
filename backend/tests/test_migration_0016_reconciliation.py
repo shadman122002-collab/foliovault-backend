@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
+import uuid
 
 import pytest
 import sqlalchemy as sa
@@ -23,9 +24,8 @@ def _run_bridge(engine) -> None:
         MIGRATION.upgrade()
 
 
-def _legacy_engine():
-    engine = sa.create_engine("sqlite:///:memory:")
-    legacy_ddl = (
+def _legacy_ddl():
+    return (
         """CREATE TABLE owner_credentials (
             id VARCHAR(36) PRIMARY KEY, version INTEGER NOT NULL UNIQUE,
             password_hash TEXT NOT NULL, is_active BOOLEAN NOT NULL DEFAULT 1,
@@ -117,8 +117,12 @@ def _legacy_engine():
             CONSTRAINT fk_rr_device FOREIGN KEY(device_id)
             REFERENCES device_bindings(id) ON DELETE CASCADE)""",
     )
+
+
+def _legacy_engine():
+    engine = sa.create_engine("sqlite:///:memory:")
     with engine.begin() as connection:
-        for statement in legacy_ddl:
+        for statement in _legacy_ddl():
             connection.exec_driver_sql(statement)
         # This row is the only live application-data row in the known staging fixture.
         connection.exec_driver_sql(
@@ -290,3 +294,101 @@ def test_recipient_grants_table_alone_marks_legacy_lineage():
 def test_bridge_is_forward_only():
     with pytest.raises(RuntimeError, match="forward-only"):
         MIGRATION.downgrade()
+
+
+def test_legacy_lineage_bridge_executes_on_postgresql():
+    from app.database import engine as configured_engine
+
+    if configured_engine.dialect.name != "postgresql":
+        pytest.skip("PostgreSQL legacy-schema bridge test")
+
+    schema = f"folio_0016_{uuid.uuid4().hex}"
+    with configured_engine.connect() as connection:
+        connection.exec_driver_sql(f'CREATE SCHEMA "{schema}"')
+        connection.commit()
+        try:
+            connection.exec_driver_sql(f'SET search_path TO "{schema}"')
+            connection.commit()
+
+            for statement in _legacy_ddl():
+                postgres_statement = (
+                    statement
+                    .replace("DATETIME", "TIMESTAMP")
+                    .replace("DEFAULT 1", "DEFAULT TRUE")
+                    .replace("DEFAULT 0", "DEFAULT FALSE")
+                    .replace("is_revoked=0", "is_revoked=FALSE")
+                )
+                connection.exec_driver_sql(postgres_statement)
+            connection.exec_driver_sql(
+                "INSERT INTO owner_credentials(id,version,password_hash,created_at) "
+                "VALUES ('owner-1',1,'preserve-this-hash',CURRENT_TIMESTAMP)"
+            )
+            connection.commit()
+
+            # Run the real revision body against the isolated legacy PostgreSQL schema.
+            MIGRATION.op = Operations(MigrationContext.configure(connection))
+            MIGRATION.upgrade()
+            connection.commit()
+
+            inspector = sa.inspect(connection)
+            expected_tables = {
+                "global_device_bans", "security_audit_events", "document_preparations",
+                "prepared_pages", "prepared_page_cleanups", "chat_reports",
+                "vault_notifications", "source_blob_cleanups", "storage_quota_locks",
+            }
+            assert expected_tables <= set(inspector.get_table_names())
+            for table in ("chat_conversations", "chat_moderation_states"):
+                grant_fk = next(
+                    item for item in inspector.get_foreign_keys(table)
+                    if item["constrained_columns"] == ["grant_id"]
+                )
+                assert grant_fk["referred_table"] == "device_bindings"
+
+            challenge_grant = next(
+                item for item in inspector.get_columns("auth_challenges")
+                if item["name"] == "grant_id"
+            )
+            assert challenge_grant["nullable"] is True
+            assert connection.execute(
+                sa.text("SELECT password_hash FROM owner_credentials WHERE id='owner-1'")
+            ).scalar_one() == "preserve-this-hash"
+
+            # Exercise the migrated nullable legacy grant field with real PostgreSQL FKs.
+            connection.execute(
+                sa.text("INSERT INTO documents (id, folder_id) VALUES ('document-1', NULL)")
+            )
+            connection.execute(
+                sa.text(
+                    "INSERT INTO activation_codes (id, document_id, grant_id) "
+                    "VALUES ('activation-1', 'document-1', NULL)"
+                )
+            )
+            connection.execute(
+                sa.text(
+                    "INSERT INTO device_bindings "
+                    "(id, document_id, activation_code_id, grant_id, key_fingerprint, "
+                    "is_revoked, access_expires_at) "
+                    "VALUES ('device-1', 'document-1', 'activation-1', NULL, "
+                    "'0123456789ABCDEF', FALSE, NULL)"
+                )
+            )
+            connection.execute(
+                sa.text(
+                    "INSERT INTO auth_challenges (id, device_id, grant_id) "
+                    "VALUES ('challenge-without-legacy-grant', 'device-1', NULL)"
+                )
+            )
+            assert connection.execute(
+                sa.text(
+                    "SELECT COUNT(*) FROM auth_challenges "
+                    "WHERE id='challenge-without-legacy-grant' AND grant_id IS NULL"
+                )
+            ).scalar_one() == 1
+            connection.commit()
+        finally:
+            connection.rollback()
+            connection.exec_driver_sql("SET search_path TO public")
+            connection.commit()
+            connection.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
+            connection.commit()
+
