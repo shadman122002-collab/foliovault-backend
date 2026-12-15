@@ -203,9 +203,13 @@ def test_current_canonical_schema_accepts_the_bridge_as_a_noop_compatibility_ste
     inspector = sa.inspect(engine)
     assert inspector.has_table("global_device_bans")
     assert inspector.has_table("vault_notifications")
-    assert engine.connect().execute(
-        sa.text("SELECT COUNT(*) FROM storage_quota_locks WHERE id=1")
-    ).scalar_one() == 1
+    with engine.connect() as connection:
+        assert connection.execute(
+            sa.text("SELECT COUNT(*) FROM storage_quota_locks WHERE id=1")
+        ).scalar_one() == 1
+        assert connection.execute(
+            sa.text("SELECT COUNT(*) FROM documents WHERE id='canonical-document'")
+        ).scalar_one() == 1
     engine.dispose()
 
 
