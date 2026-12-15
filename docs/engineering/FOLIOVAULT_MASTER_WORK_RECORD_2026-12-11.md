@@ -3793,3 +3793,30 @@ Render list-workspaces returned only `My Workspace` (`tea-dc5v5uei0phs73f8njjg`)
 ## 2026-12-15 — staging data-footprint addendum (read-only)
 
 A read-only count across all 18 existing public tables found 17 empty tables and exactly one row in `owner_credentials`; credential contents were not inspected. The legacy `recipient_grants`, `renewal_requests`, `app_notifications`, `chat_message_requests`, `device_bindings`, `documents`, and `chat_conversations` tables are empty in staging. Preserve the single Owner credential and retain legacy tables. Current source `ChatConversation.grant_id` references `device_bindings.id`, while the live staging FK references `recipient_grants.id`; therefore reconciliation must address constraints and legacy required columns as well as missing tables. This is staging-only evidence and does not imply production is empty. No migration/write/reset occurred.
+
+## 2026-12-15 — exact staging migration-lineage root cause
+
+The earlier description of the issue as a simple schema mismatch is now refined with exact deployed-source evidence.
+
+Render workspace My Workspace contains the three FolioVault services. The two staging services are configured to the same canonical GitHub repository (repo ID 1476442292, owner shadman122007) but to the legacy branch feature/chat-ai-foundation, not the PR working branch:
+- Staging API live commit: c6a5021d22cd5c186b2b72ea46f388803b9d22f3.
+- Staging-test API live commit: e0e248ebfb9ab55ae804827c64f0068996815377.
+- Both auto-deploy settings are off; health-check paths are empty.
+- Both services list all six Neon S3 setting names. Only key names were read, not values.
+
+The exact same Alembic revision ID 0015_capture_policy_state exists in two incompatible histories:
+- The live deployed branch file (blob 6631cf3c84015ac25f402892e5ba30c57e21603b) revises 0014_folder_renewal, after legacy branch revisions 0013_device_policy_state, 0012_device_policy_ban, chat migrations, and recipient-grant migrations. Its capture_policy_states.key_fingerprint is String(64).
+- The canonical PR branch file (blob c0c3dbb70569095f678df625707bb3e8a6bbec2a) revises 0014_storage_quota_lock, after canonical revisions 0013_source_blob_cleanup_outbox and 0012_global_ban_recovery_identity. It declares unbounded sa.String() for the capture-policy fingerprint column.
+
+Thus the live alembic_version=0015_capture_policy_state is a stamp from the legacy history, not proof that canonical migrations 0008–0014 ran. A plain alembic upgrade head with canonical source sees the target revision already stamped and will not replay the missing canonical changes.
+
+Live differences confirmed by read-only SQL:
+- Missing current-source tables: global_device_bans, security_audit_events, chat_reports, document_preparations, prepared_pages, prepared_page_cleanups, source_blob_cleanups, storage_quota_locks, vault_notifications.
+- Missing document-ban/global-recovery, activation required-key, and conversation closure/block columns.
+- Legacy FKs from chat conversations and chat moderation rows still point to recipient_grants.id, while current source expects device_bindings.id.
+- Legacy activation/device rows have mandatory grant_id; old chat request rows have legacy mandatory columns not used by current source.
+- The legacy branch stored full 64-character SHA-256 key fingerprints; current Android computes SHA-256 and keeps the first 16 uppercase hex characters, while current backend models allow 32. This transition needs explicit mapping/collision guards, never blind truncation.
+
+Data footprint: 18 application tables were counted read-only; 17 are empty and owner_credentials has one row. The Owner credential value was not read. The legacy grant, document, activation, device, chat, renewal, notification, capture-policy and device-policy tables are currently empty on staging. This does not imply production is empty.
+
+The detailed evidence and proposed repair gate are in docs/engineering/FOLIOVAULT_STAGING_LINEAGE_ROOT_CAUSE_2026-12-15.md. Next action is a new forward-only canonical revision after 0015 with explicit legacy-shape detection, abort-on-unknown/non-empty legacy relationships, identity-safe fingerprint handling, and tests for both clean canonical and legacy-stamped PostgreSQL states. Preserve Owner credentials and legacy tables. Do not run alembic upgrade head as a repair. No staging SQL write/migration, Render config mutation/deployment, secret access, object operation, production action, merge or UI/design work occurred.
