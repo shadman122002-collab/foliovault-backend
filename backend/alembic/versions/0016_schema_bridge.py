@@ -108,6 +108,9 @@ def _ensure_foreign_key(
 def _is_legacy_lineage() -> bool:
     """Detect the old recipient-grant schema before applying the legacy data guard."""
     inspector = _inspector()
+    if inspector.has_table("recipient_grants"):
+        return True
+
     legacy_columns = (
         ("activation_codes", "grant_id"),
         ("device_bindings", "grant_id"),
