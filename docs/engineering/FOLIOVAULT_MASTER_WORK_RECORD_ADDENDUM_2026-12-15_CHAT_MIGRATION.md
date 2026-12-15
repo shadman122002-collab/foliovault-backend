@@ -48,3 +48,6 @@ Added a PostgreSQL-only integration test that creates a uniquely named disposabl
 5. Only after tests and separate authorization, perform staging migration/API/storage end-to-end acceptance.
 6. Independent security assessment, release signing and physical-device acceptance remain open.
 7. UI/design/appearance remains deferred behind core functionality.
+
+
+Follow-up regression assertion (test commit `0442ad60785b05895fa3d39cd27e7725e49e9a60`): both SQLite and PostgreSQL legacy-schema bridge tests now assert that `device_bindings.key_fingerprint` remains 64 characters wide. This guards against silently narrowing the legacy fingerprint storage representation during reconciliation. The assertion is source-only until the tests execute.
