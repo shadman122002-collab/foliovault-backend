@@ -394,3 +394,12 @@ This section is the latest authority and supersedes earlier execution-order inst
 - 0016 now invokes its row-count abort only when legacy schema markers are detected. Canonical schema with already-populated valid rows is allowed; a regression test seeds a canonical Document and checks preservation. Legacy data guard remains before DDL for the old grant lineage.
 - Runs #353 and #354 also failed before any runner steps. Empty step records and null logs URLs confirm no source/test process ran. No new test result is established for the latest adjustment.
 - PR #8 current code remains open/draft/unmerged. No database migration or Render deployment was executed. Continue to keep PostgreSQL CI, Global Device Ban emulator runtime, Render private-repo access, live staging integration and release gates open.
+
+
+## 2026-12-15 final handoff update
+
+- Latest source commit `8513c78e5929264387dc5af2932bf244960bd021` fixes the canonical-data test fixture by seeding an actual Document row, then asserting preservation. Legacy-lineage detection also checks for the `recipient_grants` table itself and has a targeted test.
+- Main Validation Run #357 failed before runner execution: backend SQLite, PostgreSQL 18 and Android jobs all report runner_id 0, empty steps and no logs. Run #356 repeats the same pattern. Do not keep retrying unchanged. No source tests ran; the final 0016 suite remains unverified on exact head. The latest local result on the earlier version was 3 passed / 1 skipped; that is not current-head evidence.
+- Read-only Neon recheck: staging version remains `0015_capture_policy_state`, one Owner credential remains, other guarded document/device/chat/renewal/ban tables are empty. No migration or write was performed.
+- Render staging API/test API remain on `feature/chat-ai-foundation`, auto-deploy off, health path empty. Production-named service remains untouched. Render private-repo Git Deployment Credentials are an account-side prerequisite.
+- PR #8 is Open/Draft/Unmerged. Keep the production environment untouched. Remaining gates: GitHub runner allocation/Actions account setting diagnosis; Render Git access; exact-head SQLite + PostgreSQL migration CI; Global Device Ban fresh-process runtime acceptance; staging service/health/storage E2E and approved staging migration; independent security assessment; release signing/physical acceptance. UI redesign remains deferred.
