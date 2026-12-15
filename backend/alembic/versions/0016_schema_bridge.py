@@ -105,6 +105,28 @@ def _ensure_foreign_key(
         )
 
 
+def _is_legacy_lineage() -> bool:
+    """Detect the old recipient-grant schema before applying the legacy data guard."""
+    inspector = _inspector()
+    legacy_columns = (
+        ("activation_codes", "grant_id"),
+        ("device_bindings", "grant_id"),
+        ("chat_message_requests", "initial_message"),
+    )
+    for table, column in legacy_columns:
+        if inspector.has_table(table) and column in _columns(table):
+            return True
+
+    for table in ("chat_conversations", "chat_moderation_states"):
+        if inspector.has_table(table):
+            if any(
+                fk.get("referred_table") == "recipient_grants"
+                for fk in inspector.get_foreign_keys(table)
+            ):
+                return True
+    return False
+
+
 def _assert_empty_legacy_state() -> None:
     """Do not guess how legacy grants, identities, chat, or bans map forward."""
     guarded_tables = (
@@ -324,7 +346,11 @@ def _create_missing_tables() -> None:
 
 def upgrade() -> None:
     _require_core_tables()
-    _assert_empty_legacy_state()
+    # The data guard applies only to the legacy schema. A canonical 0015
+    # database can already contain valid documents/devices/chat rows; in that
+    # case this compatibility revision must not block ordinary upgrades.
+    if _is_legacy_lineage():
+        _assert_empty_legacy_state()
 
     # Bring current application fields into the legacy base tables.  Legacy
     # fields are retained rather than dropped so no old schema object is lost.
