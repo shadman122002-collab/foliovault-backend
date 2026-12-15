@@ -191,3 +191,23 @@ def test_legacy_security_rows_abort_before_any_schema_change():
 
 
 def test_current_canonical_schema_accepts_the_bridge_as_a_noop_compatibility_step():
+    database_module = pytest.importorskip("app.database")
+    from app import models  # noqa: F401
+    from app import chat_models  # noqa: F401
+    Base = database_module.Base
+
+    engine = sa.create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    _run_bridge(engine)
+    inspector = sa.inspect(engine)
+    assert inspector.has_table("global_device_bans")
+    assert inspector.has_table("vault_notifications")
+    assert engine.connect().execute(
+        sa.text("SELECT COUNT(*) FROM storage_quota_locks WHERE id=1")
+    ).scalar_one() == 1
+    engine.dispose()
+
+
+def test_bridge_is_forward_only():
+    with pytest.raises(RuntimeError, match="forward-only"):
+        MIGRATION.downgrade()
