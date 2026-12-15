@@ -1,4 +1,5 @@
 """Regression tests for the 0015 migration-lineage collision bridge."""
+# These fixtures are isolated from all live databases and preserve legacy identity data.
 from __future__ import annotations
 
 import importlib.util
