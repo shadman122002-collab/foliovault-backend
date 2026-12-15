@@ -171,16 +171,48 @@ def test_legacy_lineage_is_reconciled_without_dropping_legacy_tables_or_owner():
     renewal_columns = {item["name"]: item for item in inspector.get_columns("renewal_requests")}
     assert renewal_columns["document_id"]["nullable"] is False
     assert renewal_columns["decision_deadline"]["nullable"] is False
+    # Enable SQLite FK checks after the batch-alter migration has completed.
+    # The old fixture only inserted a challenge referencing a nonexistent device;
+    # SQLite's default FK-off mode let that invalid insert pass.
+    with engine.connect() as connection:
+        connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+        connection.commit()
+        assert connection.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 1
+
     with engine.begin() as connection:
+        connection.execute(
+            sa.text("INSERT INTO documents (id, folder_id) VALUES ('document-1', NULL)")
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO activation_codes (id, document_id, grant_id) "
+                "VALUES ('activation-1', 'document-1', NULL)"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO device_bindings "
+                "(id, document_id, activation_code_id, grant_id, key_fingerprint, "
+                "is_revoked, access_expires_at) "
+                "VALUES ('device-1', 'document-1', 'activation-1', NULL, "
+                "'0123456789ABCDEF', 0, NULL)"
+            )
+        )
         connection.execute(
             sa.text(
                 "INSERT INTO auth_challenges (id, device_id, grant_id) "
                 "VALUES ('challenge-without-legacy-grant', 'device-1', NULL)"
             )
         )
-    assert engine.connect().execute(
-        sa.text("SELECT password_hash FROM owner_credentials WHERE id='owner-1'")
-    ).scalar_one() == "preserve-this-hash"
+        assert connection.execute(
+            sa.text(
+                "SELECT COUNT(*) FROM auth_challenges "
+                "WHERE id='challenge-without-legacy-grant' AND grant_id IS NULL"
+            )
+        ).scalar_one() == 1
+        assert connection.execute(
+            sa.text("SELECT password_hash FROM owner_credentials WHERE id='owner-1'")
+        ).scalar_one() == "preserve-this-hash"
     engine.dispose()
 
 
