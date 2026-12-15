@@ -93,3 +93,10 @@ Both staging services have the six Neon object-storage setting names, plus datab
 - Render staging source/health-check correction: **BLOCKED / NOT APPLIED**.
 - Live API and private-object-storage round-trip: **NOT ACCEPTED**.
 - Production database, production service, secrets, storage objects, PR merge and UI/design: untouched/deferred.
+
+
+## Implementation follow-up — 0016 schema bridge
+
+A forward-only revision `0016_schema_bridge` has now been added on the canonical work branch. It reconciles the legacy schema without replaying colliding revisions 0008–0015. The migration checks that the required base tables exist and refuses to proceed when legacy document, activation, device, chat, renewal, request-nonce, or ban-state tables contain rows that would need reviewed identity/security-state mapping. It adds the missing canonical tables and columns, retargets the two chat grant relationships to DeviceBinding, makes legacy-only fields nullable where new ORM inserts omit them, and installs canonical indexes. Legacy tables and unused fields remain; no existing 64-character fingerprint is truncated. The known Owner credential row is preserved and covered by the fixture test.
+
+Regression tests were added for legacy reconciliation, Owner credential retention, abort-before-DDL on a non-empty security-state table, canonical schema compatibility, and the non-reversible downgrade. Local SQLite fixture evidence: **3 passed, 1 skipped** because the local partial checkout lacked the `app` package required by the canonical metadata test. The exact-head GitHub Actions run could not be obtained through the connected integration, so PostgreSQL 18 CI evidence is still outstanding. **The migration has not been applied to Neon staging or production.**
