@@ -105,3 +105,10 @@ Regression tests were added for legacy reconciliation, Owner credential retentio
 ## CI execution result after implementation
 
 Main Validation Run #352 was created for commit `b065a34cf245fdc477777c792111b1afbc6dbf94`. Both attempt 1 and retry attempt 2 failed before any step ran. The SQLite, PostgreSQL 18, Android unit, and Global Device Ban security jobs all returned empty step lists and no log URL. Thus this is not evidence of a migration assertion failure; it also provides no CI pass evidence. The public GitHub status page showed Actions operational during the check, while the exact repository/account job-start failure remains undiagnosed. The new 0016 migration still has only isolated local SQLite fixture coverage (3 passed, 1 skipped because the local partial checkout lacks the app package). No staging or production database migration was run.
+
+
+## Canonical-schema data preservation correction
+
+The legacy row-count preflight is now conditional on a positive legacy-lineage detection signal: legacy-only grant/message columns or chat FKs that still point at `recipient_grants`. A canonical schema already at the canonical lineage is not blocked simply because it has valid existing document/device/chat data. The canonical regression fixture now includes a persisted Document and verifies it survives the compatibility revision. On the legacy lineage, all guarded data checks still happen before DDL.
+
+Runs #353 and #354 on the new commits again failed before their first steps; jobs returned empty step records and no log URLs. The latest canonical-data preservation test has therefore not run in GitHub CI. No staging migration was applied.
