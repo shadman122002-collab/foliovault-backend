@@ -145,6 +145,12 @@ def test_legacy_lineage_is_reconciled_without_dropping_legacy_tables_or_owner():
     assert expected_tables <= set(inspector.get_table_names())
     assert {"recipient_grants", "app_notifications"} <= set(inspector.get_table_names())
 
+    legacy_fingerprint = next(
+        item for item in inspector.get_columns("device_bindings")
+        if item["name"] == "key_fingerprint"
+    )
+    assert legacy_fingerprint["type"].length == 64
+
     document_columns = {column["name"] for column in inspector.get_columns("documents")}
     assert {
         "is_recipient_banned", "recipient_banned_at", "recipient_ban_reason",
@@ -337,6 +343,12 @@ def test_legacy_lineage_bridge_executes_on_postgresql():
                 "vault_notifications", "source_blob_cleanups", "storage_quota_locks",
             }
             assert expected_tables <= set(inspector.get_table_names())
+            legacy_fingerprint = next(
+                item for item in inspector.get_columns("device_bindings")
+                if item["name"] == "key_fingerprint"
+            )
+            assert legacy_fingerprint["type"].length == 64
+
             for table in ("chat_conversations", "chat_moderation_states"):
                 grant_fk = next(
                     item for item in inspector.get_foreign_keys(table)
