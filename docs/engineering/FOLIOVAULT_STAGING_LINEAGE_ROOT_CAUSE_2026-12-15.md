@@ -112,3 +112,12 @@ Main Validation Run #352 was created for commit `b065a34cf245fdc477777c792111b1a
 The legacy row-count preflight is now conditional on a positive legacy-lineage detection signal: legacy-only grant/message columns or chat FKs that still point at `recipient_grants`. A canonical schema already at the canonical lineage is not blocked simply because it has valid existing document/device/chat data. The canonical regression fixture now includes a persisted Document and verifies it survives the compatibility revision. On the legacy lineage, all guarded data checks still happen before DDL.
 
 Runs #353 and #354 on the new commits again failed before their first steps; jobs returned empty step records and no log URLs. The latest canonical-data preservation test has therefore not run in GitHub CI. No staging migration was applied.
+
+
+## 2026-12-15 final verification pass
+
+The canonical test-fixture omission was corrected: the canonical-schema test now inserts a valid Document before running 0016 and asserts the row remains. The migration's legacy-lineage detector also recognizes the `recipient_grants` table even if other legacy schema markers are absent, and the new regression suite tests that signal.
+
+Exact-head Main Validation Run #357 on `8513c78e5929264387dc5af2932bf244960bd021` failed before runner execution. The SQLite, PostgreSQL 18 and Android jobs each have runner_id 0, no runner name, empty steps and no logs; Run #356 is identical. This confirms the workflow did not execute source tests. GitHub Status showed All Systems Operational at the time of the check; the repo/account-specific cause remains unknown because the integration does not expose check-run annotations. No assumption is made that billing or account policy is the cause.
+
+Neon staging remains unmodified at version `0015_capture_policy_state`, with one Owner credential and no document/device/chat/renewal/legacy ban rows in the guarded tables. Render's two staging services remain on the legacy feature branch, auto-deploy off and health-check path blank. Render private Git access is still missing. Production remains untouched. The migration is committed but unapplied; final test suite, exact-head PostgreSQL CI and Android process-death acceptance remain open.
