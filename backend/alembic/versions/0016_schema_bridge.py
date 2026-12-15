@@ -253,4 +253,113 @@ def _create_missing_tables() -> None:
             sa.Column("message_id", sa.String(36), sa.ForeignKey("chat_messages.id", ondelete="SET NULL"), nullable=True),
             sa.Column("reporter_role", sa.String(16), nullable=False),
             sa.Column("category", sa.String(32), nullable=False),
-            sa.Column("deta
+            sa.Column("details", sa.Text(), nullable=False, server_default=""),
+            sa.Column("status", sa.String(16), nullable=False, server_default="open"),
+            sa.Column("review_note", sa.String(500), nullable=False, server_default=""),
+            sa.Column("reviewed_by_owner_session_id", sa.String(36), sa.ForeignKey("owner_sessions.id", ondelete="SET NULL"), nullable=True),
+            sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True),
+            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        )
+    _ensure_index("ix_chat_reports_status_created", "chat_reports", ["status", "created_at"])
+    _ensure_index(
+        "ix_chat_reports_conversation_created", "chat_reports", ["conversation_id", "created_at"]
+    )
+    _ensure_index("ix_chat_reports_message_id", "chat_reports", ["message_id"])
+
+    if not _has_table("vault_notifications"):
+        op.create_table(
+            "vault_notifications",
+            sa.Column("id", sa.String(36), primary_key=True),
+            sa.Column("device_id", sa.String(36), sa.ForeignKey("device_bindings.id", ondelete="CASCADE"), nullable=False),
+            sa.Column("audience", sa.String(12), nullable=False),
+            sa.Column("notification_type", sa.String(48), nullable=False),
+            sa.Column("title", sa.String(160), nullable=False),
+            sa.Column("body", sa.String(500), nullable=False),
+            sa.Column("related_id", sa.String(36), nullable=True),
+            sa.Column("read_at", sa.DateTime(timezone=True), nullable=True),
+            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        )
+    _ensure_index("ix_vault_notifications_device_id", "vault_notifications", ["device_id"])
+    _ensure_index(
+        "ix_vault_notifications_audience_created", "vault_notifications", ["audience", "created_at"]
+    )
+    _ensure_index(
+        "ix_vault_notifications_device_created", "vault_notifications", ["device_id", "created_at"]
+    )
+
+    if not _has_table("source_blob_cleanups"):
+        op.create_table(
+            "source_blob_cleanups",
+            sa.Column("id", sa.String(36), primary_key=True),
+            sa.Column("blob_key", sa.String(255), nullable=False, unique=True),
+            sa.Column("attempt_count", sa.Integer(), nullable=False, server_default="0"),
+            sa.Column("cleanup_after", sa.DateTime(timezone=True), nullable=False),
+            sa.Column("last_error_code", sa.String(48), nullable=True),
+            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+            sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        )
+    _ensure_index(
+        "ix_source_blob_cleanups_cleanup_after", "source_blob_cleanups", ["cleanup_after"]
+    )
+
+    if not _has_table("storage_quota_locks"):
+        op.create_table(
+            "storage_quota_locks",
+            sa.Column("id", sa.Integer(), primary_key=True),
+            sa.Column("managed_bytes", sa.BigInteger(), nullable=False, server_default="0"),
+            sa.Column("last_reconciled_at", sa.DateTime(timezone=True), nullable=True),
+            sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+        )
+    lock_exists = _bind().execute(
+        sa.text("SELECT 1 FROM storage_quota_locks WHERE id = 1")
+    ).first()
+    if lock_exists is None:
+        _bind().execute(
+            sa.text(
+                "INSERT INTO storage_quota_locks (id, managed_bytes, updated_at) "
+                "VALUES (1, 0, CURRENT_TIMESTAMP)"
+            )
+        )
+
+
+def upgrade() -> None:
+    _require_core_tables()
+    _assert_empty_legacy_state()
+
+    # Bring current application fields into the legacy base tables.  Legacy
+    # fields are retained rather than dropped so no old schema object is lost.
+    for column in (
+        sa.Column("is_recipient_banned", sa.Boolean(), nullable=False, server_default=sa.false()),
+        sa.Column("recipient_banned_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("recipient_ban_reason", sa.String(240), nullable=True),
+        sa.Column("global_ban_recovery_fingerprint", sa.String(32), nullable=True),
+    ):
+        _add_column("documents", column)
+
+    _add_column(
+        "activation_codes",
+        sa.Column("required_key_fingerprint", sa.String(32), nullable=True),
+    )
+
+    for column in (
+        sa.Column("is_document_banned", sa.Boolean(), nullable=False, server_default=sa.false()),
+        sa.Column("document_banned_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("document_ban_reason", sa.String(240), nullable=True),
+        sa.Column("is_global_ban_recovery_pending", sa.Boolean(), nullable=False, server_default=sa.false()),
+        sa.Column("global_ban_recovery_confirmed_at", sa.DateTime(timezone=True), nullable=True),
+    ):
+        _add_column("device_bindings", column)
+
+    _add_column("chat_conversations", sa.Column("closed_by_role", sa.String(16), nullable=True))
+    _add_column("chat_conversations", sa.Column("closed_at", sa.DateTime(timezone=True), nullable=True))
+    _add_column("chat_conversations", sa.Column("blocked_by_owner", sa.Boolean(), nullable=False, server_default=sa.false()))
+    _add_column("chat_conversations", sa.Column("blocked_by_recipient", sa.Boolean(), nullable=False, server_default=sa.false()))
+
+    _add_column("chat_message_requests", sa.Column("sender_role", sa.String(16), nullable=False, server_default="recipient"))
+    _add_column("chat_message_requests", sa.Column("reviewed_by_role", sa.String(16), nullable=True))
+    _add_column("chat_message_requests", sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True))
+
+    _add_column("renewal_requests", sa.Column("document_id", sa.String(36), nullable=True))
+    _add_column("renewal_requests", sa.Column("decision_deadline", sa.DateTime(timezone=True), nullable=True))
+    _add_column("renewal_requests", sa.Column("approved_until", sa.DateTime(timezone=True), nullable=True))
+    _add_column("renewal_requests", sa.Column("decided_by_owner_session_id", sa.String(36), nullable=True))
