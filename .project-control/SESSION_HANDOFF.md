@@ -379,3 +379,11 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Local SQLite test evidence: **3 passed, 1 skipped**. The skipped test imports canonical app models and could not run in the partial local checkout because its `app` package is absent. The new current-head GitHub Actions run was not discoverable from the connected integration; CI has not been proved on the new head.
 - No database writes/migrations or deployments have happened. The Neon staging branch and production are unchanged. PR #8 remains open/draft/unmerged.
 - Next: inspect latest Actions state and obtain a run on this exact head; verify the legacy migration on PostgreSQL 18 CI plus clean canonical schema. Then request explicit staging migration authorization only after tests pass. Render private Git Deployment Credentials remains an account-level blocker. Keep Global Device Ban process-death acceptance outstanding until a real emulator run succeeds. Keep UI redesign deferred.
+
+
+## 2026-12-15 latest validation attempt
+
+- Main Validation Run #352, commit `b065a34cf245fdc477777c792111b1afbc6dbf94`, failed on attempt 1 and attempt 2 before any steps. Four jobs (SQLite, PostgreSQL 18, Android unit, Android security runtime) returned empty steps and null log URLs. No tests executed; do not interpret as migration test failure or pass.
+- GitHub public status page showed Actions operational at the time of the check; root cause of this repository's pre-runner failure is still unknown.
+- Local isolated migration tests: 3 passed, 1 skipped (canonical app-model test skipped because this partial local fixture lacks app/). 0016 remains committed and unapplied.
+- Outstanding: obtain an actual run on current code; verify with PostgreSQL 18; run successful Global Device Ban process-death emulator acceptance; resolve Render private-repo Git Deployment Credentials; staging migration/deployment only after explicit approval. Production and UI remain untouched/deferred.
