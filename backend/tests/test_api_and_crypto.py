@@ -33,6 +33,7 @@ from app.crypto import (  # noqa: E402
     issue_access_token,
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
+from app.chat_models import ChatConversation, ChatMessageRequest  # noqa: E402
 from app import main as main_module  # noqa: E402
 from app.main import app, limiter  # noqa: E402
 from app.storage import get_blob_store as build_blob_store  # noqa: E402
