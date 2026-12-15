@@ -113,6 +113,7 @@ def _is_legacy_lineage() -> bool:
 
     legacy_columns = (
         ("activation_codes", "grant_id"),
+        ("auth_challenges", "grant_id"),
         ("device_bindings", "grant_id"),
         ("chat_message_requests", "initial_message"),
     )
