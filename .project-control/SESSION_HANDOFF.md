@@ -387,3 +387,10 @@ This section is the latest authority and supersedes earlier execution-order inst
 - GitHub public status page showed Actions operational at the time of the check; root cause of this repository's pre-runner failure is still unknown.
 - Local isolated migration tests: 3 passed, 1 skipped (canonical app-model test skipped because this partial local fixture lacks app/). 0016 remains committed and unapplied.
 - Outstanding: obtain an actual run on current code; verify with PostgreSQL 18; run successful Global Device Ban process-death emulator acceptance; resolve Render private-repo Git Deployment Credentials; staging migration/deployment only after explicit approval. Production and UI remain untouched/deferred.
+
+
+## 2026-12-15 — latest 0016 adjustment and CI state
+
+- 0016 now invokes its row-count abort only when legacy schema markers are detected. Canonical schema with already-populated valid rows is allowed; a regression test seeds a canonical Document and checks preservation. Legacy data guard remains before DDL for the old grant lineage.
+- Runs #353 and #354 also failed before any runner steps. Empty step records and null logs URLs confirm no source/test process ran. No new test result is established for the latest adjustment.
+- PR #8 current code remains open/draft/unmerged. No database migration or Render deployment was executed. Continue to keep PostgreSQL CI, Global Device Ban emulator runtime, Render private-repo access, live staging integration and release gates open.
