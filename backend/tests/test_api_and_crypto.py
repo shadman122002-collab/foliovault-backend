@@ -3488,7 +3488,7 @@ def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(m
         assert enrollment.status_code == 200, enrollment.text
         data = enrollment.json()
         assert data["secret_base32"]
-        assert data["otpauth_uri"].startswith("otpauth://totp/FolioVault%20Owner?")
+        assert data["otpauth_uri"].startswith("otpauth://totp/FolioVault%3AFolioVault%20Owner?")
         repeated = client.post(
             "/api/v1/owner/auth/mfa/enroll",
             json={
