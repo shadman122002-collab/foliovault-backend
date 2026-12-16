@@ -1808,27 +1808,15 @@ def owner_ban_device_globally(
 
             # A renewal queued before the ban must not remain approvable after
             # the grant is globally revoked or document recovery is required.
-            pending_renewals = db.scalars(
-                select(RenewalRequest)
-                .where(
-                    RenewalRequest.device_id == bound_device.id,
-                    RenewalRequest.status == "pending",
-                )
-                .with_for_update()
-            ).all()
-            for renewal in pending_renewals:
-                renewal.status = "cancelled"
-                renewal.decided_at = now
-                renewal.decided_by_owner_session_id = owner.session.id
-                db.add(SecurityAuditEvent(
-                    event_type="RENEWAL_CANCELLED_BY_GLOBAL_DEVICE_BAN",
-                    subject_type="renewal_request",
-                    subject_id=renewal.id,
-                    key_fingerprint=bound_device.key_fingerprint,
-                    reason="A global device ban revoked the grant before the pending renewal could be approved.",
-                    owner_session_id=owner.session.id,
-                    created_at=now,
-                ))
+            _cancel_pending_renewals_for_device(
+                db,
+                bound_device,
+                document,
+                owner,
+                now,
+                event_type="RENEWAL_CANCELLED_BY_GLOBAL_DEVICE_BAN",
+                reason="A global device ban revoked the grant before the pending renewal could be approved.",
+            )
 
         if affected_device_ids:
             db.execute(
