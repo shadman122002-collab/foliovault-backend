@@ -2766,7 +2766,7 @@ def activate_device(
                 DeviceAttestationChallenge.id == challenge_record.id,
                 DeviceAttestationChallenge.is_consumed.is_(False),
                 DeviceAttestationChallenge.expires_at > now_for_challenge,
-            ).values(is_consumed=True)
+            ).values(is_consumed=True).execution_options(synchronize_session=False)
         )
         if consumed.rowcount != 1:
             db.rollback()
@@ -2917,6 +2917,9 @@ def activate_device(
         last_seen_at=now,
     )
     db.add(device)
+    # Assign the generated DeviceBinding UUID before it is referenced by the
+    # attestation audit row (PostgreSQL enforces subject_id NOT NULL).
+    db.flush()
     if key_attestation_status.startswith("VERIFIED_"):
         db.add(SecurityAuditEvent(
             event_type="DEVICE_KEY_ATTESTATION_VERIFIED",
