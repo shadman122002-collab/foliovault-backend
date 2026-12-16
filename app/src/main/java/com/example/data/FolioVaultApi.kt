@@ -19,6 +19,9 @@ interface FolioVaultApi {
     @GET("api/v1/health")
     suspend fun health(): Response<HealthDto>
 
+    @POST("api/v1/activate/challenge")
+    suspend fun createActivationAttestationChallenge(@Body body: ActivationAttestationChallengeRequestDto): Response<ActivationAttestationChallengeResponseDto>
+
     @POST("api/v1/activate")
     suspend fun activate(@Body body: ActivateRequestDto): Response<ActivateResponseDto>
 

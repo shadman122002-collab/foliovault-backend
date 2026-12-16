@@ -25,6 +25,8 @@ data class DeviceKeyMetadata(
     val securityLevel: KeySecurityLevel,
 )
 
+data class AttestedDeviceKeyMetadata(val deviceKey: DeviceKeyMetadata, val certificateChainB64: List<String>)
+
 class DeviceKeyUnavailableException(
     message: String = "The saved FolioVault device signing key is missing or permanently unavailable.",
     cause: Throwable? = null,
@@ -33,6 +35,8 @@ class DeviceKeyUnavailableException(
 interface DeviceSigningBackend {
     fun getOrCreateDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS): DeviceKeyMetadata
     fun getExistingDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS): DeviceKeyMetadata
+    fun getOrCreateAttestedDeviceKey(challenge: ByteArray, alias: String = DEFAULT_DEVICE_KEY_ALIAS): AttestedDeviceKeyMetadata =
+        throw DeviceKeyUnavailableException("Android Key Attestation is not supported by this signing backend.")
     fun signPayload(payload: ByteArray, alias: String = DEFAULT_DEVICE_KEY_ALIAS): String
     fun deleteDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS)
 
@@ -77,6 +81,27 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
             fingerprint = fingerprint,
             securityLevel = level,
         )
+    }
+
+    override fun getOrCreateAttestedDeviceKey(challenge: ByteArray, alias: String): AttestedDeviceKeyMetadata {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || challenge.size != 32) {
+            throw DeviceKeyUnavailableException("A fresh 32-byte Android Key Attestation challenge is required.")
+        }
+        val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        // This is used only before any local grant or global-ban marker exists.
+        if (store.containsAlias(alias)) store.deleteEntry(alias)
+        val pair = generateEcP256KeyPair(alias, challenge)
+        val chain = store.getCertificateChain(alias)?.map { Base64.encodeToString(it.encoded, Base64.NO_WRAP) }
+            ?: throw DeviceKeyUnavailableException("Android Keystore returned no attestation certificate chain.")
+        if (chain.size !in 2..8) {
+            store.deleteEntry(alias)
+            throw DeviceKeyUnavailableException("Android Key Attestation certificate chain is incomplete.")
+        }
+        val encoded = pair.public.encoded
+        val metadata = DeviceKeyMetadata(alias, Base64.encodeToString(encoded, Base64.NO_WRAP),
+            MessageDigest.getInstance("SHA-256").digest(encoded).joinToString("") { "%02X".format(it) }.take(16),
+            securityLevel = inspectKeySecurityLevel(pair.private))
+        return AttestedDeviceKeyMetadata(metadata, chain)
     }
 
     override fun getExistingDeviceKey(alias: String): DeviceKeyMetadata {
@@ -144,18 +169,16 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
         }
     }
 
-    private fun generateEcP256KeyPair(alias: String): KeyPair {
+    private fun generateEcP256KeyPair(alias: String, challenge: ByteArray? = null): KeyPair {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            try {
-                return buildKeyPair(alias, tryStrongBox = true)
-            } catch (_: Exception) {
-                // StrongBox is optional; fall back cleanly to TEE/software AndroidKeyStore
+            try { return buildKeyPair(alias, true, challenge) } catch (_: Exception) {
+                // StrongBox is optional; preserve the same challenge for TEE fallback.
             }
         }
-        return buildKeyPair(alias, tryStrongBox = false)
+        return buildKeyPair(alias, false, challenge)
     }
 
-    private fun buildKeyPair(alias: String, tryStrongBox: Boolean): KeyPair {
+    private fun buildKeyPair(alias: String, tryStrongBox: Boolean, challenge: ByteArray? = null): KeyPair {
         val generator = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, ANDROID_KEYSTORE)
         val builder = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
             .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
@@ -164,6 +187,7 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
         if (tryStrongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             builder.setIsStrongBoxBacked(true)
         }
+        if (challenge != null) builder.setAttestationChallenge(challenge)
 
         generator.initialize(builder.build())
         return generator.generateKeyPair()

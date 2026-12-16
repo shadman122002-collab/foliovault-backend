@@ -207,12 +207,26 @@ data class UpdateDocumentAccessRequestDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class ActivationAttestationChallengeRequestDto(@Json(name = "activation_code") val activationCode: String)
+
+@JsonClass(generateAdapter = true)
+data class ActivationAttestationChallengeResponseDto(
+    val required: Boolean,
+    @Json(name = "challenge_id") val challengeId: String? = null,
+    @Json(name = "challenge_b64") val challengeB64: String? = null,
+    @Json(name = "expires_at") val expiresAt: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
 data class ActivateRequestDto(
     @Json(name = "activation_code") val activationCode: String,
     @Json(name = "public_key_spki_b64") val publicKeySpkiB64: String,
     @Json(name = "key_algorithm") val keyAlgorithm: String,
     @Json(name = "key_security_level") val keySecurityLevel: String,
     @Json(name = "device_label") val deviceLabel: String,
+    @Json(name = "attestation_challenge_id") val attestationChallengeId: String? = null,
+    @Json(name = "attestation_challenge_b64") val attestationChallengeB64: String? = null,
+    @Json(name = "attestation_certificate_chain_b64") val attestationCertificateChainB64: List<String> = emptyList(),
 )
 
 @JsonClass(generateAdapter = true)

@@ -172,9 +172,10 @@ class ActivationAttestationChallengeRequest(BaseModel):
 
 
 class ActivationAttestationChallengeResponse(BaseModel):
-    challenge_id: str
-    challenge_b64: str
-    expires_at: datetime
+    required: bool
+    challenge_id: str | None = None
+    challenge_b64: str | None = None
+    expires_at: datetime | None = None
 
 
 class ActivateRequest(BaseModel):

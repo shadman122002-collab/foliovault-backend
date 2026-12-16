@@ -2453,6 +2453,8 @@ def create_activation_attestation_challenge(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
+    if not settings.android_key_attestation_required:
+        return ActivationAttestationChallengeResponse(required=False)
     code_hash = hash_activation_code(body.activation_code, settings.activation_pepper_bytes)
     activation_hint = db.scalar(select(ActivationCode).where(ActivationCode.code_hash == code_hash))
     if activation_hint is None:
@@ -2483,6 +2485,7 @@ def create_activation_attestation_challenge(
     db.add(challenge)
     db.commit()
     return ActivationAttestationChallengeResponse(
+        required=True,
         challenge_id=challenge.id,
         challenge_b64=base64.b64encode(challenge_bytes).decode("ascii"),
         expires_at=challenge.expires_at,

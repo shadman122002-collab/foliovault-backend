@@ -362,48 +362,66 @@ class VaultRepository(
             )
         }
 
-        // An installation ban marker always disables key generation. The existing
-        // Android Keystore identity must be recovered, never silently replaced.
+        val api = buildApi(normalizedUrl)
+        val deviceLabel = "${Build.MANUFACTURER} ${Build.MODEL}".take(100).ifBlank { "Android Device" }
+        var attestationChallengeId: String? = null
+        var attestationChallengeB64: String? = null
+        var attestationCertificateChainB64: List<String> = emptyList()
+
+        // Never replace an identity already used by a saved grant or a global ban.
         val keyMeta = try {
             if (banMarker != null || existingBindings.isNotEmpty()) {
                 keyManager.getExistingDeviceKey()
             } else {
-                keyManager.getOrCreateDeviceKey()
+                val challengeResult = safeApiCall {
+                    api.createActivationAttestationChallenge(ActivationAttestationChallengeRequestDto(activationCode.trim()))
+                }
+                val challenge = when (challengeResult) {
+                    is VaultResult.Success -> challengeResult.data
+                    is VaultResult.Failure -> return@withContext VaultResult.Failure(challengeResult.code, challengeResult.message, challengeResult.httpStatus)
+                }
+                if (challenge.required) {
+                    val challengeId = challenge.challengeId
+                        ?: return@withContext VaultResult.Failure("ATTESTATION_CHALLENGE_INVALID", "The server omitted the challenge ID.")
+                    val challengeB64 = challenge.challengeB64
+                        ?: return@withContext VaultResult.Failure("ATTESTATION_CHALLENGE_INVALID", "The server omitted the challenge bytes.")
+                    val challengeBytes = try { android.util.Base64.decode(challengeB64, android.util.Base64.DEFAULT) }
+                    catch (_: IllegalArgumentException) {
+                        return@withContext VaultResult.Failure("ATTESTATION_CHALLENGE_INVALID", "The server returned malformed challenge bytes.")
+                    }
+                    val attested = keyManager.getOrCreateAttestedDeviceKey(challengeBytes)
+                    attestationChallengeId = challengeId
+                    attestationChallengeB64 = challengeB64
+                    attestationCertificateChainB64 = attested.certificateChainB64
+                    attested.deviceKey
+                } else {
+                    keyManager.getOrCreateDeviceKey()
+                }
             }
         } catch (_: DeviceKeyUnavailableException) {
-            return@withContext VaultResult.Failure(
-                "LOCAL_DEVICE_KEY_UNAVAILABLE",
-                "The original Android Keystore signing key is missing or unavailable. A replacement key cannot recover this globally banned installation.",
-            )
+            return@withContext VaultResult.Failure("LOCAL_DEVICE_KEY_UNAVAILABLE",
+                "The original Android Keystore key is unavailable or this device cannot provide the required attestation chain.")
         } catch (_: Exception) {
-            return@withContext VaultResult.Failure(
-                "KEYSTORE_ERROR",
-                "Unable to access the original Android Keystore device signing key.",
-            )
+            return@withContext VaultResult.Failure("KEYSTORE_ERROR", "Unable to create or access the Android Keystore device signing key.")
         }
 
         if (banMarker != null && !keyMeta.fingerprint.equals(banMarker.keyFingerprint, ignoreCase = true)) {
-            return@withContext VaultResult.Failure(
-                "LOCAL_DEVICE_IDENTITY_MISMATCH",
-                "The available Android Keystore key does not match this installation's saved global-ban identity. No activation request was sent.",
-            )
+            return@withContext VaultResult.Failure("LOCAL_DEVICE_IDENTITY_MISMATCH",
+                "The available Android Keystore key does not match this installation's saved global-ban identity. No activation request was sent.")
         }
-
-        val api = buildApi(normalizedUrl)
-        val deviceLabel = "${Build.MANUFACTURER} ${Build.MODEL}".take(100).ifBlank { "Android Device" }
 
         val response = safeApiCall {
-            api.activate(
-                ActivateRequestDto(
-                    activationCode = activationCode.trim(),
-                    publicKeySpkiB64 = keyMeta.publicKeySpkiB64,
-                    keyAlgorithm = keyMeta.algorithm,
-                    keySecurityLevel = keyMeta.securityLevel.apiValue,
-                    deviceLabel = deviceLabel,
-                ),
-            )
+            api.activate(ActivateRequestDto(
+                activationCode = activationCode.trim(),
+                publicKeySpkiB64 = keyMeta.publicKeySpkiB64,
+                keyAlgorithm = keyMeta.algorithm,
+                keySecurityLevel = keyMeta.securityLevel.apiValue,
+                deviceLabel = deviceLabel,
+                attestationChallengeId = attestationChallengeId,
+                attestationChallengeB64 = attestationChallengeB64,
+                attestationCertificateChainB64 = attestationCertificateChainB64,
+            ))
         }
-
         when (response) {
             is VaultResult.Failure -> {
                 if (response.code == "DEVICE_POLICY_BANNED") {
