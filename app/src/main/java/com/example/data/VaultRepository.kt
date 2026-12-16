@@ -373,6 +373,26 @@ class VaultRepository(
         // exact original challenge and KeyStore chain can be recovered after process death.
         val keyMeta = try {
             if (banMarker != null || existingBindings.isNotEmpty()) {
+                if (existingBindings.isNotEmpty()) {
+                    val pendingAfterCommittedGrant = bindingStore.loadPendingDeviceAttestation()
+                    if (pendingAfterCommittedGrant != null) {
+                        val sameSavedIdentity = existingBindings.any { binding ->
+                            binding.serverUrl == pendingAfterCommittedGrant.serverUrl &&
+                                binding.keyFingerprint.equals(pendingAfterCommittedGrant.keyFingerprint, ignoreCase = true)
+                        }
+                        if (!sameSavedIdentity) {
+                            return@withContext VaultResult.Failure(
+                                "PENDING_ATTESTATION_IDENTITY_MISMATCH",
+                                "A pending attestation does not match any saved device grant. The original proof and signing key have been preserved.",
+                            )
+                        }
+                        // Activation and encrypted grant save committed before a process
+                        // death interrupted this cleanup. The persisted grant is now the
+                        // authoritative record for this same key; remove only its stale
+                        // pending duplicate.
+                        bindingStore.clearPendingDeviceAttestation()
+                    }
+                }
                 keyManager.getExistingDeviceKey()
             } else {
                 val activationDigest = MessageDigest.getInstance("SHA-256")
@@ -434,6 +454,8 @@ class VaultRepository(
                         savedPending.publicKeySpkiB64 != attested.deviceKey.publicKeySpkiB64 ||
                         savedPending.keyFingerprint != null &&
                         !savedPending.keyFingerprint.equals(attested.deviceKey.fingerprint, ignoreCase = true) ||
+                        savedPending.keySecurityLevel != null &&
+                        savedPending.keySecurityLevel != attested.deviceKey.securityLevel.apiValue ||
                         savedPending.certificateChainB64.isNotEmpty() &&
                         savedPending.certificateChainB64 != attested.certificateChainB64
                     ) {
@@ -453,12 +475,12 @@ class VaultRepository(
                 } else {
                     val orphanedKey = keyManager.getExistingDeviceKeyIfPresent()
                     if (orphanedKey != null) {
-                        return@withContext VaultResult.Failure(
-                            "LOCAL_DEVICE_KEY_ATTESTATION_STATE_LOST",
-                            "An existing Android Keystore identity has no matching pending activation or saved grant. It will not be replaced or retroactively attested.",
-                        )
-                    }
-                    val challengeResult = safeApiCall {
+                        // It may be a previously registered legacy or attested identity
+                        // whose local grant metadata was deliberately cleared. Reuse it
+                        // unchanged; the server decides from its prior binding record.
+                        orphanedKey
+                    } else {
+                        val challengeResult = safeApiCall {
                         api.createActivationAttestationChallenge(ActivationAttestationChallengeRequestDto(activationCode.trim()))
                     }
                     val challenge = when (challengeResult) {
@@ -498,8 +520,9 @@ class VaultRepository(
                         )
                         bindingStore.savePendingDeviceAttestation(pendingAttestation!!)
                         attested.deviceKey
-                    } else {
-                        keyManager.getOrCreateDeviceKey()
+                        } else {
+                            keyManager.getOrCreateDeviceKey()
+                        }
                     }
                 }
             }
