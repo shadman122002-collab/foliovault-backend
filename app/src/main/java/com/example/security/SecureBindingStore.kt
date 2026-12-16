@@ -58,6 +58,24 @@ data class PersistedGlobalDeviceBanMarker(
     val keyFingerprint: String,
 )
 
+/**
+ * Recoverable first-activation attestation state. The activation code itself is never stored;
+ * only a one-way local digest associates this pending proof with the code re-entered by the user.
+ * The complete object is encrypted by BindingCipher before it reaches DataStore.
+ */
+@Serializable
+data class PersistedPendingDeviceAttestation(
+    val serverUrl: String,
+    val activationCodeSha256: String,
+    val challengeId: String,
+    val challengeB64: String,
+    val expiresAtEpochSeconds: Long,
+    val publicKeySpkiB64: String? = null,
+    val keyFingerprint: String? = null,
+    val keySecurityLevel: String? = null,
+    val certificateChainB64: List<String> = emptyList(),
+)
+
 class LocalBindingKeyUnavailableException(
     message: String = "The local encrypted vault key is missing or permanently unavailable.",
     cause: Throwable? = null,
@@ -222,6 +240,82 @@ class SecureBindingStore(
     private val lastServerUrlKey = stringPreferencesKey("last_server_url_v1")
     private val localRecoveryPendingKey = stringPreferencesKey("recipient_local_recovery_pending_v1")
     private val globalDeviceBanMarkerKey = stringPreferencesKey("global_device_ban_marker_v1")
+    private val pendingDeviceAttestationKey = stringPreferencesKey("pending_device_attestation_v1")
+
+    suspend fun savePendingDeviceAttestation(pending: PersistedPendingDeviceAttestation) {
+        validatePendingDeviceAttestation(pending)
+        val serialized = json.encodeToString(pending).toByteArray(StandardCharsets.UTF_8)
+        val encrypted = try {
+            cipher.encrypt(serialized)
+        } finally {
+            serialized.fill(0)
+        }
+        dataStore.edit { prefs ->
+            prefs[pendingDeviceAttestationKey] = encrypted
+        }
+    }
+
+    suspend fun loadPendingDeviceAttestation(): PersistedPendingDeviceAttestation? {
+        val encoded = dataStore.data.first()[pendingDeviceAttestationKey] ?: return null
+        val plaintext = try {
+            cipher.decrypt(encoded)
+        } catch (error: LocalBindingKeyUnavailableException) {
+            throw error
+        } catch (error: Exception) {
+            throw LocalBindingDataUnavailableException(
+                "The pending Android attestation record could not be decrypted. The original device key must be preserved.",
+                error,
+            )
+        }
+        return try {
+            val pending = try {
+                json.decodeFromString<PersistedPendingDeviceAttestation>(plaintext.toString(StandardCharsets.UTF_8))
+            } catch (error: Exception) {
+                throw LocalBindingDataUnavailableException("The pending Android attestation record is malformed.", error)
+            }
+            try {
+                validatePendingDeviceAttestation(pending)
+            } catch (error: Exception) {
+                throw LocalBindingDataUnavailableException("The pending Android attestation record failed validation.", error)
+            }
+            pending
+        } finally {
+            plaintext.fill(0)
+        }
+    }
+
+    suspend fun clearPendingDeviceAttestation() {
+        dataStore.edit { prefs -> prefs.remove(pendingDeviceAttestationKey) }
+    }
+
+    private fun validatePendingDeviceAttestation(pending: PersistedPendingDeviceAttestation) {
+        require(pending.serverUrl.startsWith("https://") || pending.serverUrl in setOf("http://127.0.0.1", "http://localhost", "http://10.0.2.2")) {
+            "Pending attestation server origin is invalid."
+        }
+        require(pending.activationCodeSha256.matches(Regex("^[0-9a-f]{64}$"))) {
+            "Pending activation-code digest is invalid."
+        }
+        require(pending.challengeId.length == 36) { "Pending challenge ID is invalid." }
+        require(pending.expiresAtEpochSeconds > 0) { "Pending challenge expiry is invalid." }
+        val challenge = Base64.decode(pending.challengeB64, Base64.DEFAULT)
+        try {
+            require(challenge.size == 32) { "Pending attestation challenge must be 32 bytes." }
+        } finally {
+            challenge.fill(0)
+        }
+        require(pending.certificateChainB64.isEmpty() || pending.certificateChainB64.size in 2..8) {
+            "Pending attestation certificate chain length is invalid."
+        }
+        require(pending.certificateChainB64.all { it.isNotBlank() && it.length <= 20_000 }) {
+            "Pending attestation certificate exceeds its input limit."
+        }
+        require(pending.publicKeySpkiB64 == null || pending.publicKeySpkiB64.length in 40..2048) {
+            "Pending attestation public key is invalid."
+        }
+        require(pending.keyFingerprint == null || pending.keyFingerprint.matches(Regex("^[0-9A-Fa-f]{16}$"))) {
+            "Pending attestation key fingerprint is invalid."
+        }
+    }
 
     suspend fun markGlobalDeviceBan(serverUrl: String, keyFingerprint: String) {
         val normalizedFingerprint = keyFingerprint.trim().uppercase()
@@ -462,6 +556,9 @@ class SecureBindingStore(
         dataStore.edit { prefs ->
             prefs.remove(encryptedBindingsKey)
             prefs.remove(legacyEncryptedBindingKey)
+            // Pending attestation is encrypted with the same local cipher. Remove it
+            // before rotating that key; never touch the separate global-ban marker.
+            prefs.remove(pendingDeviceAttestationKey)
         }
         cipher.resetKey()
     }
