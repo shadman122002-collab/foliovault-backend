@@ -236,8 +236,8 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             if existing is not None:
                 continue
 
-            png_bytes = await render_watermarked_page_png(
-                pdf_bytes=bytes(plaintext_pdf),
+            png_buffer = await render_watermarked_page_png(
+                pdf_bytes=plaintext_pdf,
                 page_number=page_number,
                 recipient_label=document.recipient_label,
                 activation_ref=device.activation_ref,
@@ -247,13 +247,18 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 f"prepared-pages/{document_id}/{device_id}/"
                 f"{page_number}.{worker_token}.png.enc"
             )
-            encrypted_png = encrypt_prepared_page_png(
-                png_bytes=png_bytes,
-                master_key=settings.master_key_bytes,
-                document_id=document_id,
-                device_id=device_id,
-                page_number=page_number,
-            )
+            try:
+                encrypted_png = encrypt_prepared_page_png(
+                    png_bytes=png_buffer,
+                    master_key=settings.master_key_bytes,
+                    document_id=document_id,
+                    device_id=device_id,
+                    page_number=page_number,
+                )
+            finally:
+                # The renderer returns a mutable page buffer, allowing plaintext
+                # pixels to be overwritten immediately after AES-GCM encryption.
+                png_buffer[:] = b"\x00" * len(png_buffer)
 
             # Write the cleanup key durably before touching object storage. If this
             # process dies after upload, revoke/retry still knows which blob to delete.

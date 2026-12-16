@@ -34,7 +34,7 @@ def _sanitized_worker_env() -> dict[str, str]:
     return env
 
 
-async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> bytes:
+async def _run_worker(header: dict, pdf_bytes: bytes | bytearray | memoryview, settings: Settings) -> bytearray:
     if len(pdf_bytes) > settings.MAX_PDF_UPLOAD_BYTES:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
@@ -51,6 +51,7 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
         ) from exc
 
     proc = None
+    payload: bytearray | None = None
     try:
         # Shield process creation so cancellation cannot orphan a child before
         # the Process handle is assigned to this request.
@@ -74,7 +75,8 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
                 proc = None
             raise
 
-        payload = (json.dumps(header) + "\n").encode("utf-8") + pdf_bytes
+        payload = bytearray((json.dumps(header) + "\n").encode("utf-8"))
+        payload.extend(pdf_bytes)
         try:
             stdout, stderr = await asyncio.wait_for(
                 proc.communicate(input=payload),
@@ -118,7 +120,9 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail={"code": "INVALID_OR_CORRUPT_PDF", "message": "PDF document could not be parsed safely."},
             )
-        return stdout
+        output = bytearray(stdout)
+        del stdout
+        return output
     finally:
         try:
             if proc is not None and proc.returncode is None:
@@ -130,6 +134,10 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
                     pass
                 await asyncio.shield(proc.wait())
         finally:
+            # The subprocess is done or has been reaped before overwriting
+            # the parent-side plaintext request buffer.
+            if payload is not None:
+                payload[:] = b"\x00" * len(payload)
             semaphore.release()
 
 
@@ -147,7 +155,7 @@ async def inspect_pdf_page_count(pdf_bytes: bytes, settings: Settings) -> int:
 
 
 async def render_watermarked_page_png(
-    pdf_bytes: bytes,
+    pdf_bytes: bytes | bytearray | memoryview,
     page_number: int,
     recipient_label: str,
     activation_ref: str,

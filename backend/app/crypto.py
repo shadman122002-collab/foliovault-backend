@@ -228,7 +228,7 @@ def verify_access_token(token: str, signing_secret: str) -> dict:
 
 
 def encrypt_prepared_page_png(
-    png_bytes: bytes,
+    png_bytes: bytes | bytearray | memoryview,
     master_key: bytes,
     document_id: str,
     device_id: str,

@@ -11,6 +11,7 @@ on:
       - "app/src/main/java/com/example/security/**"
       - "app/src/main/java/com/example/data/VaultRepository.kt"
       - "app/src/main/java/com/example/ui/viewmodel/RecipientViewModel.kt"
+      - "app/src/main/java/com/example/ui/viewmodel/OwnerViewModel.kt"
       - "app/src/androidTest/java/com/example/FolioVaultGlobalBanProcessDeathInstrumentedTest.kt"
       - ".github/scripts/android-global-ban-process-death-validation.sh"
       - ".github/workflows/android-global-ban-process-death-validation.yml"
