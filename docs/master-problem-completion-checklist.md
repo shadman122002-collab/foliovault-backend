@@ -164,3 +164,31 @@ This section supersedes earlier release, migration and UI statements where they 
 - [ ] Independent security review, hardware-backed device-attestation validation and release-key custody remain outstanding.
 - [ ] A final release-signed APK is not available. CI debug signing is ephemeral and must not be represented as a release-signed APK.
 - [ ] PR #8 remains Open/Draft/Unmerged. No merge, production deploy, production data/schema change, secret mutation or release-signing operation without separate explicit authorization.
+
+
+## 2026-12-16 — superseding verification and release status
+
+The following terminal evidence supersedes the earlier in-progress Android checklist items above:
+
+### Passed on validated source head 14d2636b (source-equivalent to PR head 82374c78; only a documentation-only commit separates them)
+- [x] SQLite backend suite: **136 passed, 7 skipped**.
+- [x] PostgreSQL 18 backend suite: **143 passed**.
+- [x] Fresh SQLite and PostgreSQL 18 migration chain through `0018_access_history`.
+- [x] Production Docker image startup, Alembic startup and API health smoke.
+- [x] Android lint, Robolectric/unit test, instrumentation-source compile and Debug APK assembly job; terminal Gradle `BUILD SUCCESSFUL`.
+- [x] Android 16 Global Device Ban seed → force-stop/package verification → fresh-process verification; seed and verify instrumentation each report `OK (1 test)`.
+- [x] CI debug APK and Android/process-death diagnostics artifacts were uploaded. Debug signing is ephemeral CI-only; this is not a release-signed APK.
+
+### Still open / not accepted
+- [ ] Exact PR-head workflow run on 82374c78 itself (the only delta from the validated code SHA was documentation; current code is source-equivalent, but the exact SHA distinction must remain recorded).
+- [ ] Neon staging migration/reconciliation from 0015_capture_policy_state to source head 0018_access_history. No staging write was authorized or performed.
+- [ ] Render canonical repository/branch/root/health-check correction and private Git deployment credentials.
+- [ ] Deployed API ↔ Neon PostgreSQL ↔ private uploads round-trip and Owner/Recipient end-to-end integration.
+- [ ] Physical handset Owner/Recipient workflow and device-key/reinstall acceptance.
+- [ ] Android hardware-backed Key Attestation / TEE / StrongBox policy and validation.
+- [ ] Independent professional security assessment and retest.
+- [ ] Production App ID, release signer/key custody, release-signed APK and backup/recovery readiness.
+- [ ] Full UI redesign and rendered visual, responsive, accessibility/TalkBack, reduced-motion, PDF-reader and physical-device acceptance. UI remains deliberately deferred until core functionality is accepted.
+- [ ] Final authorized production release and user acceptance.
+
+No merge, deployment, live migration, production data/secret mutation or destructive storage operation is authorized by this checklist update.
