@@ -487,3 +487,21 @@ Do not upgrade an item to ACCEPTED from source/CI alone where live staging, user
 Additional WS1 constraints: never replace an existing Android Keystore signing-key alias when local bindings are absent; it may be the only remaining proof of a previously banned installation. Pending attestation must survive interrupted activation safely. Production release identity must come from the actual approved release package and app-signing certificate, not development or CI debug values.
 
 The strict order WS1 -> WS2 -> WS3 -> WS4 -> WS5 -> WS6 -> WS7 -> WS8 -> WS9 remains in force. UI/design stays suspended.
+
+
+---
+
+## 2026-12-16 — WS1 attestation protocol and current validation
+
+| ID | Workstream | Current status | Acceptance evidence / next action |
+|---|---|---|---|
+| FV-KEYATT-001 | WS1 — Android Keystore attestation and server verification | IMPLEMENTED_UNVERIFIED | Server-issued one-use challenge, Android EC P-256 Keystore key with embedded challenge, certificate-chain submission, pinned Google verifier/JRE bridge, strict app/signer/verified-boot/security-level checks, atomic challenge consumption and encrypted pending proof recovery are in source. Existing registered identities require fresh same-key proof and retain their original trust classification. Current exact-head Main Run 49831857491 on 25f5dd9 has PostgreSQL success; SQLite/Docker and Android jobs were still running. Dedicated process-death Run 49831437545 was still running on the same Android client source. Next: inspect terminal CI and process-death evidence, then physical-device TEE/StrongBox validation using the approved release identity. |
+| FV-KEYATT-002 | WS1 — final production package/signer identity | BLOCKED | No approved final release App ID or app-signing SHA-256 digest is available. Do not use development ID or ephemeral CI debug signer. |
+| FV-STAGE-001 | WS1 — deployed staging/client acceptance | BLOCKED | Render services point to legacy SH55052 repositories/branches with auto-deploy disabled; Neon staging remains at 0015_capture_policy_state while source is at 0020_android_key_attestation. No deployment or migration was performed. Requires reviewed canonical repo/service/database lineage and explicit staging-mutation authorization. |
+| FV-SEC-001 | WS1 — independent security assessment | NOT_STARTED | Scope an independent authorized assessment and record findings, remediation and retest evidence. |
+
+### Failed-attempt preservation and correction
+- Main Run 49819483674 / process-death Run 49819483595 on 5b69d75 failed because the Android pending-attestation branch had an unmatched scope boundary; commit ea279738 restores the intended scope.
+- Main backend tests then exposed a public-key type mismatch in activation challenge recovery; commit 25f5dd9 now compares canonical SPKI bytes. The new exact-head run is pending/partially complete; do not mark these tasks VERIFIED until its terminal logs are inspected.
+
+WS1 remains IN_PROGRESS. WS2–WS9 remain NOT_STARTED. UI/design remains deferred.
