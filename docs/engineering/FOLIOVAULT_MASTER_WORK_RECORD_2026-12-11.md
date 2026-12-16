@@ -4261,3 +4261,55 @@ The Main Run's separate `android-security-runtime` job was **SKIPPED** by its ex
 No merge, Render deployment/configuration change, Neon staging/production migration or data write, secret change, storage-object operation, production signing-key generation/rotation, or production deployment was performed. PR #8 remains Open / Draft / Unmerged; `main` is untouched.
 
 **Resume:** continue WS1 only. Close the real-verifier test and pending-challenge expiry recovery review, then resolve the authorized staging lineage and complete physical-device/security/release-identity acceptance. Do not begin WS2.
+
+
+---
+
+## 16 December 2026 — Run #518 exact-head verifier-fixture and Android validation
+
+**Current feature head:** `6fd3924f28bf29b6265d785ee3a30a0e8bee6083`  
+**PR #8:** Open / Draft / Unmerged. `main` unchanged.  
+**Run:** Main Validation `49849920620`, run #518, terminal **SUCCESS**.
+
+### New verifier regression work
+
+- Commit `6fd3924f28bf29b6265d785ee3a30a0e8bee6083` extracts the backend verifier core for direct integration testing, adds a JVM test suite, and makes the Docker verifier-build stage run `test installDist`.
+- Tests use real Google-published Android Key Attestation certificate-chain fixtures from the pinned upstream `android/keyattestation` revision `be5bf3033a1403813ddb82ff25ba49a32dac8eb1`.
+- Positive case validates a Google-rooted TEE fixture with the fixture challenge, expected package and signer digest, locked/verified boot and returned public key. Negative cases reject a mismatched challenge, package/signer mismatch, and an otherwise valid chain whose boot state is unverified/unlocked.
+- Test seam injects an empty revoked-serial set and fixed fixture time; this exercises certificate-path, challenge, identity and boot/security-level policy with real certificate bytes, but does **not** prove live Google revocation-list retrieval/availability or production identity acceptance. The production entry point continues to use Google's live revocation provider and the configured release identity.
+- Docker log confirms `:compileTestKotlin`, `:test`, `:installDist` and `BUILD SUCCESSFUL`; production image startup applied Alembic and API health returned HTTP 200.
+
+### Exact-head Run #518 results
+
+- SQLite backend: **152 passed, 7 skipped, 2 warnings**.
+- PostgreSQL 18 backend: **159 passed, 2 warnings**.
+- Fresh SQLite and PostgreSQL 18 migrations: both through `0020_android_key_attestation`.
+- Production Docker image: build and startup pass; Alembic + API health HTTP 200.
+- Android: `:app:lintDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug` **BUILD SUCCESSFUL**.
+- Android JUnit XML: **37 tests, 0 failures, 0 errors, 0 skipped**.
+- Android lint: **0 errors, 44 warnings**.
+- Debug APK artifact: `17026950001`, uploaded as `foliovault-debug-apk`; this is an ephemeral-CI-signed **debug** artifact, not a production release APK.
+- Android diagnostics/JUnit/lint report artifact: `17023569559`.
+- The separate Main Run #518 `android-security-runtime` job was **SKIPPED** by its workflow condition.
+
+### Android process-death evidence carried forward
+
+Dedicated Android 16 process-death Run `49837837334` from Run #517 passed seed `OK (1 test)`, force-stop/package-presence checks and fresh-process `OK (1 test)`. It restored the Global Device Ban marker, grant tombstone, encrypted pending-attestation record and original Android Keystore key identity and completed a signature check. The Run #518 commit changes backend verifier tests/Docker only; Android client source is unchanged from the Run #517 process-death-tested source. The process-death fixture's certificate-chain bytes are synthetic: it proves encrypted-state/original-key persistence, not Google chain acceptance on a physical handset or real TEE/StrongBox.
+
+### WS1 — current state and remaining acceptance gates
+
+WS1 — Authentication and Account Security — remains **IN_PROGRESS**. WS2–WS9 remain NOT STARTED; UI/design remains deferred.
+
+| Gate | Current state | What is still missing |
+|---|---|---|
+| Server-verified Android Key Attestation | IMPLEMENTED_UNVERIFIED | Exact-head source/CI and Google real-certificate fixture tests now pass. Still need production app identity/signer, live revocation-provider acceptance with that identity, and a supported physical handset proving real TEE/StrongBox chain acceptance. |
+| First-time pending-attestation expiry recovery | REVIEW_REQUIRED | On expiry the client preserves the old alias and fails closed. The safe Owner-authorized path for accepting a newly issued activation after an uncommitted first-attempt certificate challenge expires is not yet tested/closed. Never silently rotate a registered/restricted key. |
+| Production App ID + signer digest | BLOCKED | No approved final package ID or actual release signing-certificate SHA-256 exists. Do not use `com.aistudio.foliovault.x7m4k9` or an ephemeral CI signer as production identity. |
+| Staging/client E2E | BLOCKED | Render staging services still point at legacy SH55052 repositories/branches with auto-deploy off; Neon staging remains at `0015_capture_policy_state`, while source has `0020_android_key_attestation`. No authorized current-source staging deployment/migration or live Owner/Recipient E2E has occurred. |
+| Owner MFA bootstrap + live acceptance | IMPLEMENTED_UNVERIFIED / BLOCKED ON ENVIRONMENT | TOTP enrollment/login, replay protection, recovery codes and 24-hour auth/session source/tests exist. Staging enrollment/login and activation/renewal/key-loss/revocation E2E need the correct staging lineage and separately provisioned `OWNER_MFA_ENROLLMENT_SECRET` in an authorized secret store. Preserve `MASTER_ENCRYPTION_KEY`. |
+| Independent security assessment | NOT_STARTED | Independent scoped assessment, findings, remediation and retest evidence are still required. |
+| Release signing | NOT_STARTED | Requires approved release identity/key custody and preceding WS1 acceptance. |
+
+No merge, Render configuration/deployment change, Neon migration or SQL/data write, secret change, storage-object operation, production signing-key generation/rotation, production deployment or release operation was performed.
+
+**Execution correction:** Run #517 and #518 are terminal and should not be rerun without new source/evidence. Continue WS1 from the listed remaining gates; do not restart completed implementation, do not mark WS1 complete from CI alone, and do not begin WS2.
