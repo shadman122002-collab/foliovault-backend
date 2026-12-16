@@ -371,3 +371,14 @@ No PR merge, Render deployment/config mutation, Neon SQL mutation/migration, pro
 - Main Run #375 exact head `a800066f5091107c7c87110bd6c73b74d5b9d0e5`: SQLite 72 passed / 3 skipped; SQLite Alembic chain through 0016 passed. PostgreSQL 18 75 passed; PostgreSQL Alembic chain through 0016 passed. Backend validation jobs successful.
 - Android lint/Robolectric/debug APK job remained in progress at this update. Do not mark Android gate complete until the job is terminal and artifacts/results are inspected.
 - No live Neon migration, Render deploy, production change, merge, or UI work.
+
+
+## 2026-12-16 — Main Run #375 verified software build
+
+- `FV-FUNC-007` / exact-source backend and Android validation: Main Run #375 (`49714473203`) succeeded on `a800066f5091107c7c87110bd6c73b74d5b9d0e5`.
+- SQLite backend **72 passed / 3 skipped**; SQLite Alembic upgrade to `0016_schema_bridge` passed.
+- PostgreSQL 18 backend **75 passed**; PostgreSQL API/security/concurrency suite and Alembic upgrade to `0016_schema_bridge` passed.
+- Android lint/build/unit: Gradle BUILD SUCCESSFUL; **34 tests passed, 0 failures/errors/skips**; lint **0 errors / 41 warnings**; instrumentation Kotlin source compiled; debug APK assembled and artifact uploaded.
+- Debug artifact ID `16961755365`; APK size 58,039,080 bytes; SHA-256 `337de37f1f6e2ed7e040a93343202ed52b43190de7d89ecc597d71aadb17a902`. Ephemeral CI debug signer only; do not label a release binary.
+- Separate Global Device Ban process-death acceptance was skipped in Run #375 and must be closed through dedicated Run #7 (triggered by test-harness commit `7892983cd9b4df6a1ffd3e7a38ba788773b209b1`).
+- No live staging migration/deploy or production mutation. UI redesign remains deferred.
