@@ -37,6 +37,8 @@ interface DeviceSigningBackend {
     fun getExistingDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS): DeviceKeyMetadata
     fun getOrCreateAttestedDeviceKey(challenge: ByteArray, alias: String = DEFAULT_DEVICE_KEY_ALIAS): AttestedDeviceKeyMetadata =
         throw DeviceKeyUnavailableException("Android Key Attestation is not supported by this signing backend.")
+    fun getExistingAttestedDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS): AttestedDeviceKeyMetadata =
+        throw DeviceKeyUnavailableException("Existing Android Key Attestation is not available from this signing backend.")
     fun signPayload(payload: ByteArray, alias: String = DEFAULT_DEVICE_KEY_ALIAS): String
     fun deleteDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS)
 
@@ -105,6 +107,23 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
         val metadata = DeviceKeyMetadata(alias, Base64.encodeToString(encoded, Base64.NO_WRAP),
             MessageDigest.getInstance("SHA-256").digest(encoded).joinToString("") { "%02X".format(it) }.take(16),
             securityLevel = inspectKeySecurityLevel(pair.private))
+        return AttestedDeviceKeyMetadata(metadata, chain)
+    }
+
+    /**
+     * Recovers the certificate chain for a previously generated attested key after
+     * process death. It never creates, deletes, or replaces the signing identity.
+     */
+    override fun getExistingAttestedDeviceKey(alias: String): AttestedDeviceKeyMetadata {
+        val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        if (!store.containsAlias(alias)) throw DeviceKeyUnavailableException()
+        val metadata = getExistingDeviceKey(alias)
+        val chain = store.getCertificateChain(alias)
+            ?.map { Base64.encodeToString(it.encoded, Base64.NO_WRAP) }
+            ?: throw DeviceKeyUnavailableException("The saved Android Keystore key has no attestation certificate chain.")
+        if (chain.size !in 2..8) {
+            throw DeviceKeyUnavailableException("The saved Android Keystore attestation chain is incomplete.")
+        }
         return AttestedDeviceKeyMetadata(metadata, chain)
     }
 
