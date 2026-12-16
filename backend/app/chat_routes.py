@@ -357,6 +357,17 @@ def _timeline(db: Session, conversation: ChatConversation, role: str, now: datet
 def _create_request(db: Session, conversation: ChatConversation, role: str, label: str, body: str, fingerprint: str | None):
     if role != "recipient":
         raise HTTPException(403, detail={"code": "CHAT_REQUEST_RECIPIENT_ONLY", "message": "Only the Recipient can initiate a chat request."})
+    # Serialize the pending-request check with creation. Without locking the
+    # conversation row, two Recipient retries after a prior rejection can both
+    # observe no pending request and insert duplicate pending requests.
+    conversation = db.scalar(
+        select(ChatConversation)
+        .where(ChatConversation.id == conversation.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if conversation is None:
+        raise HTTPException(404, detail={"code": "CHAT_CONVERSATION_NOT_FOUND", "message": "Chat conversation not found."})
     _assert_chat_writable(conversation, role)
     pending = db.scalar(select(ChatMessageRequest).where(
         ChatMessageRequest.conversation_id == conversation.id,
