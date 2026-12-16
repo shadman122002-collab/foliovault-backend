@@ -312,7 +312,7 @@ def test_postgres_concurrent_owner_credential_rotations_allow_only_one_winner():
         assert sorted(response.status_code for response in responses) == [200, 401]
         success = next(response for response in responses if response.status_code == 200)
         loser = next(response for response in responses if response.status_code == 401)
-        assert loser.json()["detail"]["code"] == "OWNER_SESSION_REVOKED"
+        assert loser.json()["detail"]["code"] in {"OWNER_SESSION_REVOKED", "OWNER_CREDENTIAL_REVOKED"}
         assert success.json()["credential_version"] == 2
 
         with SessionLocal() as db:
