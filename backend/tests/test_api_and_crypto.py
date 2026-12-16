@@ -1999,6 +1999,111 @@ def test_global_device_ban_cancels_pending_renewals_for_every_matching_grant():
             assert late_approval.json()["detail"]["code"] == "RENEWAL_ALREADY_DECIDED"
 
 
+
+
+def test_document_ban_cancels_renewals_on_replacement_binding_and_unban_restores_all_rows():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        document_id, first_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+
+        first_private, first_public = _generate_ec_keypair()
+        first_activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": first_code,
+                "public_key_spki_b64": first_public,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "TEE",
+                "device_label": "Original document grant",
+            },
+        )
+        assert first_activation.status_code == 200, first_activation.text
+        original_device_id = first_activation.json()["device_id"]
+
+        revoked = client.post(
+            f"/api/v1/owner/devices/{original_device_id}/revoke",
+            headers=owner_headers,
+        )
+        assert revoked.status_code == 200, revoked.text
+
+        replacement_code = client.post(
+            f"/api/v1/owner/documents/{document_id}/activation-code",
+            headers=owner_headers,
+        )
+        assert replacement_code.status_code == 200, replacement_code.text
+        replacement_private, replacement_public = _generate_ec_keypair()
+        replacement_activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": replacement_code.json()["activation_code"],
+                "public_key_spki_b64": replacement_public,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "TEE",
+                "device_label": "Replacement document grant",
+            },
+        )
+        assert replacement_activation.status_code == 200, replacement_activation.text
+        replacement_device_id = replacement_activation.json()["device_id"]
+
+        now = datetime.now(timezone.utc)
+        with SessionLocal() as db:
+            renewal = RenewalRequest(
+                device_id=replacement_device_id,
+                document_id=document_id,
+                status="pending",
+                requested_at=now,
+                decision_deadline=now + timedelta(hours=24),
+            )
+            db.add(renewal)
+            db.flush()
+            renewal_id = renewal.id
+            db.add(VaultNotification(
+                device_id=replacement_device_id,
+                audience="owner",
+                notification_type="RENEWAL_REQUESTED",
+                title="24-hour access renewal requested",
+                body="A replacement Recipient grant requested renewal.",
+                related_id=renewal_id,
+                created_at=now,
+            ))
+            db.commit()
+
+        banned = client.post(
+            f"/api/v1/owner/devices/{original_device_id}/document-ban",
+            headers=owner_headers,
+        )
+        assert banned.status_code == 200, banned.text
+
+        with SessionLocal() as db:
+            pending = db.get(RenewalRequest, renewal_id)
+            assert pending is not None and pending.status == "cancelled"
+            replacement = db.get(DeviceBinding, replacement_device_id)
+            assert replacement is not None and replacement.is_document_banned is True
+            notice = db.scalar(
+                select(VaultNotification).where(
+                    VaultNotification.related_id == renewal_id,
+                    VaultNotification.audience == "recipient",
+                    VaultNotification.notification_type == "RENEWAL_CANCELLED",
+                )
+            )
+            assert notice is not None
+
+        unbanned = client.post(
+            f"/api/v1/owner/devices/{original_device_id}/document-unban",
+            headers=owner_headers,
+        )
+        assert unbanned.status_code == 200, unbanned.text
+
+        with SessionLocal() as db:
+            original = db.get(DeviceBinding, original_device_id)
+            replacement = db.get(DeviceBinding, replacement_device_id)
+            assert original is not None and original.is_document_banned is False
+            assert replacement is not None and replacement.is_document_banned is False
+            document = db.get(Document, document_id)
+            assert document is not None and document.is_recipient_banned is False
+
+
 def test_postgres_global_device_ban_serializes_concurrent_same_key_activation():
     # SQLite's locking model does not implement PostgreSQL advisory locks or
     # SELECT FOR UPDATE. This test is meaningful only in the PostgreSQL CI lane.
