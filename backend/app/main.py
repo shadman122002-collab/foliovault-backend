@@ -2590,6 +2590,8 @@ def _recover_committed_attested_activation(
     if (
         challenge is None
         or not challenge.is_consumed
+        or ensure_utc(challenge.expires_at) <= datetime.now(timezone.utc)
+        or ensure_utc(activation.expires_at) <= datetime.now(timezone.utc)
         or len(challenge_bytes) != 32
         or not hmac.compare_digest(hashlib.sha256(challenge_bytes).hexdigest(), challenge.challenge_hash)
         or not hmac.compare_digest(saved_spki, submitted_spki)
