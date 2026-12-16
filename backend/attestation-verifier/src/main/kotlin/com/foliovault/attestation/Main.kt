@@ -1,0 +1,95 @@
+package com.foliovault.attestation
+
+import com.android.keyattestation.verifier.AttestationApplicationId
+import com.android.keyattestation.verifier.AttestationApplicationIdConstraint
+import com.android.keyattestation.verifier.AttestationPackageInfo
+import com.android.keyattestation.verifier.ConstraintConfig
+import com.android.keyattestation.verifier.GoogleTrustAnchors
+import com.android.keyattestation.verifier.SecurityLevel
+import com.android.keyattestation.verifier.VerificationResult
+import com.android.keyattestation.verifier.VerifiedBootState
+import com.android.keyattestation.verifier.Verifier
+import com.android.keyattestation.verifier.challengecheckers.ChallengeMatcher
+import com.android.keyattestation.verifier.getGoogleRevocationStatusFromWeb
+import com.google.gson.Gson
+import com.google.protobuf.ByteString
+import java.io.ByteArrayInputStream
+import java.math.BigInteger
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
+import java.time.Instant
+import java.util.Base64
+
+private data class Request(
+    val certificate_chain_b64: List<String>,
+    val challenge_b64: String,
+    val expected_package_name: String,
+    val expected_signer_sha256: String,
+    val minimum_app_version: Long,
+)
+
+private data class Response(
+    val accepted: Boolean = false,
+    val unavailable: Boolean = false,
+    val key_attestation_status: String? = null,
+    val public_key_spki_b64: String? = null,
+)
+
+private val gson = Gson()
+
+fun main() {
+    try {
+        val input = System.`in`.bufferedReader(Charsets.UTF_8)
+        val request = gson.fromJson(input, Request::class.java) ?: return emit(Response(unavailable = true))
+        emit(verify(request))
+    } catch (_: Exception) {
+        // Fail closed without logging certificate content or device identifiers.
+        emit(Response(unavailable = true))
+    }
+}
+
+private fun verify(request: Request): Response {
+    if (request.certificate_chain_b64.size !in 2..8 || request.expected_package_name.isBlank() ||
+        request.expected_signer_sha256.length != 64 ||
+        !request.expected_signer_sha256.matches(Regex("^[0-9a-fA-F]{64}$")) ||
+        request.minimum_app_version < 1) return Response(accepted = false)
+
+    val challenge = Base64.getDecoder().decode(request.challenge_b64)
+    if (challenge.size != 32) return Response(accepted = false)
+    val factory = CertificateFactory.getInstance("X.509")
+    val chain = request.certificate_chain_b64.map { encoded ->
+        val der = Base64.getDecoder().decode(encoded)
+        require(der.isNotEmpty() && der.size <= 15_000)
+        factory.generateCertificate(ByteArrayInputStream(der)) as X509Certificate
+    }
+    val signerDigest = request.expected_signer_sha256.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+    val expectedAppId = AttestationApplicationId(
+        packages = setOf(AttestationPackageInfo(request.expected_package_name, BigInteger.valueOf(request.minimum_app_version))),
+        signatures = setOf(ByteString.copyFrom(signerDigest)),
+    )
+    val verifier = Verifier(
+        GoogleTrustAnchors,
+        ::getGoogleRevocationStatusFromWeb,
+        { Instant.now() },
+        expectedAppId,
+        ConstraintConfig(attestationApplicationId = AttestationApplicationIdConstraint.STRICT),
+    )
+    val result = verifier.verify(chain, ChallengeMatcher(ByteString.copyFrom(challenge)))
+    if (result !is VerificationResult.Success) return Response(accepted = false)
+    if (result.securityLevel == SecurityLevel.SOFTWARE ||
+        result.verifiedBootState != VerifiedBootState.VERIFIED || !result.deviceLocked) {
+        return Response(accepted = false)
+    }
+    val level = when (result.securityLevel) {
+        SecurityLevel.STRONG_BOX -> "VERIFIED_STRONGBOX"
+        SecurityLevel.TRUSTED_ENVIRONMENT -> "VERIFIED_TEE"
+        SecurityLevel.SOFTWARE -> return Response(accepted = false)
+    }
+    return Response(
+        accepted = true,
+        key_attestation_status = level,
+        public_key_spki_b64 = Base64.getEncoder().encodeToString(result.publicKey.encoded),
+    )
+}
+
+private fun emit(response: Response) { println(gson.toJson(response)) }
