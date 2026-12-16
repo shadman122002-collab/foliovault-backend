@@ -28,6 +28,9 @@ def test_upload_body_limit_rejects_declared_oversize_without_reading_body():
         received = 0
         response = []
 
+        async def send(message):
+            response.append(message)
+
         async def receive():
             nonlocal received
             received += 1
@@ -37,7 +40,7 @@ def test_upload_body_limit_rejects_declared_oversize_without_reading_body():
             raise AssertionError("Oversize Content-Length must be rejected before routing")
 
         middleware = _OwnerUploadBodyLimitMiddleware(app, max_body_bytes=5)
-        await middleware(_scope(content_length=6), receive, response.append)
+        await middleware(_scope(content_length=6), receive, send)
         assert _response_status(response) == 413
         assert received == 0
 
@@ -51,6 +54,9 @@ def test_upload_body_limit_rejects_chunked_overflow_before_multipart_parser():
             {"type": "http.request", "body": b"def", "more_body": False},
         ])
         response = []
+
+        async def send(message):
+            response.append(message)
         called = False
 
         async def receive():
@@ -61,7 +67,7 @@ def test_upload_body_limit_rejects_chunked_overflow_before_multipart_parser():
             called = True
 
         middleware = _OwnerUploadBodyLimitMiddleware(app, max_body_bytes=5)
-        await middleware(_scope(), receive, response.append)
+        await middleware(_scope(), receive, send)
         assert _response_status(response) == 413
         assert called is False
 
@@ -75,6 +81,9 @@ def test_upload_body_limit_replays_a_bounded_request_body_once():
             {"type": "http.request", "body": b"de", "more_body": False},
         ])
         response = []
+
+        async def send(message):
+            response.append(message)
         app_body = None
 
         async def receive():
@@ -104,6 +113,9 @@ def test_upload_body_limit_releases_slot_after_oversize_rejection():
         ])
         response = []
 
+        async def send(message):
+            response.append(message)
+
         async def receive():
             return next(chunks)
 
@@ -111,7 +123,7 @@ def test_upload_body_limit_releases_slot_after_oversize_rejection():
             raise AssertionError("Oversize request must not reach the endpoint")
 
         middleware = _OwnerUploadBodyLimitMiddleware(app, max_body_bytes=5)
-        await middleware(_scope(), receive, response.append)
+        await middleware(_scope(), receive, send)
         assert _response_status(response) == 413
         assert middleware.upload_slots._value == 1
 
