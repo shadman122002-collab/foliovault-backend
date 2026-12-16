@@ -289,9 +289,15 @@ class SecureBindingStore(
     }
 
     private fun validatePendingDeviceAttestation(pending: PersistedPendingDeviceAttestation) {
-        val localHttpOrigin = Regex("^http://(127\\\\.0\\\\.0\\\\.1|localhost|10\\\\.0\\\\.2\\\\.2)(:[0-9]{1,5})?$")
-            .matches(pending.serverUrl)
-        require(pending.serverUrl.startsWith("https://") || localHttpOrigin) {
+        val origin = runCatching { java.net.URI(pending.serverUrl) }.getOrNull()
+        val hasSafeOriginShape = origin != null &&
+            origin.userInfo == null && origin.rawQuery == null && origin.rawFragment == null &&
+            (origin.rawPath.isNullOrEmpty() || origin.rawPath == "/") &&
+            (origin.port == -1 || origin.port in 1..65_535)
+        val remoteHttpsOrigin = hasSafeOriginShape && origin?.scheme == "https" && !origin.host.isNullOrBlank()
+        val localHttpOrigin = hasSafeOriginShape && origin?.scheme == "http" &&
+            origin.host in setOf("127.0.0.1", "localhost", "10.0.2.2")
+        require(remoteHttpsOrigin || localHttpOrigin) {
             "Pending attestation server origin is invalid."
         }
         require(pending.activationCodeSha256.matches(Regex("^[0-9a-f]{64}$"))) {
