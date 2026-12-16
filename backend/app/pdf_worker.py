@@ -3,6 +3,8 @@
 Communicates strictly over stdin/stdout with no environment secrets, temp files, or network calls.
 """
 
+from __future__ import annotations
+
 from io import BytesIO
 import json
 import math
@@ -12,10 +14,6 @@ try:
     import resource
 except ImportError:  # pragma: no cover - non-POSIX fallback
     resource = None
-
-from PIL import Image, ImageDraw, ImageFont
-import pypdfium2 as pdfium
-
 
 def _apply_rlimits(memory_mb: int, cpu_seconds: int) -> None:
     if memory_mb <= 0 or cpu_seconds <= 0:
@@ -41,6 +39,8 @@ def _paint_diagonal_watermark(
     page_number: int,
     page_count: int,
 ) -> Image.Image:
+    from PIL import Image, ImageDraw, ImageFont
+
     base = page_image.convert("RGBA")
     width, height = base.size
 
@@ -131,6 +131,10 @@ def _run() -> int:
     if not pdf_bytes or not pdf_bytes.startswith(b"%PDF-"):
         sys.stderr.write("Invalid PDF payload.\n")
         return 3
+
+    # Load native PDF/rasterization libraries only after process limits are active.
+    from PIL import Image
+    import pypdfium2 as pdfium
 
     max_pages = int(header.get("max_pages", 100))
     action = header.get("action")
