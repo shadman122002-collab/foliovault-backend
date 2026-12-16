@@ -155,4 +155,80 @@ class SecureBindingStorePersistenceTest {
         store.removeBinding("device-a-new")
         assertEquals(listOf("document-b"), store.loadBindings().map { it.documentId })
     }
+
+    @Test
+    fun pendingAttestationIsEncryptedAndCanBeRecoveredAfterStoreRecreation() = runBlocking {
+        val cipher = JvmTestBindingCipher()
+        val writer = SecureBindingStore(context, cipher)
+        val challenge = ByteArray(32) { it.toByte() }
+        val challengeB64 = Base64.encodeToString(challenge, Base64.NO_WRAP)
+        val pending = PersistedPendingDeviceAttestation(
+            serverUrl = "https://owner.example.com",
+            activationCodeSha256 = "a".repeat(64),
+            challengeId = "12345678-1234-1234-1234-123456789012",
+            challengeB64 = challengeB64,
+            expiresAtEpochSeconds = 9_999_999_999L,
+            publicKeySpkiB64 = Base64.encodeToString(ByteArray(65) { 7 }, Base64.NO_WRAP),
+            keyFingerprint = "A1B2C3D4E5F60708",
+            keySecurityLevel = "TEE",
+            certificateChainB64 = listOf(
+                Base64.encodeToString("leaf-certificate".toByteArray(), Base64.NO_WRAP),
+                Base64.encodeToString("root-certificate".toByteArray(), Base64.NO_WRAP),
+            ),
+        )
+
+        writer.savePendingDeviceAttestation(pending)
+        // A newly constructed store object models a process restart while the
+        // Android Keystore-backed cipher and DataStore remain available.
+        val recovered = SecureBindingStore(context, cipher).loadPendingDeviceAttestation()
+        assertEquals(pending, recovered)
+
+        val persistedText = context.folioVaultDataStore.data.first().asMap().entries.joinToString("|") { (key, value) ->
+            key.name + "=" + value.toString()
+        }
+        assertFalse("The challenge must be encrypted at rest", persistedText.contains(challengeB64))
+        assertFalse("No activation-code value is persisted", persistedText.contains("ABCD-EFGH-IJKL"))
+        assertFalse("The local code association digest must also be encrypted", persistedText.contains("a".repeat(64)))
+
+        SecureBindingStore(context, cipher).clearPendingDeviceAttestation()
+        assertNull(SecureBindingStore(context, cipher).loadPendingDeviceAttestation())
+    }
+
+    @Test
+    fun corruptedPendingAttestationFailsClosedAndCannotBeTreatedAsMissing() = runBlocking {
+        val writer = SecureBindingStore(context, JvmTestBindingCipher())
+        writer.savePendingDeviceAttestation(
+            PersistedPendingDeviceAttestation(
+                serverUrl = "https://owner.example.com",
+                activationCodeSha256 = "b".repeat(64),
+                challengeId = "12345678-1234-1234-1234-123456789012",
+                challengeB64 = Base64.encodeToString(ByteArray(32) { 9 }, Base64.NO_WRAP),
+                expiresAtEpochSeconds = 9_999_999_999L,
+            ),
+        )
+
+        val reader = SecureBindingStore(context, RejectingBindingCipher())
+        assertThrows(LocalBindingDataUnavailableException::class.java) {
+            runBlocking { reader.loadPendingDeviceAttestation() }
+        }
+    }
+
+    @Test
+    fun unrecoverableLocalResetRemovesPendingAttestationBeforeCipherRotation() = runBlocking {
+        val cipher = JvmTestBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        store.savePendingDeviceAttestation(
+            PersistedPendingDeviceAttestation(
+                serverUrl = "https://owner.example.com",
+                activationCodeSha256 = "c".repeat(64),
+                challengeId = "12345678-1234-1234-1234-123456789012",
+                challengeB64 = Base64.encodeToString(ByteArray(32) { 3 }, Base64.NO_WRAP),
+                expiresAtEpochSeconds = 9_999_999_999L,
+            ),
+        )
+
+        store.resetUnrecoverableLocalData()
+
+        assertNull(store.loadPendingDeviceAttestation())
+    }
 }
