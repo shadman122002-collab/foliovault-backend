@@ -1636,6 +1636,72 @@ def test_postgres_concurrent_first_chat_requests_create_one_conversation():
             assert len(requests) == 1
 
 
+
+
+def test_postgres_concurrent_chat_request_retries_after_rejection_create_only_one_pending():
+    if engine.dialect.name != "postgresql":
+        pytest.skip("PostgreSQL conversation-row locking test")
+
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        document_id, device_id, recipient_token, private_key = _activate_recipient_grant(
+            client, owner_token
+        )
+        request_path = f"/api/v1/documents/{document_id}/chat/requests"
+        first = client.post(
+            request_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", request_path),
+            json={"initial_message": "First message before Owner rejection."},
+        )
+        assert first.status_code == 201, first.text
+        conversation_id = first.json()["conversation_id"]
+        first_request_id = first.json()["id"]
+
+        rejected = client.post(
+            f"/api/v1/owner/chat/conversations/{conversation_id}/requests/{first_request_id}/reject",
+            headers=owner_headers,
+        )
+        assert rejected.status_code == 200, rejected.text
+        assert rejected.json()["status"] == "rejected"
+
+        barrier = Barrier(3)
+
+        def retry_request(label: str):
+            headers = _sign_pop_headers(
+                private_key,
+                device_id,
+                recipient_token,
+                "POST",
+                request_path,
+            )
+            barrier.wait(timeout=20)
+            return client.post(
+                request_path,
+                headers=headers,
+                json={"initial_message": f"Concurrent retry after rejection: {label}."},
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first_retry = pool.submit(retry_request, "worker one")
+            second_retry = pool.submit(retry_request, "worker two")
+            barrier.wait(timeout=20)
+            responses = [first_retry.result(timeout=45), second_retry.result(timeout=45)]
+
+        assert sorted(response.status_code for response in responses) == [201, 409]
+        conflict = next(response for response in responses if response.status_code == 409)
+        assert conflict.json()["detail"]["code"] == "CHAT_REQUEST_PENDING"
+        with SessionLocal() as db:
+            requests = db.scalars(
+                select(ChatMessageRequest)
+                .where(ChatMessageRequest.conversation_id == conversation_id)
+                .order_by(ChatMessageRequest.created_at)
+            ).all()
+            assert len(requests) == 2
+            assert [item.status for item in requests].count("rejected") == 1
+            assert [item.status for item in requests].count("pending") == 1
+
+
 def test_recipient_chat_requires_existing_grant_conversation_and_rejects_document_mismatch():
     with TestClient(app) as client:
         owner_token = _owner_login(client)
