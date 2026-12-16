@@ -35,6 +35,12 @@ def _sanitized_worker_env() -> dict[str, str]:
 
 
 async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> bytes:
+    if len(pdf_bytes) > settings.MAX_PDF_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail={"code": "FILE_TOO_LARGE", "message": "PDF exceeds the maximum allowed upload size."},
+        )
+    header.setdefault("max_pdf_bytes", settings.MAX_PDF_UPLOAD_BYTES)
     semaphore = _get_semaphore(max(1, settings.RENDER_MAX_CONCURRENCY))
     try:
         await asyncio.wait_for(semaphore.acquire(), timeout=5.0)
@@ -93,6 +99,11 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail={"code": "PAGE_NOT_FOUND", "message": "Requested page number is out of range."},
             )
+        if proc.returncode == 8:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail={"code": "FILE_TOO_LARGE", "message": "PDF exceeds the maximum allowed upload size."},
+            )
         if proc.returncode != 0 or not stdout:
             err_hint = stderr.decode("utf-8", errors="ignore").strip()
             if "maximum page limit" in err_hint:
@@ -126,6 +137,7 @@ async def inspect_pdf_page_count(pdf_bytes: bytes, settings: Settings) -> int:
     header = {
         "action": "inspect",
         "max_pages": settings.MAX_PDF_PAGES,
+        "max_pdf_bytes": settings.MAX_PDF_UPLOAD_BYTES,
         "memory_mb": settings.RENDER_WORKER_MEMORY_MB,
         "cpu_seconds": settings.RENDER_WORKER_CPU_SECONDS,
     }
@@ -149,6 +161,7 @@ async def render_watermarked_page_png(
         "dpi": settings.RENDER_DPI,
         "max_dim": settings.RENDER_MAX_DIMENSION_PX,
         "max_pages": settings.MAX_PDF_PAGES,
+        "max_pdf_bytes": settings.MAX_PDF_UPLOAD_BYTES,
         "memory_mb": settings.RENDER_WORKER_MEMORY_MB,
         "cpu_seconds": settings.RENDER_WORKER_CPU_SECONDS,
     }
