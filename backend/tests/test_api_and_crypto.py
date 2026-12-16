@@ -31,6 +31,7 @@ from app.crypto import (  # noqa: E402
     encrypt_pdf_envelope,
     encrypt_prepared_page_png,
     issue_access_token,
+    verify_owner_secret,
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.chat_models import ChatConversation, ChatMessageRequest  # noqa: E402
