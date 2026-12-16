@@ -2455,10 +2455,23 @@ def create_activation_attestation_challenge(
 ):
     if not settings.android_key_attestation_required:
         return ActivationAttestationChallengeResponse(required=False)
+
     code_hash = hash_activation_code(body.activation_code, settings.activation_pepper_bytes)
     activation_hint = db.scalar(select(ActivationCode).where(ActivationCode.code_hash == code_hash))
     if activation_hint is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "INVALID_ACTIVATION_CODE", "message": "Activation code is invalid."})
+
+    supplied_public_key: bytes | None = None
+    key_fingerprint: str | None = None
+    if body.public_key_spki_b64:
+        try:
+            supplied_public_key, key_fingerprint = parse_and_validate_ec_p256_public_key(body.public_key_spki_b64)
+            lock_device_key_policy(db, key_fingerprint)
+            ensure_device_not_banned(db, key_fingerprint)
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "INVALID_PUBLIC_KEY", "message": str(exc)}) from exc
+
+    # Preserve the activation route's document -> activation-code row-lock order.
     doc = db.scalar(
         select(Document).where(Document.id == activation_hint.document_id)
         .with_for_update().execution_options(populate_existing=True)
@@ -2470,24 +2483,117 @@ def create_activation_attestation_challenge(
     now = datetime.now(timezone.utc)
     if (
         activation is None or doc is None or activation.document_id != doc.id
-        or activation.is_invalidated or activation.is_consumed
+        or activation.is_invalidated
         or ensure_utc(activation.expires_at) <= now
         or not doc.is_enabled or doc.is_recipient_banned
     ):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "ACTIVATION_NOT_AVAILABLE", "message": "This activation code is no longer available."})
+
+    proof_only = False
+    if activation.is_consumed:
+        # A consumed activation is recoverable only for the exact device key that
+        # the server already committed. A new random challenge makes every retry
+        # one-time; captured proofs cannot repeatedly mint fresh access tokens.
+        if supplied_public_key is None or key_fingerprint is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "ACTIVATION_RECOVERY_PROOF_REQUIRED", "message": "The original Android Keystore public key is required to issue a one-time recovery challenge."},
+            )
+        device = db.scalar(
+            select(DeviceBinding)
+            .where(
+                DeviceBinding.activation_code_id == activation.id,
+                DeviceBinding.key_fingerprint == key_fingerprint,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if device is None or device.document_id != doc.id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "ACTIVATION_RECOVERY_NOT_FOUND", "message": "No committed activation exists for this device key and activation code."},
+            )
+        try:
+            saved_public_key = base64.b64decode(device.public_key_spki_b64, validate=True)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "ACTIVATION_RECOVERY_IDENTITY_INVALID", "message": "The saved device identity is malformed."},
+            ) from exc
+        if not hmac.compare_digest(saved_public_key, supplied_public_key):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": "ACTIVATION_RECOVERY_IDENTITY_MISMATCH", "message": "The public key does not match the device identity already committed for this activation."},
+            )
+        if device.key_attestation_status not in {"LEGACY_TRUSTED", "VERIFIED_TEE", "VERIFIED_STRONGBOX"}:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": "ACTIVATION_RECOVERY_NOT_TRUSTED", "message": "The saved device identity is not eligible for activation recovery."},
+            )
+        recovery_pending = device.is_global_ban_recovery_pending
+        if device.is_document_banned or (device.is_revoked and not recovery_pending):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": "ACTIVATION_RECOVERY_BLOCKED", "message": "The device binding is revoked or restricted."},
+            )
+        if recovery_pending:
+            recovery_fingerprint = (doc.global_ban_recovery_fingerprint or "").strip().upper()
+            required_fingerprint = (activation.required_key_fingerprint or "").strip().upper()
+            if (
+                not device.is_revoked
+                or recovery_fingerprint != key_fingerprint.strip().upper()
+                or required_fingerprint != recovery_fingerprint
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={"code": "ACTIVATION_RECOVERY_CONFLICT", "message": "The Owner-approved recovery identity no longer matches this binding."},
+                )
+        proof_only = True
+    elif supplied_public_key is not None and key_fingerprint is not None:
+        # If this key was enrolled before, preserve its original trust classification
+        # and request only a fresh proof-of-possession challenge, never re-attestation.
+        prior_binding = db.scalar(
+            select(DeviceBinding)
+            .where(DeviceBinding.key_fingerprint == key_fingerprint)
+            .order_by(DeviceBinding.created_at.asc())
+            .limit(1)
+        )
+        if prior_binding is not None:
+            try:
+                registered_spki = base64.b64decode(prior_binding.public_key_spki_b64, validate=True)
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={"code": "DEVICE_IDENTITY_KEY_INVALID", "message": "The previously registered public key is malformed."},
+                ) from exc
+            if not hmac.compare_digest(registered_spki, supplied_public_key):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail={"code": "DEVICE_IDENTITY_KEY_MISMATCH", "message": "The public key does not match its previously registered identity."},
+                )
+            if prior_binding.key_attestation_status not in {"LEGACY_TRUSTED", "VERIFIED_TEE", "VERIFIED_STRONGBOX"}:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail={"code": "DEVICE_IDENTITY_NOT_TRUSTED", "message": "The previously registered device identity is not eligible for reuse."},
+                )
+            proof_only = True
+
     challenge_bytes = secrets.token_bytes(32)
+    challenge_expiry = min(
+        ensure_utc(activation.expires_at),
+        now + timedelta(seconds=settings.CHALLENGE_TTL_SECONDS if proof_only else 86_400),
+    )
     challenge = DeviceAttestationChallenge(
         activation_code_id=activation.id,
         challenge_hash=hashlib.sha256(challenge_bytes).hexdigest(),
-        # Keep the proof recoverable for the lifetime of its single-use activation code.
-        # This avoids invalidating a key if Android is backgrounded or killed mid-activation.
-        expires_at=ensure_utc(activation.expires_at),
+        expires_at=challenge_expiry,
         created_at=now,
     )
     db.add(challenge)
     db.commit()
     return ActivationAttestationChallengeResponse(
         required=True,
+        proof_only=proof_only,
         challenge_id=challenge.id,
         challenge_b64=base64.b64encode(challenge_bytes).decode("ascii"),
         expires_at=challenge.expires_at,
