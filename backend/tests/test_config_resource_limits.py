@@ -1,0 +1,39 @@
+import pytest
+from pydantic import ValidationError
+
+from app.config import Settings
+
+
+@pytest.mark.parametrize(
+    ("setting_name", "excess_value"),
+    [
+        ("MAX_PDF_UPLOAD_BYTES", "20971521"),
+        ("MAX_PDF_PAGES", "101"),
+        ("RENDER_MAX_CONCURRENCY", "2"),
+        ("RENDER_TIMEOUT_SECONDS", "26"),
+        ("RENDER_WORKER_MEMORY_MB", "513"),
+        ("RENDER_WORKER_CPU_SECONDS", "16"),
+        ("RENDER_DPI", "151"),
+        ("RENDER_MAX_DIMENSION_PX", "3509"),
+    ],
+)
+def test_environment_cannot_raise_pdf_or_renderer_resource_ceilings(
+    monkeypatch,
+    setting_name,
+    excess_value,
+):
+    monkeypatch.setenv(setting_name, excess_value)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
+
+
+def test_pdf_and_renderer_resource_defaults_respect_product_ceilings():
+    settings = Settings(_env_file=None)
+    assert settings.MAX_PDF_UPLOAD_BYTES == 20_971_520
+    assert settings.MAX_PDF_PAGES == 100
+    assert settings.RENDER_MAX_CONCURRENCY == 1
+    assert settings.RENDER_TIMEOUT_SECONDS == 25
+    assert settings.RENDER_WORKER_MEMORY_MB == 512
+    assert settings.RENDER_WORKER_CPU_SECONDS == 15
+    assert settings.RENDER_DPI == 150
+    assert settings.RENDER_MAX_DIMENSION_PX == 3508
