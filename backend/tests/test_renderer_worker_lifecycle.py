@@ -32,6 +32,15 @@ class BlockingProcess:
         return self.returncode
 
 
+def _renderer_test_settings(timeout_seconds: float):
+    return SimpleNamespace(
+        RENDER_MAX_CONCURRENCY=1,
+        RENDER_TIMEOUT_SECONDS=timeout_seconds,
+        MAX_PDF_PAGES=100,
+        MAX_PDF_UPLOAD_BYTES=20_971_520,
+    )
+
+
 def test_cancelled_render_keeps_semaphore_until_child_is_reaped(monkeypatch):
     async def scenario():
         semaphore = asyncio.Semaphore(1)
@@ -42,11 +51,7 @@ def test_cancelled_render_keeps_semaphore_until_child_is_reaped(monkeypatch):
 
         monkeypatch.setattr(renderer, "_get_semaphore", lambda _limit: semaphore)
         monkeypatch.setattr(renderer.asyncio, "create_subprocess_exec", spawn)
-        settings = SimpleNamespace(
-            RENDER_MAX_CONCURRENCY=1,
-            RENDER_TIMEOUT_SECONDS=60,
-            MAX_PDF_PAGES=100,
-        )
+        settings = _renderer_test_settings(timeout_seconds=60)
 
         task = asyncio.create_task(renderer._run_worker({"action": "inspect"}, b"%PDF-", settings))
         await asyncio.wait_for(process.communicate_started.wait(), timeout=2)
@@ -80,11 +85,7 @@ def test_renderer_timeout_kills_and_reaps_child_before_releasing_slot(monkeypatc
 
         monkeypatch.setattr(renderer, "_get_semaphore", lambda _limit: semaphore)
         monkeypatch.setattr(renderer.asyncio, "create_subprocess_exec", spawn)
-        settings = SimpleNamespace(
-            RENDER_MAX_CONCURRENCY=1,
-            RENDER_TIMEOUT_SECONDS=0.01,
-            MAX_PDF_PAGES=100,
-        )
+        settings = _renderer_test_settings(timeout_seconds=0.01)
 
         with pytest.raises(HTTPException) as caught:
             await renderer._run_worker({"action": "inspect"}, b"%PDF-", settings)
