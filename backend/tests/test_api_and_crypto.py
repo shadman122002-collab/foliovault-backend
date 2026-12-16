@@ -1412,6 +1412,33 @@ def test_pending_renewals_are_cancelled_when_owner_disables_document_or_revokes_
         assert revoked_approval.status_code == 409
         assert revoked_approval.json()["detail"]["code"] == "RENEWAL_ALREADY_DECIDED"
 
+        banned_document_id, banned_device_id, _, _ = _activate_recipient_grant(client, owner_token)
+        banned_renewal_id = create_pending_renewal(banned_device_id, banned_document_id)
+        document_ban = client.post(
+            f"/api/v1/owner/devices/{banned_device_id}/document-ban",
+            headers=owner_headers,
+        )
+        assert document_ban.status_code == 200, document_ban.text
+
+        with SessionLocal() as db:
+            banned_renewal = db.get(RenewalRequest, banned_renewal_id)
+            assert banned_renewal is not None
+            assert banned_renewal.status == "cancelled"
+            cancellation_audit = db.scalar(
+                select(SecurityAuditEvent).where(
+                    SecurityAuditEvent.event_type == "RENEWAL_CANCELLED_BY_DOCUMENT_BAN",
+                    SecurityAuditEvent.subject_id == banned_renewal_id,
+                )
+            )
+            assert cancellation_audit is not None
+
+        banned_approval = client.post(
+            f"/api/v1/owner/renewal-requests/{banned_renewal_id}/approve",
+            headers=owner_headers,
+        )
+        assert banned_approval.status_code == 409
+        assert banned_approval.json()["detail"]["code"] == "RENEWAL_ALREADY_DECIDED"
+
 
 def test_recipient_first_chat_request_accept_message_and_presence_flow():
     with TestClient(app) as client:
