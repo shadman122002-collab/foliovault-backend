@@ -35,6 +35,32 @@ data class OwnerStorageCleanupDto(
 @JsonClass(generateAdapter = true)
 data class OwnerLoginRequestDto(
     val passphrase: String,
+    @Json(name = "mfa_code") val mfaCode: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerMfaEnrollRequestDto(
+    val passphrase: String,
+    @Json(name = "bootstrap_secret") val bootstrapSecret: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerMfaEnrollResponseDto(
+    @Json(name = "secret_base32") val secretBase32: String,
+    @Json(name = "otpauth_uri") val otpauthUri: String,
+    @Json(name = "expires_at") val expiresAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerMfaConfirmRequestDto(
+    val passphrase: String,
+    @Json(name = "totp_code") val totpCode: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerMfaConfirmResponseDto(
+    @Json(name = "enabled_at") val enabledAt: String,
+    @Json(name = "recovery_codes") val recoveryCodes: List<String>,
 )
 
 @JsonClass(generateAdapter = true)

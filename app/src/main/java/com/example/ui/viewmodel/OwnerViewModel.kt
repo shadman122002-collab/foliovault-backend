@@ -13,6 +13,8 @@ import com.example.data.ChatConversationItemDto
 import com.example.data.ChatReportDto
 import com.example.data.ChatTimelineResponseDto
 import com.example.data.GenerateActivationCodeResponseDto
+import com.example.data.OwnerMfaEnrollResponseDto
+import com.example.data.OwnerMfaConfirmResponseDto
 import com.example.data.FolderAssignmentResponseDto
 import com.example.data.OwnerFolderDto
 import com.example.data.OwnerAccessHistoryDto
@@ -37,6 +39,12 @@ data class OwnerUiState(
     val serverUrl: String = VaultRepository.DEFAULT_PLACEHOLDER_URL,
     val serverUrlDraft: String = VaultRepository.DEFAULT_PLACEHOLDER_URL,
     val passphraseInput: String = "",
+    val mfaCodeInput: String = "",
+    val mfaBootstrapSecretInput: String = "",
+    val mfaEnrollmentRequired: Boolean = false,
+    val mfaSetupSecret: String? = null,
+    val mfaSetupUri: String? = null,
+    val mfaRecoveryCodes: List<String> = emptyList(),
     val hasSensitiveCredentialInput: Boolean = false,
     // Rotation credentials remain in this ViewModel's RAM only; they are never saved to state.
     val rotationCurrentPassphraseInput: String = "",
@@ -182,7 +190,113 @@ class OwnerViewModel(
     }
 
     fun updatePassphrase(value: String) {
-        _uiState.update { it.copy(passphraseInput = value.take(256), errorBanner = null) }
+        _uiState.update {
+            it.copy(
+                passphraseInput = value.take(256),
+                hasSensitiveCredentialInput = value.isNotEmpty() ||
+                    it.mfaCodeInput.isNotEmpty() || it.mfaBootstrapSecretInput.isNotEmpty(),
+                errorBanner = null,
+            )
+        }
+    }
+
+    fun updateMfaCode(value: String) {
+        val cleaned = value.uppercase().filter { it.isLetterOrDigit() || it == '-' }.take(32)
+        _uiState.update {
+            it.copy(
+                mfaCodeInput = cleaned,
+                hasSensitiveCredentialInput = it.passphraseInput.isNotEmpty() ||
+                    it.mfaBootstrapSecretInput.isNotEmpty() || cleaned.isNotEmpty(),
+                errorBanner = null,
+            )
+        }
+    }
+
+    fun updateMfaBootstrapSecret(value: String) {
+        val next = value.take(256)
+        _uiState.update {
+            it.copy(
+                mfaBootstrapSecretInput = next,
+                hasSensitiveCredentialInput = it.passphraseInput.isNotEmpty() ||
+                    it.mfaCodeInput.isNotEmpty() || next.isNotEmpty(),
+                errorBanner = null,
+            )
+        }
+    }
+
+    fun beginMfaEnrollment() {
+        val current = _uiState.value
+        if (current.isBusy || current.passphraseInput.length < 8) return
+        if (current.mfaBootstrapSecretInput.length < 32) {
+            _uiState.update { it.copy(errorBanner = "Enter the server-provisioned Owner MFA enrollment key.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+            when (val result = repository.ownerMfaEnroll(
+                current.serverUrl,
+                current.passphraseInput,
+                current.mfaBootstrapSecretInput,
+            )) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isBusy = false, errorBanner = result.message)
+                }
+                is VaultResult.Success -> _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        mfaEnrollmentRequired = true,
+                        mfaSetupSecret = result.data.secretBase32,
+                        mfaSetupUri = result.data.otpauthUri,
+                        mfaBootstrapSecretInput = "",
+                        hasSensitiveCredentialInput = true,
+                        statusBanner = "Authenticator setup is ready. Add the secret to your authenticator app, then confirm with its current six-digit code.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun confirmMfaEnrollment() {
+        val current = _uiState.value
+        if (current.isBusy || current.passphraseInput.length < 8) return
+        if (current.mfaCodeInput.length != 6 || !current.mfaCodeInput.all { it in '0'..'9' }) {
+            _uiState.update { it.copy(errorBanner = "Enter the current six-digit authenticator code to finish setup.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, errorBanner = null) }
+            when (val result = repository.ownerMfaConfirm(
+                current.serverUrl,
+                current.passphraseInput,
+                current.mfaCodeInput,
+            )) {
+                is VaultResult.Failure -> _uiState.update {
+                    it.copy(isBusy = false, errorBanner = result.message)
+                }
+                is VaultResult.Success -> _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        mfaEnrollmentRequired = false,
+                        mfaSetupSecret = null,
+                        mfaSetupUri = null,
+                        mfaCodeInput = "",
+                        mfaRecoveryCodes = result.data.recoveryCodes,
+                        hasSensitiveCredentialInput = true,
+                        statusBanner = "Owner MFA is enabled. Save the ten one-time recovery codes before continuing.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearMfaRecoveryCodes() {
+        _uiState.update {
+            it.copy(
+                mfaRecoveryCodes = emptyList(),
+                hasSensitiveCredentialInput = it.passphraseInput.isNotEmpty() ||
+                    it.mfaCodeInput.isNotEmpty() || it.mfaBootstrapSecretInput.isNotEmpty(),
+            )
+        }
     }
 
     fun signIn() {
@@ -195,15 +309,35 @@ class OwnerViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             try {
-                when (val res = repository.ownerLogin(current.serverUrl, current.passphraseInput)) {
+                when (val res = repository.ownerLogin(
+                    current.serverUrl,
+                    current.passphraseInput,
+                    current.mfaCodeInput,
+                )) {
                     is VaultResult.Failure -> {
-                        _uiState.update { it.copy(isBusy = false, errorBanner = res.message) }
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                mfaEnrollmentRequired = res.code == "OWNER_MFA_SETUP_REQUIRED" || it.mfaEnrollmentRequired,
+                                errorBanner = if (res.code == "OWNER_MFA_SETUP_REQUIRED") {
+                                    "Owner MFA must be enrolled before first sign-in. Use the server-provisioned enrollment key below."
+                                } else {
+                                    res.message
+                                },
+                            )
+                        }
                     }
                     is VaultResult.Success -> {
                         _uiState.update {
                             it.copy(
                                 isBusy = false,
                                 passphraseInput = "",
+                                mfaCodeInput = "",
+                                mfaBootstrapSecretInput = "",
+                                mfaEnrollmentRequired = false,
+                                mfaSetupSecret = null,
+                                mfaSetupUri = null,
+                                mfaRecoveryCodes = emptyList(),
                                 hasSensitiveCredentialInput = false,
                                 isAuthenticated = true,
                                 hasLoadedDocuments = false,
@@ -361,6 +495,12 @@ class OwnerViewModel(
                 credentialVersion = if (serverChanged) 0 else it.credentialVersion,
                 sessionExpiresAtEpoch = if (serverChanged) 0L else it.sessionExpiresAtEpoch,
                 passphraseInput = "",
+                mfaCodeInput = "",
+                mfaBootstrapSecretInput = "",
+                mfaEnrollmentRequired = false,
+                mfaSetupSecret = null,
+                mfaSetupUri = null,
+                mfaRecoveryCodes = emptyList(),
                 rotationCurrentPassphraseInput = "",
                 rotationNewPassphraseInput = "",
                 hasSensitiveCredentialInput = false,
@@ -2156,6 +2296,12 @@ class OwnerViewModel(
                 isBusy = true,
                 isAuthenticated = false,
                 passphraseInput = "",
+                mfaCodeInput = "",
+                mfaBootstrapSecretInput = "",
+                mfaEnrollmentRequired = false,
+                mfaSetupSecret = null,
+                mfaSetupUri = null,
+                mfaRecoveryCodes = emptyList(),
                 rotationCurrentPassphraseInput = "",
                 rotationNewPassphraseInput = "",
                 hasSensitiveCredentialInput = false,

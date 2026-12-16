@@ -879,25 +879,58 @@ class VaultRepository(
 
     // --- Owner Console Operations ---
 
-    suspend fun ownerLogin(serverUrl: String, passphrase: String): VaultResult<Int> =
-        withContext(Dispatchers.IO) {
-            val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
-                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
-            }
-            bindingStore.saveServerUrl(normalizedUrl)
-            val api = buildApi(normalizedUrl)
-            when (val res = safeApiCall { api.ownerLogin(OwnerLoginRequestDto(passphrase)) }) {
-                is VaultResult.Failure -> res
-                is VaultResult.Success -> {
-                    tokenVault.setOwnerSession(
-                        token = res.data.sessionToken,
-                        expiresAtEpochSec = parseIsoEpochSeconds(res.data.expiresAt),
-                        credentialVersion = res.data.credentialVersion,
-                    )
-                    VaultResult.Success(res.data.credentialVersion)
-                }
+    suspend fun ownerLogin(
+        serverUrl: String,
+        passphrase: String,
+        mfaCode: String? = null,
+    ): VaultResult<Int> = withContext(Dispatchers.IO) {
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        bindingStore.saveServerUrl(normalizedUrl)
+        val api = buildApi(normalizedUrl)
+        when (val res = safeApiCall { api.ownerLogin(OwnerLoginRequestDto(passphrase, mfaCode?.takeIf { it.isNotBlank() })) }) {
+            is VaultResult.Failure -> res
+            is VaultResult.Success -> {
+                tokenVault.setOwnerSession(
+                    token = res.data.sessionToken,
+                    expiresAtEpochSec = parseIsoEpochSeconds(res.data.expiresAt),
+                    credentialVersion = res.data.credentialVersion,
+                )
+                VaultResult.Success(res.data.credentialVersion)
             }
         }
+    }
+
+    suspend fun ownerMfaEnroll(
+        serverUrl: String,
+        passphrase: String,
+        bootstrapSecret: String,
+    ): VaultResult<OwnerMfaEnrollResponseDto> = withContext(Dispatchers.IO) {
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall {
+            buildApi(normalizedUrl).ownerMfaEnroll(
+                OwnerMfaEnrollRequestDto(passphrase, bootstrapSecret),
+            )
+        }
+    }
+
+    suspend fun ownerMfaConfirm(
+        serverUrl: String,
+        passphrase: String,
+        totpCode: String,
+    ): VaultResult<OwnerMfaConfirmResponseDto> = withContext(Dispatchers.IO) {
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall {
+            buildApi(normalizedUrl).ownerMfaConfirm(
+                OwnerMfaConfirmRequestDto(passphrase, totpCode),
+            )
+        }
+    }
 
     suspend fun ownerLogout(serverUrl: String): VaultResult<Unit> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken

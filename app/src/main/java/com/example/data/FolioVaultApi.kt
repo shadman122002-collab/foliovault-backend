@@ -72,6 +72,16 @@ interface FolioVaultApi {
     @POST("api/v1/owner/auth/login")
     suspend fun ownerLogin(@Body body: OwnerLoginRequestDto): Response<OwnerSessionResponseDto>
 
+    @POST("api/v1/owner/auth/mfa/enroll")
+    suspend fun ownerMfaEnroll(
+        @Body body: OwnerMfaEnrollRequestDto,
+    ): Response<OwnerMfaEnrollResponseDto>
+
+    @POST("api/v1/owner/auth/mfa/confirm")
+    suspend fun ownerMfaConfirm(
+        @Body body: OwnerMfaConfirmRequestDto,
+    ): Response<OwnerMfaConfirmResponseDto>
+
     @POST("api/v1/owner/auth/logout")
     suspend fun ownerLogout(@Header("Authorization") authorization: String): Response<OwnerActionResponseDto>
 

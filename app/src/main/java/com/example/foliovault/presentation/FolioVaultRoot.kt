@@ -166,6 +166,10 @@ fun FolioVaultRoot(
     val shouldEnforceSecureWindow =
         ownerState.hasSensitiveCredentialInput ||
             ownerState.passphraseInput.isNotBlank() ||
+            ownerState.mfaCodeInput.isNotBlank() ||
+            ownerState.mfaBootstrapSecretInput.isNotBlank() ||
+            ownerState.mfaSetupSecret != null ||
+            ownerState.mfaRecoveryCodes.isNotEmpty() ||
             ownerState.rotationCurrentPassphraseInput.isNotBlank() ||
             ownerState.rotationNewPassphraseInput.isNotBlank() ||
             ownerState.latestGeneratedCode != null ||
@@ -1039,6 +1043,7 @@ private fun ScrollableCenteredColumn(content: @Composable ColumnScope.() -> Unit
 
 @Composable
 private fun OwnerSignIn(state: OwnerUiState, vm: OwnerViewModel) {
+    val context = LocalContext.current
     ScrollableCenteredColumn {
         StableSurface(Modifier.fillMaxWidth()) {
             Text("Owner access", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.semantics { heading() })
@@ -1051,13 +1056,72 @@ private fun OwnerSignIn(state: OwnerUiState, vm: OwnerViewModel) {
                 label = { Text("Owner passphrase") },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = state.mfaCodeInput,
+                onValueChange = vm::updateMfaCode,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Authenticator or recovery code") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { vm.signIn() }),
             )
             Spacer(Modifier.height(18.dp))
             Button(onClick = vm::signIn, enabled = !state.isBusy && state.passphraseInput.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                 if (state.isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Unlock owner console")
             }
+
+            if (state.mfaEnrollmentRequired) {
+                Spacer(Modifier.height(18.dp))
+                Text("First-time Owner MFA setup", fontWeight = FontWeight.SemiBold, color = Ink)
+                Text("The enrollment key is provisioned separately by the server operator. It is not the Owner passphrase.", color = MutedInk, fontSize = 12.sp)
+                OutlinedTextField(
+                    value = state.mfaBootstrapSecretInput,
+                    onValueChange = vm::updateMfaBootstrapSecret,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Owner MFA enrollment key") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                )
+                Button(
+                    onClick = vm::beginMfaEnrollment,
+                    enabled = !state.isBusy && state.passphraseInput.length >= 8 && state.mfaBootstrapSecretInput.length >= 32,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Set up authenticator") }
+                state.mfaSetupSecret?.let { secret ->
+                    Text("Add this secret to an authenticator app:", color = MutedInk, fontSize = 12.sp)
+                    Text(secret, color = Ink, fontWeight = FontWeight.SemiBold)
+                    Button(
+                        onClick = { copyActivationCodeToClipboard(context, secret) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Copy authenticator secret") }
+                    Text("Then enter the six-digit code above and confirm setup.", color = MutedInk, fontSize = 12.sp)
+                    Button(
+                        onClick = vm::confirmMfaEnrollment,
+                        enabled = !state.isBusy && state.mfaCodeInput.length == 6 && state.mfaCodeInput.all { it in '0'..'9' },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Confirm MFA setup") }
+                }
+            }
+
+            if (state.mfaRecoveryCodes.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                Text("One-time recovery codes — save them now", fontWeight = FontWeight.SemiBold, color = Ink)
+                Text(state.mfaRecoveryCodes.joinToString(separator = "\n"), color = Ink, fontSize = 12.sp)
+                Button(
+                    onClick = {
+                        copyActivationCodeToClipboard(context, state.mfaRecoveryCodes.joinToString(separator = "\n"))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Copy recovery codes") }
+                Button(onClick = vm::clearMfaRecoveryCodes, modifier = Modifier.fillMaxWidth()) {
+                    Text("I have saved the codes")
+                }
+            }
+
             state.errorBanner?.let { InlineNotice(it, true) }
             state.statusBanner?.let { InlineNotice(it, false) }
         }
