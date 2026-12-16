@@ -3843,3 +3843,108 @@ def test_registered_device_key_reuse_requires_fresh_activation_proof_and_preserv
             assert verifier_calls["count"] == 1
     finally:
         get_settings.cache_clear()
+
+
+def test_lost_global_ban_recovery_response_keeps_binding_revoked(monkeypatch):
+    _configure_android_key_attestation_for_test = _configure_android_attestation_for_test
+    _configure_android_key_attestation_for_test(monkeypatch)
+    get_settings.cache_clear()
+
+    try:
+        with TestClient(app) as client:
+            owner_token = _owner_login(client)
+            document_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+            private_key, public_key = _generate_ec_keypair()
+            _key, fingerprint = main_module.parse_and_validate_ec_p256_public_key(public_key)
+            now = datetime.now(timezone.utc)
+            challenge_bytes = os.urandom(32)
+
+            with SessionLocal() as db:
+                document = db.get(Document, document_id)
+                activation = db.scalar(
+                    select(ActivationCode).where(
+                        ActivationCode.code_hash == main_module.hash_activation_code(
+                            activation_code, get_settings().activation_pepper_bytes
+                        )
+                    )
+                )
+                assert document is not None
+                assert activation is not None
+                document.global_ban_recovery_fingerprint = fingerprint
+                activation.required_key_fingerprint = fingerprint
+                activation.is_consumed = True
+                activation.consumed_at = now
+
+                pending_binding = DeviceBinding(
+                    document_id=document.id,
+                    activation_code_id=activation.id,
+                    activation_ref=activation.activation_ref,
+                    public_key_spki_b64=public_key,
+                    key_fingerprint=fingerprint,
+                    key_algorithm="EC_P256_SHA256",
+                    key_security_level="UNKNOWN",
+                    key_attestation_status="LEGACY_TRUSTED",
+                    device_label="Same-key global-ban recovery",
+                    is_revoked=True,
+                    is_global_ban_recovery_pending=True,
+                    revoked_at=now,
+                    last_seen_at=now,
+                    access_expires_at=now,
+                )
+                db.add(pending_binding)
+                db.add(GlobalDeviceBan(
+                    key_fingerprint=fingerprint,
+                    reason="Previously banned device, Owner-approved recovery pending",
+                    banned_at=now - timedelta(hours=1),
+                    unbanned_at=now,
+                ))
+                db.flush()
+                challenge = DeviceAttestationChallenge(
+                    activation_code_id=activation.id,
+                    challenge_hash=hashlib.sha256(challenge_bytes).hexdigest(),
+                    is_consumed=True,
+                    expires_at=activation.expires_at,
+                    created_at=now,
+                )
+                db.add(challenge)
+                db.commit()
+                challenge_id = challenge.id
+                device_id = pending_binding.id
+
+            proof = base64.b64encode(
+                private_key.sign(challenge_bytes, ec.ECDSA(hashes.SHA256()))
+            ).decode("ascii")
+            retry = client.post(
+                "/api/v1/activate",
+                json={
+                    "activation_code": activation_code,
+                    "public_key_spki_b64": public_key,
+                    "key_algorithm": "EC_P256_SHA256",
+                    "key_security_level": "SOFTWARE",
+                    "device_label": "Same-key global-ban recovery",
+                    "attestation_challenge_id": challenge_id,
+                    "attestation_challenge_b64": base64.b64encode(challenge_bytes).decode("ascii"),
+                    "attestation_certificate_chain_b64": [],
+                    "attestation_proof_signature_b64": proof,
+                },
+            )
+            assert retry.status_code == 200, retry.text
+            result = retry.json()
+            assert result["device_id"] == device_id
+            assert result["global_ban_recovery_pending"] is True
+            assert result["access_token"] == ""
+
+            with SessionLocal() as db:
+                saved_binding = db.get(DeviceBinding, device_id)
+                assert saved_binding is not None
+                assert saved_binding.is_revoked is True
+                assert saved_binding.is_global_ban_recovery_pending is True
+                assert saved_binding.global_ban_recovery_confirmed_at is None
+                assert saved_binding.access_expires_at == saved_binding.created_at or saved_binding.access_expires_at is not None
+                assert (db.scalar(
+                    select(func.count(DocumentPreparation.id)).where(
+                        DocumentPreparation.device_id == device_id
+                    )
+                ) or 0) == 0
+    finally:
+        get_settings.cache_clear()
