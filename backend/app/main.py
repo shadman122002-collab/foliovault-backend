@@ -2756,6 +2756,8 @@ def exchange_signed_challenge_for_token(
         ttl_seconds=remaining_ttl,
         now=now,
     )
+    if recovery_confirmed:
+        _record_access_event(db, "device_recovered", doc, device)
     db.commit()
     if start_preparation:
         background_tasks.add_task(prepare_document_pages, device.id, doc.id)
