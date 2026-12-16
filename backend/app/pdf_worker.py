@@ -85,6 +85,26 @@ def _paint_diagonal_watermark(
     return white_bg
 
 
+def _bounded_render_scale(
+    points_width: float,
+    points_height: float,
+    dpi: int,
+    max_dimension: int,
+) -> float:
+    """Choose a render scale that never exceeds the configured pixel bound."""
+    dimensions = (points_width, points_height)
+    if any(not math.isfinite(value) or value <= 0 for value in dimensions):
+        raise ValueError("PDF page dimensions must be finite and positive.")
+    if dpi <= 0 or max_dimension <= 0:
+        raise ValueError("PDF render DPI and maximum dimension must be positive.")
+
+    requested_scale = min(dpi / 72.0, 3.0)
+    maximum_safe_scale = max_dimension / max(points_width, points_height)
+    # Do not impose a minimum scale: extremely large pages must be reduced
+    # below 0.25 when required to keep raster dimensions within max_dimension.
+    return min(requested_scale, maximum_safe_scale)
+
+
 def _run() -> int:
     header_line = sys.stdin.buffer.readline()
     if not header_line:
@@ -134,11 +154,7 @@ def _run() -> int:
         page = pdf[page_number - 1]
         try:
             pts_w, pts_h = page.get_size()
-            scale = dpi / 72.0
-            est_max = max(pts_w * scale, pts_h * scale)
-            if est_max > max_dim and est_max > 0:
-                scale = scale * (max_dim / est_max)
-            scale = max(0.25, min(scale, 3.0))
+            scale = _bounded_render_scale(pts_w, pts_h, dpi, max_dim)
 
             bitmap = page.render(scale=scale)
             try:
