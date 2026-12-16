@@ -68,7 +68,7 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
                 proc = None
             raise
 
-        payload = (json.dumps(header) + "\\n").encode("utf-8") + pdf_bytes
+        payload = (json.dumps(header) + "\n").encode("utf-8") + pdf_bytes
         try:
             stdout, stderr = await asyncio.wait_for(
                 proc.communicate(input=payload),
