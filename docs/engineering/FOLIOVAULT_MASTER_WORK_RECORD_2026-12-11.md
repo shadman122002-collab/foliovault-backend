@@ -3924,3 +3924,16 @@ Main Validation Run #362 on commit `07b42b7760b64d927746b0928af2b62b3be32927` ag
 - Main Run #375 on exact head `a800066f5091107c7c87110bd6c73b74d5b9d0e5`: SQLite backend **72 passed, 3 skipped**; SQLite Alembic upgrade through `0016_schema_bridge` passed. PostgreSQL 18 API/security/concurrency suite **75 passed**; PostgreSQL Alembic upgrade through `0016_schema_bridge` passed. Both backend jobs completed successfully.
 - Android lint/Robolectric/debug APK job in Run #375 was still in progress at this record update. Android completion is not inferred.
 - No Neon staging migration/write, Render deployment/config mutation, PR merge, production operation, or UI redesign occurred. PR #8 remains Open / Draft / Unmerged.
+
+
+## 2026-12-16 — Main Run #375 full backend + Android build evidence
+
+- Run #375 (49714473203) on source/test head `a800066f5091107c7c87110bd6c73b74d5b9d0e5` completed successfully.
+- SQLite backend: **72 passed, 3 skipped**, 1 warning. Full SQLite Alembic chain completed through `0016_schema_bridge`.
+- PostgreSQL 18 backend: **75 passed**, 1 warning. PostgreSQL API/security/concurrency suite passed; PostgreSQL Alembic chain completed through `0016_schema_bridge`.
+- Android `:app:lintDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug`: BUILD SUCCESSFUL. Unit/Robolectric report: **34 tests, 0 failures, 0 errors, 0 skipped**. Lint: **0 errors, 41 warnings**. Instrumented test source compiled. Android unit and APK job completed successfully.
+- Debug APK uploaded as GitHub Actions artifact `foliovault-debug-apk`, artifact ID `16961755365`, from Run #375. ZIP contains `app-debug.apk` (58,039,080 bytes); SHA-256: `337de37f1f6e2ed7e040a93343202ed52b43190de7d89ecc597d71aadb17a902`. It was assembled with the ephemeral CI debug signing key, not a production release key.
+- Diagnostic artifact ID `16961970113` retained lint HTML/XML/SARIF/text and individual test XMLs. Warnings are primarily dependency-version notices plus a small number of source/manifest/target SDK suggestions; none are lint errors.
+- Run #375 did not execute the separate process-death lane; it was skipped by its trigger condition. A dedicated Android Global Device Ban process-death run was started on the subsequent harness commit `7892983cd9b4df6a1ffd3e7a38ba788773b209b1` (Run #7) and is being tracked separately.
+- Run #375 is a real successful build/test artifact, not a claim of final release readiness. Keep the debug APK as an intermediate validation artifact; final release packaging/signing remains a separate engineering step.
+- No staging/production DB write or migration, Render deployment/config change, PR merge, or UI redesign occurred.
