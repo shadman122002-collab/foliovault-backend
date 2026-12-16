@@ -50,17 +50,17 @@ class Settings(BaseSettings):
     AWS_SECRET_ACCESS_KEY: Optional[str] = None
     AWS_REGION: str = "us-east-2"
 
-    MAX_PDF_UPLOAD_BYTES: int = 20_971_520  # 20 MB
-    MAX_PDF_PAGES: int = 100
+    MAX_PDF_UPLOAD_BYTES: int = Field(default=20_971_520, ge=1, le=20_971_520)  # hard 20 MiB ceiling
+    MAX_PDF_PAGES: int = Field(default=100, ge=1, le=100)
     # Keep managed object storage below Neon Free's documented 5 GB/project limit,
     # leaving 1 GB headroom for untracked objects and provider-side overhead.
     MAX_MANAGED_STORAGE_BYTES: int = Field(default=4_000_000_000, ge=1_048_576, le=4_000_000_000)
-    RENDER_MAX_CONCURRENCY: int = 1
-    RENDER_TIMEOUT_SECONDS: int = 25
-    RENDER_WORKER_MEMORY_MB: int = 512
-    RENDER_WORKER_CPU_SECONDS: int = 15
-    RENDER_DPI: int = 150
-    RENDER_MAX_DIMENSION_PX: int = 3508
+    RENDER_MAX_CONCURRENCY: int = Field(default=1, ge=1, le=1)
+    RENDER_TIMEOUT_SECONDS: int = Field(default=25, ge=1, le=25)
+    RENDER_WORKER_MEMORY_MB: int = Field(default=512, ge=64, le=512)
+    RENDER_WORKER_CPU_SECONDS: int = Field(default=15, ge=1, le=15)
+    RENDER_DPI: int = Field(default=150, ge=72, le=150)
+    RENDER_MAX_DIMENSION_PX: int = Field(default=3508, ge=256, le=3508)
 
     TOKEN_TTL_SECONDS: int = 86_400  # 24 hours
     CHALLENGE_TTL_SECONDS: int = 120
