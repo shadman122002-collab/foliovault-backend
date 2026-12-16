@@ -62,10 +62,10 @@ class Settings(BaseSettings):
     RENDER_DPI: int = Field(default=150, ge=72, le=150)
     RENDER_MAX_DIMENSION_PX: int = Field(default=3508, ge=256, le=3508)
 
-    TOKEN_TTL_SECONDS: int = 86_400  # 24 hours
-    CHALLENGE_TTL_SECONDS: int = 120
-    REQUEST_POP_WINDOW_SECONDS: int = 60
-    REQUEST_NONCE_TTL_SECONDS: int = 180
+    TOKEN_TTL_SECONDS: int = Field(default=86_400, ge=60, le=86_400)  # Recipient access token: at most 24 hours
+    CHALLENGE_TTL_SECONDS: int = Field(default=120, ge=30, le=120)
+    REQUEST_POP_WINDOW_SECONDS: int = Field(default=60, ge=1, le=60)
+    REQUEST_NONCE_TTL_SECONDS: int = Field(default=180, ge=60, le=3_600)
     CORS_ORIGINS: str = ""
     RATE_LIMIT_ENABLED: bool = True
 
