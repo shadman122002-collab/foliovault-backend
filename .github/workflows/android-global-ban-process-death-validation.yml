@@ -1,5 +1,8 @@
 name: Android Global Device Ban process-death validation
 
+concurrency:
+  group: global-ban-process-death-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches:
