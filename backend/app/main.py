@@ -2492,6 +2492,178 @@ def create_activation_attestation_challenge(
     )
 
 
+def _recover_committed_attested_activation(
+    *,
+    body: ActivateRequest,
+    activation_hint: ActivationCode,
+    key_fingerprint: str,
+    db: Session,
+    settings: Settings,
+    background_tasks: BackgroundTasks,
+) -> ActivateResponse | None:
+    """Idempotently recover the response when the server committed but the client lost it.
+
+    The client must prove possession of the same attested signing key over the original
+    server challenge. A copied activation code and public certificate chain are insufficient.
+    """
+    if not settings.android_key_attestation_required or not activation_hint.is_consumed:
+        return None
+
+    doc = db.scalar(
+        select(Document)
+        .where(Document.id == activation_hint.document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    activation = db.scalar(
+        select(ActivationCode)
+        .where(ActivationCode.id == activation_hint.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if activation is None or not activation.is_consumed:
+        db.rollback()
+        return None
+
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(
+            DeviceBinding.activation_code_id == activation.id,
+            DeviceBinding.key_fingerprint == key_fingerprint,
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if device is None:
+        db.rollback()
+        return None
+
+    if doc is None or device.document_id != doc.id or activation.document_id != doc.id:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "ACTIVATION_RECOVERY_CONFLICT", "message": "The saved activation identity no longer matches this document."},
+        )
+    if activation.is_invalidated or not doc.is_enabled or doc.is_recipient_banned:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "ACTIVATION_RECOVERY_BLOCKED", "message": "The Owner's current document or activation policy blocks recovery."},
+        )
+    if device.is_revoked or device.is_global_ban_recovery_pending or device.is_document_banned:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "ACTIVATION_RECOVERY_BLOCKED", "message": "This device binding is revoked or restricted."},
+        )
+    if device.key_attestation_status not in {"VERIFIED_TEE", "VERIFIED_STRONGBOX"}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "ACTIVATION_RECOVERY_NOT_ATTESTED", "message": "Only the originally verified attested device can recover this activation."},
+        )
+
+    challenge_id = body.attestation_challenge_id
+    challenge_b64 = body.attestation_challenge_b64
+    proof_signature = body.attestation_proof_signature_b64
+    if not challenge_id or not challenge_b64 or not proof_signature:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "ACTIVATION_RECOVERY_PROOF_REQUIRED", "message": "A fresh proof of possession from the original attested device key is required."},
+        )
+    challenge = db.scalar(
+        select(DeviceAttestationChallenge)
+        .where(
+            DeviceAttestationChallenge.id == challenge_id,
+            DeviceAttestationChallenge.activation_code_id == activation.id,
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    try:
+        challenge_bytes = base64.b64decode(challenge_b64, validate=True)
+        saved_spki = base64.b64decode(device.public_key_spki_b64, validate=True)
+        submitted_spki = base64.b64decode(body.public_key_spki_b64, validate=True)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": "ACTIVATION_RECOVERY_PROOF_INVALID", "message": "The saved activation proof is malformed."},
+        ) from exc
+    if (
+        challenge is None
+        or not challenge.is_consumed
+        or len(challenge_bytes) != 32
+        or not hmac.compare_digest(hashlib.sha256(challenge_bytes).hexdigest(), challenge.challenge_hash)
+        or not hmac.compare_digest(saved_spki, submitted_spki)
+        or not verify_ecdsa_p256_signature(body.public_key_spki_b64, challenge_bytes, proof_signature)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "ACTIVATION_RECOVERY_PROOF_INVALID", "message": "The original activation challenge or device-key proof could not be verified."},
+        )
+
+    now = datetime.now(timezone.utc)
+    token, token_expires_at = issue_access_token(
+        device_id=device.id,
+        document_id=doc.id,
+        activation_ref=device.activation_ref,
+        signing_secret=settings.token_signing_secret,
+        ttl_seconds=settings.TOKEN_TTL_SECONDS,
+        now=now,
+    )
+    device.last_seen_at = now
+    device.access_expires_at = token_expires_at
+    prep = db.scalar(
+        select(DocumentPreparation)
+        .where(DocumentPreparation.device_id == device.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    should_prepare = prep is None
+    if should_prepare:
+        db.add(DocumentPreparation(
+            device_id=device.id,
+            document_id=doc.id,
+            status="pending",
+            total_pages=doc.page_count,
+            prepared_pages=0,
+            attempt_count=0,
+            created_at=now,
+            updated_at=now,
+        ))
+    db.add(SecurityAuditEvent(
+        event_type="ACTIVATION_RESPONSE_RECOVERED",
+        subject_type="device_binding",
+        subject_id=device.id,
+        key_fingerprint=device.key_fingerprint,
+        reason="The original verified attested device proved possession and recovered a lost activation response.",
+        created_at=now,
+    ))
+    db.commit()
+    if should_prepare:
+        background_tasks.add_task(prepare_document_pages, device.id, doc.id)
+
+    return ActivateResponse(
+        device_id=device.id,
+        activation_ref=device.activation_ref,
+        key_fingerprint=device.key_fingerprint,
+        key_security_level=device.key_security_level,  # type: ignore[arg-type]
+        access_token=token,
+        token_expires_at=token_expires_at,
+        global_ban_recovery_pending=False,
+        document=DocumentMetaResponse(
+            document_id=doc.id,
+            title=doc.title,
+            recipient_label=doc.recipient_label,
+            owner_note=doc.owner_note,
+            file_size_bytes=doc.file_size_bytes,
+            page_count=doc.page_count,
+            activation_ref=device.activation_ref,
+            is_enabled=doc.is_enabled,
+            folder_id=doc.folder_id,
+            folder_name=doc.folder.name if doc.folder else None,
+            created_at=ensure_utc(doc.created_at),
+            server_epoch_seconds=int(now.timestamp()),
+        ),
+    )
+
+
 @app.post("/api/v1/activate", response_model=ActivateResponse)
 @limiter.limit("10/minute")
 def activate_device(
