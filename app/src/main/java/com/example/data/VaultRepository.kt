@@ -24,13 +24,18 @@ import java.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
 import okhttp3.CacheControl
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
+import okhttp3.Response as OkHttpResponse
 import okio.Buffer
 import okio.BufferedSink
 import okio.ForwardingSink
@@ -56,6 +61,29 @@ private data class RecipientRequestProof(
     val nonce: String,
     val signature: String,
 )
+
+private suspend fun Call.awaitResponse(): OkHttpResponse =
+    suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation {
+            // A coroutine cancellation (page switch, Reader backgrounding,
+            // document unlink, or ViewModel clear) must abort the HTTP socket.
+            cancel()
+        }
+        enqueue(object : Callback {
+            override fun onFailure(call: Call, error: IOException) {
+                continuation.resumeWith(Result.failure(error))
+            }
+
+            override fun onResponse(call: Call, response: OkHttpResponse) {
+                continuation.resume(response) { _, value, _ ->
+                    // Prompt cancellation may win after the response arrives
+                    // but before the continuation consumes it. Do not leak the
+                    // response body/socket in that race.
+                    value.close()
+                }
+            }
+        })
+    }
 
 class VaultRepository(
     private val bindingStore: SecureBindingStore,
@@ -769,7 +797,7 @@ class VaultRepository(
             .build()
 
         return@withContext try {
-            httpClient.newCall(request).execute().use { resp ->
+            httpClient.newCall(request).awaitResponse().use { resp ->
                 if (!resp.isSuccessful) {
                     val err = persistGlobalBanOnRecipientFailure(
                         binding,
