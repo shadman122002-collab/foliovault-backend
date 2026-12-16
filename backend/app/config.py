@@ -72,6 +72,10 @@ class Settings(BaseSettings):
     @property
     def normalized_database_url(self) -> str:
         url = self.DATABASE_URL.strip()
+        if self._is_production() and url.lower().startswith("sqlite"):
+            raise ValueError("DATABASE_URL must use durable PostgreSQL in production; SQLite files are not persistent on ephemeral service storage.")
+        if not url:
+            raise ValueError("DATABASE_URL must not be blank.")
         if url.startswith("postgres://"):
             return url.replace("postgres://", "postgresql+psycopg://", 1)
         if url.startswith("postgresql://") and "+psycopg" not in url:
