@@ -4169,3 +4169,39 @@ This is not a valid current-source staging acceptance target. Do not deploy or m
 5. Owner MFA, activation/session, renewal and key-loss/reinstall flows still require staging E2E acceptance. Provision the MFA bootstrap secret only in the approved secret store; never commit or print it.
 
 **WS1 remains IN PROGRESS. WS2–WS9 remain NOT STARTED in this sequential pass.** No PR merge, production deployment, staging migration or data mutation occurred.
+
+
+---
+
+## 16 December 2026 — WS1 attestation recovery and current-head validation
+
+**Current feature-branch head:** 25f5dd9de22c5d6a59295986eca306c251ecf692  
+**PR #8:** Open / Draft / Unmerged.  
+**Execution order:** WS1 only; WS2–WS9 remain not started. UI/design remains suspended.
+
+### Additional source implementation and corrections
+
+- The Android client now persists the one-use activation challenge, original key identity, certificate chain and proof-only state in encrypted DataStore so interrupted activation can retry without silently replacing the Android Keystore alias.
+- The server issues fresh, short-lived proof-only challenges for an already registered key and requires a signature from that exact key. Recovery challenges are consumed once; replayed, expired, tampered or mismatched proofs are rejected.
+- The activation path preserves the original trust classification for an existing key. A client cannot upgrade a legacy binding to hardware-attested merely by submitting a new label or chain.
+- Commit ea279738b9ab125a2d7c273c651ee4548e7f507d repaired a missing Kotlin scope brace in the pending-attestation recovery branch, which had caused a compile failure on the preceding head.
+- Commit 25f5dd9de22c5d6a59295986eca306c251ecf692 corrected the activation-challenge endpoint to compare canonical SPKI bytes rather than passing a parsed cryptography public-key object to hmac.compare_digest. The previous backend run exposed this type mismatch in three recovery tests.
+- These changes are source implementation, not a claim of hardware-attestation acceptance.
+
+### Current exact-head verification
+
+- Main Validation Run 49831857491, exact head 25f5dd9de22c5d6a59295986eca306c251ecf692: PostgreSQL 18 job completed successfully; SQLite/backend Docker smoke and Android lint/Robolectric/debug APK jobs were still running at this update.
+- The Android security-runtime job was skipped by the workflow's push condition; it is not a runtime pass.
+- Dedicated Android 16 Global Device Ban/pending-state process-death Run 49831437545 was still running on ea279738. The Android client source under test is unchanged by the later backend-only SPKI correction. Do not mark the process-death acceptance verified until the seed, force-stop/package-presence and fresh-process verification steps are terminal and successful.
+- Earlier failures remain in history: the pre-fix Android compile failure on 5b69d75 and three backend SPKI-type failures are not erased. They are corrected in the later commits above; current-head rerun is pending.
+
+### Remaining WS1 acceptance blockers
+
+1. Inspect terminal exact-head Main Validation and dedicated process-death logs/artifacts.
+2. Validate real Android Key Attestation on a physical supported handset. Emulator labels or a debug signer do not prove TEE/StrongBox chain acceptance.
+3. The final production package ID and app-signing SHA-256 digest are not available. Do not invent either or use the development package / ephemeral CI signer as production identity.
+4. Render staging still points to legacy SH55052/foliovault-backend repositories/branches with auto-deploy disabled. Neon staging remains at 0015_capture_policy_state, while source migration head is 0020_android_key_attestation. No deployment, migration or data write was performed.
+5. Complete current-source Android ↔ staging API acceptance for Owner MFA, activation, session expiry, approval-based renewal, device-key loss/reinstall recovery and revocation after the correct staging lineage is established and authorized.
+6. Independent security assessment/retest and final release signing remain open.
+
+**Decision:** WS1 remains IN PROGRESS. Do not start WS2. No PR merge, production deploy, live migration, production secret change, destructive storage operation or release-signing operation occurred.
