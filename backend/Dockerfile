@@ -13,7 +13,7 @@ RUN gradle --no-daemon -p /src/android-keyattestation \
     -PKeyAttestationMavenRepo=/tmp/keyattestation-repo publish
 COPY attestation-verifier /src/foliovault-attestation
 RUN gradle --no-daemon -p /src/foliovault-attestation \
-    -PkeyAttestationRepository=/tmp/keyattestation-repo installDist
+    -PkeyAttestationRepository=/tmp/keyattestation-repo test installDist
 
 FROM eclipse-temurin:21-jre-jammy AS java-runtime
 

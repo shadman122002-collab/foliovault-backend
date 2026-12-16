@@ -28,7 +28,7 @@ private data class Request(
     val minimum_app_version: Long,
 )
 
-private data class Response(
+internal data class Response(
     val accepted: Boolean = false,
     val unavailable: Boolean = false,
     val key_attestation_status: String? = null,
@@ -54,23 +54,59 @@ private fun verify(request: Request): Response {
         !request.expected_signer_sha256.matches(Regex("^[0-9a-fA-F]{64}$")) ||
         request.minimum_app_version < 1) return Response(accepted = false)
 
-    val challenge = Base64.getDecoder().decode(request.challenge_b64)
+    val challenge = try {
+        Base64.getDecoder().decode(request.challenge_b64)
+    } catch (_: IllegalArgumentException) {
+        return Response(accepted = false)
+    }
     if (challenge.size != 32) return Response(accepted = false)
+
+    return verifyCertificateChain(
+        certificateChainB64 = request.certificate_chain_b64,
+        challenge = challenge,
+        expectedPackageName = request.expected_package_name,
+        expectedSignerSha256 = request.expected_signer_sha256,
+        minimumAppVersion = request.minimum_app_version,
+        revokedSerialsSource = ::getGoogleRevocationStatusFromWeb,
+        verificationInstant = Instant::now,
+    )
+}
+
+/**
+ * Shared verifier core. The production JSON boundary above enforces a 32-byte
+ * server challenge and a positive release minimum-version. This core is also
+ * exercised against Google's pinned real-certificate test fixtures, whose
+ * historical sample challenges and package versions are intentionally older.
+ */
+internal fun verifyCertificateChain(
+    certificateChainB64: List<String>,
+    challenge: ByteArray,
+    expectedPackageName: String,
+    expectedSignerSha256: String,
+    minimumAppVersion: Long,
+    revokedSerialsSource: () -> Set<String>,
+    verificationInstant: () -> Instant,
+): Response {
+    if (certificateChainB64.size !in 2..8 || expectedPackageName.isBlank() ||
+        expectedSignerSha256.length != 64 ||
+        !expectedSignerSha256.matches(Regex("^[0-9a-fA-F]{64}$")) ||
+        minimumAppVersion < 0 || challenge.isEmpty()) return Response(accepted = false)
+
     val factory = CertificateFactory.getInstance("X.509")
-    val chain = request.certificate_chain_b64.map { encoded ->
+    val chain = certificateChainB64.map { encoded ->
         val der = Base64.getDecoder().decode(encoded)
         require(der.isNotEmpty() && der.size <= 15_000)
         factory.generateCertificate(ByteArrayInputStream(der)) as X509Certificate
     }
-    val signerDigest = request.expected_signer_sha256.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+    val signerDigest = expectedSignerSha256.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
     val expectedAppId = AttestationApplicationId(
-        packages = setOf(AttestationPackageInfo(request.expected_package_name, BigInteger.valueOf(request.minimum_app_version))),
+        packages = setOf(AttestationPackageInfo(expectedPackageName, BigInteger.valueOf(minimumAppVersion))),
         signatures = setOf(ByteString.copyFrom(signerDigest)),
     )
     val verifier = Verifier(
         GoogleTrustAnchors,
-        ::getGoogleRevocationStatusFromWeb,
-        { Instant.now() },
+        revokedSerialsSource,
+        verificationInstant,
         expectedAppId,
         ConstraintConfig(attestationApplicationId = AttestationApplicationIdConstraint.STRICT),
     )
