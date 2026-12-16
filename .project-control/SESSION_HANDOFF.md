@@ -489,3 +489,15 @@ This section is the latest authority and supersedes earlier execution-order inst
 - APK artifact ID `16961755365`; package file `app-debug.apk`; 58,039,080 bytes; SHA-256 `337de37f1f6e2ed7e040a93343202ed52b43190de7d89ecc597d71aadb17a902`. This is ephemeral-CI-signed debug output, not final release signing.
 - Hardened `.github/scripts/android-global-ban-process-death-validation.sh` to assert both target and instrumentation APK packages remain installed after force-stop and before fresh-process verification. Commit `7892983cd9b4df6a1ffd3e7a38ba788773b209b1` triggers dedicated process-death Run #7.
 - Run #7 and Main Run #376 are running. Next: inspect process-death seed → force-stop → fresh-process verify logs and Main Run #376 backend/PostgreSQL/Android results. Preserve evidence and continue functional gaps; no live migration/deploy or UI redesign.
+
+
+## 2026-12-16 — latest durable source handoff
+
+- Repository: `shadman122008/foliovault-backend`; branch: `work/folio-ui-source-completion-20261209`; PR #8 open/draft/unmerged; live HEAD at this handoff: `0886826f35f3da5d44461d6883be34522577eee6`.
+- User scope remains: complete all non-UI engineering/functionality work; UI redesign is deferred. Do not report small progress updates as task completion.
+- Global Device Ban force-stop/fresh-process emulator test Run #12 (`49722162745`, job `153168066294`, SHA `740b3d...`) succeeded: seed `OK (1 test)`; both packages remained installed after force-stop; fresh instrumentation verify `OK (1 test)`; artifact `16965455663`.
+- Functional fixes in this batch: chat moderation first-insert race; PDF-preparation retry cap/fencing and simultaneous job creation; folder activation-code original-device recovery-lock bypass. Source/test commits and details are in the Master Work Record and Task Ledger.
+- Main Run #449 (`49724289711`) on exact current head `0886826f...` is queued; job IDs SQLite `153175019883`, PostgreSQL 18 `153175020187`, Android `153175021002`. Verify logs/results after it starts and completes; don't infer a pass from queued jobs.
+- Run #375 (`49714473203`) remains successful only for its older source checkpoint `a800066f...`: SQLite 72 passed / 3 skipped; PostgreSQL 18 75 passed; migrations through 0016 passed; Android 34 passed; lint 0 errors / 41 warnings; debug APK uploaded. It is not validation of later source changes.
+- Do not merge PR #8, deploy Render, migrate/write Neon staging/production, change secrets, delete stored objects, generate/rotate release signing keys, or resume UI redesign without separate authorization.
+- Next task: validate Main Run #449 on its exact head; fix any evidenced test/build failure; then continue single-threaded functional/security audit. No user-facing completion claim until the non-UI engineering work is actually finished.
