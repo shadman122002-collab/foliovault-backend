@@ -321,14 +321,17 @@ def test_postgres_concurrent_owner_credential_rotations_allow_only_one_winner():
             ).all()
             assert len(active_credentials) == 1
             assert active_credentials[0].version == 2
+            active_hash = active_credentials[0].password_hash
             active_sessions = db.scalars(
                 select(OwnerSession).where(OwnerSession.is_revoked.is_(False))
             ).all()
             assert len(active_sessions) == 1
             assert active_sessions[0].credential_id == active_credentials[0].id
 
-        winner_passphrase = first_new if verify_owner_secret(first_new, active_credentials[0].password_hash) else second_new
-        assert verify_owner_secret(winner_passphrase, active_credentials[0].password_hash)
+        first_won = verify_owner_secret(first_new, active_hash)
+        second_won = verify_owner_secret(second_new, active_hash)
+        assert first_won != second_won
+        winner_passphrase = first_new if first_won else second_new
         winner_login = client.post(
             "/api/v1/owner/auth/login",
             json={"passphrase": winner_passphrase},
