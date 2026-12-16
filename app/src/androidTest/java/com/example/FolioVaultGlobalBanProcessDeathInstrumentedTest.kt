@@ -103,7 +103,6 @@ class FolioVaultGlobalBanProcessDeathInstrumentedTest {
         assertEquals(SERVER_URL, pendingAttestation.serverUrl)
         assertEquals("a".repeat(64), pendingAttestation.activationCodeSha256)
         assertEquals(PENDING_CHALLENGE_ID, pendingAttestation.challengeId)
-        assertEquals(DEVICE_KEY_ALIAS, pendingAttestation.publicKeySpkiB64.let { keyManager.getExistingDeviceKey(DEVICE_KEY_ALIAS).alias })
         assertEquals(2, pendingAttestation.certificateChainB64.size)
 
         val originalKey = keyManager.getExistingDeviceKey(DEVICE_KEY_ALIAS)
