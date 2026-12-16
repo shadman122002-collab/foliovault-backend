@@ -1847,6 +1847,96 @@ def test_global_device_ban_blocks_other_document_grants_and_activation_until_unb
 
 
 
+
+
+def test_global_device_ban_cancels_pending_renewals_for_every_matching_grant():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        private_key, public_key = _generate_ec_keypair()
+        first_doc, first_device, _ = _activate_document_with_key(
+            client, owner_token, public_key, "Global-ban renewal first grant"
+        )
+        second_doc, second_device, _ = _activate_document_with_key(
+            client, owner_token, public_key, "Global-ban renewal second grant"
+        )
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        now = datetime.now(timezone.utc)
+        pending_ids = {}
+
+        with SessionLocal() as db:
+            for device_id, document_id in (
+                (first_device, first_doc),
+                (second_device, second_doc),
+            ):
+                item = RenewalRequest(
+                    device_id=device_id,
+                    document_id=document_id,
+                    status="pending",
+                    requested_at=now,
+                    decision_deadline=now + timedelta(hours=24),
+                )
+                db.add(item)
+                db.flush()
+                pending_ids[device_id] = item.id
+                db.add(VaultNotification(
+                    device_id=device_id,
+                    audience="owner",
+                    notification_type="RENEWAL_REQUESTED",
+                    title="24-hour access renewal requested",
+                    body="A test Recipient requested renewed document access.",
+                    related_id=item.id,
+                    created_at=now,
+                ))
+            db.commit()
+
+        banned = client.post(
+            f"/api/v1/owner/devices/{first_device}/global-ban",
+            headers=owner_headers,
+        )
+        assert banned.status_code == 200, banned.text
+
+        with SessionLocal() as db:
+            for device_id, renewal_id in pending_ids.items():
+                renewal = db.get(RenewalRequest, renewal_id)
+                assert renewal is not None
+                assert renewal.status == "cancelled"
+                assert renewal.decided_at is not None
+                assert renewal.decided_by_owner_session_id is not None
+                owner_notice = db.scalar(
+                    select(VaultNotification).where(
+                        VaultNotification.related_id == renewal_id,
+                        VaultNotification.device_id == device_id,
+                        VaultNotification.audience == "owner",
+                        VaultNotification.notification_type == "RENEWAL_REQUESTED",
+                    )
+                )
+                assert owner_notice is not None and owner_notice.read_at is not None
+                recipient_notice = db.scalar(
+                    select(VaultNotification).where(
+                        VaultNotification.related_id == renewal_id,
+                        VaultNotification.device_id == device_id,
+                        VaultNotification.audience == "recipient",
+                        VaultNotification.notification_type == "RENEWAL_CANCELLED",
+                    )
+                )
+                assert recipient_notice is not None
+                audit = db.scalar(
+                    select(SecurityAuditEvent).where(
+                        SecurityAuditEvent.event_type == "RENEWAL_CANCELLED_BY_GLOBAL_DEVICE_BAN",
+                        SecurityAuditEvent.subject_id == renewal_id,
+                    )
+                )
+                assert audit is not None
+
+        for renewal_id in pending_ids.values():
+            late_approval = client.post(
+                f"/api/v1/owner/renewal-requests/{renewal_id}/approve",
+                headers=owner_headers,
+            )
+            assert late_approval.status_code == 409
+            assert late_approval.json()["detail"]["code"] == "RENEWAL_ALREADY_DECIDED"
+
+
 def test_postgres_global_device_ban_serializes_concurrent_same_key_activation():
     # SQLite's locking model does not implement PostgreSQL advisory locks or
     # SELECT FOR UPDATE. This test is meaningful only in the PostgreSQL CI lane.
