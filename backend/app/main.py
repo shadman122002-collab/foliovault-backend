@@ -195,9 +195,17 @@ def _cancel_pending_renewals_for_device(
 class _OwnerUploadBodyLimitMiddleware:
     """Bound multipart request buffering before FastAPI parses UploadFile bodies."""
 
-    def __init__(self, app, *, max_body_bytes: int, max_concurrent_uploads: int = 1) -> None:
+    def __init__(
+        self,
+        app,
+        *,
+        max_body_bytes: int,
+        max_concurrent_uploads: int = 1,
+        request_body_timeout_seconds: float = 300.0,
+    ) -> None:
         self.app = app
         self.max_body_bytes = max_body_bytes
+        self.request_body_timeout_seconds = request_body_timeout_seconds
         self.upload_slots = asyncio.Semaphore(max_concurrent_uploads)
 
     async def _reject(self, scope, receive, send, *, status_code: int, code: str, message: str) -> None:
@@ -250,9 +258,13 @@ class _OwnerUploadBodyLimitMiddleware:
         try:
             buffered = bytearray()
             disconnected = False
+            body_deadline = asyncio.get_running_loop().time() + self.request_body_timeout_seconds
             try:
                 while True:
-                    message = await asyncio.wait_for(receive(), timeout=60.0)
+                    remaining = body_deadline - asyncio.get_running_loop().time()
+                    if remaining <= 0:
+                        raise asyncio.TimeoutError
+                    message = await asyncio.wait_for(receive(), timeout=min(60.0, remaining))
                     if message.get("type") == "http.disconnect":
                         disconnected = True
                         break
