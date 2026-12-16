@@ -2991,6 +2991,22 @@ def activate_device(
             detail={"code": "CODE_SUPERSEDED", "message": "This activation code has been replaced by a newer code."},
         )
     if activation.is_consumed:
+        committed_same_key = db.scalar(
+            select(DeviceBinding.id).where(
+                DeviceBinding.activation_code_id == activation.id,
+                DeviceBinding.key_fingerprint == key_fingerprint,
+            ).limit(1)
+        )
+        if settings.android_key_attestation_required and committed_same_key is not None:
+            # Another concurrent request committed this exact key while this
+            # request was waiting on the document/activation lock. The challenge
+            # update above is rolled back; the client can now obtain a fresh
+            # one-time recovery challenge instead of replaying its old signature.
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "ACTIVATION_RECOVERY_CHALLENGE_REQUIRED", "message": "This device activation committed concurrently. Request and sign a fresh one-time recovery challenge."},
+            )
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={"code": "CODE_ALREADY_USED", "message": "Activation code has already been used on a device."},
