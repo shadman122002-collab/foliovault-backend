@@ -2479,7 +2479,9 @@ def create_activation_attestation_challenge(
     challenge = DeviceAttestationChallenge(
         activation_code_id=activation.id,
         challenge_hash=hashlib.sha256(challenge_bytes).hexdigest(),
-        expires_at=now + timedelta(seconds=120),
+        # Keep the proof recoverable for the lifetime of its single-use activation code.
+        # This avoids invalidating a key if Android is backgrounded or killed mid-activation.
+        expires_at=ensure_utc(activation.expires_at),
         created_at=now,
     )
     db.add(challenge)
@@ -2685,6 +2687,17 @@ def activate_device(
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "INVALID_PUBLIC_KEY", "message": str(exc)}) from exc
 
+    recovered_response = _recover_committed_attested_activation(
+        body=body,
+        activation_hint=activation_hint,
+        key_fingerprint=key_fingerprint,
+        db=db,
+        settings=settings,
+        background_tasks=background_tasks,
+    )
+    if recovered_response is not None:
+        return recovered_response
+
     prior_key_binding = db.scalar(
         select(DeviceBinding).where(DeviceBinding.key_fingerprint == key_fingerprint)
         .order_by(DeviceBinding.created_at.asc()).limit(1)
@@ -2722,18 +2735,21 @@ def activate_device(
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail={"code": "ATTESTATION_CHALLENGE_BYTES_INVALID", "message": "The challenge is malformed."}) from exc
         if len(challenge_bytes) != 32 or not hmac.compare_digest(hashlib.sha256(challenge_bytes).hexdigest(), challenge_record.challenge_hash):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "ATTESTATION_CHALLENGE_MISMATCH", "message": "The provided challenge does not match the server-issued challenge."})
-        consumed = db.execute(
-            update(DeviceAttestationChallenge).where(
-                DeviceAttestationChallenge.id == challenge_record.id,
-                DeviceAttestationChallenge.is_consumed.is_(False),
-                DeviceAttestationChallenge.expires_at > now_for_challenge,
-            ).values(is_consumed=True)
-        )
-        if consumed.rowcount != 1:
-            db.rollback()
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "ATTESTATION_CHALLENGE_INVALID", "message": "The challenge has already been consumed."})
-        db.commit()
+        if (
+            not body.attestation_proof_signature_b64
+            or not verify_ecdsa_p256_signature(
+                body.public_key_spki_b64,
+                challenge_bytes,
+                body.attestation_proof_signature_b64,
+            )
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": "DEVICE_ATTESTATION_PROOF_INVALID", "message": "The Android Keystore key did not prove possession of the attested private key."},
+            )
         try:
+            # Verify first. If the verifier or Google's revocation service is unavailable,
+            # the challenge remains unconsumed so the same device can retry safely.
             key_attestation_status = verify_android_key_attestation(
                 certificate_chain_b64=body.attestation_certificate_chain_b64,
                 challenge_b64=body.attestation_challenge_b64,
@@ -2743,7 +2759,20 @@ def activate_device(
         except AndroidAttestationRejected as exc:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "DEVICE_ATTESTATION_REJECTED", "message": "Android Key Attestation verification failed; the device key was not registered."}) from exc
         except AndroidAttestationUnavailable as exc:
+            db.rollback()
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail={"code": "DEVICE_ATTESTATION_UNAVAILABLE", "message": "The trusted verifier or Google revocation service is unavailable; activation remains blocked."}) from exc
+        consumed = db.execute(
+            update(DeviceAttestationChallenge).where(
+                DeviceAttestationChallenge.id == challenge_record.id,
+                DeviceAttestationChallenge.is_consumed.is_(False),
+                DeviceAttestationChallenge.expires_at > now_for_challenge,
+            ).values(is_consumed=True)
+        )
+        if consumed.rowcount != 1:
+            db.rollback()
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "ATTESTATION_CHALLENGE_INVALID", "message": "The challenge has already been consumed. Retry the activation only with the original attested device proof."})
+        # No intermediate commit: challenge consumption and DeviceBinding creation
+        # commit together below, so a crash cannot burn the challenge without a binding.
         verified_key_security_level = "STRONGBOX" if key_attestation_status == "VERIFIED_STRONGBOX" else "TEE"
 
     # Preserve the existing document -> activation-code lock order below.
