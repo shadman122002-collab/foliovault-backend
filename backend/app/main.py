@@ -1645,50 +1645,54 @@ def owner_ban_document_grant(
     )
     if document is None:
         raise HTTPException(status_code=404, detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."})
-    device = db.scalar(
+    document_devices = db.scalars(
         select(DeviceBinding)
-        .where(DeviceBinding.id == device_id)
+        .where(DeviceBinding.document_id == document.id)
+        .order_by(DeviceBinding.id)
         .with_for_update()
         .execution_options(populate_existing=True)
-    )
-    if device is None or device.document_id != document.id:
+    ).all()
+    device = next((binding for binding in document_devices if binding.id == device_id), None)
+    if device is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
-    if not document.is_recipient_banned:
-        now = datetime.now(timezone.utc)
-        document.is_recipient_banned = True
-        document.recipient_banned_at = now
-        document.recipient_ban_reason = "Owner security policy"
-        device.is_document_banned = True
-        device.document_banned_at = now
-        device.document_ban_reason = document.recipient_ban_reason
+
+    now = datetime.now(timezone.utc)
+    document.is_recipient_banned = True
+    document.recipient_banned_at = document.recipient_banned_at or now
+    document.recipient_ban_reason = document.recipient_ban_reason or "Owner security policy"
+    for binding in document_devices:
+        binding.is_document_banned = True
+        binding.document_banned_at = binding.document_banned_at or now
+        binding.document_ban_reason = document.recipient_ban_reason
         preparation = db.scalar(
             select(DocumentPreparation)
-            .where(DocumentPreparation.device_id == device.id)
+            .where(DocumentPreparation.device_id == binding.id)
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
         if preparation is not None and preparation.status in {"pending", "processing"}:
             preparation.status = "cancelled"
             preparation.worker_token = None
             preparation.last_error = "The Owner banned this document."
             preparation.updated_at = now
-        db.add(SecurityAuditEvent(
-            event_type="DOCUMENT_GRANT_BANNED",
-            subject_type="document",
-            subject_id=document.id,
-            key_fingerprint=device.key_fingerprint,
-            reason=document.recipient_ban_reason,
-            owner_session_id=owner.session.id,
-            created_at=now,
-        ))
-    _cancel_pending_renewals_for_device(
-        db,
-        device,
-        document,
-        owner,
-        datetime.now(timezone.utc),
-        event_type="RENEWAL_CANCELLED_BY_DOCUMENT_BAN",
-        reason="The Owner banned the document grant while renewal approval was pending.",
-    )
+        _cancel_pending_renewals_for_device(
+            db,
+            binding,
+            document,
+            owner,
+            now,
+            event_type="RENEWAL_CANCELLED_BY_DOCUMENT_BAN",
+            reason="The Owner banned the document while renewal approval was pending.",
+        )
+    db.add(SecurityAuditEvent(
+        event_type="DOCUMENT_GRANT_BANNED",
+        subject_type="document",
+        subject_id=document.id,
+        key_fingerprint=device.key_fingerprint,
+        reason=document.recipient_ban_reason,
+        owner_session_id=owner.session.id,
+        created_at=now,
+    ))
     db.commit()
     return OwnerActionResponse(status="document_grant_banned", affected_records=1)
 
