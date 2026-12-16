@@ -277,6 +277,64 @@ def test_owner_bootstrap_never_overwrites_db_and_rotates_atomically(monkeypatch)
 
 
 
+
+
+def test_postgres_concurrent_owner_credential_rotations_allow_only_one_winner():
+    if engine.dialect.name != "postgresql":
+        pytest.skip("PostgreSQL credential-rotation serialization test")
+
+    initial = "Correct-Horse-Battery-Staple-2026!"
+    first_new = "First-Rotated-Passphrase-2026!"
+    second_new = "Second-Rotated-Passphrase-2026!"
+
+    with TestClient(app) as client:
+        token = _owner_login(client, initial)
+        barrier = Barrier(3)
+
+        def rotate(new_passphrase: str):
+            barrier.wait(timeout=20)
+            return client.post(
+                "/api/v1/owner/auth/rotate",
+                headers={"Authorization": f"Bearer {token}"},
+                json={
+                    "current_passphrase": initial,
+                    "new_passphrase": new_passphrase,
+                },
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(rotate, first_new)
+            second = pool.submit(rotate, second_new)
+            barrier.wait(timeout=20)
+            responses = [first.result(timeout=45), second.result(timeout=45)]
+
+        assert sorted(response.status_code for response in responses) == [200, 401]
+        success = next(response for response in responses if response.status_code == 200)
+        loser = next(response for response in responses if response.status_code == 401)
+        assert loser.json()["detail"]["code"] == "OWNER_SESSION_REVOKED"
+        assert success.json()["credential_version"] == 2
+
+        with SessionLocal() as db:
+            active_credentials = db.scalars(
+                select(OwnerCredential).where(OwnerCredential.is_active.is_(True))
+            ).all()
+            assert len(active_credentials) == 1
+            assert active_credentials[0].version == 2
+            active_sessions = db.scalars(
+                select(OwnerSession).where(OwnerSession.is_revoked.is_(False))
+            ).all()
+            assert len(active_sessions) == 1
+            assert active_sessions[0].credential_id == active_credentials[0].id
+
+        winner_passphrase = first_new if verify_owner_secret(first_new, active_credentials[0].password_hash) else second_new
+        assert verify_owner_secret(winner_passphrase, active_credentials[0].password_hash)
+        winner_login = client.post(
+            "/api/v1/owner/auth/login",
+            json={"passphrase": winner_passphrase},
+        )
+        assert winner_login.status_code == 200
+
+
 def test_owner_session_has_fixed_24_hour_expiry_and_rejects_expired_token():
     with TestClient(app) as client:
         issued_before = datetime.now(timezone.utc)
