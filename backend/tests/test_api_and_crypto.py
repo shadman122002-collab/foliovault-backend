@@ -2164,6 +2164,74 @@ def test_chat_report_review_block_close_and_reopen_lifecycle():
         assert empty_queue.json()["reports"] == []
 
 
+
+
+def test_owner_folder_names_are_case_insensitively_unique_for_create_and_rename():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        suffix = uuid.uuid4().hex[:10]
+        first_name = f"Legal Folder {suffix}"
+        first = client.post("/api/v1/owner/folders", headers=owner_headers, json={"name": first_name})
+        assert first.status_code == 201, first.text
+
+        duplicate_create = client.post(
+            "/api/v1/owner/folders",
+            headers=owner_headers,
+            json={"name": first_name.swapcase()},
+        )
+        assert duplicate_create.status_code == 409, duplicate_create.text
+        assert duplicate_create.json()["detail"]["code"] == "FOLDER_NAME_EXISTS"
+
+        other = client.post(
+            "/api/v1/owner/folders",
+            headers=owner_headers,
+            json={"name": f"Other Folder {suffix}"},
+        )
+        assert other.status_code == 201, other.text
+        duplicate_rename = client.patch(
+            f"/api/v1/owner/folders/{other.json()['folder_id']}",
+            headers=owner_headers,
+            json={"name": first_name.upper()},
+        )
+        assert duplicate_rename.status_code == 409, duplicate_rename.text
+        assert duplicate_rename.json()["detail"]["code"] == "FOLDER_NAME_EXISTS"
+
+
+def test_postgres_concurrent_case_variant_folder_creates_have_one_winner():
+    if engine.dialect.name != "postgresql":
+        pytest.skip("PostgreSQL functional unique-index race test")
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        suffix = uuid.uuid4().hex[:10]
+        name = f"Concurrent Folder {suffix}"
+        barrier = Barrier(3)
+
+        def create_folder(candidate: str):
+            barrier.wait(timeout=20)
+            return client.post(
+                "/api/v1/owner/folders",
+                headers=owner_headers,
+                json={"name": candidate},
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(create_folder, name)
+            second = pool.submit(create_folder, name.swapcase())
+            barrier.wait(timeout=20)
+            responses = [first.result(timeout=45), second.result(timeout=45)]
+
+        assert sorted(response.status_code for response in responses) == [201, 409]
+        conflict = next(response for response in responses if response.status_code == 409)
+        assert conflict.json()["detail"]["code"] == "FOLDER_NAME_EXISTS"
+        with SessionLocal() as db:
+            folders = db.scalars(
+                select(Folder).where(func.lower(Folder.name) == name.lower())
+            ).all()
+            assert len(folders) == 1
+
+
 def test_owner_folder_rejects_mixed_recipient_upload_and_move():
     with TestClient(app) as client:
         owner_token = _owner_login(client)
