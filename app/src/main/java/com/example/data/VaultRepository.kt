@@ -73,7 +73,7 @@ class VaultRepository(
         .cache(null)
         .connectTimeout(25, TimeUnit.SECONDS)
         .readTimeout(65, TimeUnit.SECONDS)
-        .writeTimeout(65, TimeUnit.SECONDS)
+        .writeTimeout(300, TimeUnit.SECONDS)
         .build()
 
     @Volatile
