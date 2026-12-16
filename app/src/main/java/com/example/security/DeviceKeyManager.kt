@@ -52,6 +52,7 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
 
     override fun getOrCreateDeviceKey(alias: String): DeviceKeyMetadata {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        val aliasAlreadyExists = keyStore.containsAlias(alias)
         val existingEntry = try {
             keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry
         } catch (error: Exception) {
@@ -63,6 +64,11 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
                 throw DeviceKeyUnavailableException(cause = error)
             }
             throw error
+        }
+        if (aliasAlreadyExists && existingEntry == null) {
+            throw DeviceKeyUnavailableException(
+                "The Android Keystore alias exists but is not a recoverable private-key entry. Refusing to replace it.",
+            )
         }
         val keyPair: KeyPair = if (existingEntry != null) {
             KeyPair(existingEntry.certificate.publicKey, existingEntry.privateKey)
@@ -201,8 +207,19 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
 
     private fun generateEcP256KeyPair(alias: String, challenge: ByteArray? = null): KeyPair {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            try { return buildKeyPair(alias, true, challenge) } catch (_: Exception) {
-                // StrongBox is optional; preserve the same challenge for TEE fallback.
+            try {
+                return buildKeyPair(alias, true, challenge)
+            } catch (strongBoxError: Exception) {
+                // A failed StrongBox attempt may not be followed by overwriting an alias
+                // that the provider partially created. Only fall back when the alias is
+                // demonstrably absent and the original identity has not been materialized.
+                val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+                if (store.containsAlias(alias)) {
+                    throw DeviceKeyUnavailableException(
+                        "The StrongBox attempt left an Android Keystore alias behind. Refusing to replace or downgrade that identity.",
+                        strongBoxError,
+                    )
+                }
             }
         }
         return buildKeyPair(alias, false, challenge)
