@@ -34,6 +34,7 @@ from app.crypto import (  # noqa: E402
     verify_owner_secret,
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
+from app import mfa as mfa_module  # noqa: E402
 from app.chat_models import ChatConversation, ChatMessageRequest  # noqa: E402
 from app import main as main_module  # noqa: E402
 from app.main import app, limiter  # noqa: E402
@@ -54,6 +55,7 @@ from app.models import (  # noqa: E402
     GlobalDeviceBan,
     DocumentPreparation,
     OwnerCredential,
+    OwnerMfaRecoveryCode,
     OwnerSession,
     RenewalRequest,
     PreparedPage,
@@ -3455,3 +3457,129 @@ def test_folder_activation_batch_rejects_different_locked_device_identities():
         )
         assert denied.status_code == 409, denied.text
         assert denied.json()["detail"]["code"] == "FOLDER_RECOVERY_IDENTITY_MISMATCH"
+
+
+def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(monkeypatch):
+    monkeypatch.setenv("OWNER_MFA_REQUIRED", "true")
+    monkeypatch.setenv("OWNER_MFA_ENROLLMENT_SECRET", "test-owner-mfa-bootstrap-secret-32bytes-min")
+    get_settings.cache_clear()
+    original_time = mfa_module.time.time
+    frozen_time = int(original_time())
+
+    with TestClient(app) as client:
+        passphrase = "Correct-Horse-Battery-Staple-2026!"
+        blocked_login = client.post("/api/v1/owner/auth/login", json={"passphrase": passphrase})
+        assert blocked_login.status_code == 403
+        assert blocked_login.json()["detail"]["code"] == "OWNER_MFA_SETUP_REQUIRED"
+
+        denied = client.post(
+            "/api/v1/owner/auth/mfa/enroll",
+            json={"passphrase": passphrase, "bootstrap_secret": "wrong-bootstrap-secret-value-123456"},
+        )
+        assert denied.status_code == 401
+
+        enrollment = client.post(
+            "/api/v1/owner/auth/mfa/enroll",
+            json={
+                "passphrase": passphrase,
+                "bootstrap_secret": "test-owner-mfa-bootstrap-secret-32bytes-min",
+            },
+        )
+        assert enrollment.status_code == 200, enrollment.text
+        data = enrollment.json()
+        assert data["secret_base32"]
+        assert data["otpauth_uri"].startswith("otpauth://totp/FolioVault%20Owner?")
+        repeated = client.post(
+            "/api/v1/owner/auth/mfa/enroll",
+            json={
+                "passphrase": passphrase,
+                "bootstrap_secret": "test-owner-mfa-bootstrap-secret-32bytes-min",
+            },
+        )
+        assert repeated.json()["secret_base32"] == data["secret_base32"]
+
+        with SessionLocal() as db:
+            credential = db.scalar(select(OwnerCredential).where(OwnerCredential.is_active.is_(True)))
+            assert credential is not None
+            assert credential.mfa_secret_encrypted
+            assert data["secret_base32"] not in credential.mfa_secret_encrypted
+            assert credential.mfa_enabled is False
+
+        secret = mfa_module.base64.b32decode(data["secret_base32"] + "=" * ((8 - len(data["secret_base32"]) % 8) % 8))
+        invalid_confirmation = client.post(
+            "/api/v1/owner/auth/mfa/confirm",
+            json={"passphrase": passphrase, "totp_code": "000000"},
+        )
+        assert invalid_confirmation.status_code == 401
+
+        confirmation_code = mfa_module.generate_totp_code(secret, timestamp=frozen_time)
+        confirmed = client.post(
+            "/api/v1/owner/auth/mfa/confirm",
+            json={"passphrase": passphrase, "totp_code": confirmation_code},
+        )
+        assert confirmed.status_code == 200, confirmed.text
+        recovery_codes = confirmed.json()["recovery_codes"]
+        assert len(recovery_codes) == 10
+        assert len(set(recovery_codes)) == 10
+
+        replay = client.post(
+            "/api/v1/owner/auth/login",
+            json={"passphrase": passphrase, "mfa_code": confirmation_code},
+        )
+        assert replay.status_code == 401
+        assert replay.json()["detail"]["code"] == "OWNER_MFA_REQUIRED"
+
+        monkeypatch.setattr(mfa_module.time, "time", lambda: frozen_time + 30)
+        next_totp = mfa_module.generate_totp_code(secret, timestamp=frozen_time + 30)
+        login = client.post(
+            "/api/v1/owner/auth/login",
+            json={"passphrase": passphrase, "mfa_code": next_totp},
+        )
+        assert login.status_code == 200, login.text
+        auth = {"Authorization": f"Bearer {login.json()['session_token']}"}
+
+        rotated = client.post(
+            "/api/v1/owner/auth/rotate",
+            headers=auth,
+            json={
+                "current_passphrase": passphrase,
+                "new_passphrase": "New-Longer-Owner-Passphrase-2026!",
+            },
+        )
+        assert rotated.status_code == 200, rotated.text
+
+        with SessionLocal() as db:
+            credentials = db.scalars(
+                select(OwnerCredential).order_by(OwnerCredential.version.asc())
+            ).all()
+            assert len(credentials) == 2
+            assert credentials[0].mfa_enabled is True
+            assert credentials[1].mfa_enabled is True
+            assert credentials[1].mfa_secret_encrypted == credentials[0].mfa_secret_encrypted
+            remaining_codes = db.scalars(
+                select(OwnerMfaRecoveryCode).where(
+                    OwnerMfaRecoveryCode.owner_credential_id == credentials[1].id,
+                    OwnerMfaRecoveryCode.used_at.is_(None),
+                )
+            ).all()
+            assert len(remaining_codes) == 10
+
+        # An unused recovery code survives credential rotation and is consumed once.
+        recovery_login = client.post(
+            "/api/v1/owner/auth/login",
+            json={
+                "passphrase": "New-Longer-Owner-Passphrase-2026!",
+                "mfa_code": recovery_codes[0],
+            },
+        )
+        assert recovery_login.status_code == 200, recovery_login.text
+        reused_recovery = client.post(
+            "/api/v1/owner/auth/login",
+            json={
+                "passphrase": "New-Longer-Owner-Passphrase-2026!",
+                "mfa_code": recovery_codes[0],
+            },
+        )
+        assert reused_recovery.status_code == 401
+
+    get_settings.cache_clear()

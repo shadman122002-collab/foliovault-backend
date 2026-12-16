@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     ENV: str = "development"
     OWNER_BOOTSTRAP_SECRET: Optional[str] = None
     OWNER_BOOTSTRAP_SECRET_HASH: Optional[str] = None
+    OWNER_MFA_REQUIRED: bool = False
+    OWNER_MFA_ENROLLMENT_SECRET: Optional[str] = None
     MASTER_ENCRYPTION_KEY: Optional[str] = None
     ACTIVATION_HMAC_PEPPER: Optional[str] = None
     TOKEN_SIGNING_SECRET: Optional[str] = None
@@ -84,6 +86,16 @@ class Settings(BaseSettings):
 
     def _is_production(self) -> bool:
         return self.ENV.strip().lower() == "production"
+
+    @property
+    def owner_mfa_required(self) -> bool:
+        # Production cannot disable the second factor through an environment mistake.
+        return self._is_production() or self.OWNER_MFA_REQUIRED
+
+    @property
+    def owner_mfa_enrollment_secret(self) -> str | None:
+        value = (self.OWNER_MFA_ENROLLMENT_SECRET or "").strip()
+        return value if len(value) >= 32 else None
 
     @property
     def rate_limiting_enabled(self) -> bool:

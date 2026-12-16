@@ -1,6 +1,7 @@
 import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+import hmac
 import secrets
 import uuid
 
@@ -33,6 +34,16 @@ from app.crypto import (
     verify_owner_secret,
 )
 from app.database import Base, SessionLocal, engine, get_db
+from app.mfa import (
+    create_totp_secret,
+    decrypt_totp_secret,
+    encrypt_totp_secret,
+    generate_recovery_codes,
+    hash_recovery_code,
+    matching_totp_counter,
+    totp_secret_base32,
+    totp_uri,
+)
 from app.models import (
     AccessEvent,
     ActivationCode,
@@ -41,6 +52,7 @@ from app.models import (
     Document,
     Folder,
     OwnerCredential,
+    OwnerMfaRecoveryCode,
     OwnerSession,
     VaultNotification,
     DocumentPreparation,
@@ -78,6 +90,10 @@ from app.schemas import (
     OwnerDocumentItem,
     OwnerDocumentUploadResponse,
     OwnerLoginRequest,
+    OwnerMfaEnrollRequest,
+    OwnerMfaEnrollResponse,
+    OwnerMfaConfirmRequest,
+    OwnerMfaConfirmResponse,
     OwnerRotateRequest,
     OwnerSessionResponse,
     TokenExchangeRequest,
@@ -794,6 +810,149 @@ def owner_clear_audit_events(
     return OwnerActionResponse(status="cleared", affected_records=affected)
 
 
+@app.post("/api/v1/owner/auth/mfa/enroll", response_model=OwnerMfaEnrollResponse)
+@limiter.limit("3/hour")
+def owner_mfa_enroll(
+    request: Request,
+    body: OwnerMfaEnrollRequest,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    """Start first-time Owner TOTP enrollment; the independent bootstrap secret is required."""
+    bootstrap_secret = settings.owner_mfa_enrollment_secret
+    if bootstrap_secret is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "OWNER_MFA_ENROLLMENT_NOT_CONFIGURED", "message": "Owner MFA enrollment is not provisioned on the server."},
+        )
+    credential = db.scalar(
+        select(OwnerCredential)
+        .where(OwnerCredential.is_active.is_(True))
+        .order_by(OwnerCredential.version.desc())
+        .limit(1)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if credential is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "OWNER_AUTH_NOT_CONFIGURED", "message": "Owner bootstrap credential is not configured on the server."},
+        )
+    if (
+        not verify_owner_secret(body.passphrase, credential.password_hash)
+        or not hmac.compare_digest(body.bootstrap_secret, bootstrap_secret)
+    ):
+        db.add(SecurityAuditEvent(
+            event_type="OWNER_MFA_ENROLLMENT_FAILED",
+            subject_type="owner_credential",
+            subject_id=credential.id,
+            reason="Owner MFA enrollment credentials did not verify.",
+            created_at=datetime.now(timezone.utc),
+        ))
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "OWNER_MFA_ENROLLMENT_DENIED", "message": "Owner MFA enrollment could not be authorized."},
+        )
+    if credential.mfa_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "OWNER_MFA_ALREADY_ENABLED", "message": "Owner MFA is already enabled."},
+        )
+
+    now = datetime.now(timezone.utc)
+    setup_expires_at = credential.mfa_setup_expires_at
+    if credential.mfa_secret_encrypted and setup_expires_at is not None and ensure_utc(setup_expires_at) > now:
+        secret = decrypt_totp_secret(credential.mfa_secret_encrypted, settings.master_key_bytes)
+    else:
+        secret = create_totp_secret()
+        credential.mfa_secret_encrypted = encrypt_totp_secret(secret, settings.master_key_bytes)
+        credential.mfa_setup_expires_at = now + timedelta(minutes=15)
+        db.commit()
+        setup_expires_at = credential.mfa_setup_expires_at
+
+    encoded_secret = totp_secret_base32(secret)
+    return OwnerMfaEnrollResponse(
+        secret_base32=encoded_secret,
+        otpauth_uri=totp_uri(encoded_secret, "FolioVault Owner"),
+        expires_at=ensure_utc(setup_expires_at),
+    )
+
+
+@app.post("/api/v1/owner/auth/mfa/confirm", response_model=OwnerMfaConfirmResponse)
+@limiter.limit("5/minute")
+def owner_mfa_confirm(
+    request: Request,
+    body: OwnerMfaConfirmRequest,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    credential = db.scalar(
+        select(OwnerCredential)
+        .where(OwnerCredential.is_active.is_(True))
+        .order_by(OwnerCredential.version.desc())
+        .limit(1)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    now = datetime.now(timezone.utc)
+    if (
+        credential is None
+        or not verify_owner_secret(body.passphrase, credential.password_hash)
+        or credential.mfa_enabled
+        or not credential.mfa_secret_encrypted
+        or credential.mfa_setup_expires_at is None
+        or ensure_utc(credential.mfa_setup_expires_at) <= now
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "OWNER_MFA_SETUP_INVALID", "message": "Owner MFA enrollment is invalid or expired."},
+        )
+
+    secret = decrypt_totp_secret(credential.mfa_secret_encrypted, settings.master_key_bytes)
+    accepted_counter = matching_totp_counter(secret, body.totp_code)
+    if accepted_counter is None or (
+        credential.mfa_last_totp_counter is not None
+        and accepted_counter <= credential.mfa_last_totp_counter
+    ):
+        db.add(SecurityAuditEvent(
+            event_type="OWNER_MFA_ENROLLMENT_CONFIRM_FAILED",
+            subject_type="owner_credential",
+            subject_id=credential.id,
+            reason="Owner MFA enrollment code was invalid or replayed.",
+            created_at=now,
+        ))
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "OWNER_MFA_CODE_INVALID", "message": "The authenticator code is invalid or has already been used."},
+        )
+
+    credential.mfa_enabled = True
+    credential.mfa_enabled_at = now
+    credential.mfa_setup_expires_at = None
+    credential.mfa_last_totp_counter = accepted_counter
+    db.execute(delete(OwnerMfaRecoveryCode).where(
+        OwnerMfaRecoveryCode.owner_credential_id == credential.id
+    ))
+    recovery_codes = generate_recovery_codes()
+    for code in recovery_codes:
+        db.add(OwnerMfaRecoveryCode(
+            owner_credential_id=credential.id,
+            code_hash=hash_recovery_code(code, settings.activation_pepper_bytes),
+            created_at=now,
+        ))
+    db.add(SecurityAuditEvent(
+        event_type="OWNER_MFA_ENABLED",
+        subject_type="owner_credential",
+        subject_id=credential.id,
+        reason="Owner enabled authenticator-based multi-factor authentication and received one-time recovery codes.",
+        created_at=now,
+    ))
+    db.commit()
+    return OwnerMfaConfirmResponse(enabled_at=now, recovery_codes=recovery_codes)
+
+
 @app.post("/api/v1/owner/auth/login", response_model=OwnerSessionResponse)
 @limiter.limit("10/minute")
 def owner_login(
@@ -839,6 +998,68 @@ def owner_login(
         )
 
     now = datetime.now(timezone.utc)
+    if settings.owner_mfa_required and not cred.mfa_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "OWNER_MFA_SETUP_REQUIRED", "message": "Owner MFA enrollment is required before sign-in."},
+        )
+    if cred.mfa_enabled:
+        valid_mfa = False
+        if not cred.mfa_secret_encrypted:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={"code": "OWNER_MFA_CONFIGURATION_INVALID", "message": "Owner MFA configuration is incomplete; sign-in is blocked."},
+            )
+        supplied_code = (body.mfa_code or "").strip()
+        if len(supplied_code) == 6 and supplied_code.isascii() and supplied_code.isdigit():
+            mfa_secret = decrypt_totp_secret(cred.mfa_secret_encrypted, settings.master_key_bytes)
+            accepted_counter = matching_totp_counter(mfa_secret, supplied_code)
+            if accepted_counter is not None and (
+                cred.mfa_last_totp_counter is None or accepted_counter > cred.mfa_last_totp_counter
+            ):
+                cred.mfa_last_totp_counter = accepted_counter
+                valid_mfa = True
+        elif supplied_code:
+            recovery_hash = hash_recovery_code(supplied_code, settings.activation_pepper_bytes)
+            recovery_record = db.scalar(
+                select(OwnerMfaRecoveryCode)
+                .where(
+                    OwnerMfaRecoveryCode.owner_credential_id == cred.id,
+                    OwnerMfaRecoveryCode.code_hash == recovery_hash,
+                    OwnerMfaRecoveryCode.used_at.is_(None),
+                )
+                .with_for_update()
+            )
+            if recovery_record is not None:
+                consumed = db.execute(
+                    update(OwnerMfaRecoveryCode)
+                    .where(
+                        OwnerMfaRecoveryCode.id == recovery_record.id,
+                        OwnerMfaRecoveryCode.used_at.is_(None),
+                    )
+                    .values(used_at=now)
+                )
+                valid_mfa = consumed.rowcount == 1
+        if not valid_mfa:
+            db.add(SecurityAuditEvent(
+                event_type="OWNER_MFA_LOGIN_FAILED",
+                subject_type="owner_credential",
+                subject_id=cred.id,
+                reason="Owner login rejected; second-factor code was missing, invalid or replayed.",
+                created_at=now,
+            ))
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "OWNER_MFA_REQUIRED", "message": "A valid, unused authenticator or recovery code is required."},
+            )
+        db.add(SecurityAuditEvent(
+            event_type="OWNER_MFA_LOGIN_SUCCEEDED",
+            subject_type="owner_credential",
+            subject_id=cred.id,
+            reason="Owner second factor was verified.",
+            created_at=now,
+        ))
     # Product invariant: Owner sessions expire after exactly 24 hours; do not allow
     # deployment environment overrides to extend this privileged session window.
     expires_at = now + timedelta(hours=24)
@@ -1025,10 +1246,24 @@ def owner_rotate_credential(
         version=new_version,
         password_hash=new_hash,
         is_active=True,
+        mfa_secret_encrypted=active_credential.mfa_secret_encrypted,
+        mfa_enabled=active_credential.mfa_enabled,
+        mfa_enabled_at=active_credential.mfa_enabled_at,
+        mfa_last_totp_counter=active_credential.mfa_last_totp_counter,
         created_at=now,
     )
     db.add(new_cred)
     db.flush()
+    # MFA remains attached to the Owner identity across passphrase rotation.
+    # Transfer only unused one-time recovery codes to the new credential version.
+    db.execute(
+        update(OwnerMfaRecoveryCode)
+        .where(
+            OwnerMfaRecoveryCode.owner_credential_id == active_credential.id,
+            OwnerMfaRecoveryCode.used_at.is_(None),
+        )
+        .values(owner_credential_id=new_cred.id)
+    )
 
     new_session = OwnerSession(
         credential_id=new_cred.id,

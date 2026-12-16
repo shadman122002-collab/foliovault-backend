@@ -64,3 +64,29 @@ def test_production_configuration_rejects_ephemeral_sqlite_database():
 def test_production_configuration_normalizes_durable_postgres_url():
     production = Settings(_env_file=None, ENV="production", DATABASE_URL="postgres://db.example/folio")
     assert production.normalized_database_url == "postgresql+psycopg://db.example/folio"
+
+
+def test_production_owner_mfa_cannot_be_disabled_by_environment():
+    production = Settings(
+        _env_file=None,
+        ENV="production",
+        OWNER_MFA_REQUIRED=False,
+    )
+    development = Settings(
+        _env_file=None,
+        ENV="development",
+        OWNER_MFA_REQUIRED=False,
+    )
+    assert production.owner_mfa_required is True
+    assert development.owner_mfa_required is False
+
+
+def test_owner_mfa_enrollment_secret_requires_at_least_32_characters():
+    assert Settings(
+        _env_file=None,
+        OWNER_MFA_ENROLLMENT_SECRET="too-short",
+    ).owner_mfa_enrollment_secret is None
+    assert Settings(
+        _env_file=None,
+        OWNER_MFA_ENROLLMENT_SECRET="0123456789abcdef0123456789abcdef",
+    ).owner_mfa_enrollment_secret == "0123456789abcdef0123456789abcdef"

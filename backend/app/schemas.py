@@ -57,6 +57,28 @@ class SecurityAuditEventItem(BaseModel):
 
 class OwnerLoginRequest(BaseModel):
     passphrase: str = Field(..., min_length=8, max_length=256)
+    mfa_code: str | None = Field(default=None, min_length=6, max_length=32)
+
+
+class OwnerMfaEnrollRequest(BaseModel):
+    passphrase: str = Field(..., min_length=8, max_length=256)
+    bootstrap_secret: str = Field(..., min_length=32, max_length=256)
+
+
+class OwnerMfaEnrollResponse(BaseModel):
+    secret_base32: str
+    otpauth_uri: str
+    expires_at: datetime
+
+
+class OwnerMfaConfirmRequest(BaseModel):
+    passphrase: str = Field(..., min_length=8, max_length=256)
+    totp_code: str = Field(..., min_length=6, max_length=6, pattern=r"^[0-9]{6}$")
+
+
+class OwnerMfaConfirmResponse(BaseModel):
+    enabled_at: datetime
+    recovery_codes: list[str]
 
 
 class OwnerSessionResponse(BaseModel):
