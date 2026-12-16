@@ -70,13 +70,34 @@ def _enforce_language(db: Session, grant_id: str, sender_role: str, body: str, f
     )
     now = _now()
     if state is None:
-        state = ChatModerationState(
+        candidate = ChatModerationState(
             grant_id=grant_id, sender_role=sender_role, violation_count=0,
             permanently_banned=False, device_key_fingerprint=None,
             created_at=now, updated_at=now,
         )
-        db.add(state)
-        db.flush()
+        # FOR UPDATE cannot lock a row that does not exist. Use a savepoint for
+        # the first insert so a concurrent winner's unique-constraint conflict
+        # does not poison the outer request transaction. Then lock and update
+        # the winner's row so both first violations are counted exactly once.
+        try:
+            with db.begin_nested():
+                db.add(candidate)
+                db.flush()
+            state = candidate
+        except IntegrityError as insert_error:
+            state = db.scalar(
+                select(ChatModerationState)
+                .where(
+                    ChatModerationState.grant_id == grant_id,
+                    ChatModerationState.sender_role == sender_role,
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            if state is None:
+                # The insert failed for a reason other than the expected
+                # concurrent first-row creation race.
+                raise insert_error
     if state.permanently_banned:
         raise HTTPException(403, detail={"code": "CHAT_POLICY_BANNED", "message": "Messaging is blocked by Owner policy."})
     state.violation_count = (state.violation_count or 0) + 1
