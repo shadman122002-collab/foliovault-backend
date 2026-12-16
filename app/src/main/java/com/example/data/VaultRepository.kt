@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
 import com.example.security.DeviceKeyUnavailableException
+import com.example.security.DeviceKeyMetadata
 import com.example.security.LocalBindingKeyUnavailableException
 import com.example.security.LocalBindingDataUnavailableException
 import com.example.security.LocalBindingRecordNoLongerExistsException
@@ -420,6 +421,7 @@ class VaultRepository(
         // challenge is not embedded into the old key's immutable certificate; the
         // backend accepts it only for the exact public key it already has on record.
         val keyMeta = try {
+            var recoveredDeviceKey: DeviceKeyMetadata? = null
             if (savedPending != null) {
                 if (savedPending.expiresAtEpochSeconds <= System.currentTimeMillis() / 1000L) {
                     if (!savedPending.requiresCertificateAttestation) {
@@ -452,7 +454,7 @@ class VaultRepository(
                 }
 
                 val existingKey = keyManager.getExistingDeviceKeyIfPresent()
-                if (savedPending.requiresCertificateAttestation) {
+                recoveredDeviceKey = if (savedPending.requiresCertificateAttestation) {
                     if (existingKey == null && (savedPending.publicKeySpkiB64 != null || hasExistingServerIdentity)) {
                         return@withContext VaultResult.Failure(
                             "PENDING_ATTESTATION_KEY_LOST",
@@ -621,6 +623,11 @@ class VaultRepository(
                 } else {
                     existing ?: keyManager.getOrCreateDeviceKey()
                 }
+            } else {
+                recoveredDeviceKey ?: return@withContext VaultResult.Failure(
+                    "PENDING_ATTESTATION_RECOVERY_INCOMPLETE",
+                    "The encrypted pending attestation proof could not be recovered for the original Android Keystore key. No replacement key was created.",
+                )
             }
         } catch (_: DeviceKeyUnavailableException) {
             return@withContext VaultResult.Failure(
