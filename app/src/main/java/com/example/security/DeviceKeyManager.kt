@@ -88,14 +88,18 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
             throw DeviceKeyUnavailableException("A fresh 32-byte Android Key Attestation challenge is required.")
         }
         val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        // This is used only before any local grant or global-ban marker exists.
-        if (store.containsAlias(alias)) store.deleteEntry(alias)
+        // Never replace an existing installation identity here. It may be the only
+        // remaining proof of a prior server-side ban or grant after local-data loss.
+        if (store.containsAlias(alias)) {
+            throw DeviceKeyUnavailableException(
+                "An existing device key is present without a recoverable local grant. Refusing to replace its identity.",
+            )
+        }
         val pair = generateEcP256KeyPair(alias, challenge)
         val chain = store.getCertificateChain(alias)?.map { Base64.encodeToString(it.encoded, Base64.NO_WRAP) }
-            ?: throw DeviceKeyUnavailableException("Android Keystore returned no attestation certificate chain.")
-        if (chain.size !in 2..8) {
+        if (chain == null || chain.size !in 2..8) {
             store.deleteEntry(alias)
-            throw DeviceKeyUnavailableException("Android Key Attestation certificate chain is incomplete.")
+            throw DeviceKeyUnavailableException("Android Key Attestation certificate chain is missing or incomplete.")
         }
         val encoded = pair.public.encoded
         val metadata = DeviceKeyMetadata(alias, Base64.encodeToString(encoded, Base64.NO_WRAP),
