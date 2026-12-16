@@ -54,6 +54,10 @@ jobs:
           rm -f folio_migrations_ci.db
           DATABASE_URL=sqlite:///./folio_migrations_ci.db alembic upgrade head
 
+      - name: Build and boot production Docker image
+        working-directory: .
+        run: bash .github/scripts/backend-container-smoke.sh
+
   backend-postgres:
     if: inputs.run_final_tests == true
     runs-on: ubuntu-latest
