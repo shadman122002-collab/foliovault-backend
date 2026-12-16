@@ -98,7 +98,7 @@ def test_upload_body_limit_replays_a_bounded_request_body_once():
             await send({"type": "http.response.body", "body": b"ok", "more_body": False})
 
         middleware = _OwnerUploadBodyLimitMiddleware(app, max_body_bytes=5)
-        await middleware(_scope(content_length=5), receive, response.append)
+        await middleware(_scope(content_length=5), receive, send)
         assert _response_status(response) == 200
         assert app_body == b"abcde"
 
