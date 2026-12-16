@@ -3846,8 +3846,7 @@ def test_registered_device_key_reuse_requires_fresh_activation_proof_and_preserv
 
 
 def test_lost_global_ban_recovery_response_keeps_binding_revoked(monkeypatch):
-    _configure_android_key_attestation_for_test = _configure_android_attestation_for_test
-    _configure_android_key_attestation_for_test(monkeypatch)
+    _configure_android_attestation_for_test(monkeypatch)
     get_settings.cache_clear()
 
     try:
@@ -3940,7 +3939,7 @@ def test_lost_global_ban_recovery_response_keeps_binding_revoked(monkeypatch):
                 assert saved_binding.is_revoked is True
                 assert saved_binding.is_global_ban_recovery_pending is True
                 assert saved_binding.global_ban_recovery_confirmed_at is None
-                assert saved_binding.access_expires_at == saved_binding.created_at or saved_binding.access_expires_at is not None
+                assert saved_binding.access_expires_at is not None
                 assert (db.scalar(
                     select(func.count(DocumentPreparation.id)).where(
                         DocumentPreparation.device_id == device_id
