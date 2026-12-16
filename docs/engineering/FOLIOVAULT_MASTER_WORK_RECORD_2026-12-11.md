@@ -4048,3 +4048,40 @@ Main Validation run 49736066569 on 14d2636b2b86de9eca3b28505799c2f81a4e3d85:
 - Independent security review and Android Key Attestation/stronger device identity remain outstanding. Current Global Device Ban is scoped to the registered signing-key identity; it is not an Android OS-level or guaranteed physical-handset block.
 - A final release-signed APK has not been produced. Current CI debug APK uses an ephemeral CI key; release signing-key custody/authorization is not available in this work session.
 - No merge, production deploy/migration, secret change or final-release claim until applicable gates are satisfied.
+
+ 
+## 2026-12-16 — terminal validation closure (documentation-only follow-up)
+
+**Previously observed PR head:** `82374c78f5066629a0cf26130af521ca279b4da8` (PR #8 Open/Draft/Unmerged).  
+**Validated application/backend source head:** `14d2636b2b86de9eca3b28505799c2f81a4e3d85`.
+
+A GitHub compare of `14d2636b` to `82374c78` reports exactly one descendant commit and only four documentation/control-file changes: `.project-control/SESSION_HANDOFF.md`, `.project-control/TASK_LEDGER.md`, `docs/engineering/FOLIOVAULT_MASTER_WORK_RECORD_2026-12-11.md`, and `docs/master-problem-completion-checklist.md`. No application, backend, migration, test, or workflow source changed. Therefore the run below validates the application/backend source represented by the current PR head, while this is explicitly **source-equivalent evidence, not a workflow run whose recorded head SHA is 82374c78**.
+
+### Terminal CI evidence
+
+- Main Validation Run #465 / `49736066569`, head `14d2636b`: **completed / success**.
+- SQLite backend: **136 passed, 7 skipped, 2 warnings**.
+- PostgreSQL 18 backend: **143 passed, 2 warnings**.
+- Fresh SQLite and PostgreSQL 18 Alembic upgrades through `0018_access_history`: passed.
+- Production Docker image build/start, Alembic startup and API health smoke: passed.
+- Android Gradle job: **completed / success**. The job ran `lintDebug`, `testDebugUnitTest`, `compileDebugAndroidTestKotlin` and `assembleDebug`; Gradle reported `BUILD SUCCESSFUL`. Android diagnostics artifact ID: `16970732494`. Debug APK artifact ID: `16971051863` (ephemeral CI debug signing; not a release-signed APK).
+- Separate Android Global Device Ban process-death Run #18 / `49736066503`, same source head: **completed / success**. Seed instrumentation returned `OK (1 test)`; the workflow force-stopped the app, verified package installation and then fresh-process verification returned `OK (1 test)`. Diagnostics artifact ID: `16971207228`.
+- Android UI acceptance workflow #1281/#1282 was skipped as intended while UI redesign/visual acceptance remains deferred. A skipped UI-acceptance workflow is not a visual pass.
+- The terminal job logs and workflow artifact inventory were inspected after completion. Older `in_progress` notes in this record are historical and superseded by this entry.
+
+### Environment and release boundary
+
+- Read-only Neon staging check: project `foliovault-staging`, branch `staging`, database `foliovault`; `public.alembic_version.version_num = 0015_capture_policy_state`. Source head is `0018_access_history`; staging has **not** been migrated. No database write was issued.
+- Render workspace discovery returned one workspace named `My Workspace`, but its identity does not by itself authorize workspace selection or configuration changes. No Render service was modified and no deploy was triggered in this validation.
+- PR #8 remains Open/Draft/Unmerged. No merge, deployment, staging/production migration, secret mutation, stored-object deletion, or release-signing operation occurred.
+
+### Remaining work
+
+1. Staging: safely reconcile Neon from revision 0015 to the canonical 0018 lineage, after review, backup/recovery planning and explicit staging-mutation authorization.
+2. Render: resolve canonical private-repository Git deployment credentials and legacy service repo/branch/root/health-check configuration; then obtain explicit staging deployment authorization.
+3. Integration: execute deployed API ↔ Neon PostgreSQL ↔ private uploads object-storage round-trip, Owner/Recipient authentication, upload/read/delete/inventory, renewals and failure-recovery acceptance.
+4. Device/security: physical handset Owner/Recipient acceptance; hardware-backed Key Attestation/TEE/StrongBox policy; different-device/reinstall and recovery cases; independent professional security assessment and retest.
+5. Release: confirm production application ID and release signer/key custody, produce a release-signed artifact, verify installability and complete backup/recovery/performance/security gates.
+6. UI: remain deferred until core functionality/integration gates are accepted; then execute the approved zero-reuse rebuild and rendered visual/accessibility/adaptive acceptance. Do not infer UI completion from source compilation.
+
+The 14 December 2026 user-directed priority correction remains authoritative over the older UI-first/testing-freeze wording in the historical charter: complete core functionality and integration first; UI/design is last. The raw `Pasted text(2).txt` is available only through its recorded truncation marker; missing content is not inferred.
