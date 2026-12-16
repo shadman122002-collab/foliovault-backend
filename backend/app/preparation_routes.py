@@ -81,6 +81,18 @@ def _fail_preparation_at_attempt_limit(item: DocumentPreparation, now: datetime)
     item.updated_at = now
 
 
+def _recover_cancelled_preparation(item: DocumentPreparation, now: datetime) -> bool:
+    """Resume an Owner-unblocked job only while its bounded attempt budget remains."""
+    if item.attempt_count >= PREPARATION_MAX_ATTEMPTS:
+        _fail_preparation_at_attempt_limit(item, now)
+        return False
+    item.status = "pending"
+    item.worker_token = None
+    item.last_error = None
+    item.updated_at = now
+    return True
+
+
 def _recover_stale_preparation(item: DocumentPreparation, now: datetime) -> str | None:
     """Return 'start' for a bounded stale retry, 'failed' at the attempt cap, or None."""
     if item.status not in {"processing", "pending"}:
@@ -155,12 +167,8 @@ def get_document_preparation(
             db.commit()
             should_start = recovery == "start"
     elif item.status == "cancelled" and not auth.device.is_revoked and auth.document.is_enabled:
-        item.status = "pending"
-        item.worker_token = None
-        item.last_error = None
-        item.updated_at = now
+        should_start = _recover_cancelled_preparation(item, now)
         db.commit()
-        should_start = True
 
     if should_start:
         background_tasks.add_task(prepare_document_pages, auth.device.id, document_id)
@@ -208,7 +216,7 @@ def retry_document_preparation(
             detail={"code": "PREPARATION_IN_PROGRESS", "message": "Page preparation is already running."},
         )
     elif item.attempt_count >= PREPARATION_MAX_ATTEMPTS:
-        if item.status in {"processing", "pending"}:
+        if item.status in {"processing", "pending", "cancelled"}:
             _fail_preparation_at_attempt_limit(item, now)
             db.commit()
         raise HTTPException(
