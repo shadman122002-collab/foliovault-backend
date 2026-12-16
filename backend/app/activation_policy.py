@@ -1,8 +1,8 @@
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Document, GlobalDeviceBan
+from app.models import DeviceBinding, Document, GlobalDeviceBan
 
 
 def document_recovery_fingerprint_or_raise(
@@ -11,7 +11,30 @@ def document_recovery_fingerprint_or_raise(
 ) -> str | None:
     """Preserve a document's original-key recovery lock when issuing any code."""
     fingerprint = (document.global_ban_recovery_fingerprint or "").strip().upper() or None
+    active_bound_ban = db.scalar(
+        select(GlobalDeviceBan.key_fingerprint)
+        .join(
+            DeviceBinding,
+            GlobalDeviceBan.key_fingerprint == func.upper(DeviceBinding.key_fingerprint),
+        )
+        .where(
+            DeviceBinding.document_id == document.id,
+            GlobalDeviceBan.unbanned_at.is_(None),
+        )
+        .limit(1)
+    )
     if fingerprint is None:
+        if active_bound_ban is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "GLOBAL_BAN_RECOVERY_STATE_INVALID",
+                    "message": (
+                        "A bound device is globally banned but this document has no "
+                        "matching recovery lock. Contact the Owner before issuing another code."
+                    ),
+                },
+            )
         return None
 
     ban = db.scalar(
@@ -30,7 +53,7 @@ def document_recovery_fingerprint_or_raise(
                 ),
             },
         )
-    if ban.unbanned_at is None:
+    if ban.unbanned_at is None or active_bound_ban is not None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
