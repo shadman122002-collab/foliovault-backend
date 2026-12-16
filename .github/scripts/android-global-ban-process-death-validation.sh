@@ -80,11 +80,27 @@ sleep 2
   adb shell pidof "$APP_ID" || true
   echo "Instrumentation package after force-stop:"
   adb shell pidof "$TEST_APP_ID" || true
+  echo "Target package installation after force-stop:"
+  adb shell pm path "$APP_ID"
+  echo "Instrumentation package installation after force-stop:"
+  adb shell pm path "$TEST_APP_ID"
   echo "DataStore file after force-stop:"
   adb shell run-as "$APP_ID" ls -l "$DATASTORE_FILE"
   echo "Package instrumentation registration:"
   adb shell pm list instrumentation
 } | tee "$OUTPUT_DIR/process-death-boundary.txt"
+
+# Do not start the fresh-process verification unless both packages are still
+# installed. This guards against a false pass/failure caused by test lifecycle
+# cleanup removing the target or instrumentation package.
+grep -q '^package:' "$OUTPUT_DIR/process-death-boundary.txt" || {
+  echo "The target or instrumentation package disappeared across force-stop." >&2
+  exit 1
+}
+test "$(grep -c '^package:' "$OUTPUT_DIR/process-death-boundary.txt")" -ge 2 || {
+  echo "Both APK packages must remain installed before fresh-process verification." >&2
+  exit 1
+}
 
 # The second invocation is a new instrumentation process against the same
 # installed target package; no Gradle install/uninstall cycle occurs.
