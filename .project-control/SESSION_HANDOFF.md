@@ -616,3 +616,19 @@ No Render config, Firebase, Neon, S3 object, production secret, main branch or d
 - Preserve failed attempts: Run 49819483674 and 49819483595 failed on the prior Kotlin compile issue; backend tests also exposed the SPKI type mismatch. The two source fixes are present on the current head; current-head CI must prove them.
 - External blockers: no approved production package/signer digest; Render services remain attached to legacy SH55052 repos/branches and auto-deploy disabled; Neon staging remains at 0015_capture_policy_state while source is 0020_android_key_attestation; no authorized current-source staging E2E; no independent security review.
 - No merge, deployment, staging/production migration, production secret change, release signing, or destructive storage operation. Continue WS1 only.
+
+
+## 2026-12-16 — authoritative latest WS1 checkpoint after Run #517
+
+- Repository: `shadman122008/foliovault-backend`.
+- Branch: `work/folio-ui-source-completion-20261209`.
+- Exact source head: `11a7dc17c2d2323450cd17ff18d20b87b2628b99`.
+- PR #8: Open / Draft / Unmerged. `main` unchanged.
+- Fixed Android pending-attestation recovery compile defect in `VaultRepository.kt`; recovered original key metadata is now returned and missing key state fails closed without rotation.
+- Main Validation Run `49837836896`: terminal SUCCESS. SQLite 152 passed/7 skipped; PostgreSQL 18 159 passed; both fresh migration chains through 0020; Docker/JVM verifier image build + boot/API health 200; Android 37 unit/Robolectric tests passed, lint 0 errors/44 warnings, instrumented Kotlin source compiled, debug APK artifact 17019342074 (ephemeral-CI-signed DEBUG only).
+- Android 16 process-death Run `49837837334`: terminal SUCCESS. Seed `OK (1 test)`, force-stop and package-presence assertions, fresh-process `OK (1 test)`. Ban marker, tombstoned grants, encrypted pending-attestation data and original key persisted. Artifact 17019901724. Certificate-chain values in this persistence fixture are synthetic; this is not Google verifier acceptance or a physical-device attestation pass.
+- Main Run #517 separate `android-security-runtime` lane was skipped by its workflow guard.
+- Do not rerun these successful checks without new source or evidence. Continue with targeted real certificate-fixture verifier tests and pending-first-attestation-expiry recovery analysis.
+- Remaining blockers: release App ID + actual release signer digest; physical TEE/StrongBox acceptance on a supported handset; Render staging services still reference legacy SH55052 repositories/branches and auto-deploy is off; Neon staging still at migration 0015 while source is 0020; no authorized current-source staging E2E; independent security assessment/retest; final release signing. Owner MFA enrollment requires separately provisioned secret in the authorized server secret store; preserve master encryption key.
+- User-approved scope remains: non-UI functionality; UI/design suspended; strict order WS1 -> WS2 -> WS3 -> WS4 -> WS5 -> WS6 -> WS7 -> WS8 -> WS9; do not begin WS2 before WS1 is accepted.
+- No merge, deploy, staging/production migration or write, production secret update, storage-object mutation, or signing-key creation/rotation occurred.
