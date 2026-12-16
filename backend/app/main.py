@@ -729,6 +729,19 @@ def owner_clear_access_history(
     """Delete historical snapshots only; active documents, grants and sessions are untouched."""
     result = db.execute(delete(AccessEvent))
     deleted_count = max(0, int(result.rowcount or 0))
+    db.add(
+        SecurityAuditEvent(
+            event_type="ACCESS_HISTORY_CLEARED",
+            subject_type="access_history",
+            subject_id=str(uuid.uuid4()),
+            reason=(
+                f"Owner cleared {deleted_count} PDF access-history record(s). "
+                "Documents, activation codes, device grants, bans and sessions were unchanged."
+            ),
+            owner_session_id=_owner.session.id,
+            created_at=datetime.now(timezone.utc),
+        )
+    )
     db.commit()
     return OwnerAccessHistoryClearResponse(
         status="access_history_cleared",

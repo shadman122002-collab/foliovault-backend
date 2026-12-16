@@ -329,7 +329,15 @@ def test_owner_access_history_logs_activation_and_document_open_and_clear_does_n
             assert device is not None and device.is_revoked is False
             document = db.get(Document, document_id)
             assert document is not None and document.is_enabled is True
-            assert (db.scalar(select(func.count(SecurityAuditEvent.id))) or 0) == audit_count_before
+            assert (db.scalar(select(func.count(SecurityAuditEvent.id))) or 0) == audit_count_before + 1
+            clear_audit = db.scalar(
+                select(SecurityAuditEvent).where(
+                    SecurityAuditEvent.event_type == "ACCESS_HISTORY_CLEARED"
+                )
+            )
+            assert clear_audit is not None
+            assert clear_audit.owner_session_id is not None
+            assert "2 PDF access-history record(s)" in clear_audit.reason
             assert (db.scalar(select(func.count(AccessEvent.id))) or 0) == 0
 
 
