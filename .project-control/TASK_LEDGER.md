@@ -432,3 +432,15 @@ Main Validation run 49736066569, SHA 14d2636b2b86de9eca3b28505799c2f81a4e3d85:
 - Release signing-key custody/authorization has not been supplied.
 - Physical-device Owner/Recipient acceptance, final UI visual acceptance, independent security review, hardware device-attestation validation and deployed storage/performance acceptance remain outstanding.
 - PR #8 stays Open/Draft/Unmerged; no merge or production deployment is authorized.
+
+
+## 2026-12-16 — terminal validation result (supersedes in-progress checkpoint above)
+
+- Latest code-validation SHA: `14d2636b2b86de9eca3b28505799c2f81a4e3d85`; PR #8 later advanced to `82374c78f5066629a0cf26130af521ca279b4da8` by a single documentation-only commit. Compare confirmed no app/backend/test/migration/workflow source delta, so Run #465 is source-equivalent to current PR application/backend code.
+- Main Run #465 (`49736066569`) terminal success: SQLite **136 passed / 7 skipped**; PostgreSQL 18 **143 passed**; fresh SQLite + PostgreSQL Alembic chain through `0018_access_history`; production Docker startup, Alembic startup and API health smoke passed.
+- Android lint/Robolectric/unit/debug job terminal success; `BUILD SUCCESSFUL`; debug APK uploaded (artifact `16971051863`), diagnostics `16970732494`. This is an ephemeral-CI-signed **debug** artifact, not a release APK.
+- Android 16 Global Device Ban process-death Run #18 (`49736066503`) terminal success: seed `OK (1 test)`, force-stop/package-presence checks completed, fresh-process verification `OK (1 test)`; diagnostics artifact `16971207228`.
+- UI acceptance remains skipped/deferred by scope; do not count it as passed.
+- Read-only Neon check reconfirmed `0015_capture_policy_state`; migrations 0016–0018 are not applied. No Neon write/deploy.
+- Continue with Render canonical source configuration/private Git credentials, staging schema reconciliation and API/storage E2E, physical device/hardware attestation, independent security assessment, release signing, and later UI acceptance.
+- No merge, deployment, staging/production mutation, secret change, destructive storage action or release signing was performed.
