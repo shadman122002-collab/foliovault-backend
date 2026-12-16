@@ -53,3 +53,14 @@ def test_production_rate_limiting_cannot_be_disabled_by_environment():
 
     assert production.rate_limiting_enabled is True
     assert development.rate_limiting_enabled is False
+
+
+def test_production_configuration_rejects_ephemeral_sqlite_database():
+    production = Settings(_env_file=None, ENV="production", DATABASE_URL="sqlite:///./foliovault.db")
+    with pytest.raises(ValueError, match="durable PostgreSQL"):
+        _ = production.normalized_database_url
+
+
+def test_production_configuration_normalizes_durable_postgres_url():
+    production = Settings(_env_file=None, ENV="production", DATABASE_URL="postgres://db.example/folio")
+    assert production.normalized_database_url == "postgresql+psycopg://db.example/folio"
