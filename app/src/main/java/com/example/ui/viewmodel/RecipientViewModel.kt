@@ -181,6 +181,8 @@ class RecipientViewModel(
                     repository.clearRecipientTokens()
                     val bindings = try {
                         repository.loadBindings()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (error: Exception) {
                         val message = when (error) {
                             is LocalBindingKeyUnavailableException,
@@ -399,6 +401,8 @@ class RecipientViewModel(
                         if (res.code in setOf("DEVICE_POLICY_BANNED", "GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED")) {
                             val markerSaved = try {
                                 repository.loadGlobalDeviceBanMarker() != null
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
                             } catch (_: Exception) {
                                 false
                             }
