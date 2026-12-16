@@ -310,10 +310,49 @@ def _reject_chat_request_opening_message(db: Session, item: ChatMessageRequest, 
 
 
 def _owner_context(db: Session, conversation_id: str):
-    conversation = db.scalar(select(ChatConversation).where(ChatConversation.id == conversation_id).with_for_update())
-    device = db.get(DeviceBinding, conversation.grant_id) if conversation else None
-    document = db.get(Document, device.document_id) if device else None
-    if not conversation or not device or not document:
+    # Use the same Document -> DeviceBinding ordering as disable, document-ban,
+    # global-ban and preparation-worker transactions. The initial lookups only
+    # discover stable IDs; all mutable policy state is then re-read under locks.
+    initial_conversation = db.scalar(
+        select(ChatConversation)
+        .where(ChatConversation.id == conversation_id)
+        .execution_options(populate_existing=True)
+    )
+    if initial_conversation is None:
+        raise HTTPException(404, detail={"code": "CHAT_NOT_FOUND", "message": "Conversation not found."})
+
+    device_id = initial_conversation.grant_id
+    document_id = db.scalar(
+        select(DeviceBinding.document_id).where(DeviceBinding.id == device_id)
+    )
+    if document_id is None:
+        raise HTTPException(404, detail={"code": "CHAT_NOT_FOUND", "message": "Conversation grant not found."})
+
+    document = db.scalar(
+        select(Document)
+        .where(Document.id == document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == device_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    conversation = db.scalar(
+        select(ChatConversation)
+        .where(ChatConversation.id == conversation_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if (
+        not conversation
+        or not device
+        or not document
+        or conversation.grant_id != device.id
+        or device.document_id != document.id
+    ):
         raise HTTPException(404, detail={"code": "CHAT_NOT_FOUND", "message": "Conversation not found."})
     if device.is_revoked or not document.is_enabled:
         raise HTTPException(403, detail={"code": "CHAT_GRANT_INACTIVE", "message": "Messaging is unavailable for this grant."})
