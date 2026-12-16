@@ -3154,3 +3154,149 @@ def test_source_pdf_upload_returns_success_when_commit_acknowledgement_is_lost(m
         assert document is not None
         assert document.blob_key in store.objects
         assert db.scalar(select(SourceBlobCleanup.id)) is None
+
+
+def _create_folder_with_two_documents_for_recovery_test(client: TestClient, owner_token: str):
+    owner_headers = {"Authorization": f"Bearer {owner_token}"}
+    folder = client.post(
+        "/api/v1/owner/folders",
+        headers=owner_headers,
+        json={"name": f"Recovery folder {uuid.uuid4().hex[:8]}"},
+    )
+    assert folder.status_code == 201, folder.text
+    folder_id = folder.json()["folder_id"]
+    documents = []
+    for title in ("Recovery document one", "Recovery document two"):
+        upload = client.post(
+            "/api/v1/owner/documents",
+            headers=owner_headers,
+            files={"file": (f"{title}.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": title,
+                "recipient_label": "Alex Rivera",
+                "owner_note": "",
+            },
+        )
+        assert upload.status_code == 201, upload.text
+        document_id = upload.json()["document_id"]
+        move = client.patch(
+            f"/api/v1/owner/documents/{document_id}/folder",
+            headers=owner_headers,
+            json={"folder_id": folder_id},
+        )
+        assert move.status_code == 200, move.text
+        documents.append(document_id)
+    return folder_id, documents
+
+
+def test_folder_activation_batch_preserves_each_document_original_device_recovery_lock():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        folder_id, (locked_document_id, ordinary_document_id) = (
+            _create_folder_with_two_documents_for_recovery_test(client, owner_token)
+        )
+        recovery_fingerprint = "A1B2C3D4E5F60718"
+        now = datetime.now(timezone.utc)
+        with SessionLocal() as db:
+            locked_document = db.get(Document, locked_document_id)
+            assert locked_document is not None
+            locked_document.global_ban_recovery_fingerprint = recovery_fingerprint
+            db.add(
+                GlobalDeviceBan(
+                    key_fingerprint=recovery_fingerprint,
+                    reason="Recovered from global device ban",
+                    banned_at=now - timedelta(hours=1),
+                    unbanned_at=now,
+                )
+            )
+            db.commit()
+
+        issued = client.post(
+            f"/api/v1/owner/folders/{folder_id}/activation-codes",
+            headers=owner_headers,
+        )
+        assert issued.status_code == 200, issued.text
+        codes = {item["document_id"]: item for item in issued.json()["codes"]}
+        assert set(codes) == {locked_document_id, ordinary_document_id}
+
+        with SessionLocal() as db:
+            locked_code = db.scalar(
+                select(ActivationCode).where(
+                    ActivationCode.activation_ref == codes[locked_document_id]["activation_ref"]
+                )
+            )
+            ordinary_code = db.scalar(
+                select(ActivationCode).where(
+                    ActivationCode.activation_ref == codes[ordinary_document_id]["activation_ref"]
+                )
+            )
+            assert locked_code is not None
+            assert ordinary_code is not None
+            assert locked_code.required_key_fingerprint == recovery_fingerprint
+            assert ordinary_code.required_key_fingerprint is None
+
+
+def test_folder_activation_batch_rejects_still_active_global_ban_recovery_lock():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        folder_id, (locked_document_id, _ordinary_document_id) = (
+            _create_folder_with_two_documents_for_recovery_test(client, owner_token)
+        )
+        recovery_fingerprint = "1122334455667788"
+        with SessionLocal() as db:
+            locked_document = db.get(Document, locked_document_id)
+            assert locked_document is not None
+            locked_document.global_ban_recovery_fingerprint = recovery_fingerprint
+            db.add(
+                GlobalDeviceBan(
+                    key_fingerprint=recovery_fingerprint,
+                    reason="Active global device ban",
+                    banned_at=datetime.now(timezone.utc),
+                    unbanned_at=None,
+                )
+            )
+            db.commit()
+
+        denied = client.post(
+            f"/api/v1/owner/folders/{folder_id}/activation-codes",
+            headers=owner_headers,
+        )
+        assert denied.status_code == 403, denied.text
+        assert denied.json()["detail"]["code"] == "DEVICE_POLICY_BANNED"
+
+
+def test_folder_activation_batch_rejects_different_locked_device_identities():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        folder_id, (first_document_id, second_document_id) = (
+            _create_folder_with_two_documents_for_recovery_test(client, owner_token)
+        )
+        fingerprints = {
+            first_document_id: "AABBCCDDEEFF0011",
+            second_document_id: "1122334455667788",
+        }
+        now = datetime.now(timezone.utc)
+        with SessionLocal() as db:
+            for document_id, fingerprint in fingerprints.items():
+                document = db.get(Document, document_id)
+                assert document is not None
+                document.global_ban_recovery_fingerprint = fingerprint
+                db.add(
+                    GlobalDeviceBan(
+                        key_fingerprint=fingerprint,
+                        reason="Previously banned device",
+                        banned_at=now - timedelta(hours=1),
+                        unbanned_at=now,
+                    )
+                )
+            db.commit()
+
+        denied = client.post(
+            f"/api/v1/owner/folders/{folder_id}/activation-codes",
+            headers=owner_headers,
+        )
+        assert denied.status_code == 409, denied.text
+        assert denied.json()["detail"]["code"] == "FOLDER_RECOVERY_IDENTITY_MISMATCH"
