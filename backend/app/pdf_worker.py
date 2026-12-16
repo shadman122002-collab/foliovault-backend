@@ -18,17 +18,20 @@ import pypdfium2 as pdfium
 
 
 def _apply_rlimits(memory_mb: int, cpu_seconds: int) -> None:
+    if memory_mb <= 0 or cpu_seconds <= 0:
+        raise ValueError("PDF worker resource limits must be positive.")
     if resource is None:
-        return
-    mem_bytes = memory_mb * 1024 * 1024
-    try:
-        resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
-    except (ValueError, OSError):
-        pass
-    try:
-        resource.setrlimit(resource.RLIMIT_AS, (mem_bytes, mem_bytes))
-    except (ValueError, OSError):
-        pass
+        raise RuntimeError("Required POSIX PDF worker resource limits are unavailable.")
+
+    limits = (
+        (resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds), "CPU"),
+        (resource.RLIMIT_AS, (memory_mb * 1024 * 1024, memory_mb * 1024 * 1024), "address-space memory"),
+    )
+    for resource_id, bounds, label in limits:
+        try:
+            resource.setrlimit(resource_id, bounds)
+        except (ValueError, OSError) as error:
+            raise RuntimeError(f"Could not enforce PDF worker {label} limit.") from error
 
 
 def _paint_diagonal_watermark(
@@ -117,7 +120,14 @@ def _run() -> int:
         cpu_seconds=int(header.get("cpu_seconds", 8)),
     )
 
-    pdf_bytes = sys.stdin.buffer.read()
+    max_pdf_bytes = int(header.get("max_pdf_bytes", 20_971_520))
+    if max_pdf_bytes <= 0:
+        sys.stderr.write("Invalid PDF byte limit.\\n")
+        return 2
+    pdf_bytes = sys.stdin.buffer.read(max_pdf_bytes + 1)
+    if len(pdf_bytes) > max_pdf_bytes:
+        sys.stderr.write("PDF exceeds maximum upload size.\\n")
+        return 8
     if not pdf_bytes or not pdf_bytes.startswith(b"%PDF-"):
         sys.stderr.write("Invalid PDF payload.\n")
         return 3
