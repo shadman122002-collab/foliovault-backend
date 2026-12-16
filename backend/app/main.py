@@ -2550,11 +2550,25 @@ def _recover_committed_attested_activation(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "ACTIVATION_RECOVERY_BLOCKED", "message": "The Owner's current document or activation policy blocks recovery."},
         )
-    if device.is_revoked or device.is_global_ban_recovery_pending or device.is_document_banned:
+    recovery_pending = device.is_global_ban_recovery_pending
+    if device.is_document_banned or (device.is_revoked and not recovery_pending):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "ACTIVATION_RECOVERY_BLOCKED", "message": "This device binding is revoked or restricted."},
         )
+    if recovery_pending:
+        recovery_fingerprint = (doc.global_ban_recovery_fingerprint or "").strip().upper()
+        required_fingerprint = (activation.required_key_fingerprint or "").strip().upper()
+        if (
+            not device.is_revoked
+            or not recovery_fingerprint
+            or recovery_fingerprint != device.key_fingerprint.strip().upper()
+            or required_fingerprint != recovery_fingerprint
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "ACTIVATION_RECOVERY_CONFLICT", "message": "The pending global-ban recovery no longer matches the Owner-approved key identity."},
+            )
     if device.key_attestation_status not in {"LEGACY_TRUSTED", "VERIFIED_TEE", "VERIFIED_STRONGBOX"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -2603,40 +2617,54 @@ def _recover_committed_attested_activation(
         )
 
     now = datetime.now(timezone.utc)
-    token, token_expires_at = issue_access_token(
-        device_id=device.id,
-        document_id=doc.id,
-        activation_ref=device.activation_ref,
-        signing_secret=settings.token_signing_secret,
-        ttl_seconds=settings.TOKEN_TTL_SECONDS,
-        now=now,
-    )
     device.last_seen_at = now
-    device.access_expires_at = token_expires_at
-    prep = db.scalar(
-        select(DocumentPreparation)
-        .where(DocumentPreparation.device_id == device.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
-    should_prepare = prep is None
-    if should_prepare:
-        db.add(DocumentPreparation(
+    if recovery_pending:
+        # Match the original activation response exactly: a recovery binding remains
+        # revoked and receives no token or page-preparation work until the subsequent
+        # signed post-save confirmation endpoint succeeds.
+        token = ""
+        token_expires_at = now
+        device.access_expires_at = now
+        should_prepare = False
+    else:
+        token, token_expires_at = issue_access_token(
             device_id=device.id,
             document_id=doc.id,
-            status="pending",
-            total_pages=doc.page_count,
-            prepared_pages=0,
-            attempt_count=0,
-            created_at=now,
-            updated_at=now,
-        ))
+            activation_ref=device.activation_ref,
+            signing_secret=settings.token_signing_secret,
+            ttl_seconds=settings.TOKEN_TTL_SECONDS,
+            now=now,
+        )
+        device.access_expires_at = token_expires_at
+        prep = db.scalar(
+            select(DocumentPreparation)
+            .where(DocumentPreparation.device_id == device.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        should_prepare = prep is None
+        if should_prepare:
+            db.add(DocumentPreparation(
+                device_id=device.id,
+                document_id=doc.id,
+                status="pending",
+                total_pages=doc.page_count,
+                prepared_pages=0,
+                attempt_count=0,
+                created_at=now,
+                updated_at=now,
+            ))
     db.add(SecurityAuditEvent(
         event_type="ACTIVATION_RESPONSE_RECOVERED",
         subject_type="device_binding",
         subject_id=device.id,
         key_fingerprint=device.key_fingerprint,
-        reason="The original verified attested device proved possession and recovered a lost activation response.",
+        reason=(
+            "The original device-key proof recovered a lost global-ban recovery response; "
+            "the grant remains revoked pending local save and signed confirmation."
+            if recovery_pending else
+            "The original registered device key proved possession and recovered a lost activation response."
+        ),
         created_at=now,
     ))
     db.commit()
@@ -2650,7 +2678,7 @@ def _recover_committed_attested_activation(
         key_security_level=device.key_security_level,  # type: ignore[arg-type]
         access_token=token,
         token_expires_at=token_expires_at,
-        global_ban_recovery_pending=False,
+        global_ban_recovery_pending=recovery_pending,
         document=DocumentMetaResponse(
             document_id=doc.id,
             title=doc.title,
