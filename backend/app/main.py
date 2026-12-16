@@ -659,6 +659,22 @@ def owner_login(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={"code": "OWNER_AUTH_NOT_CONFIGURED", "message": "Owner bootstrap credential is not configured on the server."},
         )
+    # Login and credential mutation share the same active-credential lock.
+    # This prevents a login racing with rotation from inserting a live session
+    # for a credential that has already been deactivated.
+    cred = db.scalar(
+        select(OwnerCredential)
+        .where(OwnerCredential.is_active.is_(True))
+        .order_by(OwnerCredential.version.desc())
+        .limit(1)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if cred is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "OWNER_AUTH_NOT_CONFIGURED", "message": "Owner bootstrap credential is not configured on the server."},
+        )
     if not verify_owner_secret(body.passphrase, cred.password_hash):
         db.add(SecurityAuditEvent(
             event_type="OWNER_LOGIN_FAILED",
