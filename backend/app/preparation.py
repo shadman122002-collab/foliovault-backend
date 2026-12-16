@@ -334,35 +334,94 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 db.delete(cleanup_marker)
             db.commit()
 
-        job = db.scalar(
-            select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
+        # Finalize with the same Document -> DeviceBinding -> Preparation
+        # lock order used by Owner revoke/disable/global-ban actions. Without
+        # these locks an Owner disable could commit "cancelled" after this
+        # worker read "processing", then be overwritten by a stale "ready".
+        document = db.scalar(
+            select(Document)
+            .where(Document.id == document_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
-        if job is not None and worker_token is not None and job.status == "processing" and job.worker_token == worker_token:
-            job.status = "ready"
-            job.worker_token = None
-            job.prepared_pages = document.page_count
-            job.last_error = None
-            job.updated_at = datetime.now(timezone.utc)
-            existing_ready_notification = db.scalar(
-                select(VaultNotification.id).where(
-                    VaultNotification.device_id == device_id,
-                    VaultNotification.notification_type == "DOCUMENT_READY",
-                    VaultNotification.related_id == document_id,
-                ).limit(1)
+        device = db.scalar(
+            select(DeviceBinding)
+            .where(DeviceBinding.id == device_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        job = db.scalar(
+            select(DocumentPreparation)
+            .where(DocumentPreparation.device_id == device_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if (
+            document is None
+            or device is None
+            or job is None
+            or device.document_id != document_id
+            or device.is_revoked
+            or device.is_document_banned
+            or document.is_recipient_banned
+            or not document.is_enabled
+            or job.status != "processing"
+            or job.worker_token != worker_token
+        ):
+            if (
+                job is not None
+                and job.status == "processing"
+                and job.worker_token == worker_token
+            ):
+                job.status = "cancelled"
+                job.worker_token = None
+                job.last_error = "The document grant is no longer active."
+                job.updated_at = datetime.now(timezone.utc)
+                db.commit()
+            else:
+                db.rollback()
+            return
+
+        prepared_page_count = db.scalar(
+            select(func.count(PreparedPage.id)).where(
+                PreparedPage.device_id == device_id
             )
-            if existing_ready_notification is None:
-                db.add(
-                    VaultNotification(
-                        device_id=device_id,
-                        audience="recipient",
-                        notification_type="DOCUMENT_READY",
-                        title="Protected PDF is ready",
-                        body=f"All {document.page_count} protected pages for {document.title} are prepared and ready to read.",
-                        related_id=document_id,
-                        created_at=datetime.now(timezone.utc),
-                    )
-                )
+        ) or 0
+        if prepared_page_count != document.page_count:
+            job.status = "failed"
+            job.worker_token = None
+            job.last_error = "The complete protected page set was not persisted. Retry PDF preparation."
+            job.updated_at = datetime.now(timezone.utc)
             db.commit()
+            return
+
+        job.status = "ready"
+        job.worker_token = None
+        job.prepared_pages = prepared_page_count
+        job.last_error = None
+        job.updated_at = datetime.now(timezone.utc)
+        existing_ready_notification = db.scalar(
+            select(VaultNotification.id)
+            .where(
+                VaultNotification.device_id == device_id,
+                VaultNotification.notification_type == "DOCUMENT_READY",
+                VaultNotification.related_id == document_id,
+            )
+            .limit(1)
+        )
+        if existing_ready_notification is None:
+            db.add(
+                VaultNotification(
+                    device_id=device_id,
+                    audience="recipient",
+                    notification_type="DOCUMENT_READY",
+                    title="Protected PDF is ready",
+                    body=f"All {document.page_count} protected pages for {document.title} are prepared and ready to read.",
+                    related_id=document_id,
+                    created_at=datetime.now(timezone.utc),
+                )
+            )
+        db.commit()
 
     except StorageQuotaExceeded:
         db.rollback()
