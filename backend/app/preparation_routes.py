@@ -40,7 +40,7 @@ def _recover_stale_preparation(item: DocumentPreparation, now: datetime) -> str 
         return "failed"
     if item.status == "processing":
         item.status = "pending"
-        item.worker_token = None
+    item.worker_token = None
     item.updated_at = now
     return "start"
 
@@ -185,6 +185,7 @@ def retry_document_preparation(
         )
     else:
         item.status = "pending"
+        item.worker_token = None
         item.last_error = None
         item.updated_at = now
 
