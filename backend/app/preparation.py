@@ -382,18 +382,20 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
                 db.rollback()
             return
 
-        prepared_page_count = db.scalar(
-            select(func.count(PreparedPage.id)).where(
-                PreparedPage.device_id == device_id
-            )
-        ) or 0
-        if prepared_page_count != document.page_count:
+        prepared_page_numbers = db.scalars(
+            select(PreparedPage.page_number)
+            .where(PreparedPage.device_id == device_id)
+            .order_by(PreparedPage.page_number)
+        ).all()
+        expected_page_numbers = list(range(1, document.page_count + 1))
+        if prepared_page_numbers != expected_page_numbers:
             job.status = "failed"
             job.worker_token = None
             job.last_error = "The complete protected page set was not persisted. Retry PDF preparation."
             job.updated_at = datetime.now(timezone.utc)
             db.commit()
             return
+        prepared_page_count = len(prepared_page_numbers)
 
         job.status = "ready"
         job.worker_token = None
