@@ -834,6 +834,8 @@ class VaultRepository(
             // complete a pending installation-wide ban recovery.
             val globalBanMarkerPresent = try {
                 bindingStore.loadGlobalDeviceBanMarker() != null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 true
             }
