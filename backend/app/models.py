@@ -43,7 +43,10 @@ class OwnerSession(Base):
 
 class Folder(Base):
     __tablename__ = "folders"
-    __table_args__ = (Index("ix_folders_created_at", "created_at"),)
+    __table_args__ = (
+        Index("ix_folders_created_at", "created_at"),
+        Index("uq_folders_name_lower", text("lower(name)"), unique=True),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     name: Mapped[str] = mapped_column(String(80), nullable=False)
