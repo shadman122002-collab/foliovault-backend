@@ -505,3 +505,22 @@ The strict order WS1 -> WS2 -> WS3 -> WS4 -> WS5 -> WS6 -> WS7 -> WS8 -> WS9 rem
 - Main backend tests then exposed a public-key type mismatch in activation challenge recovery; commit 25f5dd9 now compares canonical SPKI bytes. The new exact-head run is pending/partially complete; do not mark these tasks VERIFIED until its terminal logs are inspected.
 
 WS1 remains IN_PROGRESS. WS2–WS9 remain NOT_STARTED. UI/design remains deferred.
+
+
+## 2026-12-16 — WS1 recovery fix and terminal Main Run #517
+
+- Current feature head: `11a7dc17c2d2323450cd17ff18d20b87b2628b99`; PR #8 Open/Draft/Unmerged.
+- `VaultRepository.kt` pending-attestation recovery compile defect at line 515 fixed. Recovery now returns the exact original recovered `DeviceKeyMetadata`; missing/recoverable key state fails closed without rotation.
+- Main Validation Run `49837836896` terminal SUCCESS on exact head:
+  - SQLite backend **152 passed / 7 skipped / 2 warnings**.
+  - PostgreSQL 18 **159 passed / 2 warnings**.
+  - Fresh Alembic migrations on SQLite and PostgreSQL 18 through `0020_android_key_attestation`.
+  - Production Docker build, JVM verifier build, startup/Alembic and API health HTTP 200 all passed.
+  - Android debug build, lint, unit/Robolectric and instrumented-source Kotlin compilation passed; uploaded JUnit XML totals **37 passed / 0 failed / 0 errors / 0 skipped**.
+  - Lint **0 errors / 44 warnings**.
+  - Debug-only APK artifact `17019342074`; ZIP SHA-256 `ccd6dccb122f3c441fc57d35fdbc6066a16afb5fd28b2d5b1655f41174e202d8`; ephemeral CI signing only.
+- Dedicated Android 16 process-death Run `49837837334` terminal SUCCESS on the same head: seed `OK (1 test)`, force-stop/package-presence checks, fresh process `OK (1 test)`; restored ban marker, grant tombstone, encrypted pending attestation and original Keystore-key signature. Artifact `17019901724`. The fixture uses synthetic certificate-chain bytes; it proves local persistence, not Google verifier acceptance or physical TEE/StrongBox.
+- The separate Android security-runtime job in Main Run #517 was SKIPPED by its explicit condition; do not count as real verifier runtime acceptance.
+- Remaining WS1: real positive/negative verifier certificate fixtures; approved release App ID and signing SHA-256; physical supported-device attestation; Render/Neon lineage and authorized current-source staging E2E; Owner MFA/activation/24-hour session/renewal/key-loss/revocation client acceptance; independent security assessment/retest; release signing. Neon still at 0015 while source is 0020; Render still legacy SH55052 repo/branches. No deployment/migration/data write occurred.
+- Recovery follow-up: first-time certificate attestation lifetime is bounded by activation-code expiry. If an interrupted pending attestation expires, the client preserves the original alias and fails closed, but the safe Owner-authorized recovery path needs a targeted test and documented resolution; never rotate silently.
+- WS1 remains IN_PROGRESS; WS2–WS9 remain NOT_STARTED; UI/design stays suspended. No merge/deploy/secret/storage/release-key mutation.
