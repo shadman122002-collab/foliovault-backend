@@ -187,6 +187,7 @@ class ActivateRequest(BaseModel):
     attestation_challenge_id: str | None = Field(default=None, min_length=36, max_length=36)
     attestation_challenge_b64: str | None = Field(default=None, min_length=40, max_length=64)
     attestation_certificate_chain_b64: list[str] = Field(default_factory=list, max_length=8)
+    attestation_proof_signature_b64: str | None = Field(default=None, min_length=40, max_length=256)
 
 
 class DocumentMetaResponse(BaseModel):
