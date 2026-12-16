@@ -16,7 +16,7 @@ from PIL import Image, ImageChops
 from pydantic import ValidationError
 import pypdfium2 as pdfium
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -49,6 +49,7 @@ from app.models import (  # noqa: E402
     ActivationCode,
     DeviceBinding,
     Document,
+    Folder,
     GlobalDeviceBan,
     DocumentPreparation,
     OwnerCredential,
