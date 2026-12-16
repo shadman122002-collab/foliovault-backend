@@ -9,7 +9,7 @@ from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, C
 from app.chat_moderation import has_prohibited_language
 from app.crypto import ensure_utc
 from app.database import get_db
-from app.models import DeviceBinding, Document, SecurityAuditEvent
+from app.models import DeviceBinding, Document, GlobalDeviceBan, SecurityAuditEvent
 from app.rate_limit import limiter
 from app.schemas import (
     ChatConversationItem, ChatInboxResponse, ChatMessageCreate, ChatMessageItem,
@@ -320,6 +320,32 @@ def _owner_context(db: Session, conversation_id: str):
     return conversation, device, document
 
 
+
+def _assert_owner_grant_chat_active(db: Session, device: DeviceBinding, document: Document) -> None:
+    if (
+        device.is_revoked
+        or device.is_document_banned
+        or document.is_recipient_banned
+        or not document.is_enabled
+    ):
+        raise HTTPException(
+            403,
+            detail={"code": "CHAT_GRANT_INACTIVE", "message": "Messaging is unavailable because this document grant is blocked or inactive."},
+        )
+    active_global_ban = db.scalar(
+        select(GlobalDeviceBan.id)
+        .where(
+            GlobalDeviceBan.key_fingerprint == device.key_fingerprint.upper(),
+            GlobalDeviceBan.unbanned_at.is_(None),
+        )
+        .limit(1)
+    )
+    if active_global_ban is not None:
+        raise HTTPException(
+            403,
+            detail={"code": "CHAT_GRANT_INACTIVE", "message": "Messaging is unavailable because this device is globally banned."},
+        )
+
 def _timeline(db: Session, conversation: ChatConversation, role: str, now: datetime) -> ChatTimelineResponse:
     incoming = "recipient" if role == "owner" else "owner"
     if role == "owner":
@@ -481,7 +507,8 @@ def owner_accept_request(
     conversation_id: str, request_id: str,
     _owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db),
 ):
-    conversation, _, _ = _owner_context(db, conversation_id)
+    conversation, device, document = _owner_context(db, conversation_id)
+    _assert_owner_grant_chat_active(db, device, document)
     return _decide(db, conversation, request_id, "owner", True)
 
 
@@ -552,7 +579,8 @@ def owner_send_message(
     conversation_id: str, body: ChatMessageCreate,
     _owner: AuthorizedOwnerContext = Depends(require_owner_session), db: Session = Depends(get_db),
 ):
-    conversation, device, _ = _owner_context(db, conversation_id)
+    conversation, device, document = _owner_context(db, conversation_id)
+    _assert_owner_grant_chat_active(db, device, document)
     _assert_chat_writable(conversation, "owner")
     if _latest_request_status(db, conversation.id) != "accepted":
         raise HTTPException(403, detail={"code": "CHAT_NOT_ACCEPTED", "message": "Chat request must be accepted first."})
