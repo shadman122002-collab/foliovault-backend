@@ -355,3 +355,10 @@ No PR merge, Render deployment/config mutation, Neon SQL mutation/migration, pro
 - Detailed evidence: `docs/engineering/FOLIOVAULT_MASTER_WORK_RECORD_ADDENDUM_2026-12-15_CHAT_MIGRATION.md`.
 
 - Minimal same-repo hosted-runner control: `.github/workflows/runner-allocation-probe.yml`, Run `49534695457`, job `152507827629`. The workflow uses ubuntu-latest, empty permissions and one echo step only; it failed in ~2 seconds with runner_id=0, blank runner, empty steps, no logs. This rules out FolioVault build commands, checkout and third-party actions as the immediate trigger. Annotation count is one but its body is not exposed by the connected GitHub API. Exact account/repo/platform rejection remains undetermined; do not infer billing/quota.
+
+
+## 2026-12-16 — functional continuation: chat moderation first-row race
+
+- `FV-FUNC-003` / chat moderation: concrete concurrent first-row creation race fixed in `backend/app/chat_routes.py` (commit `e84e0d05ac501d3deb68b9c1578bb64f658d04a2`). Missing rows cannot be protected by `FOR UPDATE`; insertion now uses a savepoint and recovers the unique-conflict winner under row lock.
+- Regression added in `backend/tests/test_chat_moderation.py` (commit `f0439fc988f56f1bfc77b5af10d7d46e7d4ae8d3`), asserting recovered state and exact violation count/response.
+- Status: IMPLEMENTED_UNVERIFIED. The new regression has not run; no test pass is claimed. Continue with the next concrete functional defect only after this source change is recorded; do not label chat moderation fully verified.
