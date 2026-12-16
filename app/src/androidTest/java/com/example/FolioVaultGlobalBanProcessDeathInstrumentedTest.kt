@@ -8,6 +8,7 @@ import com.example.security.AndroidKeystoreAesGcmCipher
 import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.DeviceSigningBackend
 import com.example.security.PersistedDeviceBinding
+import com.example.security.PersistedPendingDeviceAttestation
 import com.example.security.SecureBindingStore
 import java.nio.charset.StandardCharsets
 import java.security.KeyFactory
@@ -52,6 +53,22 @@ class FolioVaultGlobalBanProcessDeathInstrumentedTest {
         )
 
         store.saveBinding(originalGrant)
+        val pendingChallenge = ByteArray(32) { (it + 1).toByte() }
+        val pendingAttestation = PersistedPendingDeviceAttestation(
+            serverUrl = SERVER_URL,
+            activationCodeSha256 = "a".repeat(64),
+            challengeId = PENDING_CHALLENGE_ID,
+            challengeB64 = Base64.encodeToString(pendingChallenge, Base64.NO_WRAP),
+            expiresAtEpochSeconds = System.currentTimeMillis() / 1000L + 86_400L,
+            publicKeySpkiB64 = metadata.publicKeySpkiB64,
+            keyFingerprint = metadata.fingerprint,
+            keySecurityLevel = metadata.securityLevel.apiValue,
+            certificateChainB64 = listOf(
+                Base64.encodeToString("synthetic-leaf".toByteArray(StandardCharsets.UTF_8), Base64.NO_WRAP),
+                Base64.encodeToString("synthetic-root".toByteArray(StandardCharsets.UTF_8), Base64.NO_WRAP),
+            ),
+        )
+        store.savePendingDeviceAttestation(pendingAttestation)
         store.markGlobalDeviceBan(SERVER_URL, metadata.fingerprint)
 
         val persistedMarker = store.loadGlobalDeviceBanMarker()
@@ -81,7 +98,18 @@ class FolioVaultGlobalBanProcessDeathInstrumentedTest {
             persistedGrant.isGlobalBanRevoked,
         )
 
+        val pendingAttestation = store.loadPendingDeviceAttestation()
+            ?: throw AssertionError("The encrypted pending Android attestation proof did not survive process death.")
+        assertEquals(SERVER_URL, pendingAttestation.serverUrl)
+        assertEquals("a".repeat(64), pendingAttestation.activationCodeSha256)
+        assertEquals(PENDING_CHALLENGE_ID, pendingAttestation.challengeId)
+        assertEquals(DEVICE_KEY_ALIAS, pendingAttestation.publicKeySpkiB64.let { keyManager.getExistingDeviceKey(DEVICE_KEY_ALIAS).alias })
+        assertEquals(2, pendingAttestation.certificateChainB64.size)
+
         val originalKey = keyManager.getExistingDeviceKey(DEVICE_KEY_ALIAS)
+        assertEquals(originalKey.publicKeySpkiB64, pendingAttestation.publicKeySpkiB64)
+        assertEquals(originalKey.fingerprint, pendingAttestation.keyFingerprint)
+        assertEquals(originalKey.securityLevel.apiValue, pendingAttestation.keySecurityLevel)
         assertEquals(
             "The Android Keystore signing-key identity must survive app process death.",
             marker.keyFingerprint,
@@ -104,6 +132,7 @@ class FolioVaultGlobalBanProcessDeathInstrumentedTest {
 
         // Cleanup only after every persistence and recovery assertion succeeds.
         // On failure, retain the synthetic state for artifact-level diagnosis.
+        store.clearPendingDeviceAttestation()
         store.clearBinding()
         keyManager.deleteDeviceKey(DEVICE_KEY_ALIAS)
         AndroidKeystoreAesGcmCipher().resetKey()
@@ -127,5 +156,6 @@ class FolioVaultGlobalBanProcessDeathInstrumentedTest {
     private companion object {
         const val SERVER_URL = "https://process-death.acceptance.invalid"
         const val DEVICE_KEY_ALIAS = DeviceSigningBackend.DEFAULT_DEVICE_KEY_ALIAS
+        const val PENDING_CHALLENGE_ID = "12345678-1234-1234-1234-123456789012"
     }
 }
