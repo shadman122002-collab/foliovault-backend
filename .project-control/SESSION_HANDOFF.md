@@ -472,3 +472,12 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Fix uses a nested transaction/savepoint for first-row insertion; on unique conflict it reloads the winning row under `SELECT FOR UPDATE` and increments the counter. Other integrity errors remain visible.
 - Both changed files were read back from the work branch. The regression test is source-present but unexecuted. Do not mark it verified until actual execution.
 - Next: continue a single-threaded functional audit of backend transaction/state invariants and add focused regression tests for demonstrated defects. Keep UI redesign deferred. Do not merge, deploy, or mutate staging/production data.
+
+
+## 2026-12-16 — current execution handoff
+
+- Functional source changes: moderation first-row race fix in `backend/app/chat_routes.py` (`e84e0d05ac501d3deb68b9c1578bb64f658d04a2`); focused regression and FakeDb savepoint support in `backend/tests/test_chat_moderation.py` (`f0439fc988f56f1bfc77b5af10d7d46e7d4ae8d3`).
+- PostgreSQL migration fixture fix in `backend/tests/test_migration_0016_reconciliation.py` (`a800066f5091107c7c87110bd6c73b74d5b9d0e5`): named boolean defaults converted precisely; integer violation_count default remains integer; explicit PostgreSQL default insert/read assertion added.
+- Main Run #375 on `a800066f5091107c7c87110bd6c73b74d5b9d0e5`: SQLite 72 passed / 3 skipped and migration chain through 0016 passed; PostgreSQL 18 75 passed and migration chain through 0016 passed. Both backend jobs successful.
+- Android lint/Robolectric/debug APK job was still running. Resume by checking Run #375 Android job and its uploaded diagnostics/APK artifact; do not infer success from backend results.
+- Keep PR #8 open/draft/unmerged; no staging/production migration, deployment, or UI redesign.
