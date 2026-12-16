@@ -45,3 +45,11 @@ def test_pdf_and_renderer_resource_defaults_respect_product_ceilings():
     assert settings.CHALLENGE_TTL_SECONDS == 120
     assert settings.REQUEST_POP_WINDOW_SECONDS == 60
     assert settings.REQUEST_NONCE_TTL_SECONDS == 180
+
+
+def test_production_rate_limiting_cannot_be_disabled_by_environment():
+    production = Settings(_env_file=None, ENV="production", RATE_LIMIT_ENABLED=False)
+    development = Settings(_env_file=None, ENV="development", RATE_LIMIT_ENABLED=False)
+
+    assert production.rate_limiting_enabled is True
+    assert development.rate_limiting_enabled is False
