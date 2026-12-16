@@ -211,6 +211,7 @@ class SecureBindingStorePersistenceTest {
         assertThrows(LocalBindingDataUnavailableException::class.java) {
             runBlocking { reader.loadPendingDeviceAttestation() }
         }
+        Unit
     }
 
     @Test
