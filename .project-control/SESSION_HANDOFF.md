@@ -584,3 +584,18 @@ This section is the latest authority and supersedes earlier execution-order inst
 No Render config, Firebase, Neon, S3 object, production secret, main branch or deployment was changed. No migration was run against staging or production.
 
 **Resume command:** continue Workstream 1 from the attestation protocol and its exact signing-identity prerequisite; do not begin Workstream 2.
+
+
+---
+
+## 16 December 2026 — resume from current WS1 attestation state
+
+- Current feature branch head: 4816295dd7969184bbd3531e5ea3c767eef6a18f.
+- PR #8 remains Open / Draft / Unmerged.
+- Attestation backend/verifier and Android client challenge/certificate-chain path are now present in source.
+- Android key generation embeds the server-issued 32-byte challenge. The client refuses to overwrite an existing key alias.
+- Unfinished: persist and recover pending attestation challenge/certificate chain across process death and failed activation; test retries without silently rotating the key.
+- Identity blocker: final production application ID and app-signing SHA-256 digest are not established.
+- Infrastructure blocker: Render staging services point to old SH55052/foliovault-backend branches. Neon foliovault-staging is at Alembic 0015_capture_policy_state while source head is 0020_android_key_attestation. Do not deploy or migrate without explicit authorization.
+- Run #474 49762721273 was still running at checkpoint; SQLite and PostgreSQL tests succeeded, Docker smoke and Android Gradle remained active. Run #21 49762721272 process-death emulator test remained active.
+- Continue WS1 only. Do not start WS2. UI/design remains deferred. No production or staging mutation occurred.

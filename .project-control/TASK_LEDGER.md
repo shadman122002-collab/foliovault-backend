@@ -473,3 +473,17 @@ Main Validation run 49736066569, SHA 14d2636b2b86de9eca3b28505799c2f81a4e3d85:
 - Current Workstream 1 overall state: IN_PROGRESS. Workstreams 2-9 remain NOT STARTED in this sequential execution pass.
 
 Do not upgrade an item to ACCEPTED from source/CI alone where live staging, user-device or security evidence is still required.
+
+
+---
+
+## 2026-12-16 — WS1 attestation implementation and infrastructure discovery
+
+| ID | Status | Evidence / remaining gate |
+|---|---|---|
+| FV-KEYATT-001 | IMPLEMENTED_UNVERIFIED | Backend challenge, verifier, migration 0020 and Android Keystore challenge/certificate-chain client path added across commits 2c9382c, b07f397, 47114a1, 2281b50 and 4816295. Run #474 on exact head 4816295 was still in progress. Final production package/signer digest, durable pending-attestation recovery and physical-device acceptance remain open. |
+| FV-STAGING-LINEAGE-001 | BLOCKED | Render staging services still point to legacy SH55052/foliovault-backend branches with manual deploy disabled. Neon staging remains at migration 0015_capture_policy_state while source is at 0020_android_key_attestation. No deployment or migration was authorized or performed. |
+
+Additional WS1 constraints: never replace an existing Android Keystore signing-key alias when local bindings are absent; it may be the only remaining proof of a previously banned installation. Pending attestation must survive interrupted activation safely. Production release identity must come from the actual approved release package and app-signing certificate, not development or CI debug values.
+
+The strict order WS1 -> WS2 -> WS3 -> WS4 -> WS5 -> WS6 -> WS7 -> WS8 -> WS9 remains in force. UI/design stays suspended.

@@ -4128,3 +4128,44 @@ Run #468, ID `49756258759`, exact code head `2d603d1a8d6c0bff135147dc6cbb89a2f14
 5. Provision the MFA enrollment bootstrap secret in the server secret store only when an authorized staging/production environment is prepared. No production secret/configuration change is authorized by this record.
 
 **Next task:** close the remaining Workstream 1 attestation protocol and trusted verification prerequisites without inventing the release package/signer identity; then complete staging/client authentication and recovery acceptance. Do not start Workstream 2 until Workstream 1 acceptance evidence is complete. No main merge, deployment, live migration or production mutation occurred.
+
+
+---
+
+## 16 December 2026 — Workstream 1 attestation implementation resumed
+
+**Execution order remains strict:** WS1 must be completed and accepted before WS2 begins. UI/design remains deferred until all nine core workstreams are accepted. AI Tutor and AI PDF Assistant remain separate future scope.
+
+### Source changes
+
+- Commit 2c9382c introduced production-forced Android Key Attestation policy, one-use 32-byte server challenges, migration 0020, activation challenge endpoint and server verification path.
+- Commit b07f397 pinned the Android-maintained android/keyattestation verifier at immutable upstream commit be5bf3033a1403813ddb82ff25ba49a32dac8eb1 and added a Kotlin/JVM verifier build plus JRE runtime to the Python 3.11 Docker image. Verification uses strict package and signer identity, challenge matching, Google trust anchors, revocation status, hardware security level, verified boot and locked-device checks.
+- Commit 47114a1 added regression coverage against accepting a client-asserted hardware security level.
+- Commit 2281b50 connected the Android activation client to the challenge endpoint, generates an Android Keystore key with the server challenge embedded, extracts the certificate chain and sends it with activation.
+- Commit 4816295 makes the Android client refuse to replace an existing signing-key alias during attestation. This preserves identity when local data is missing and prevents silent key rotation as a ban bypass.
+
+### Exact-head validation checkpoint
+
+Current source head: 4816295dd7969184bbd3531e5ea3c767eef6a18f.
+
+Run #474, ID 49762721273, was still in progress at this checkpoint. Backend SQLite tests and PostgreSQL 18 tests had completed successfully. Backend Docker build/boot smoke and Android lint/Robolectric/debug APK job were still running. Android security-runtime lane was skipped. Run #21, ID 49762721272, Global Device Ban process-death emulator job was still running. Do not claim exact-head CI acceptance until all required jobs are terminal and successful.
+
+### Read-only infrastructure discovery
+
+Render My Workspace contains three FolioVault services. All point to the legacy repository SH55052/foliovault-backend, not the current canonical repository shadman122008/foliovault-backend. The staging-api and staging-test-api services use branch feature/chat-ai-foundation, have auto-deploy disabled, and their latest live deployments are from 2 December and 30 November respectively. The service named foliovault-api points to legacy branch feature/multi-recipient-grants and also has auto-deploy disabled.
+
+The two staging service environment-key inventories do not contain OWNER_MFA_REQUIRED, OWNER_MFA_ENROLLMENT_SECRET, ANDROID_KEY_ATTESTATION_REQUIRED, ANDROID_KEY_ATTESTATION_PACKAGE_NAME or ANDROID_KEY_ATTESTATION_SIGNER_SHA256. Secret values were not read.
+
+Neon foliovault-staging project calm-wind-67639945 has a ready default staging branch, PostgreSQL 18 and a private uploads bucket. Its Alembic version is 0015_capture_policy_state, while current source migration head is 0020_android_key_attestation.
+
+This is not a valid current-source staging acceptance target. Do not deploy or migrate it without explicit authorization and a reviewed repo/service/database lineage plan. No Render config, deploy, Neon migration, SQL write, storage write or production change was performed.
+
+### Remaining WS1 gates
+
+1. Final production package ID and release app-signing certificate SHA-256 digest are not present in the repository. Do not use the development ID com.aistudio.foliovault.x7m4k9 or an ephemeral CI signer as production identity.
+2. Durable pending-attestation recovery is not implemented. If activation is interrupted after key creation and before successful server binding, the key attestation challenge is fixed. Persist and recover the pending challenge/certificate chain safely or design an authorized recovery protocol. Never silently replace the alias.
+3. Physical Android device validation is required to establish actual TEE/StrongBox and Google certificate-chain acceptance. Emulator or local KeyInfo labels are not proof of server-verified hardware attestation.
+4. Current-source staging API acceptance is blocked by the stale Render repo/branch and Neon migration mismatch.
+5. Owner MFA, activation/session, renewal and key-loss/reinstall flows still require staging E2E acceptance. Provision the MFA bootstrap secret only in the approved secret store; never commit or print it.
+
+**WS1 remains IN PROGRESS. WS2–WS9 remain NOT STARTED in this sequential pass.** No PR merge, production deployment, staging migration or data mutation occurred.

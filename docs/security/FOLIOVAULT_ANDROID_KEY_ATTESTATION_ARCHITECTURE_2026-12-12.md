@@ -277,3 +277,16 @@ FolioVault integration remains blocked on two concrete inputs/engineering items:
 2. The current FolioVault backend runtime is Python 3.11-slim; there is no JVM verifier bridge/service in the current container. The verifier is Kotlin/JVM and requires a trusted server runtime/build integration. The integration design, pinned dependency/release, trust-root refresh and CRL cache/fail-closed policy must be implemented and tested before claiming server-side attestation.
 
 No attestation client/server code, schema, challenge endpoint, migration, dependency, deployment or runtime verification was implemented in this research update. Existing SPKI proof-of-possession and same-key recovery for legacy keys must continue; never pretend an existing key can be retroactively attested with a fresh challenge.
+
+
+---
+
+## 16 December 2026 — implementation update
+
+The attestation implementation is now present in FolioVault source. Server creates a fresh, single-use 32-byte challenge bound to the activation code with a 120-second expiry. Android client requests that challenge before first-device key creation, generates the EC P-256 Android Keystore key with the challenge embedded, extracts the X.509 certificate chain and submits chain, challenge and SPKI to the server. Backend consumes the challenge atomically, invokes the pinned Android-maintained Kotlin/JVM verifier and fails closed on verifier/revocation unavailability or chain, app identity, signer, challenge, boot-state or hardware-security failure.
+
+Existing key bindings remain legacy-marked; no existing key is retroactively declared attested. The client refuses to replace an existing alias when fresh attestation is required, preserving identity after local-data loss.
+
+Source commits: 2c9382c, b07f397, 47114a1, 2281b50 and 4816295. Run #474 on exact head 4816295dd7969184bbd3531e5ea3c767eef6a18f was still running at this checkpoint; no exact-head build/test acceptance is claimed.
+
+Remaining: durable pending challenge/certificate-chain recovery across process death and activation retry; final production app ID and app-signing SHA-256 digest; physical Android TEE/StrongBox acceptance; current-source staging API acceptance. Existing Render staging services are tied to a legacy GitHub repository and Neon staging is at migration 0015 while source is at 0020. No Render deployment, Neon migration, live data mutation or production change was performed.
