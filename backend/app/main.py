@@ -2712,7 +2712,13 @@ def _recover_committed_attested_activation(
         or challenge.is_consumed
         or ensure_utc(challenge.expires_at) <= datetime.now(timezone.utc)
         or ensure_utc(activation.expires_at) <= datetime.now(timezone.utc)
-        or len(challenge_bytes) != 32
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "ACTIVATION_RECOVERY_CHALLENGE_REQUIRED", "message": "The prior recovery challenge is expired or already used. Request a fresh one-time challenge from this device key."},
+        )
+    if (
+        len(challenge_bytes) != 32
         or not hmac.compare_digest(hashlib.sha256(challenge_bytes).hexdigest(), challenge.challenge_hash)
         or not hmac.compare_digest(saved_spki, submitted_spki)
         or not verify_ecdsa_p256_signature(body.public_key_spki_b64, challenge_bytes, proof_signature)
