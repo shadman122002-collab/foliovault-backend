@@ -4205,3 +4205,59 @@ This is not a valid current-source staging acceptance target. Do not deploy or m
 6. Independent security assessment/retest and final release signing remain open.
 
 **Decision:** WS1 remains IN PROGRESS. Do not start WS2. No PR merge, production deploy, live migration, production secret change, destructive storage operation or release-signing operation occurred.
+
+
+---
+
+## 16 December 2026 — WS1 pending-attestation recovery fix and terminal CI acceptance
+
+**Current feature head:** `11a7dc17c2d2323450cd17ff18d20b87b2628b99`  
+**PR #8:** Open / Draft / Unmerged.  
+**Execution order:** WS1 only. WS2–WS9 remain NOT STARTED. UI redesign/acceptance remains deferred.
+
+### Source correction
+
+- Exact-head Run #49831857491 / Android job 153541952081 exposed a Kotlin expression error at `VaultRepository.kt:515`: a recovered pending-attestation branch produced an `if` expression without a value on one path.
+- Dedicated process-death Run #49831437545 exposed the same compile error before reaching its runtime assertions.
+- Commit `11a7dc17c2d2323450cd17ff18d20b87b2628b99` changes activation recovery to capture and return the exact recovered `DeviceKeyMetadata`. If an encrypted pending challenge exists but no matching original key can be recovered, activation now fails closed with `PENDING_ATTESTATION_RECOVERY_INCOMPLETE`; it does not create or rotate an identity.
+- Source readback confirmed the committed correction. Earlier failures remain in history; they are superseded by the terminal exact-head validation below, not erased.
+
+### Terminal exact-head validation — Run #517
+
+Main Validation Run `49837836896`, head `11a7dc1`, terminal **SUCCESS**:
+- SQLite backend: **152 passed, 7 skipped, 2 warnings**.
+- PostgreSQL 18 backend: **159 passed, 2 warnings**.
+- Fresh SQLite and PostgreSQL 18 Alembic chains both applied through `0020_android_key_attestation`.
+- Production Docker image built successfully, including the pinned Google-maintained verifier/JVM bridge; container startup applied the migration chain and API health returned **HTTP 200**.
+- Android `:app:lintDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug`: **BUILD SUCCESSFUL**.
+- Android unit/Robolectric: **37 tests, 0 failures, 0 errors, 0 skipped** (from the uploaded JUnit XML reports).
+- Android lint: **0 errors, 44 warnings**.
+- Debug APK artifact: ID `17019342074`, ZIP size **41,590,721 bytes**, SHA-256 `ccd6dccb122f3c441fc57d35fdbc6066a16afb5fd28b2d5b1655f41174e202d8`. This is an ephemeral-CI-signed **debug** APK, not a production/release-signed binary.
+- Android diagnostics artifact: ID `17018168469`.
+
+Dedicated Android 16 process-death Run `49837837334`, same head `11a7dc1`, terminal **SUCCESS**:
+- Target and instrumentation packages remained installed across the force-stop boundary.
+- Seed instrumentation: `OK (1 test)`.
+- Fresh instrumentation process: `OK (1 test)`.
+- The fresh process recovered the Global Device Ban marker, revoked grant tombstone, encrypted pending-attestation record and original Android Keystore key identity, and completed a signature check with that key.
+- Diagnostics artifact: ID `17019901724`.
+- **Scope limit:** the persisted certificate-chain values in this process-death fixture are synthetic test values. This run proves encrypted-state/original-key persistence across app process death; it does not prove the Google certificate chain is accepted on a physical handset or that TEE/StrongBox is genuinely available.
+
+The Main Run's separate `android-security-runtime` job was **SKIPPED** by its explicit workflow dispatch guard; do not describe it as a successful real-certificate verifier test. Docker verifier compilation and mocked backend adapter tests do not replace a positive/negative end-to-end test using real attestation certificate fixtures.
+
+### Remaining WS1 gates — still open
+
+| ID | Status | Evidence / next action |
+|---|---|---|
+| FV-KEYATT-001 | IMPLEMENTED_UNVERIFIED | Server one-use challenge, Android challenge-bound Keystore key and certificate-chain transport, pinned Google verifier/JRE bridge, app/signer/verified-boot/security-level/revocation policy, atomic challenge consumption, proof-only same-key recovery and encrypted pending-state persistence are in source. Run #517 is green as above. Still need real positive/negative JVM verifier fixtures and physical supported-handset attestation with the approved release identity. |
+| FV-KEYATT-002 | BLOCKED | Final production application ID and app-signing SHA-256 digest are not established. Current `com.aistudio.foliovault.x7m4k9` is a development ID; CI signer is ephemeral. Do not create a production allowlist or release artifact from either. |
+| FV-STAGE-001 | BLOCKED | Render staging still targets the legacy SH55052 repository/branches with auto-deploy disabled; Neon staging remains at `0015_capture_policy_state` while source migration head is `0020_android_key_attestation`. No current-source staging E2E, deployment, migration or data write has occurred. Requires reviewed canonical service/repository/database lineage and explicit staging-mutation authorization. |
+| FV-AUTH-E2E-001 | IMPLEMENTED_UNVERIFIED | Owner MFA enrollment/login, 24-hour Owner session, 24-hour activation lifecycle, Recipient access expiry and Owner-approved renewal have source/regression coverage. Current-source Owner/Recipient client-to-staging acceptance, key loss/reinstall and revoked credential recovery still need staging. Provision the separate 32+ character `OWNER_MFA_ENROLLMENT_SECRET` only in an authorized server secret store; preserve `MASTER_ENCRYPTION_KEY`. |
+| FV-SEC-001 | NOT_STARTED | Independent security assessment, findings, remediation and retest evidence remain required. |
+| FV-KEYATT-RECOVERY-EXPIRY-001 | REVIEW_REQUIRED | First-time pending certificate attestation expires no later than its activation code. Current client preserves the original alias and fails closed when that certificate challenge expires, requiring a new Owner activation; the safe re-enrollment/recovery behavior for this interrupted-first-activation edge case needs a targeted test and reviewed recovery path. Do not silently rotate the key. |
+
+### Safety / mutation boundary
+
+No merge, Render deployment/configuration change, Neon staging/production migration or data write, secret change, storage-object operation, production signing-key generation/rotation, or production deployment was performed. PR #8 remains Open / Draft / Unmerged; `main` is untouched.
+
+**Resume:** continue WS1 only. Close the real-verifier test and pending-challenge expiry recovery review, then resolve the authorized staging lineage and complete physical-device/security/release-identity acceptance. Do not begin WS2.
