@@ -44,8 +44,11 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
             detail={"code": "RENDER_BUSY", "message": "Document renderer is busy. Please retry shortly."},
         ) from exc
 
+    proc = None
     try:
-        proc = await asyncio.create_subprocess_exec(
+        # Shield process creation so cancellation cannot orphan a child before
+        # the Process handle is assigned to this request.
+        spawn_task = asyncio.create_task(asyncio.create_subprocess_exec(
             sys.executable,
             "-m",
             "app.pdf_worker",
@@ -55,16 +58,23 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
             cwd=_BACKEND_ROOT,
             env=_sanitized_worker_env(),
             close_fds=True,
-        )
-        payload = (json.dumps(header) + "\n").encode("utf-8") + pdf_bytes
+        ))
+        try:
+            proc = await asyncio.shield(spawn_task)
+        except asyncio.CancelledError:
+            try:
+                proc = await asyncio.shield(spawn_task)
+            except Exception:
+                proc = None
+            raise
+
+        payload = (json.dumps(header) + "\\n").encode("utf-8") + pdf_bytes
         try:
             stdout, stderr = await asyncio.wait_for(
                 proc.communicate(input=payload),
                 timeout=float(settings.RENDER_TIMEOUT_SECONDS),
             )
         except asyncio.TimeoutError as exc:
-            proc.kill()
-            await proc.wait()
             raise HTTPException(
                 status_code=status.HTTP_504_GATEWAY_TIMEOUT,
                 detail={"code": "RENDER_TIMEOUT", "message": "Document rendering timed out."},
@@ -99,7 +109,16 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
             )
         return stdout
     finally:
-        semaphore.release()
+        try:
+            if proc is not None and proc.returncode is None:
+                # Keep the semaphore held until the child is actually reaped.
+                proc.kill()
+                try:
+                    await asyncio.shield(proc.wait())
+                except ProcessLookupError:
+                    pass
+        finally:
+            semaphore.release()
 
 
 async def inspect_pdf_page_count(pdf_bytes: bytes, settings: Settings) -> int:
