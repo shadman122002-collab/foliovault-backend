@@ -74,6 +74,9 @@ data class PersistedPendingDeviceAttestation(
     val keyFingerprint: String? = null,
     val keySecurityLevel: String? = null,
     val certificateChainB64: List<String> = emptyList(),
+    // false means this registered key needs proof-of-possession only; its original
+    // server-verified/legacy trust state is carried by the existing backend binding.
+    val requiresCertificateAttestation: Boolean = true,
 )
 
 class LocalBindingKeyUnavailableException(
