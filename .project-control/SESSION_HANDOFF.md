@@ -462,3 +462,13 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Detailed evidence: `docs/engineering/FOLIOVAULT_MASTER_WORK_RECORD_ADDENDUM_2026-12-15_CHAT_MIGRATION.md`.
 
 - Minimal same-repo hosted-runner control: `.github/workflows/runner-allocation-probe.yml`, Run `49534695457`, job `152507827629`. The workflow uses ubuntu-latest, empty permissions and one echo step only; it failed in ~2 seconds with runner_id=0, blank runner, empty steps, no logs. This rules out FolioVault build commands, checkout and third-party actions as the immediate trigger. Annotation count is one but its body is not exposed by the connected GitHub API. Exact account/repo/platform rejection remains undetermined; do not infer billing/quota.
+
+
+## 2026-12-16 — active continuation checkpoint
+
+- Current functional source fix: chat moderation first-row insert race.
+- Source: `backend/app/chat_routes.py`, commit `e84e0d05ac501d3deb68b9c1578bb64f658d04a2`.
+- Regression: `backend/tests/test_chat_moderation.py`, commit `f0439fc988f56f1bfc77b5af10d7d46e7d4ae8d3`.
+- Fix uses a nested transaction/savepoint for first-row insertion; on unique conflict it reloads the winning row under `SELECT FOR UPDATE` and increments the counter. Other integrity errors remain visible.
+- Both changed files were read back from the work branch. The regression test is source-present but unexecuted. Do not mark it verified until actual execution.
+- Next: continue a single-threaded functional audit of backend transaction/state invariants and add focused regression tests for demonstrated defects. Keep UI redesign deferred. Do not merge, deploy, or mutate staging/production data.
