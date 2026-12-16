@@ -1,5 +1,8 @@
 name: Main branch validation
 
+concurrency:
+  group: main-validation-${{ github.ref }}
+  cancel-in-progress: true
 on:
   # Core backend and Android unit/Robolectric validation run on each push to the authorized work branch.
   # Security-only process-death acceptance is triggered by changes to the Global Device Ban boundary.
