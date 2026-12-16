@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from app.preparation_routes import (
     PREPARATION_MAX_ATTEMPTS,
     PREPARATION_STALE_AFTER,
+    _recover_cancelled_preparation,
     _get_or_create_preparation,
     _recover_stale_preparation,
 )
@@ -193,3 +194,42 @@ def test_preparation_creation_reraises_unrelated_integrity_error():
             total_pages=2,
             now=now,
         )
+
+
+@pytest.mark.parametrize("attempt_count", [0, PREPARATION_MAX_ATTEMPTS - 1])
+def test_cancelled_preparation_requeues_only_below_attempt_limit(attempt_count):
+    now = datetime.now(timezone.utc)
+    item = SimpleNamespace(
+        status="cancelled",
+        attempt_count=attempt_count,
+        worker_token="old-worker-token",
+        last_error="The Owner disabled this document.",
+        updated_at=now - timedelta(minutes=5),
+    )
+
+    should_start = _recover_cancelled_preparation(item, now)
+
+    assert should_start is True
+    assert item.status == "pending"
+    assert item.worker_token is None
+    assert item.last_error is None
+    assert item.updated_at == now
+
+
+def test_cancelled_preparation_cannot_bypass_attempt_limit_after_policy_unblock():
+    now = datetime.now(timezone.utc)
+    item = SimpleNamespace(
+        status="cancelled",
+        attempt_count=PREPARATION_MAX_ATTEMPTS,
+        worker_token="old-worker-token",
+        last_error="The Owner disabled this document.",
+        updated_at=now - timedelta(minutes=5),
+    )
+
+    should_start = _recover_cancelled_preparation(item, now)
+
+    assert should_start is False
+    assert item.status == "failed"
+    assert item.worker_token is None
+    assert "retry limit" in item.last_error.lower()
+    assert item.updated_at == now
