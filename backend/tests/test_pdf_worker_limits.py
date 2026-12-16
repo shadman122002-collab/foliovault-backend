@@ -56,7 +56,7 @@ def test_pdf_worker_fails_closed_when_posix_resource_limits_are_unavailable(monk
 
 
 def test_pdf_worker_rejects_input_over_byte_cap_before_pdfium(monkeypatch):
-    header = json.dumps({"max_pdf_bytes": 4, "memory_mb": 512, "cpu_seconds": 15}).encode() + b"\\n"
+    header = json.dumps({"max_pdf_bytes": 4, "memory_mb": 512, "cpu_seconds": 15}).encode() + b"\n"
     fake_stdin = SimpleNamespace(buffer=io.BytesIO(header + b"%PDF-"))
     monkeypatch.setattr(pdf_worker.sys, "stdin", fake_stdin)
     monkeypatch.setattr(pdf_worker.sys, "stderr", io.StringIO())
