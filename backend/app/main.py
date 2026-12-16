@@ -2503,10 +2503,10 @@ def _recover_committed_attested_activation(
     settings: Settings,
     background_tasks: BackgroundTasks,
 ) -> ActivateResponse | None:
-    """Idempotently recover the response when the server committed but the client lost it.
+    """Recover a committed activation only after proof from its original registered key.
 
-    The client must prove possession of the same attested signing key over the original
-    server challenge. A copied activation code and public certificate chain are insufficient.
+    The original one-use server challenge must be signed by the same public key saved
+    on the binding. A copied activation code or public key is insufficient.
     """
     if not settings.android_key_attestation_required or not activation_hint.is_consumed:
         return None
@@ -2555,10 +2555,10 @@ def _recover_committed_attested_activation(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "ACTIVATION_RECOVERY_BLOCKED", "message": "This device binding is revoked or restricted."},
         )
-    if device.key_attestation_status not in {"VERIFIED_TEE", "VERIFIED_STRONGBOX"}:
+    if device.key_attestation_status not in {"LEGACY_TRUSTED", "VERIFIED_TEE", "VERIFIED_STRONGBOX"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "ACTIVATION_RECOVERY_NOT_ATTESTED", "message": "Only the originally verified attested device can recover this activation."},
+            detail={"code": "ACTIVATION_RECOVERY_NOT_TRUSTED", "message": "The original device identity is not eligible for activation recovery."},
         )
 
     challenge_id = body.attestation_challenge_id
@@ -2712,15 +2712,28 @@ def activate_device(
             verified_key_security_level = "TEE"
         elif key_attestation_status == "VERIFIED_STRONGBOX":
             verified_key_security_level = "STRONGBOX"
-    elif settings.android_key_attestation_required:
-        if not settings.android_key_attestation_ready:
+
+    if settings.android_key_attestation_required:
+        # Every activation in an enforced-attestation deployment proves possession
+        # of a fresh activation-scoped challenge, including reuse of an already
+        # registered device key. A prior public key alone is not proof of possession.
+        if prior_key_binding is None and not settings.android_key_attestation_ready:
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail={"code": "ATTESTATION_POLICY_NOT_READY", "message": "New device activation is blocked until the release app identity and signer digest are configured."})
         if (
-            not body.attestation_challenge_id or not body.attestation_challenge_b64
-            or not body.attestation_certificate_chain_b64 or len(body.attestation_certificate_chain_b64) > 8
+            not body.attestation_challenge_id
+            or not body.attestation_challenge_b64
+            or (prior_key_binding is None and not body.attestation_certificate_chain_b64)
+            or len(body.attestation_certificate_chain_b64) > 8
             or any(not item or len(item) > 20_000 for item in body.attestation_certificate_chain_b64)
         ):
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "DEVICE_ATTESTATION_REQUIRED", "message": "This new device must provide a fresh Android Key Attestation chain."})
+            code = "DEVICE_ATTESTATION_REQUIRED" if prior_key_binding is None else "DEVICE_KEY_PROOF_REQUIRED"
+            message = (
+                "This new device must provide a fresh Android Key Attestation chain."
+                if prior_key_binding is None else
+                "Reusing a registered device identity requires a fresh signed activation challenge."
+            )
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": code, "message": message})
+
         challenge_record = db.scalar(
             select(DeviceAttestationChallenge).where(
                 DeviceAttestationChallenge.id == body.attestation_challenge_id,
@@ -2747,22 +2760,38 @@ def activate_device(
         ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail={"code": "DEVICE_ATTESTATION_PROOF_INVALID", "message": "The Android Keystore key did not prove possession of the attested private key."},
+                detail={"code": "DEVICE_ATTESTATION_PROOF_INVALID", "message": "The registered Android Keystore key did not prove possession of the fresh activation challenge."},
             )
-        try:
-            # Verify first. If the verifier or Google's revocation service is unavailable,
-            # the challenge remains unconsumed so the same device can retry safely.
-            key_attestation_status = verify_android_key_attestation(
-                certificate_chain_b64=body.attestation_certificate_chain_b64,
-                challenge_b64=body.attestation_challenge_b64,
-                public_key_spki_b64=body.public_key_spki_b64,
-                settings=settings,
-            )
-        except AndroidAttestationRejected as exc:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "DEVICE_ATTESTATION_REJECTED", "message": "Android Key Attestation verification failed; the device key was not registered."}) from exc
-        except AndroidAttestationUnavailable as exc:
-            db.rollback()
-            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail={"code": "DEVICE_ATTESTATION_UNAVAILABLE", "message": "The trusted verifier or Google revocation service is unavailable; activation remains blocked."}) from exc
+
+        if prior_key_binding is not None:
+            # Keep the originally accepted trust state; do not let a later client
+            # upgrade LEGACY_TRUSTED to hardware-attested by sending a new label.
+            try:
+                saved_public_key = base64.b64decode(prior_key_binding.public_key_spki_b64, validate=True)
+                submitted_public_key = base64.b64decode(body.public_key_spki_b64, validate=True)
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "DEVICE_IDENTITY_KEY_MISMATCH", "message": "The registered device public key is malformed."}) from exc
+            if not hmac.compare_digest(saved_public_key, submitted_public_key):
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "DEVICE_IDENTITY_KEY_MISMATCH", "message": "The submitted public key does not exactly match the previously registered device identity."})
+            if key_attestation_status not in {"LEGACY_TRUSTED", "VERIFIED_TEE", "VERIFIED_STRONGBOX"}:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "DEVICE_IDENTITY_NOT_TRUSTED", "message": "The previous device identity is not eligible for reuse."})
+        else:
+            try:
+                # Verify first. If Google's revocation service is unavailable,
+                # the challenge remains unconsumed so this exact proof can retry.
+                key_attestation_status = verify_android_key_attestation(
+                    certificate_chain_b64=body.attestation_certificate_chain_b64,
+                    challenge_b64=body.attestation_challenge_b64,
+                    public_key_spki_b64=body.public_key_spki_b64,
+                    settings=settings,
+                )
+            except AndroidAttestationRejected as exc:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "DEVICE_ATTESTATION_REJECTED", "message": "Android Key Attestation verification failed; the device key was not registered."}) from exc
+            except AndroidAttestationUnavailable as exc:
+                db.rollback()
+                raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail={"code": "DEVICE_ATTESTATION_UNAVAILABLE", "message": "The trusted verifier or Google's revocation service is unavailable; activation remains blocked."}) from exc
+            verified_key_security_level = "STRONGBOX" if key_attestation_status == "VERIFIED_STRONGBOX" else "TEE"
+
         consumed = db.execute(
             update(DeviceAttestationChallenge).where(
                 DeviceAttestationChallenge.id == challenge_record.id,
@@ -2772,10 +2801,8 @@ def activate_device(
         )
         if consumed.rowcount != 1:
             db.rollback()
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "ATTESTATION_CHALLENGE_INVALID", "message": "The challenge has already been consumed. Retry the activation only with the original attested device proof."})
-        # No intermediate commit: challenge consumption and DeviceBinding creation
-        # commit together below, so a crash cannot burn the challenge without a binding.
-        verified_key_security_level = "STRONGBOX" if key_attestation_status == "VERIFIED_STRONGBOX" else "TEE"
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "ATTESTATION_CHALLENGE_INVALID", "message": "The challenge has already been consumed. Retry only with the original device-key proof."})
+        # Challenge consumption and binding creation commit together below.
 
     # Preserve the existing document -> activation-code lock order below.
     if activation_hint is None:
@@ -2922,13 +2949,22 @@ def activate_device(
     # Assign the generated DeviceBinding UUID before it is referenced by the
     # attestation audit row (PostgreSQL enforces subject_id NOT NULL).
     db.flush()
-    if key_attestation_status.startswith("VERIFIED_"):
+    if prior_key_binding is None and key_attestation_status.startswith("VERIFIED_"):
         db.add(SecurityAuditEvent(
             event_type="DEVICE_KEY_ATTESTATION_VERIFIED",
             subject_type="device_binding",
             subject_id=device.id,
             key_fingerprint=key_fingerprint,
             reason=f"Server verified Android Key Attestation: {key_attestation_status}.",
+            created_at=now,
+        ))
+    elif settings.android_key_attestation_required and prior_key_binding is not None:
+        db.add(SecurityAuditEvent(
+            event_type="DEVICE_KEY_IDENTITY_REUSED",
+            subject_type="device_binding",
+            subject_id=device.id,
+            key_fingerprint=key_fingerprint,
+            reason="Previously registered device key proved possession of a fresh activation-scoped challenge.",
             created_at=now,
         ))
     db.add(SecurityAuditEvent(
