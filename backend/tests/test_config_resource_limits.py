@@ -15,6 +15,10 @@ from app.config import Settings
         ("RENDER_WORKER_CPU_SECONDS", "16"),
         ("RENDER_DPI", "151"),
         ("RENDER_MAX_DIMENSION_PX", "3509"),
+        ("TOKEN_TTL_SECONDS", "86401"),
+        ("CHALLENGE_TTL_SECONDS", "121"),
+        ("REQUEST_POP_WINDOW_SECONDS", "61"),
+        ("REQUEST_NONCE_TTL_SECONDS", "3601"),
     ],
 )
 def test_environment_cannot_raise_pdf_or_renderer_resource_ceilings(
@@ -37,3 +41,7 @@ def test_pdf_and_renderer_resource_defaults_respect_product_ceilings():
     assert settings.RENDER_WORKER_CPU_SECONDS == 15
     assert settings.RENDER_DPI == 150
     assert settings.RENDER_MAX_DIMENSION_PX == 3508
+    assert settings.TOKEN_TTL_SECONDS == 86_400
+    assert settings.CHALLENGE_TTL_SECONDS == 120
+    assert settings.REQUEST_POP_WINDOW_SECONDS == 60
+    assert settings.REQUEST_NONCE_TTL_SECONDS == 180
