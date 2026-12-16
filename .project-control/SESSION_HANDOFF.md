@@ -481,3 +481,11 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Main Run #375 on `a800066f5091107c7c87110bd6c73b74d5b9d0e5`: SQLite 72 passed / 3 skipped and migration chain through 0016 passed; PostgreSQL 18 75 passed and migration chain through 0016 passed. Both backend jobs successful.
 - Android lint/Robolectric/debug APK job was still running. Resume by checking Run #375 Android job and its uploaded diagnostics/APK artifact; do not infer success from backend results.
 - Keep PR #8 open/draft/unmerged; no staging/production migration, deployment, or UI redesign.
+
+
+## 2026-12-16 — verified Run #375 and active security runtime
+
+- Main Run #375 `49714473203` on `a800066f5091107c7c87110bd6c73b74d5b9d0e5`: SQLite **72 passed / 3 skipped**, PostgreSQL 18 **75 passed**; both Alembic chains passed through `0016_schema_bridge`; Android BUILD SUCCESSFUL; Android unit/Robolectric **34 passed, 0 failures/errors/skips**; lint **0 errors / 41 warnings**; instrumented source compiled; debug APK assembled and uploaded.
+- APK artifact ID `16961755365`; package file `app-debug.apk`; 58,039,080 bytes; SHA-256 `337de37f1f6e2ed7e040a93343202ed52b43190de7d89ecc597d71aadb17a902`. This is ephemeral-CI-signed debug output, not final release signing.
+- Hardened `.github/scripts/android-global-ban-process-death-validation.sh` to assert both target and instrumentation APK packages remain installed after force-stop and before fresh-process verification. Commit `7892983cd9b4df6a1ffd3e7a38ba788773b209b1` triggers dedicated process-death Run #7.
+- Run #7 and Main Run #376 are running. Next: inspect process-death seed → force-stop → fresh-process verify logs and Main Run #376 backend/PostgreSQL/Android results. Preserve evidence and continue functional gaps; no live migration/deploy or UI redesign.
