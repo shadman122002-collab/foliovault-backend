@@ -1587,6 +1587,61 @@ def test_recipient_first_chat_request_accept_message_and_presence_flow():
 
 
 
+
+
+def test_owner_chat_cannot_accept_or_send_after_document_grant_ban():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        document_id, device_id, recipient_token, private_key = _activate_recipient_grant(
+            client, owner_token
+        )
+        request_path = f"/api/v1/documents/{document_id}/chat/requests"
+        created = client.post(
+            request_path,
+            headers=_sign_pop_headers(private_key, device_id, recipient_token, "POST", request_path),
+            json={"initial_message": "Please review this document."},
+        )
+        assert created.status_code == 201, created.text
+        conversation_id = created.json()["conversation_id"]
+        request_id = created.json()["id"]
+
+        accepted = client.post(
+            f"/api/v1/owner/chat/conversations/{conversation_id}/requests/{request_id}/accept",
+            headers=owner_headers,
+        )
+        assert accepted.status_code == 200, accepted.text
+
+        owner_message_path = f"/api/v1/owner/chat/conversations/{conversation_id}/messages"
+        sent_before_ban = client.post(
+            owner_message_path,
+            headers=owner_headers,
+            json={"body": "I have reviewed the document."},
+        )
+        assert sent_before_ban.status_code == 201, sent_before_ban.text
+
+        banned = client.post(
+            f"/api/v1/owner/devices/{device_id}/document-ban",
+            headers=owner_headers,
+        )
+        assert banned.status_code == 200, banned.text
+
+        owner_timeline = client.get(
+            f"/api/v1/owner/chat/conversations/{conversation_id}",
+            headers=owner_headers,
+        )
+        assert owner_timeline.status_code == 200, owner_timeline.text
+        assert any(message["body"] == "I have reviewed the document." for message in owner_timeline.json()["messages"])
+
+        blocked_send = client.post(
+            owner_message_path,
+            headers=owner_headers,
+            json={"body": "This message must not be sent after the grant was banned."},
+        )
+        assert blocked_send.status_code == 403
+        assert blocked_send.json()["detail"]["code"] == "CHAT_GRANT_INACTIVE"
+
+
 def test_postgres_concurrent_first_chat_requests_create_one_conversation():
     # The unique grant_id constraint must recover the losing first-insert race.
     # SQLite does not provide PostgreSQL's row/advisory-lock semantics for this case.
