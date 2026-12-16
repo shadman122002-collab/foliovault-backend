@@ -3937,3 +3937,51 @@ Main Validation Run #362 on commit `07b42b7760b64d927746b0928af2b62b3be32927` ag
 - Run #375 did not execute the separate process-death lane; it was skipped by its trigger condition. A dedicated Android Global Device Ban process-death run was started on the subsequent harness commit `7892983cd9b4df6a1ffd3e7a38ba788773b209b1` (Run #7) and is being tracked separately.
 - Run #375 is a real successful build/test artifact, not a claim of final release readiness. Keep the debug APK as an intermediate validation artifact; final release packaging/signing remains a separate engineering step.
 - No staging/production DB write or migration, Render deployment/config change, PR merge, or UI redesign occurred.
+
+
+## 2026-12-16 — security and reliability continuation (current source checkpoint)
+
+**Live repository state:** PR #8 remains Open / Draft / Unmerged. Branch `work/folio-ui-source-completion-20261209`; current source head at this checkpoint: `0886826f35f3da5d44461d6883be34522577eee6`. Main remains untouched.
+
+### Global Device Ban process-death acceptance
+
+- Dedicated Android Global Device Ban process-death Run #12: run ID `49722162745`, job `153168066294`, source SHA `740b3d370d5d89181d0e41f703828aa90f2dc716`.
+- Android 16 / API 36 emulator; target package and instrumentation package were installed before test execution.
+- Seed instrumentation stage passed: `OK (1 test)`.
+- Script force-stopped both packages, confirmed both APK paths still existed, checked the DataStore file, then started a fresh instrumentation process.
+- Fresh-process verification passed: `OK (1 test)`.
+- Workflow job completed successfully and uploaded diagnostics artifact ID `16965455663`.
+- This closes the emulator force-stop/fresh-process persistence acceptance for the Global Device Ban marker/tombstone path. It does not claim Android hardware-attestation or anti-reinstall identity; the persisted identity remains the app's Keystore signing key.
+
+### Concrete functional/security defects found and fixed in this continuation
+
+1. **Chat moderation first-row insertion race**
+   - Source: `backend/app/chat_routes.py`, commit `e84e0d05ac501d3deb68b9c1578bb64f658d04a2`.
+   - Test/FakeDb support: `backend/tests/test_chat_moderation.py`, commit `f0439fc988f56f1bfc77b5af10d7d46e7d4ae8d3`.
+   - First moderation-state insertion now uses a savepoint. If another request wins the unique `(grant_id, sender_role)` insert, the loser reloads the winner under `FOR UPDATE` and increments the correct counter rather than aborting the request transaction.
+   - Covered by the successful Run #375 SQLite/PostgreSQL backend suites on source-equivalent commit `a800066f5091107c7c87110bd6c73b74d5b9d0e5`.
+
+2. **PDF preparation stale retry and initialization races**
+   - `backend/app/preparation_routes.py`: commits `40f6a8a0351a1f0f9bc686bf8d473045f572a65c`, `7cd5eb69ce3e8c379cf2f5fec894c11eb6f1b8d4`, `57fdb36de31597690533ca652596a760c2fda80b`.
+   - Fixes: GET status polling can no longer requeue a stale job beyond the four-attempt cap; stale worker tokens are cleared on every requeue; capped stale jobs become durably failed instead of remaining indefinitely pending/processing.
+   - Test cases: `backend/tests/test_preparation_routes.py`, commits `2c740842eb35ab377c45fab14103599a688f9a0c` and `ea78d4c38e038eac2c91ab4897378a7df4aa78de`.
+   - Additional race fix: `backend/app/preparation_routes.py`, commit `c9e3a48c92fd63c05e84f975588635e884af7172`; create-if-missing now uses a savepoint and reloads a concurrent unique-`device_id` winner under row lock. A fresh pending job is treated as already running during explicit retry, avoiding duplicate job launches.
+   - The helper's winning-insert, duplicate-insert-recovery, and unrelated-IntegrityError paths have targeted test coverage. These changes await the current-head Main Validation run.
+
+3. **Folder activation-code bypass of global-ban recovery identity**
+   - Root cause: the individual-document activation endpoint preserved `Document.global_ban_recovery_fingerprint`, but the folder batch issuance route created codes without copying `required_key_fingerprint`. A folder-issued code could therefore bypass the original-device recovery restriction.
+   - Shared policy helper: `backend/app/activation_policy.py`, commit `453e083d61db48f09808206f02996e593cdd1fb7`.
+   - Individual-code route uses the shared check: `backend/app/main.py`, commit `b54d813cc7cd421642afc747648119bf93638471`.
+   - Folder-batch route now preserves the required fingerprint, refuses an active ban or missing recovery record, and rejects a batch containing multiple incompatible locked identities: `backend/app/folder_routes.py`, commits `d75a177c4cc3db9b30c55c7485ed09aabaff9827` and `0886826f35f3da5d44461d6883be34522577eee6`.
+   - Regression tests cover preserved per-document binding, an active-ban denial, and different locked identities: `backend/tests/test_api_and_crypto.py`, commits `5b4828a45b3978bb8333051b74d420dbd7ff42b6` and `da22e238f9b04d965a44a68a669fd4dec84d3a1a`.
+   - Validation awaits current-head CI.
+
+4. **Other test-fixture correction**
+   - `backend/tests/test_pdf_worker_limits.py`, commit `ff3aa4a9a088e2ee9c8d6de6249d58f413333cbb`: corrected the worker test's JSON header delimiter to a real newline so the fake worker receives a parseable header.
+
+### Current validation evidence and boundary
+
+- Run #375 (`49714473203`) on `a800066f5091107c7c87110bd6c73b74d5b9d0e5`: SQLite 72 passed / 3 skipped; SQLite migration chain through 0016 passed; PostgreSQL 18 75 passed; PostgreSQL migration chain through 0016 passed; Android Gradle build successful, 34 unit/Robolectric passed, lint 0 errors / 41 warnings, debug APK uploaded.
+- Run #375's APK is an intermediate ephemeral-CI-signed debug artifact, not a release APK and not the current source head.
+- Main Run #449 (`49724289711`) on current head `0886826f35f3da5d44461d6883be34522577eee6` was queued at this checkpoint. Jobs: SQLite backend `153175019883`, PostgreSQL 18 backend `153175020187`, Android `153175021002`. No result is inferred.
+- No production merge/deployment, Render service mutation, Neon staging/production migration/write, secret change, object deletion, release-key generation or UI redesign occurred.
