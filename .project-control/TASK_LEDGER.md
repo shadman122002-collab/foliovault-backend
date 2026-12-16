@@ -362,3 +362,12 @@ No PR merge, Render deployment/config mutation, Neon SQL mutation/migration, pro
 - `FV-FUNC-003` / chat moderation: concrete concurrent first-row creation race fixed in `backend/app/chat_routes.py` (commit `e84e0d05ac501d3deb68b9c1578bb64f658d04a2`). Missing rows cannot be protected by `FOR UPDATE`; insertion now uses a savepoint and recovers the unique-conflict winner under row lock.
 - Regression added in `backend/tests/test_chat_moderation.py` (commit `f0439fc988f56f1bfc77b5af10d7d46e7d4ae8d3`), asserting recovered state and exact violation count/response.
 - Status: IMPLEMENTED_UNVERIFIED. The new regression has not run; no test pass is claimed. Continue with the next concrete functional defect only after this source change is recorded; do not label chat moderation fully verified.
+
+
+## 2026-12-16 — current-head backend verification
+
+- `FV-FUNC-003` chat moderation first-row race fix and focused regression are present in commits `e84e0d05ac501d3deb68b9c1578bb64f658d04a2` and `f0439fc988f56f1bfc77b5af10d7d46e7d4ae8d3`.
+- PostgreSQL migration fixture correction in `a800066f5091107c7c87110bd6c73b74d5b9d0e5`: boolean defaults are converted by column name, not broad numeric-default replacement; explicit default-value insert/read assertion added.
+- Main Run #375 exact head `a800066f5091107c7c87110bd6c73b74d5b9d0e5`: SQLite 72 passed / 3 skipped; SQLite Alembic chain through 0016 passed. PostgreSQL 18 75 passed; PostgreSQL Alembic chain through 0016 passed. Backend validation jobs successful.
+- Android lint/Robolectric/debug APK job remained in progress at this update. Do not mark Android gate complete until the job is terminal and artifacts/results are inspected.
+- No live Neon migration, Render deploy, production change, merge, or UI work.
