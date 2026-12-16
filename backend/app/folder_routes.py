@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
+from app.activation_policy import document_recovery_fingerprint_or_raise
 from app.crypto import generate_activation_code, generate_activation_ref, hash_activation_code
 from app.database import get_db
 from app.models import (
@@ -440,11 +441,13 @@ def issue_folder_activation_codes(
             status_code=409,
             detail={"code": "FOLDER_RECIPIENT_MISMATCH", "message": "All PDFs in a folder must belong to the same Recipient. Separate documents into recipient-specific folders before issuing codes."},
         )
+    recovery_fingerprints: dict[str, str | None] = {}
     for document in documents:
         if not document.is_enabled:
             raise HTTPException(status_code=403, detail={"code": "DOCUMENT_DISABLED", "message": f"Enable '{document.title}' before issuing folder codes."})
         if document.is_recipient_banned:
             raise HTTPException(status_code=403, detail={"code": "DOCUMENT_GRANT_BANNED", "message": f"Unban '{document.title}' before issuing folder codes."})
+        recovery_fingerprints[document.id] = document_recovery_fingerprint_or_raise(db, document)
         active_device = db.scalar(
             select(DeviceBinding.id).where(
                 DeviceBinding.document_id == document.id,
@@ -456,6 +459,21 @@ def issue_folder_activation_codes(
                 status_code=409,
                 detail={"code": "DOCUMENT_ALREADY_BOUND", "message": f"'{document.title}' already has an active device. Revoke it before issuing a replacement code."},
             )
+    locked_fingerprints = {
+        fingerprint for fingerprint in recovery_fingerprints.values() if fingerprint is not None
+    }
+    if len(locked_fingerprints) > 1:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "FOLDER_RECOVERY_IDENTITY_MISMATCH",
+                "message": (
+                    "These PDFs are locked to different previously approved device keys. "
+                    "Issue recovery codes separately for each original device identity."
+                ),
+            },
+        )
+
     now = datetime.now(timezone.utc)
     recipient_label = documents[0].recipient_label
     results: list[FolderAssignmentCode] = []
@@ -477,12 +495,17 @@ def issue_folder_activation_codes(
             document_id=document.id,
             code_hash=hash_activation_code(plaintext_code, settings.activation_pepper_bytes),
             activation_ref=activation_ref,
+            required_key_fingerprint=recovery_fingerprints[document.id],
             expires_at=expires_at,
             created_at=now,
         )
         db.add(entry)
         db.flush()
-        _audit(db, owner, "ACTIVATION_CODE_ISSUED", "activation_code", entry.id, "Owner issued a single-use 24-hour activation code as part of a folder batch.", now)
+        _audit(
+            db, owner, "ACTIVATION_CODE_ISSUED", "activation_code", entry.id,
+            "Owner issued a single-use 24-hour folder code, preserving any original-device recovery restriction.",
+            now,
+        )
         results.append(
             FolderAssignmentCode(
                 document_id=document.id,
