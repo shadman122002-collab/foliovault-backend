@@ -524,3 +524,24 @@ WS1 remains IN_PROGRESS. WS2–WS9 remain NOT_STARTED. UI/design remains deferre
 - Remaining WS1: real positive/negative verifier certificate fixtures; approved release App ID and signing SHA-256; physical supported-device attestation; Render/Neon lineage and authorized current-source staging E2E; Owner MFA/activation/24-hour session/renewal/key-loss/revocation client acceptance; independent security assessment/retest; release signing. Neon still at 0015 while source is 0020; Render still legacy SH55052 repo/branches. No deployment/migration/data write occurred.
 - Recovery follow-up: first-time certificate attestation lifetime is bounded by activation-code expiry. If an interrupted pending attestation expires, the client preserves the original alias and fails closed, but the safe Owner-authorized recovery path needs a targeted test and documented resolution; never rotate silently.
 - WS1 remains IN_PROGRESS; WS2–WS9 remain NOT_STARTED; UI/design stays suspended. No merge/deploy/secret/storage/release-key mutation.
+
+
+## 2026-12-16 — terminal exact-head Run #518 and WS1 acceptance reconciliation
+
+- Feature branch head: `6fd3924f28bf29b6265d785ee3a30a0e8bee6083`; PR #8 Open / Draft / Unmerged; `main` unchanged.
+- Main Validation Run #518 `49849920620` terminal SUCCESS on exact head:
+  - SQLite **152 passed / 7 skipped / 2 warnings**.
+  - PostgreSQL 18 **159 passed / 2 warnings**.
+  - Both fresh migration chains through `0020_android_key_attestation`.
+  - Docker production image + pinned verifier/JVM build; JVM `:test` integration task executed; startup migration + API health HTTP 200.
+  - Real Google-published certificate fixtures used for positive TEE path and negative challenge, package/signer, and verified-boot cases. Test uses injected empty revocation set/fixed fixture time; live revocation retrieval and release identity are not verified by this fixture lane.
+  - Android Gradle **BUILD SUCCESSFUL**; Android JUnit XML **37 passed / 0 failed / 0 errors / 0 skipped**; lint **0 errors / 44 warnings**; debug APK artifact `17026950001`; diagnostics artifact `17023569559`.
+  - Main Run #518 `android-security-runtime` lane was SKIPPED by workflow condition.
+- The dedicated Android 16 process-death Run #517 `49837837334` had already passed seed and fresh-process instrumentation (one test each), force-stop/package-presence checks, ban marker/grant tombstone/pending-attestation/original-key restoration and a signature check. Its cert-chain bytes were synthetic; do not claim physical TEE/StrongBox or Google verification from this test.
+- The #518 source commit changes backend verifier test seam, verifier tests and Docker build command only; Android client source tested for process-death is unchanged since #517.
+- Replace stale status from the prior checkpoint: exact-head software CI and Google fixture JVM integration are now terminal green. Do not repeat #517/#518 unchanged.
+- WS1 stays IN_PROGRESS. WS2–WS9 remain NOT_STARTED; UI/design deferred.
+- Remaining WS1 acceptance: approved production App ID + signing SHA-256; actual supported-handset TEE/StrongBox certificate acceptance and live revocation path; pending first-attestation expiry/new Owner-issued activation recovery review; correct Render/Neon lineage and authorized current-source staging E2E; Owner MFA enrollment secret in authorized server secret store plus Owner/Recipient MFA/session/activation/renewal/key-loss/revocation E2E; independent security assessment/retest; release key custody/signing.
+- Render still points to legacy SH55052 repositories/branches (auto-deploy off); Neon remains at migration 0015 while source is 0020. No deployment, service configuration change, migration, SQL/data write, secret change, storage mutation, production action or merge was performed.
+- No production identity, signer digest, MFA bootstrap secret or security acceptance was invented. Never silently replace a registered/restricted Android Keystore identity.
+- Next: continue only the remaining WS1 acceptance gates, beginning with the targeted pending-attestation expiry/new-activation recovery gap and its regression tests; do not start WS2.
