@@ -126,6 +126,71 @@ def _is_pending_global_ban_recovery(
     )
 
 
+
+def _cancel_pending_renewals_for_device(
+    db: Session,
+    device: DeviceBinding,
+    document: Document,
+    owner: AuthorizedOwnerContext,
+    now: datetime,
+    *,
+    event_type: str,
+    reason: str,
+) -> int:
+    """Cancel pending renewals after an Owner action makes their grant unusable.
+
+    Call only after the shared Document -> DeviceBinding lock order has been
+    acquired. Renewal decision routes use the same order, so cancellation and
+    approval cannot race or deadlock while trying to mutate the same request.
+    """
+    pending = db.scalars(
+        select(RenewalRequest)
+        .where(
+            RenewalRequest.device_id == device.id,
+            RenewalRequest.status == "pending",
+        )
+        .order_by(RenewalRequest.requested_at, RenewalRequest.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).all()
+    for item in pending:
+        item.status = "cancelled"
+        item.decided_at = now
+        item.decided_by_owner_session_id = owner.session.id
+        owner_notice = db.scalar(
+            select(VaultNotification)
+            .where(
+                VaultNotification.related_id == item.id,
+                VaultNotification.device_id == device.id,
+                VaultNotification.audience == "owner",
+                VaultNotification.notification_type == "RENEWAL_REQUESTED",
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if owner_notice is not None and owner_notice.read_at is None:
+            owner_notice.read_at = now
+        db.add(SecurityAuditEvent(
+            event_type=event_type,
+            subject_type="renewal_request",
+            subject_id=item.id,
+            key_fingerprint=device.key_fingerprint,
+            reason=reason,
+            owner_session_id=owner.session.id,
+            created_at=now,
+        ))
+        db.add(VaultNotification(
+            device_id=device.id,
+            audience="recipient",
+            notification_type="RENEWAL_CANCELLED",
+            title="Access renewal request cancelled",
+            body=f"The pending renewal request for {document.title} was cancelled because the Owner changed its access policy.",
+            related_id=item.id,
+            created_at=now,
+        ))
+    return len(pending)
+
+
 settings_init = get_settings()
 
 def _chat_presence_response(conversation: ChatConversation, now: datetime) -> ChatPresenceResponse:
@@ -1100,22 +1165,39 @@ def update_document_access(
         ))
         if not body.is_enabled:
             jobs = db.scalars(
-                select(DocumentPreparation).where(
+                select(DocumentPreparation)
+                .where(
                     DocumentPreparation.document_id == doc.id,
                     DocumentPreparation.status.in_(["pending", "processing"]),
                 )
+                .order_by(DocumentPreparation.device_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
             ).all()
             for job in jobs:
                 job.status = "cancelled"
                 job.worker_token = None
                 job.last_error = "The Owner disabled this document."
                 job.updated_at = now
-        active_devices = db.scalars(
-            select(DeviceBinding).where(
-                DeviceBinding.document_id == doc.id,
-                DeviceBinding.is_revoked.is_(False),
-            )
+        all_devices = db.scalars(
+            select(DeviceBinding)
+            .where(DeviceBinding.document_id == doc.id)
+            .order_by(DeviceBinding.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
         ).all()
+        if not body.is_enabled:
+            for device in all_devices:
+                _cancel_pending_renewals_for_device(
+                    db,
+                    device,
+                    doc,
+                    owner,
+                    now,
+                    event_type="RENEWAL_CANCELLED_BY_DOCUMENT_DISABLE",
+                    reason="The Owner disabled the document while renewal approval was pending.",
+                )
+        active_devices = [device for device in all_devices if not device.is_revoked]
         for device in active_devices:
             db.add(
                 VaultNotification(
@@ -1159,13 +1241,35 @@ def revoke_device(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
+    initial_document_id = db.scalar(
+        select(DeviceBinding.document_id).where(DeviceBinding.id == device_id)
+    )
+    if initial_document_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DEVICE_NOT_FOUND", "message": "Device not found."},
+        )
+    # Renewal decisions, global bans and preparation workers all acquire
+    # Document before DeviceBinding. Preserve that order before touching
+    # pending renewal rows so revoke and approve cannot deadlock.
+    document = db.scalar(
+        select(Document)
+        .where(Document.id == initial_document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if document is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "DOCUMENT_NOT_FOUND", "message": "Document not found."},
+        )
     device = db.scalar(
         select(DeviceBinding)
         .where(DeviceBinding.id == device_id)
         .with_for_update()
         .execution_options(populate_existing=True)
     )
-    if device is None:
+    if device is None or device.document_id != document.id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device not found."},
@@ -1195,7 +1299,6 @@ def revoke_device(
             prep.worker_token = None
             prep.last_error = "The Owner revoked this device."
             prep.updated_at = now
-        document = db.get(Document, device.document_id)
         db.add(
             VaultNotification(
                 device_id=device.id,
@@ -1211,6 +1314,16 @@ def revoke_device(
                 created_at=now,
             )
         )
+
+    _cancel_pending_renewals_for_device(
+        db,
+        device,
+        document,
+        owner,
+        now,
+        event_type="RENEWAL_CANCELLED_BY_DEVICE_REVOCATION",
+        reason="The Owner revoked the device grant while renewal approval was pending.",
+    )
 
     # Keep each PreparedPage row until its encrypted object is actually deleted.
     # The same endpoint can then safely retry storage cleanup on an already-revoked device.
@@ -1364,7 +1477,16 @@ def owner_ban_document_grant(
             owner_session_id=owner.session.id,
             created_at=now,
         ))
-        db.commit()
+    _cancel_pending_renewals_for_device(
+        db,
+        device,
+        document,
+        owner,
+        datetime.now(timezone.utc),
+        event_type="RENEWAL_CANCELLED_BY_DOCUMENT_BAN",
+        reason="The Owner banned the document grant while renewal approval was pending.",
+    )
+    db.commit()
     return OwnerActionResponse(status="document_grant_banned", affected_records=1)
 
 
