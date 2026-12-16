@@ -726,6 +726,40 @@ def owner_revoke_all_sessions(
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
+    active_credential = db.scalar(
+        select(OwnerCredential)
+        .where(OwnerCredential.is_active.is_(True))
+        .order_by(OwnerCredential.version.desc())
+        .limit(1)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if (
+        active_credential is None
+        or active_credential.id != owner.credential.id
+        or active_credential.revoked_at is not None
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "OWNER_SESSION_REVOKED", "message": "Owner credentials changed. Sign in again."},
+        )
+    current_session = db.scalar(
+        select(OwnerSession)
+        .where(OwnerSession.id == owner.session.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    now = datetime.now(timezone.utc)
+    if (
+        current_session is None
+        or current_session.credential_id != active_credential.id
+        or current_session.is_revoked
+        or ensure_utc(current_session.expires_at) <= now
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "OWNER_SESSION_REVOKED", "message": "Owner session expired or was revoked. Sign in again."},
+        )
     res = db.execute(
         update(OwnerSession)
         .where(OwnerSession.is_revoked.is_(False))
@@ -752,7 +786,47 @@ def owner_rotate_credential(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
-    if not verify_owner_secret(body.current_passphrase, owner.credential.password_hash):
+    # Serialize all credential mutations on the active credential row. A
+    # concurrent rotation or session-revocation request must not create two
+    # active credentials with the same next version or issue a session from
+    # an already-revoked Owner session.
+    active_credential = db.scalar(
+        select(OwnerCredential)
+        .where(OwnerCredential.is_active.is_(True))
+        .order_by(OwnerCredential.version.desc())
+        .limit(1)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if (
+        active_credential is None
+        or active_credential.id != owner.credential.id
+        or active_credential.revoked_at is not None
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "OWNER_SESSION_REVOKED", "message": "Owner credentials changed. Sign in again before rotating the credential."},
+        )
+
+    current_session = db.scalar(
+        select(OwnerSession)
+        .where(OwnerSession.id == owner.session.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    now = datetime.now(timezone.utc)
+    if (
+        current_session is None
+        or current_session.credential_id != active_credential.id
+        or current_session.is_revoked
+        or ensure_utc(current_session.expires_at) <= now
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "OWNER_SESSION_REVOKED", "message": "Owner session expired or was revoked. Sign in again."},
+        )
+
+    if not verify_owner_secret(body.current_passphrase, active_credential.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"code": "INVALID_OWNER_CREDENTIALS", "message": "Current owner passphrase is incorrect."},
@@ -763,9 +837,8 @@ def owner_rotate_credential(
             detail={"code": "WEAK_ROTATION", "message": "New passphrase must differ from the current passphrase."},
         )
 
-    now = datetime.now(timezone.utc)
     new_hash = hash_owner_secret(body.new_passphrase)
-    new_version = owner.credential.version + 1
+    new_version = active_credential.version + 1
     raw_token = secrets.token_urlsafe(32)
     # Product invariant: Owner sessions expire after exactly 24 hours; do not allow
     # deployment environment overrides to extend this privileged session window.
