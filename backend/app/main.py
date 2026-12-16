@@ -2764,13 +2764,15 @@ async def get_watermarked_page_image(
         # Backwards-compatible path for a pre-migration grant that has no preparation record.
         try:
             ciphertext = blob_store.get_encrypted_blob(doc.blob_key)
-            plaintext_pdf = decrypt_pdf_envelope(
-                ciphertext=ciphertext,
-                wrapped_dek_b64=doc.wrapped_dek_b64,
-                dek_nonce_b64=doc.dek_nonce_b64,
-                pdf_nonce_b64=doc.pdf_nonce_b64,
-                master_key=settings.master_key_bytes,
-                document_id=doc.id,
+            plaintext_pdf = bytearray(
+                decrypt_pdf_envelope(
+                    ciphertext=ciphertext,
+                    wrapped_dek_b64=doc.wrapped_dek_b64,
+                    dek_nonce_b64=doc.dek_nonce_b64,
+                    pdf_nonce_b64=doc.pdf_nonce_b64,
+                    master_key=settings.master_key_bytes,
+                    document_id=doc.id,
+                )
             )
         except FileNotFoundError as exc:
             raise HTTPException(
@@ -2783,13 +2785,16 @@ async def get_watermarked_page_image(
                 detail={"code": "DECRYPT_FAILED", "message": "Failed to verify encrypted document integrity."},
             ) from exc
 
-        png_bytes = await render_watermarked_page_png(
-            pdf_bytes=plaintext_pdf,
-            page_number=page_number,
-            recipient_label=doc.recipient_label,
-            activation_ref=auth.device.activation_ref,
-            settings=settings,
-        )
+        try:
+            png_bytes = await render_watermarked_page_png(
+                pdf_bytes=bytes(plaintext_pdf),
+                page_number=page_number,
+                recipient_label=doc.recipient_label,
+                activation_ref=auth.device.activation_ref,
+                settings=settings,
+            )
+        finally:
+            plaintext_pdf[:] = b"\\x00" * len(plaintext_pdf)
 
     return Response(
         content=png_bytes,
