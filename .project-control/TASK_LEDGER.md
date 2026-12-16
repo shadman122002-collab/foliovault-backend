@@ -394,3 +394,41 @@ No PR merge, Render deployment/config mutation, Neon SQL mutation/migration, pro
 - **Current Main Run #449:** run `49724289711`, exact head `0886826f35f3da5d44461d6883be34522577eee6`, queued at ledger update. SQLite, PostgreSQL 18 and Android jobs have not yet produced results. Do not carry forward Run #375 as current-head evidence.
 - Staging integration remains separate: migration 0016/0017 are source/tested in CI but not applied to Neon staging; Render service source lineage and private-repository Git credentials remain to be resolved. No production or staging mutation occurred.
 - UI redesign remains deferred. PR #8 remains open/draft/unmerged.
+
+
+---
+
+## 2026-12-16 — current-head functional completion and validation ledger
+
+**Validated source head:** 14d2636b2b86de9eca3b28505799c2f81a4e3d85
+
+### Delivered in source
+- FV-FUNC-ACCESS-001 — restored separate Owner security audit and PDF access history. Added AccessEvent model, Owner read/clear APIs, activation/open/recovery event capture, access-history pagination, Owner Activity feed and independent clear confirmation. Clear preserves live grants/documents/sessions and records an ACCESS_HISTORY_CLEARED security event.
+- FV-FUNC-ACCESS-002 — Owner sign-out, revoke-all-sessions and server-origin changes clear security and access history from in-memory state.
+- FV-MIG-0018 — forward-only 0018_access_history preserves existing legacy access_events rows and supports fresh schemas; tests added.
+- FV-FUNC-ACCESS-003 — PDF access history Load More flow and first/second-page backend regression added.
+- FV-FUNC-PDF-REFRESH-001 — page-fetch token renewal failure now returns the actual refresh failure rather than a stale expired-token response.
+- FV-FUNC-CHAT-001 — moderation state first-insert race uses savepoint and reloads the concurrent winner under row lock.
+- FV-FUNC-PREP-001 — stale preparation worker fencing, retry cap, unique initialization race and orphan cleanup hardening remain present.
+- FV-BAN-001 — original signing-key identity and Global Device Ban recovery state are preserved; chat-only and per-document restrictions remain independent scopes.
+
+### Current-head test evidence
+Main Validation run 49736066569, SHA 14d2636b2b86de9eca3b28505799c2f81a4e3d85:
+- SQLite backend: **136 passed, 7 skipped, 2 warnings**.
+- PostgreSQL 18 backend: **143 passed, 2 warnings**.
+- Fresh SQLite and PostgreSQL 18 Alembic upgrade to 0018_access_history: successful.
+- Production Docker image startup, Alembic startup and API health smoke: successful.
+- Android lint/Robolectric/debug APK job: **in progress at this ledger update**. Do not claim pass until terminal.
+- Dedicated Global Device Ban Android 16 process-death run 49736066503: **in progress at this ledger update**. Do not claim current-head pass until terminal.
+- Android UI acceptance was skipped by design because visual redesign/acceptance is deferred.
+
+### Live environment state (read-only)
+- Neon staging branch remains at 0015_capture_policy_state; no 0016–0018 staging migration or data write has occurred.
+- Render services still reference legacy repositories/branches and require private-repo deployment credentials to point to the canonical current repository.
+- No Render or Neon changes were made.
+
+### Release blockers
+- No final release-signed APK. CI builds debug-only with ephemeral CI signing.
+- Release signing-key custody/authorization has not been supplied.
+- Physical-device Owner/Recipient acceptance, final UI visual acceptance, independent security review, hardware device-attestation validation and deployed storage/performance acceptance remain outstanding.
+- PR #8 stays Open/Draft/Unmerged; no merge or production deployment is authorized.

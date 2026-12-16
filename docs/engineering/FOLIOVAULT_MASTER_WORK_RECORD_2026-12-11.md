@@ -3985,3 +3985,66 @@ Main Validation Run #362 on commit `07b42b7760b64d927746b0928af2b62b3be32927` ag
 - Run #375's APK is an intermediate ephemeral-CI-signed debug artifact, not a release APK and not the current source head.
 - Main Run #449 (`49724289711`) on current head `0886826f35f3da5d44461d6883be34522577eee6` was queued at this checkpoint. Jobs: SQLite backend `153175019883`, PostgreSQL 18 backend `153175020187`, Android `153175021002`. No result is inferred.
 - No production merge/deployment, Render service mutation, Neon staging/production migration/write, secret change, object deletion, release-key generation or UI redesign occurred.
+
+
+---
+
+# 2026-12-16 — current-head functional work and validation checkpoint
+
+This entry is the latest authoritative checkpoint and supersedes older “current head”, migration target and verification statements in prior addenda. Historical entries remain for provenance.
+
+## Source and branch
+- Repository: shadman122008/foliovault-backend.
+- Branch: work/folio-ui-source-completion-20261209.
+- Source head under validation: 14d2636b2b86de9eca3b28505799c2f81a4e3d85.
+- PR #8 remains Open/Draft/Unmerged.
+- No merge, staging/production database mutation, Render deployment/configuration change, secret mutation, stored-object deletion or release-signing operation was performed.
+
+## Functional corrections and additions
+1. **Owner security audit and PDF access history are separate features.**
+   - Added Owner-only paginated Security Audit History routes for SecurityAuditEvent, with an audit-only clear that appends an AUDIT_HISTORY_CLEARED event.
+   - Restored legacy access_events as an ORM AccessEvent snapshot model, separate from security-policy auditing.
+   - Successful Recipient activation, original-key Global Device Ban recovery confirmation and document metadata opens create PDF access-history snapshots.
+   - Added Owner-only paginated GET /api/v1/owner/access-history and DELETE /api/v1/owner/access-history.
+   - Clearing access history removes only snapshots; it does not revoke or alter documents, activation codes, device grants, bans or Owner sessions. It creates a separate ACCESS_HISTORY_CLEARED security audit event with the Owner session and deleted count.
+   - Added Android API DTOs, Retrofit methods, Repository operations, Owner ViewModel state, Activity UI, separate confirmation and Load More pagination.
+   - Added backend tests for Owner authentication, activation/open events, two-page pagination, clear behavior, audit evidence and live grant/document preservation.
+2. **Owner private activity state handling.**
+   - Sign-out, revoke-all-sessions and server-origin changes now clear both security and PDF-access history state to prevent a prior Owner session/server history from remaining visible.
+3. **Migration 0018_access_history.**
+   - Forward-only revision follows 0017_folder_name_casefold.
+   - On a clean schema it creates the snapshot table and timestamp index.
+   - On the legacy staging lineage it validates required columns, adds only missing nullable snapshot columns, preserves existing rows and creates the index only when absent.
+   - It refuses an unsafe automatic downgrade.
+   - Migration tests cover existing-row preservation, clean-schema creation and downgrade refusal.
+4. **Other reliability fixes present in this source line.**
+   - PDF page fetch now propagates the actual renewal/refresh failure rather than returning a stale token-expired result.
+   - Chat moderation first-row uniqueness races use a savepoint and reload the concurrent winner under row lock.
+   - Preparation retry/fencing/initialization and orphan cleanup hardening remain present.
+   - Folder activation-code issuance preserves the original signing-key recovery restriction and refuses incompatible identities.
+
+## Exact-head CI evidence
+Main Validation run 49736066569 on 14d2636b2b86de9eca3b28505799c2f81a4e3d85:
+- Backend SQLite suite: **136 passed, 7 skipped, 2 warnings**.
+- Backend PostgreSQL 18 suite: **143 passed, 2 warnings**.
+- Fresh SQLite and PostgreSQL 18 Alembic chains reached 0018_access_history successfully.
+- Production Docker image startup, Alembic startup and API health smoke test passed.
+- Android lint/Robolectric/debug APK job was still in progress at the time this record was written. Its completion and artifact reports must be added before Android Gate 2 is marked closed.
+- Separate Android 16 Global Device Ban process-death run 49736066503 was still in progress. It must reach a terminal result and its seed/force-stop/fresh-process evidence must be inspected.
+- UI appearance acceptance was skipped intentionally; no UI redesign or visual acceptance is claimed.
+
+## Staging and production state — unchanged
+- Neon staging project/branch remains at 0015_capture_policy_state; it has not been migrated to source head 0018_access_history.
+- The legacy access_events table was observed on staging with zero rows and columns compatible with the restored snapshot model; the migration remains un-applied.
+- Render staging services continue to reference legacy repositories/branches. Private-repository deployment credentials are required before the canonical repo can be configured for staging.
+- No staging or production data/schema write or deployment has been made.
+
+## Explicit outstanding release gates
+- Complete and inspect exact-head Android lint/Robolectric/debug APK result and artifacts.
+- Complete and inspect exact-head Android 16 Global Device Ban force-stop/fresh-process result.
+- Authorize and apply staged migrations only after reviewed staging backup/reconciliation; no such authorization is implied here.
+- Resolve Render private-repo/source lineage and obtain explicit deployment authorization.
+- Physical-device Owner/Recipient E2E, visual UI acceptance (after the deferred redesign), deployed PDF performance/storage testing and accessibility verification remain outstanding.
+- Independent security review and Android Key Attestation/stronger device identity remain outstanding. Current Global Device Ban is scoped to the registered signing-key identity; it is not an Android OS-level or guaranteed physical-handset block.
+- A final release-signed APK has not been produced. Current CI debug APK uses an ephemeral CI key; release signing-key custody/authorization is not available in this work session.
+- No merge, production deploy/migration, secret change or final-release claim until applicable gates are satisfied.

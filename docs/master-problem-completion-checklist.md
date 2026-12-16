@@ -113,3 +113,54 @@ Status key: [x] implemented in code/docs; [~] partial or needs verification; [ ]
 - [x] Added the combined nature-photo + rose/lilac/cyan opalescent gradient pass to the approved Welcome and Owner scenery scenes; the protected Reader remains scenery-free.
 - [~] Source updates and tests are not yet build/CI verified. Migrations `0004`, `0005` and `0006` must be applied in order; no production migration or deployment has been run in this work session.
 - [ ] Backend pytest, Android compile/lint/unit/UI/instrumented verification, APK generation, rendered screenshots and physical-device acceptance remain outstanding.
+
+
+---
+
+## 2026-12-16 — superseding engineering status (current head 14d2636b2b86de9eca3b28505799c2f81a4e3d85)
+
+This section supersedes earlier release, migration and UI statements where they conflict. Historical entries are retained for traceability.
+
+### Current scope and priority
+- UI redesign remains deferred until core functionality is stable. Older pearl/opalescent light-only appearance notes are not active instructions and must not be used as a basis for new UI work.
+- Future UI direction is Liquid Glass. No current-head screenshot or physical-device visual acceptance is claimed.
+- Source implementation or CI success alone does not make this product release-ready.
+
+### Owner history restored as two separate features
+- [x] Security-policy audit history: Owner-only paginated read and clear endpoints for SecurityAuditEvent.
+- [x] Clearing security audit records creates an AUDIT_HISTORY_CLEARED event so the clear action itself remains traceable.
+- [x] PDF access history: restored legacy access_events as the AccessEvent ORM model, with Owner-only paginated read and clear endpoints.
+- [x] Successful activation, original-key recovery confirmation and document metadata opens create separate access-history events.
+- [x] PDF access history clear removes only historical snapshots, leaves documents, activation codes, active grants, bans and Owner sessions untouched, and writes an ACCESS_HISTORY_CLEARED security audit event.
+- [x] Owner Activity displays the two history feeds separately; PDF access history includes Load More pagination.
+- [x] Sign-out, revoke-all-sessions and server-origin changes clear both history feeds from in-memory Owner UI state.
+- [x] Backend tests cover Owner-only access, activation/open events, pagination, clear semantics, clear-audit marker and preservation of live document/grant state.
+
+### Schema and migration
+- [x] Forward-only Alembic revision 0018_access_history follows 0017_folder_name_casefold.
+- [x] Migration creates access_events on a fresh schema; preserves an existing legacy table and rows; adds only missing nullable snapshot fields; validates required columns; creates the timestamp index when absent.
+- [x] Migration regression tests cover legacy-row preservation, fresh schema creation and refusal of destructive downgrade.
+- [x] Current-head CI successfully upgraded fresh SQLite and PostgreSQL 18 schemas through 0018_access_history.
+- [~] Neon staging remains at 0015_capture_policy_state; revisions 0016–0018 have NOT been applied to staging. No staging or production migration/write has been performed.
+- [~] Older references to migration 0006_preparation_worker_lease as the required migration target are obsolete. Current source migration head is 0018_access_history.
+
+### Exact-current-head validation checkpoint
+- Source head under validation: 14d2636b2b86de9eca3b28505799c2f81a4e3d85.
+- Main Validation run 49736066569:
+  - SQLite backend: **136 passed, 7 skipped, 2 warnings**.
+  - PostgreSQL 18 backend: **143 passed, 2 warnings**.
+  - Fresh SQLite and PostgreSQL 18 Alembic chains through 0018_access_history: passed.
+  - Production Docker image start, Alembic startup and API health smoke: passed.
+  - Android lint/Robolectric/debug APK stage was still running at this checklist update; do not mark Android complete until its job is terminal and logs/artifacts are inspected.
+- Dedicated Android 16 Global Device Ban fresh-process run 49736066503 was still running at this update. A prior run on the unchanged Global Device Ban code path passed seed → force-stop → fresh-process verification, but the current-head run must still be checked to terminal.
+- Android UI visual acceptance remains deferred with the UI redesign.
+
+### Remaining release and external gates
+- [ ] Finish current-head Android lint/Robolectric/debug APK job and inspect logs plus artifacts.
+- [ ] Finish current-head Global Device Ban process-death run and inspect seed, force-stop and fresh-process verification results.
+- [ ] Apply the validated migration chain to Neon staging only after explicit authorization; no staging write is authorized by this checklist update.
+- [ ] Resolve Render legacy repo/branch deployment configuration and private-repository credential requirement; no Render configuration or deploy change is authorized.
+- [ ] Physical-device Owner/Recipient acceptance and visual UI acceptance remain outstanding.
+- [ ] Independent security review, hardware-backed device-attestation validation and release-key custody remain outstanding.
+- [ ] A final release-signed APK is not available. CI debug signing is ephemeral and must not be represented as a release-signed APK.
+- [ ] PR #8 remains Open/Draft/Unmerged. No merge, production deploy, production data/schema change, secret mutation or release-signing operation without separate explicit authorization.

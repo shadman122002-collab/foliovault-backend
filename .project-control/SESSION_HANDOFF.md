@@ -501,3 +501,40 @@ This section is the latest authority and supersedes earlier execution-order inst
 - Run #375 (`49714473203`) remains successful only for its older source checkpoint `a800066f...`: SQLite 72 passed / 3 skipped; PostgreSQL 18 75 passed; migrations through 0016 passed; Android 34 passed; lint 0 errors / 41 warnings; debug APK uploaded. It is not validation of later source changes.
 - Do not merge PR #8, deploy Render, migrate/write Neon staging/production, change secrets, delete stored objects, generate/rotate release signing keys, or resume UI redesign without separate authorization.
 - Next task: validate Main Run #449 on its exact head; fix any evidenced test/build failure; then continue single-threaded functional/security audit. No user-facing completion claim until the non-UI engineering work is actually finished.
+
+
+---
+
+## 2026-12-16 — authoritative latest handoff
+
+- Repository: shadman122008/foliovault-backend.
+- Branch: work/folio-ui-source-completion-20261209.
+- Source checkpoint validated by the latest main CI run: 14d2636b2b86de9eca3b28505799c2f81a4e3d85.
+- PR #8 remains Open/Draft/Unmerged. Do not merge, deploy production, modify production/staging data, alter secrets or create/rotate release signing credentials without explicit authorization.
+- Execution priority remains core functionality first; UI redesign is deferred. Ignore older pearl/opalescent appearance notes as active design instructions. Future UI direction is Liquid Glass, but no redesign/visual acceptance is being claimed.
+
+### Latest functional work
+- Owner Activity now separates Security Audit History (SecurityAuditEvent) and PDF Access History (AccessEvent).
+- PDF access events include activation, successful original-key recovery and successful document opens.
+- Owner access history has pagination and independent clear confirmation. Clear only deletes historical snapshots, keeps active grants/documents/activation codes/bans/sessions intact, and leaves a separate ACCESS_HISTORY_CLEARED security event.
+- Owner sign-out, revoke-all-sessions and server changes clear both in-memory history feeds.
+- Migration 0018_access_history preserves legacy access-event rows and supports fresh schemas.
+- Main functional corrections include chat moderation race handling, PDF renewal-error propagation, preparation retry/fencing/cleanup hardening, and folder-issued activation-code recovery-identity preservation.
+
+### Latest CI evidence
+- Main Validation run 49736066569 on 14d2636b2b86de9eca3b28505799c2f81a4e3d85:
+  - SQLite backend 136 passed / 7 skipped / 2 warnings.
+  - PostgreSQL 18 backend 143 passed / 2 warnings.
+  - SQLite + PostgreSQL migrations through 0018_access_history passed.
+  - Production Docker image startup + Alembic + API health passed.
+  - Android lint/Robolectric/debug APK stage was still running at handoff; inspect its terminal conclusion, logs and artifacts before calling it complete.
+- Android 16 Global Device Ban process-death run 49736066503 was still running; inspect terminal conclusion and seed/force-stop/fresh-process evidence.
+- UI acceptance run was skipped by design; no visual UI acceptance is claimed.
+- Prior run 49730904267 passed Android 16 seed → force-stop → fresh-process verification on source 95593b7...; this is supporting historical evidence, not a substitute for latest-head run 49736066503.
+
+### Environment and release boundaries
+- Neon staging remains at Alembic revision 0015_capture_policy_state; source head is 0018_access_history. No staging migration/write has occurred.
+- Render staging services still point to legacy repo/branches; private repository deployment credentials need resolution before an authorized staging deployment.
+- No final release-signed APK exists; current CI artifact is debug-signed with an ephemeral CI key.
+- Physical-device testing, Owner/Recipient end-to-end acceptance, visual UI acceptance, independent security assessment, key-attestation/device enrollment, deployed performance testing and release-key custody remain open.
+- Continue from current CI results without re-running already completed checks or claiming unverified completion.
