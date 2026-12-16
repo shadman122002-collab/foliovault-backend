@@ -3725,3 +3725,121 @@ def test_attestation_activation_rejects_invalid_device_proof_without_consuming_c
                 assert (db.scalar(select(func.count(DeviceBinding.id))) or 0) == 0
     finally:
         get_settings.cache_clear()
+
+
+def test_registered_device_key_reuse_requires_fresh_activation_proof_and_preserves_trust(monkeypatch):
+    _configure_android_attestation_for_test(monkeypatch)
+    verifier_calls = {"count": 0}
+
+    def trusted_verifier(**kwargs):
+        verifier_calls["count"] += 1
+        return "VERIFIED_TEE"
+
+    monkeypatch.setattr(main_module, "verify_android_key_attestation", trusted_verifier)
+
+    try:
+        with TestClient(app) as client:
+            owner_token = _owner_login(client)
+            first_document_id, first_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+            first_challenge_response = client.post(
+                "/api/v1/activate/challenge",
+                json={"activation_code": first_code},
+            )
+            assert first_challenge_response.status_code == 200, first_challenge_response.text
+            first_challenge = first_challenge_response.json()
+            first_challenge_bytes = base64.b64decode(first_challenge["challenge_b64"], validate=True)
+            original_private_key, original_public_key = _generate_ec_keypair()
+            first_proof = base64.b64encode(
+                original_private_key.sign(first_challenge_bytes, ec.ECDSA(hashes.SHA256()))
+            ).decode("ascii")
+            first_payload = {
+                "activation_code": first_code,
+                "public_key_spki_b64": original_public_key,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "SOFTWARE",
+                "device_label": "Original attested Android key",
+                "attestation_challenge_id": first_challenge["challenge_id"],
+                "attestation_challenge_b64": first_challenge["challenge_b64"],
+                "attestation_certificate_chain_b64": [
+                    base64.b64encode(b"original-leaf-certificate").decode("ascii"),
+                    base64.b64encode(b"original-root-certificate").decode("ascii"),
+                ],
+                "attestation_proof_signature_b64": first_proof,
+            }
+            first_activation = client.post("/api/v1/activate", json=first_payload)
+            assert first_activation.status_code == 200, first_activation.text
+            assert first_activation.json()["key_security_level"] == "TEE"
+
+            second_document_id, second_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+            second_challenge_response = client.post(
+                "/api/v1/activate/challenge",
+                json={"activation_code": second_code},
+            )
+            assert second_challenge_response.status_code == 200, second_challenge_response.text
+            second_challenge = second_challenge_response.json()
+            second_challenge_bytes = base64.b64decode(second_challenge["challenge_b64"], validate=True)
+            second_proof = base64.b64encode(
+                original_private_key.sign(second_challenge_bytes, ec.ECDSA(hashes.SHA256()))
+            ).decode("ascii")
+            # The original certificate cannot embed a new challenge. Reuse therefore
+            # sends no replacement chain and relies only on same-key proof-of-possession.
+            second_payload = {
+                "activation_code": second_code,
+                "public_key_spki_b64": original_public_key,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "SOFTWARE",
+                "device_label": "Previously registered Android key",
+                "attestation_challenge_id": second_challenge["challenge_id"],
+                "attestation_challenge_b64": second_challenge["challenge_b64"],
+                "attestation_certificate_chain_b64": [],
+                "attestation_proof_signature_b64": second_proof,
+            }
+            second_activation = client.post("/api/v1/activate", json=second_payload)
+            assert second_activation.status_code == 200, second_activation.text
+            assert second_activation.json()["key_security_level"] == "TEE"
+            assert second_activation.json()["key_fingerprint"] == first_activation.json()["key_fingerprint"]
+
+            third_document_id, third_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+            third_challenge_response = client.post(
+                "/api/v1/activate/challenge",
+                json={"activation_code": third_code},
+            )
+            assert third_challenge_response.status_code == 200, third_challenge_response.text
+            third_challenge = third_challenge_response.json()
+            third_challenge_bytes = base64.b64decode(third_challenge["challenge_b64"], validate=True)
+            attacker_private_key, _ = _generate_ec_keypair()
+            wrong_key_proof = base64.b64encode(
+                attacker_private_key.sign(third_challenge_bytes, ec.ECDSA(hashes.SHA256()))
+            ).decode("ascii")
+            tampered_payload = {
+                **second_payload,
+                "activation_code": third_code,
+                "attestation_challenge_id": third_challenge["challenge_id"],
+                "attestation_challenge_b64": third_challenge["challenge_b64"],
+                "attestation_proof_signature_b64": wrong_key_proof,
+            }
+            refused = client.post("/api/v1/activate", json=tampered_payload)
+            assert refused.status_code == 403
+            assert refused.json()["detail"]["code"] == "DEVICE_ATTESTATION_PROOF_INVALID"
+
+            with SessionLocal() as db:
+                bindings = db.scalars(
+                    select(DeviceBinding).where(
+                        DeviceBinding.document_id.in_([first_document_id, second_document_id, third_document_id])
+                    )
+                ).all()
+                assert len(bindings) == 2
+                assert {binding.document_id for binding in bindings} == {first_document_id, second_document_id}
+                assert all(binding.key_attestation_status == "VERIFIED_TEE" for binding in bindings)
+                assert all(binding.key_fingerprint == bindings[0].key_fingerprint for binding in bindings)
+                first_saved_challenge = db.get(DeviceAttestationChallenge, first_challenge["challenge_id"])
+                second_saved_challenge = db.get(DeviceAttestationChallenge, second_challenge["challenge_id"])
+                third_saved_challenge = db.get(DeviceAttestationChallenge, third_challenge["challenge_id"])
+                assert first_saved_challenge is not None and first_saved_challenge.is_consumed
+                assert second_saved_challenge is not None and second_saved_challenge.is_consumed
+                assert third_saved_challenge is not None and third_saved_challenge.is_consumed is False
+            # The verifier is used only at initial enrollment; same-key re-use does not
+            # re-attest or upgrade the original trust classification.
+            assert verifier_calls["count"] == 1
+    finally:
+        get_settings.cache_clear()
