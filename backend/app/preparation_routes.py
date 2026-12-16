@@ -23,6 +23,16 @@ PREPARATION_STALE_AFTER = timedelta(minutes=3)
 PREPARATION_MAX_ATTEMPTS = 4
 
 
+def _fail_preparation_at_attempt_limit(item: DocumentPreparation, now: datetime) -> None:
+    item.status = "failed"
+    item.worker_token = None
+    item.last_error = (
+        "The preparation retry limit was reached after interrupted attempts. "
+        "Contact the Owner before trying again."
+    )
+    item.updated_at = now
+
+
 def _recover_stale_preparation(item: DocumentPreparation, now: datetime) -> str | None:
     """Return 'start' for a bounded stale retry, 'failed' at the attempt cap, or None."""
     if item.status not in {"processing", "pending"}:
@@ -30,13 +40,7 @@ def _recover_stale_preparation(item: DocumentPreparation, now: datetime) -> str 
     if ensure_utc(item.updated_at) >= now - PREPARATION_STALE_AFTER:
         return None
     if item.attempt_count >= PREPARATION_MAX_ATTEMPTS:
-        item.status = "failed"
-        item.worker_token = None
-        item.last_error = (
-            "The preparation retry limit was reached after interrupted attempts. "
-            "Contact the Owner before trying again."
-        )
-        item.updated_at = now
+        _fail_preparation_at_attempt_limit(item, now)
         return "failed"
     if item.status == "processing":
         item.status = "pending"
@@ -179,6 +183,9 @@ def retry_document_preparation(
             detail={"code": "PREPARATION_IN_PROGRESS", "message": "Page preparation is already running."},
         )
     elif item.attempt_count >= PREPARATION_MAX_ATTEMPTS:
+        if item.status in {"processing", "pending"}:
+            _fail_preparation_at_attempt_limit(item, now)
+            db.commit()
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail={"code": "PREPARATION_RETRY_LIMIT", "message": "The preparation retry limit was reached. Contact the Owner or try again later."},
