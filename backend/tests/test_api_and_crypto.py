@@ -3196,7 +3196,7 @@ def test_folder_activation_batch_preserves_each_document_original_device_recover
         folder_id, (locked_document_id, ordinary_document_id) = (
             _create_folder_with_two_documents_for_recovery_test(client, owner_token)
         )
-        recovery_fingerprint = "A1B2C3D4E5F60718"
+        recovery_fingerprint = uuid.uuid4().hex[:16].upper()
         now = datetime.now(timezone.utc)
         with SessionLocal() as db:
             locked_document = db.get(Document, locked_document_id)
@@ -3244,7 +3244,7 @@ def test_folder_activation_batch_rejects_still_active_global_ban_recovery_lock()
         folder_id, (locked_document_id, _ordinary_document_id) = (
             _create_folder_with_two_documents_for_recovery_test(client, owner_token)
         )
-        recovery_fingerprint = "1122334455667788"
+        recovery_fingerprint = uuid.uuid4().hex[:16].upper()
         with SessionLocal() as db:
             locked_document = db.get(Document, locked_document_id)
             assert locked_document is not None
@@ -3275,8 +3275,8 @@ def test_folder_activation_batch_rejects_different_locked_device_identities():
             _create_folder_with_two_documents_for_recovery_test(client, owner_token)
         )
         fingerprints = {
-            first_document_id: "AABBCCDDEEFF0011",
-            second_document_id: "1122334455667788",
+            first_document_id: uuid.uuid4().hex[:16].upper(),
+            second_document_id: uuid.uuid4().hex[:16].upper(),
         }
         now = datetime.now(timezone.utc)
         with SessionLocal() as db:
