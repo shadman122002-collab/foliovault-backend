@@ -594,7 +594,7 @@ def test_activation_reuse_rejection_and_hashed_code_storage():
             },
         )
         assert act1.status_code == 200
-        assert act1.json()["key_security_level"] == "TEE"
+        assert act1.json()["key_security_level"] == "UNKNOWN"  # Client-supplied hardware labels are not attestation evidence.
 
         # Second activation attempt with same code must be rejected (409)
         _, spki2 = _generate_ec_keypair()
