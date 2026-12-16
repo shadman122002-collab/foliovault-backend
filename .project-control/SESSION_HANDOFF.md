@@ -538,3 +538,18 @@ This section is the latest authority and supersedes earlier execution-order inst
 - No final release-signed APK exists; current CI artifact is debug-signed with an ephemeral CI key.
 - Physical-device testing, Owner/Recipient end-to-end acceptance, visual UI acceptance, independent security assessment, key-attestation/device enrollment, deployed performance testing and release-key custody remain open.
 - Continue from current CI results without re-running already completed checks or claiming unverified completion.
+
+
+## 2026-12-16 — authoritative terminal handoff update
+
+**Resume from the following verified checkpoint, not the earlier in-progress note:**
+
+- PR #8: Open / Draft / Unmerged. Prior observed PR head before this documentation update: `82374c78f5066629a0cf26130af521ca279b4da8`.
+- Code source validated: `14d2636b2b86de9eca3b28505799c2f81a4e3d85`. Compare to PR head showed only a documentation-only commit; no app/backend/test/migration/workflow code changed.
+- Main Run #465 (`49736066569`) passed: SQLite 136 passed/7 skipped; PostgreSQL 18 143 passed; migrations through 0018 passed on fresh SQLite/PostgreSQL; Docker/Alembic/API health passed; Android lint/Robolectric/debug build job passed and debug APK artifact `16971051863` was uploaded.
+- Dedicated Android 16 Global Device Ban Run #18 (`49736066503`) passed both seed and fresh-process verification (one test each) across force-stop. This does not prove hardware-backed device identity, anti-reinstall resistance or physical-handset acceptance.
+- Neon staging remains at migration 0015; no staging/production migration or data write has occurred.
+- Render deployment source configuration remains a blocker. Do not select a workspace, change a service or deploy without the required workspace authorization and explicit staging approval.
+- The UI acceptance workflow was skipped because UI/design remains deferred. No rendered UI/accessibility/physical-device visual acceptance is claimed.
+- Next: close staging schema + Render source lineage and private-storage E2E under the existing authorization boundaries; then physical-device and independent security gates; production release signing and finally the full UI acceptance phase.
+- Preserve PR #8 as Open/Draft/Unmerged. No merge, production action, secret change or destructive storage operation without explicit authorization.
