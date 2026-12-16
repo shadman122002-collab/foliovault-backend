@@ -2465,10 +2465,12 @@ def create_activation_attestation_challenge(
     key_fingerprint: str | None = None
     if body.public_key_spki_b64:
         try:
-            supplied_public_key, key_fingerprint = parse_and_validate_ec_p256_public_key(body.public_key_spki_b64)
+            _, key_fingerprint = parse_and_validate_ec_p256_public_key(body.public_key_spki_b64)
+            # Compare canonical SPKI bytes, not the parsed cryptography key object.
+            supplied_public_key = base64.b64decode(body.public_key_spki_b64, validate=True)
             lock_device_key_policy(db, key_fingerprint)
             ensure_device_not_banned(db, key_fingerprint)
-        except ValueError as exc:
+        except (ValueError, TypeError) as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "INVALID_PUBLIC_KEY", "message": str(exc)}) from exc
 
     # Preserve the activation route's document -> activation-code row-lock order.
