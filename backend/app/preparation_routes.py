@@ -19,6 +19,32 @@ from app.security import AuthorizedDeviceContext, require_authorized_device_with
 router = APIRouter()
 
 
+PREPARATION_STALE_AFTER = timedelta(minutes=3)
+PREPARATION_MAX_ATTEMPTS = 4
+
+
+def _recover_stale_preparation(item: DocumentPreparation, now: datetime) -> str | None:
+    """Return 'start' for a bounded stale retry, 'failed' at the attempt cap, or None."""
+    if item.status not in {"processing", "pending"}:
+        return None
+    if ensure_utc(item.updated_at) >= now - PREPARATION_STALE_AFTER:
+        return None
+    if item.attempt_count >= PREPARATION_MAX_ATTEMPTS:
+        item.status = "failed"
+        item.worker_token = None
+        item.last_error = (
+            "The preparation retry limit was reached after interrupted attempts. "
+            "Contact the Owner before trying again."
+        )
+        item.updated_at = now
+        return "failed"
+    if item.status == "processing":
+        item.status = "pending"
+        item.worker_token = None
+    item.updated_at = now
+    return "start"
+
+
 def _status(item: DocumentPreparation) -> DocumentPreparationStatus:
     total = max(1, item.total_pages)
     prepared = min(item.prepared_pages, item.total_pages)
@@ -85,16 +111,11 @@ def get_document_preparation(
         db.commit()
         db.refresh(item)
         should_start = True
-    elif item.status == "processing" and ensure_utc(item.updated_at) < now - timedelta(minutes=3):
-        item.status = "pending"
-        item.worker_token = None
-        item.updated_at = now
-        db.commit()
-        should_start = True
-    elif item.status == "pending" and ensure_utc(item.updated_at) < now - timedelta(minutes=3):
-        item.updated_at = now
-        db.commit()
-        should_start = True
+    elif item.status in {"processing", "pending"}:
+        recovery = _recover_stale_preparation(item, now)
+        if recovery is not None:
+            db.commit()
+            should_start = recovery == "start"
     elif item.status == "cancelled" and not auth.device.is_revoked and auth.document.is_enabled:
         item.status = "pending"
         item.worker_token = None
@@ -157,7 +178,7 @@ def retry_document_preparation(
             status_code=status.HTTP_409_CONFLICT,
             detail={"code": "PREPARATION_IN_PROGRESS", "message": "Page preparation is already running."},
         )
-    elif item.attempt_count >= 4:
+    elif item.attempt_count >= PREPARATION_MAX_ATTEMPTS:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail={"code": "PREPARATION_RETRY_LIMIT", "message": "The preparation retry limit was reached. Contact the Owner or try again later."},
