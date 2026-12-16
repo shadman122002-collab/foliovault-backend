@@ -112,11 +112,12 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
         try:
             if proc is not None and proc.returncode is None:
                 # Keep the semaphore held until the child is actually reaped.
-                proc.kill()
                 try:
-                    await asyncio.shield(proc.wait())
+                    proc.kill()
                 except ProcessLookupError:
+                    # The child exited between the returncode check and kill.
                     pass
+                await asyncio.shield(proc.wait())
         finally:
             semaphore.release()
 
