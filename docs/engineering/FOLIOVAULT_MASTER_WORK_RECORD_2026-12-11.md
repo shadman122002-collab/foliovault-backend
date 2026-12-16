@@ -3905,3 +3905,12 @@ Main Validation Run #362 on commit `07b42b7760b64d927746b0928af2b62b3be32927` ag
 - The fixture now enables SQLite foreign-key enforcement after the migration, inserts a valid Document, ActivationCode and DeviceBinding chain, then inserts AuthChallenge with `grant_id=NULL`. It asserts the inserted challenge and preserves the Owner credential.
 - This is a regression-test quality correction, not a product-source change and not a test pass. The new test has not yet been executed. The commit lookup returned only the UI-acceptance workflow (deferred by current priority); no Main/backend run was present in that lookup.
 - PR #8 remains Open / Draft / Unmerged. Neon staging remains at `0015_capture_policy_state`; migration 0016 is unapplied. No Render deploy, staging/production database write, merge or production operation occurred.
+
+
+## 2026-12-16 — chat moderation first-row concurrency fix
+
+- Reviewed `backend/app/chat_routes.py::_enforce_language`. Existing-row updates used `SELECT FOR UPDATE`, but a missing moderation-state row cannot be locked. Two concurrent first prohibited-message submissions could both observe no row and race on the unique `(grant_id, sender_role)` constraint.
+- Fixed in source commit `e84e0d05ac501d3deb68b9c1578bb64f658d04a2`: first-row creation now occurs inside a nested transaction/savepoint. If another request wins the unique insert, the losing request reloads the committed row under `FOR UPDATE` and applies its violation increment. Unexpected integrity errors are re-raised if no winning row exists.
+- Added regression test in `backend/tests/test_chat_moderation.py`, commit `f0439fc988f56f1bfc77b5af10d7d46e7d4ae8d3`. It simulates the competing insert, verifies the winner's state is reloaded and locked, and asserts the count advances from one to two with the expected warning response.
+- Re-read both changed files from GitHub after the updates; imports and inserted source/test blocks are present. The existing moderation behavior tests remain in the same module.
+- Validation boundary: this new test has **not yet been executed**. No CI pass is claimed. PR #8 remains Open / Draft / Unmerged. No staging/production DB write, migration, Render deployment, merge, or UI redesign occurred.
