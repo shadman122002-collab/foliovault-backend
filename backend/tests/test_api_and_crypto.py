@@ -3825,10 +3825,14 @@ def test_registered_device_key_reuse_requires_fresh_activation_proof_and_preserv
             second_document_id, second_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
             second_challenge_response = client.post(
                 "/api/v1/activate/challenge",
-                json={"activation_code": second_code},
+                json={
+                    "activation_code": second_code,
+                    "public_key_spki_b64": original_public_key,
+                },
             )
             assert second_challenge_response.status_code == 200, second_challenge_response.text
             second_challenge = second_challenge_response.json()
+            assert second_challenge["proof_only"] is True
             second_challenge_bytes = base64.b64decode(second_challenge["challenge_b64"], validate=True)
             second_proof = base64.b64encode(
                 original_private_key.sign(second_challenge_bytes, ec.ECDSA(hashes.SHA256()))
@@ -3854,10 +3858,14 @@ def test_registered_device_key_reuse_requires_fresh_activation_proof_and_preserv
             third_document_id, third_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
             third_challenge_response = client.post(
                 "/api/v1/activate/challenge",
-                json={"activation_code": third_code},
+                json={
+                    "activation_code": third_code,
+                    "public_key_spki_b64": original_public_key,
+                },
             )
             assert third_challenge_response.status_code == 200, third_challenge_response.text
             third_challenge = third_challenge_response.json()
+            assert third_challenge["proof_only"] is True
             third_challenge_bytes = base64.b64decode(third_challenge["challenge_b64"], validate=True)
             attacker_private_key, _ = _generate_ec_keypair()
             wrong_key_proof = base64.b64encode(
@@ -3908,7 +3916,8 @@ def test_lost_global_ban_recovery_response_keeps_binding_revoked(monkeypatch):
             private_key, public_key = _generate_ec_keypair()
             _key, fingerprint = main_module.parse_and_validate_ec_p256_public_key(public_key)
             now = datetime.now(timezone.utc)
-            challenge_bytes = os.urandom(32)
+            original_challenge_bytes = os.urandom(32)
+            recovery_challenge_bytes = os.urandom(32)
 
             with SessionLocal() as db:
                 document = db.get(Document, document_id)
@@ -3950,20 +3959,27 @@ def test_lost_global_ban_recovery_response_keeps_binding_revoked(monkeypatch):
                     unbanned_at=now,
                 ))
                 db.flush()
-                challenge = DeviceAttestationChallenge(
+                original_challenge = DeviceAttestationChallenge(
                     activation_code_id=activation.id,
-                    challenge_hash=hashlib.sha256(challenge_bytes).hexdigest(),
+                    challenge_hash=hashlib.sha256(original_challenge_bytes).hexdigest(),
                     is_consumed=True,
                     expires_at=activation.expires_at,
+                    created_at=now - timedelta(seconds=30),
+                )
+                recovery_challenge = DeviceAttestationChallenge(
+                    activation_code_id=activation.id,
+                    challenge_hash=hashlib.sha256(recovery_challenge_bytes).hexdigest(),
+                    is_consumed=False,
+                    expires_at=now + timedelta(minutes=2),
                     created_at=now,
                 )
-                db.add(challenge)
+                db.add_all([original_challenge, recovery_challenge])
                 db.commit()
-                challenge_id = challenge.id
+                challenge_id = recovery_challenge.id
                 device_id = pending_binding.id
 
             proof = base64.b64encode(
-                private_key.sign(challenge_bytes, ec.ECDSA(hashes.SHA256()))
+                private_key.sign(recovery_challenge_bytes, ec.ECDSA(hashes.SHA256()))
             ).decode("ascii")
             retry = client.post(
                 "/api/v1/activate",
@@ -3974,7 +3990,7 @@ def test_lost_global_ban_recovery_response_keeps_binding_revoked(monkeypatch):
                     "key_security_level": "SOFTWARE",
                     "device_label": "Same-key global-ban recovery",
                     "attestation_challenge_id": challenge_id,
-                    "attestation_challenge_b64": base64.b64encode(challenge_bytes).decode("ascii"),
+                    "attestation_challenge_b64": base64.b64encode(recovery_challenge_bytes).decode("ascii"),
                     "attestation_certificate_chain_b64": [],
                     "attestation_proof_signature_b64": proof,
                 },
@@ -3991,6 +4007,8 @@ def test_lost_global_ban_recovery_response_keeps_binding_revoked(monkeypatch):
                 assert saved_binding.is_revoked is True
                 assert saved_binding.is_global_ban_recovery_pending is True
                 assert saved_binding.global_ban_recovery_confirmed_at is None
+                saved_recovery_challenge = db.get(DeviceAttestationChallenge, challenge_id)
+                assert saved_recovery_challenge is not None and saved_recovery_challenge.is_consumed
                 assert saved_binding.access_expires_at is not None
                 assert (db.scalar(
                     select(func.count(DocumentPreparation.id)).where(
