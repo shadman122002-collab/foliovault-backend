@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
@@ -118,9 +119,23 @@ def create_folder(
     now = datetime.now(timezone.utc)
     folder = Folder(name=name, created_at=now, updated_at=now)
     db.add(folder)
-    db.flush()
-    _audit(db, owner, "FOLDER_CREATED", "folder", folder.id, "Owner created a document folder.", now)
-    db.commit()
+    try:
+        db.flush()
+        _audit(db, owner, "FOLDER_CREATED", "folder", folder.id, "Owner created a document folder.", now)
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        duplicate = db.scalar(
+            select(Folder.id)
+            .where(func.lower(Folder.name) == name.lower())
+            .limit(1)
+        )
+        if duplicate is not None:
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "FOLDER_NAME_EXISTS", "message": "A folder with this name already exists."},
+            ) from exc
+        raise
     db.refresh(folder)
     return OwnerFolderItem(
         folder_id=folder.id,
@@ -215,7 +230,21 @@ def rename_folder(
     folder.updated_at = now
     _audit(db, owner, "FOLDER_RENAMED", "folder", folder.id, "Owner renamed a document folder.", now)
     documents = db.scalars(select(Document).where(Document.folder_id == folder.id).order_by(Document.created_at.desc())).all()
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        duplicate = db.scalar(
+            select(Folder.id)
+            .where(func.lower(Folder.name) == name.lower(), Folder.id != folder_id)
+            .limit(1)
+        )
+        if duplicate is not None:
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "FOLDER_NAME_EXISTS", "message": "A folder with this name already exists."},
+            ) from exc
+        raise
     db.refresh(folder)
     return OwnerFolderItem(
         folder_id=folder.id,
