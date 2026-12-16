@@ -632,3 +632,22 @@ No Render config, Firebase, Neon, S3 object, production secret, main branch or d
 - Remaining blockers: release App ID + actual release signer digest; physical TEE/StrongBox acceptance on a supported handset; Render staging services still reference legacy SH55052 repositories/branches and auto-deploy is off; Neon staging still at migration 0015 while source is 0020; no authorized current-source staging E2E; independent security assessment/retest; final release signing. Owner MFA enrollment requires separately provisioned secret in the authorized server secret store; preserve master encryption key.
 - User-approved scope remains: non-UI functionality; UI/design suspended; strict order WS1 -> WS2 -> WS3 -> WS4 -> WS5 -> WS6 -> WS7 -> WS8 -> WS9; do not begin WS2 before WS1 is accepted.
 - No merge, deploy, staging/production migration or write, production secret update, storage-object mutation, or signing-key creation/rotation occurred.
+
+
+## 2026-12-16 — latest WS1 checkpoint: Run #518 terminal success
+
+- Repo `shadman122008/foliovault-backend`; branch `work/folio-ui-source-completion-20261209`; exact head `6fd3924f28bf29b6265d785ee3a30a0e8bee6083`.
+- PR #8 remains Open / Draft / Unmerged; `main` unchanged.
+- Run #518 `49849920620` terminal SUCCESS:
+  - SQLite 152 passed / 7 skipped; PostgreSQL 18 159 passed.
+  - Fresh SQLite + PostgreSQL 18 migrations through `0020_android_key_attestation`.
+  - Docker/JVM verifier `:test installDist` successful; production Docker boot/migration/API health HTTP 200.
+  - Real Google-published attestation fixture test path: accepted matching TEE chain/challenge/app ID/signer/verified boot; rejected wrong challenge, wrong package/signer and unverified/unlocked boot. Test injects empty revocation serials and fixed fixture time—live revocation API not proven.
+  - Android BUILD SUCCESSFUL; 37 unit/Robolectric tests passed; lint 0 errors/44 warnings; debug APK artifact `17026950001`, diagnostics artifact `17023569559`.
+  - Android-security-runtime lane in Main Run #518 was skipped.
+- Dedicated Android 16 process-death Run #517 `49837837334`: seed and fresh-process each `OK (1 test)`; force-stop/package-presence checks; Global Device Ban marker, revoked grant tombstone, encrypted pending-attestation and original Keystore key restored and signature checked. Cert bytes in that process-death fixture are synthetic; not physical handset/TEE validation.
+- The Run #518 code changes are backend verifier test seam/tests and Docker build wiring; Android client remains same as the process-death-tested Run #517 client. Do not rerun identical green CI.
+- WS1 remains IN_PROGRESS; do not begin WS2. UI/design remains deferred.
+- Remaining WS1 gates: (1) review/fix/test expired first-attestation + new Owner-issued activation recovery without silent key rotation; (2) approved production package ID + actual release signer SHA-256; (3) physical supported-handset TEE/StrongBox and live revocation acceptance with that identity; (4) Render legacy repo/branch and Neon 0015 vs source 0020 lineage, then authorized staging E2E for MFA, activation, 24-hour session, Owner-approved renewal, key loss/reinstall/revocation; (5) provision separate Owner MFA bootstrap secret only through authorized server secret store, preserve master encryption key; (6) independent security assessment/remediation/retest; (7) final release signing.
+- No merge, deployment/configuration change, staging/production migration/data write, secret mutation, storage operation, production signing or key rotation occurred.
+- Continue WS1 only, use these completed Run #517/#518 results as the baseline, and avoid redoing completed work.
