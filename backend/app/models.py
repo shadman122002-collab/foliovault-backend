@@ -345,6 +345,25 @@ class GlobalDeviceBan(Base):
     banned_by_owner_session_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("owner_sessions.id", ondelete="SET NULL"), nullable=True)
 
 
+class AccessEvent(Base):
+    """Low-sensitivity snapshot of a Recipient device activation or document open."""
+
+    __tablename__ = "access_events"
+    __table_args__ = (
+        Index("ix_access_events_created_at", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    document_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    document_title: Mapped[str] = mapped_column(String(180), nullable=False)
+    recipient_label: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    event_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    device_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    device_label: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    activation_ref: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 class SecurityAuditEvent(Base):
     """Minimal Owner-attributed audit record for security-policy changes."""
 

@@ -46,6 +46,7 @@ from app.source_blob_cleanup import (  # noqa: E402
     record_managed_storage_write,
 )
 from app.models import (  # noqa: E402
+    AccessEvent,
     ActivationCode,
     DeviceBinding,
     Document,
@@ -257,6 +258,79 @@ def test_owner_audit_history_is_paginated_and_clear_preserves_access_state():
             audit_rows = db.scalars(select(SecurityAuditEvent)).all()
             assert len(audit_rows) == 1
             assert audit_rows[0].event_type == "AUDIT_HISTORY_CLEARED"
+
+
+def test_owner_access_history_logs_activation_and_document_open_and_clear_does_not_revoke_access():
+    with TestClient(app) as client:
+        assert client.get("/api/v1/owner/access-history").status_code == 401
+        assert client.delete("/api/v1/owner/access-history").status_code == 401
+
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        document_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        private_key, public_key = _generate_ec_keypair()
+
+        activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": activation_code,
+                "public_key_spki_b64": public_key,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "SOFTWARE",
+                "device_label": "Access history test device",
+            },
+        )
+        assert activation.status_code == 200
+        device_id = activation.json()["device_id"]
+
+        metadata_path = f"/api/v1/documents/{document_id}"
+        opened = client.get(
+            metadata_path,
+            headers=_sign_pop_headers(
+                private_key,
+                device_id,
+                activation.json()["access_token"],
+                "GET",
+                metadata_path,
+            ),
+        )
+        assert opened.status_code == 200
+
+        history = client.get(
+            "/api/v1/owner/access-history?limit=10&offset=0",
+            headers=owner_headers,
+        )
+        assert history.status_code == 200
+        assert history.json()["total_count"] == 2
+        entries = history.json()["events"]
+        assert {item["event_type"] for item in entries} == {"device_activated", "document_opened"}
+        assert all(item["document_id"] == document_id for item in entries)
+        assert all(item["device_id"] == device_id for item in entries)
+        assert all(item["document_title"] == "Q4 Confidential Brief" for item in entries)
+        assert all(item["recipient_label"] == "Alex Rivera" for item in entries)
+
+        with SessionLocal() as db:
+            audit_count_before = db.scalar(select(func.count(SecurityAuditEvent.id))) or 0
+
+        cleared = client.delete("/api/v1/owner/access-history", headers=owner_headers)
+        assert cleared.status_code == 200
+        assert cleared.json() == {
+            "status": "access_history_cleared",
+            "deleted_count": 2,
+        }
+
+        empty_history = client.get("/api/v1/owner/access-history", headers=owner_headers)
+        assert empty_history.status_code == 200
+        assert empty_history.json()["total_count"] == 0
+        assert empty_history.json()["events"] == []
+
+        with SessionLocal() as db:
+            device = db.get(DeviceBinding, device_id)
+            assert device is not None and device.is_revoked is False
+            document = db.get(Document, document_id)
+            assert document is not None and document.is_enabled is True
+            assert (db.scalar(select(func.count(SecurityAuditEvent.id))) or 0) == audit_count_before
+            assert (db.scalar(select(func.count(AccessEvent.id))) or 0) == 0
 
 
 def test_aes_gcm_envelope_encryption_and_tamper_rejection():

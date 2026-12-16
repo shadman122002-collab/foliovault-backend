@@ -34,6 +34,7 @@ from app.crypto import (
 )
 from app.database import Base, SessionLocal, engine, get_db
 from app.models import (
+    AccessEvent,
     ActivationCode,
     AuthChallenge,
     DeviceBinding,
@@ -69,6 +70,9 @@ from app.schemas import (
     GlobalDeviceBanItem,
     HealthResponse,
     OwnerStorageInventoryResponse,
+    OwnerAccessEventItem,
+    OwnerAccessHistoryResponse,
+    OwnerAccessHistoryClearResponse,
     SecurityAuditEventItem,
     OwnerActionResponse,
     OwnerDocumentItem,
@@ -108,6 +112,27 @@ from app.source_blob_cleanup import (
     reserve_source_blob_cleanup_intent,
     schedule_source_blob_cleanup,
 )
+
+
+def _record_access_event(
+    db: Session,
+    event_type: str,
+    document: Document,
+    device: DeviceBinding | None = None,
+) -> None:
+    """Store a privacy-minimal access snapshot without changing grant state."""
+    db.add(
+        AccessEvent(
+            document_id=document.id,
+            document_title=document.title,
+            recipient_label=document.recipient_label,
+            event_type=event_type,
+            device_id=device.id if device else None,
+            device_label=device.device_label if device else None,
+            activation_ref=device.activation_ref if device else None,
+            created_at=datetime.now(timezone.utc),
+        )
+    )
 
 
 def _is_pending_global_ban_recovery(
@@ -656,6 +681,58 @@ def owner_storage_inventory(
         total_object_count=source_count + prepared_count,
         total_bytes=source_bytes + prepared_bytes,
         measured_at=now,
+    )
+
+
+@app.get("/api/v1/owner/access-history", response_model=OwnerAccessHistoryResponse)
+@limiter.limit("20/minute")
+def owner_access_history(
+    request: Request,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    _owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    total_count = db.scalar(select(func.count(AccessEvent.id))) or 0
+    events = db.scalars(
+        select(AccessEvent)
+        .order_by(AccessEvent.created_at.desc(), AccessEvent.id.desc())
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    return OwnerAccessHistoryResponse(
+        total_count=int(total_count),
+        events=[
+            OwnerAccessEventItem(
+                event_id=event.id,
+                event_type=event.event_type,
+                document_id=event.document_id,
+                document_title=event.document_title,
+                recipient_label=event.recipient_label,
+                device_id=event.device_id,
+                device_label=event.device_label,
+                activation_ref=event.activation_ref,
+                created_at=ensure_utc(event.created_at),
+            )
+            for event in events
+        ],
+    )
+
+
+@app.delete("/api/v1/owner/access-history", response_model=OwnerAccessHistoryClearResponse)
+@limiter.limit("5/hour")
+def owner_clear_access_history(
+    request: Request,
+    _owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    """Delete historical snapshots only; active documents, grants and sessions are untouched."""
+    result = db.execute(delete(AccessEvent))
+    deleted_count = max(0, int(result.rowcount or 0))
+    db.commit()
+    return OwnerAccessHistoryClearResponse(
+        status="access_history_cleared",
+        deleted_count=deleted_count,
     )
 
 
@@ -2301,6 +2378,7 @@ def activate_device(
         ) from exc
 
     if recovery_pending:
+        _record_access_event(db, "device_recovery_pending", doc, device)
         # A pending binding has no usable token or preparation job. A signed
         # proof-of-possession exchange after the client durably saves this grant
         # is the only transition that activates it.
@@ -2329,6 +2407,7 @@ def activate_device(
                 updated_at=now,
             )
         )
+        _record_access_event(db, "device_activated", doc, device)
     db.commit()
     if not recovery_pending:
         background_tasks.add_task(prepare_document_pages, device.id, doc.id)
@@ -2694,6 +2773,7 @@ def get_document_meta(
     request: Request,
     document_id: str,
     auth: AuthorizedDeviceContext = Depends(require_authorized_device_with_pop),
+    db: Session = Depends(get_db),
 ):
     if auth.document.id != document_id:
         raise HTTPException(
@@ -2702,6 +2782,8 @@ def get_document_meta(
         )
     doc = auth.document
     now = datetime.now(timezone.utc)
+    _record_access_event(db, "document_opened", doc, auth.device)
+    db.commit()
     return DocumentMetaResponse(
         document_id=doc.id,
         title=doc.title,

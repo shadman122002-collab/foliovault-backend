@@ -15,6 +15,7 @@ import com.example.data.ChatTimelineResponseDto
 import com.example.data.GenerateActivationCodeResponseDto
 import com.example.data.FolderAssignmentResponseDto
 import com.example.data.OwnerFolderDto
+import com.example.data.OwnerAccessHistoryDto
 import com.example.data.OwnerStorageInventoryDto
 import com.example.data.HealthDto
 import com.example.data.OwnerDocumentItemDto
@@ -80,10 +81,12 @@ data class OwnerUiState(
     val renewalRequests: List<RenewalRequestDto> = emptyList(),
     val activityNotifications: List<VaultNotificationDto> = emptyList(),
     val securityAuditEvents: List<SecurityAuditEventDto> = emptyList(),
+    val accessHistory: OwnerAccessHistoryDto? = null,
     val isActivityBusy: Boolean = false,
     val renewalRequestsError: String? = null,
     val activityNotificationsError: String? = null,
     val auditHistoryError: String? = null,
+    val accessHistoryError: String? = null,
     val uploadProgressPercent: Int? = null,
     val uploadOverallProgressPercent: Int? = null,
     val uploadCurrentFileName: String? = null,
@@ -385,6 +388,8 @@ class OwnerViewModel(
                 renewalRequests = if (serverChanged) emptyList() else it.renewalRequests,
                 activityNotifications = if (serverChanged) emptyList() else it.activityNotifications,
                 securityAuditEvents = if (serverChanged) emptyList() else it.securityAuditEvents,
+                accessHistory = if (serverChanged) null else it.accessHistory,
+                accessHistoryError = null,
                 renewalRequestsError = null,
                 activityNotificationsError = null,
                 auditHistoryError = null,
@@ -1442,6 +1447,7 @@ class OwnerViewModel(
                 renewalRequestsError = null,
                 activityNotificationsError = null,
                 auditHistoryError = null,
+                accessHistoryError = null,
             )
         }
         ownerOperationsScope.launch {
@@ -1449,10 +1455,12 @@ class OwnerViewModel(
                 val requests = repository.ownerListRenewalRequests(current.serverUrl)
                 val notifications = repository.ownerNotifications(current.serverUrl)
                 val auditHistory = repository.ownerAuditHistory(current.serverUrl)
+                val accessHistory = repository.ownerAccessHistory(current.serverUrl)
                 val requestsFailure = requests as? VaultResult.Failure
                 val notificationsFailure = notifications as? VaultResult.Failure
                 val auditFailure = auditHistory as? VaultResult.Failure
-                val sessionFailure = listOfNotNull(requestsFailure, notificationsFailure, auditFailure)
+                val accessFailure = accessHistory as? VaultResult.Failure
+                val sessionFailure = listOfNotNull(requestsFailure, notificationsFailure, auditFailure, accessFailure)
                     .firstOrNull { it.code in OWNER_SESSION_FAILURE_CODES }
                 if (sessionFailure != null) {
                     _uiState.update {
@@ -1461,6 +1469,7 @@ class OwnerViewModel(
                             renewalRequestsError = requestsFailure?.message,
                             activityNotificationsError = notificationsFailure?.message,
                             auditHistoryError = auditFailure?.message,
+                            accessHistoryError = accessFailure?.message,
                         )
                     }
                     handleOwnerFailure(sessionFailure)
@@ -1472,9 +1481,11 @@ class OwnerViewModel(
                         renewalRequests = (requests as? VaultResult.Success)?.data ?: state.renewalRequests,
                         activityNotifications = (notifications as? VaultResult.Success)?.data ?: state.activityNotifications,
                         securityAuditEvents = (auditHistory as? VaultResult.Success)?.data ?: state.securityAuditEvents,
+                        accessHistory = (accessHistory as? VaultResult.Success)?.data ?: state.accessHistory,
                         renewalRequestsError = requestsFailure?.message,
                         activityNotificationsError = notificationsFailure?.message,
                         auditHistoryError = auditFailure?.message,
+                        accessHistoryError = accessFailure?.message,
                     )
                 }
             } catch (cancelled: CancellationException) {
@@ -1487,6 +1498,7 @@ class OwnerViewModel(
                         renewalRequestsError = message,
                         activityNotificationsError = message,
                         auditHistoryError = message,
+                        accessHistoryError = message,
                     )
                 }
             }
@@ -1580,6 +1592,53 @@ class OwnerViewModel(
                     it.copy(
                         isActivityBusy = false,
                         auditHistoryError = error.message ?: "Security audit history could not be cleared.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearAccessHistory() {
+        val current = _uiState.value
+        if (!current.isAuthenticated || current.isActivityBusy) return
+        _uiState.update { it.copy(isActivityBusy = true, accessHistoryError = null) }
+        ownerOperationsScope.launch {
+            try {
+                when (val cleared = repository.ownerClearAccessHistory(current.serverUrl)) {
+                    is VaultResult.Failure -> {
+                        _uiState.update { it.copy(isActivityBusy = false, accessHistoryError = cleared.message) }
+                        if (cleared.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(cleared)
+                    }
+                    is VaultResult.Success -> {
+                        when (val refreshed = repository.ownerAccessHistory(current.serverUrl)) {
+                            is VaultResult.Success -> _uiState.update {
+                                it.copy(
+                                    isActivityBusy = false,
+                                    accessHistory = refreshed.data,
+                                    accessHistoryError = null,
+                                    statusBanner = "Cleared " + cleared.data.deletedCount + " PDF access history record(s). Active access and grants were unchanged.",
+                                )
+                            }
+                            is VaultResult.Failure -> {
+                                _uiState.update {
+                                    it.copy(
+                                        isActivityBusy = false,
+                                        accessHistory = OwnerAccessHistoryDto(totalCount = 0, events = emptyList()),
+                                        accessHistoryError = "History was cleared, but the updated list could not be loaded: " + refreshed.message,
+                                    )
+                                }
+                                if (refreshed.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(refreshed)
+                            }
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isActivityBusy = false,
+                        accessHistoryError = error.message ?: "PDF access history could not be cleared.",
                     )
                 }
             }
@@ -2060,6 +2119,8 @@ class OwnerViewModel(
                 renewalRequests = emptyList(),
                 activityNotifications = emptyList(),
                 securityAuditEvents = emptyList(),
+                accessHistory = null,
+                accessHistoryError = null,
                 isActivityBusy = false,
                 renewalRequestsError = null,
                 activityNotificationsError = null,

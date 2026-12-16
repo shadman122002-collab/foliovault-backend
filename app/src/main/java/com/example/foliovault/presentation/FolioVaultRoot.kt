@@ -1754,6 +1754,7 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
     var pendingDecision by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var pendingDescription by remember { mutableStateOf("") }
     var confirmAuditClear by remember { mutableStateOf(false) }
+    var confirmAccessHistoryClear by remember { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
         item {
             StableSurface(Modifier.fillMaxWidth()) {
@@ -1833,8 +1834,8 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
         }
         item {
             StableSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
-                Text("Security and access history", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-                Text("Owner-attributed policy, access and security events.", color = MutedInk, fontSize = 12.sp)
+                Text("Security audit history", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                Text("Owner-attributed security and policy changes.", color = MutedInk, fontSize = 12.sp)
                 TextButton(
                     onClick = { confirmAuditClear = true },
                     enabled = !state.isActivityBusy && state.securityAuditEvents.isNotEmpty(),
@@ -1854,11 +1855,57 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
                 Text(event.createdAt, color = MutedInk, fontSize = 10.sp)
             }
         }
+        item {
+            StableSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
+                Text("PDF access history", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                Text(
+                    "Recipient device activation and successful document opens. Clearing these records does not revoke access.",
+                    color = MutedInk,
+                    fontSize = 12.sp,
+                )
+                TextButton(
+                    onClick = { confirmAccessHistoryClear = true },
+                    enabled = !state.isActivityBusy && !state.accessHistory?.events.isNullOrEmpty(),
+                ) { Text("Clear access history") }
+            }
+        }
+        if (state.accessHistory == null && state.isActivityBusy) {
+            item { LoadingState("Loading PDF access history") }
+        } else if (state.accessHistory?.events.isNullOrEmpty() && state.accessHistoryError == null) {
+            item { EmptyState("No PDF access history", "Successful Recipient activations and document opens will appear here.") }
+        }
+        items(state.accessHistory?.events.orEmpty(), key = { "access-" + it.eventId }) { event ->
+            StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                Text(event.eventType.replace('_', ' '), color = Ink, fontWeight = FontWeight.SemiBold)
+                Text(event.documentTitle, color = Ink, fontSize = 13.sp)
+                event.recipientLabel?.let { Text("Recipient: " + it, color = MutedInk, fontSize = 11.sp) }
+                event.deviceLabel?.let { Text("Device: " + it, color = MutedInk, fontSize = 11.sp) }
+                event.activationRef?.let { Text("Activation: " + it, color = MutedInk, fontSize = 10.sp) }
+                Text(event.createdAt, color = MutedInk, fontSize = 10.sp)
+            }
+        }
+        state.accessHistoryError?.let { item { InlineNotice(it, true) } }
         state.auditHistoryError?.let { item { InlineNotice(it, true) } }
         state.renewalRequestsError?.let { item { InlineNotice(it, true) } }
         state.activityNotificationsError?.let { item { InlineNotice(it, true) } }
         state.errorBanner?.let { item { InlineNotice(it, true) } }
         state.statusBanner?.let { item { InlineNotice(it, false) } }
+    }
+    if (confirmAccessHistoryClear) {
+        AlertDialog(
+            onDismissRequest = { if (!state.isActivityBusy) confirmAccessHistoryClear = false },
+            title = { Text("Clear PDF access history?", modifier = Modifier.semantics { heading() }) },
+            text = { Text("Only historical activation/open records will be deleted. Documents, activation codes, active device grants, bans and Owner sessions will remain unchanged.") },
+            confirmButton = {
+                TextButton(
+                    onClick = { vm.clearAccessHistory(); confirmAccessHistoryClear = false },
+                    enabled = !state.isActivityBusy,
+                ) { Text("Clear access history") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmAccessHistoryClear = false }, enabled = !state.isActivityBusy) { Text("Cancel") }
+            },
+        )
     }
     if (confirmAuditClear) {
         AlertDialog(

@@ -199,6 +199,18 @@ interface FolioVaultApi {
         @Path("fingerprint") fingerprint: String,
     ): Response<OwnerActionResponseDto>
 
+    @GET("api/v1/owner/access-history")
+    suspend fun ownerAccessHistory(
+        @Header("Authorization") authorization: String,
+        @Query("limit") limit: Int = 50,
+        @Query("offset") offset: Int = 0,
+    ): Response<OwnerAccessHistoryDto>
+
+    @DELETE("api/v1/owner/access-history")
+    suspend fun ownerClearAccessHistory(
+        @Header("Authorization") authorization: String,
+    ): Response<OwnerAccessHistoryClearDto>
+
     @GET("api/v1/owner/audit-events")
     suspend fun ownerAuditHistory(
         @Header("Authorization") authorization: String,

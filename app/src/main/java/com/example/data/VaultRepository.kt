@@ -1003,6 +1003,29 @@ class VaultRepository(
             safeApiCall { buildApi(normalizedUrl).ownerClearAuditHistory("Bearer $token") }
         }
 
+    suspend fun ownerAccessHistory(
+        serverUrl: String,
+        limit: Int = 50,
+        offset: Int = 0,
+    ): VaultResult<OwnerAccessHistoryDto> = withContext(Dispatchers.IO) {
+        val token = tokenVault.ownerSessionToken
+            ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        safeApiCall { buildApi(normalizedUrl).ownerAccessHistory("Bearer $token", limit, offset) }
+    }
+
+    suspend fun ownerClearAccessHistory(serverUrl: String): VaultResult<OwnerAccessHistoryClearDto> =
+        withContext(Dispatchers.IO) {
+            val token = tokenVault.ownerSessionToken
+                ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")
+            val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+                return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+            }
+            safeApiCall { buildApi(normalizedUrl).ownerClearAccessHistory("Bearer $token") }
+        }
+
     suspend fun ownerStorageCleanup(serverUrl: String): VaultResult<OwnerStorageCleanupDto> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
             ?: return@withContext VaultResult.Failure("OWNER_AUTH_REQUIRED", "Sign in to Owner Console first.")

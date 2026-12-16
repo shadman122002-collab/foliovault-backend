@@ -374,6 +374,31 @@ data class SecurityAuditEventDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class OwnerAccessEventDto(
+    @Json(name = "event_id") val eventId: String,
+    @Json(name = "event_type") val eventType: String,
+    @Json(name = "document_id") val documentId: String?,
+    @Json(name = "document_title") val documentTitle: String,
+    @Json(name = "recipient_label") val recipientLabel: String?,
+    @Json(name = "device_id") val deviceId: String?,
+    @Json(name = "device_label") val deviceLabel: String?,
+    @Json(name = "activation_ref") val activationRef: String?,
+    @Json(name = "created_at") val createdAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerAccessHistoryDto(
+    @Json(name = "total_count") val totalCount: Int,
+    val events: List<OwnerAccessEventDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class OwnerAccessHistoryClearDto(
+    val status: String,
+    @Json(name = "deleted_count") val deletedCount: Int,
+)
+
+@JsonClass(generateAdapter = true)
 data class VaultNotificationDto(
     val id: String,
     @Json(name = "device_id") val deviceId: String,
