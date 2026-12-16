@@ -154,7 +154,7 @@ For each task update: record date, prior status, new status, exact commit SHA, f
 
 ## 2026-12-14 — Render workspace identified; process-death failure isolated; harness correction in flight
 
-- Live canonical repository remains `shadman122007/foliovault-backend`; working branch `work/folio-ui-source-completion-20261209`; PR #8 remains Open / Draft / Unmerged. Current branch head after the process-death harness correction is `06e3dffaf201339dfcb82b79c71fce6e1c96e8ba`. No merge or production deployment occurred.
+- Live canonical repository remains `shadman122008/foliovault-backend`; working branch `work/folio-ui-source-completion-20261209`; PR #8 remains Open / Draft / Unmerged. Current branch head after the process-death harness correction is `06e3dffaf201339dfcb82b79c71fce6e1c96e8ba`. No merge or production deployment occurred.
 - Run #339 (49350954975) on `dec10a76b077f6496e4d9210b405042d367eef8b` completed success. The latest Run #341 on the harness-correction head is still in progress at this checkpoint; standalone process-death Run #5 is also in progress. Earlier Run #338 and standalone Run #3 both reached instrumentation: seed passed 1/1, but fresh-process verify failed 1/1 with `Global Device Ban marker did not survive process death`. This is a real persistence-acceptance failure, not a KVM startup failure.
 - Downloaded and parsed Run #338 and Run #3 diagnostics ZIPs. Both show the same failed assertion at `FolioVaultGlobalBanProcessDeathInstrumentedTest.kt:75`. The prior driver ran `:app:connectedDebugAndroidTest` twice in one emulator session; the second Gradle connected-test invocation re-entered the install lifecycle. Root cause is not yet proven, so the next harness run records the DataStore file before/after force-stop and invokes the already-installed AndroidX runner directly with `adb shell am instrument`, avoiding a second Gradle install cycle. Failed test cleanup was also moved after all assertions so failure state is retained for diagnosis. Do not mark FV-BAN-001 verified until the corrected run proves both stages pass.
 - The updated harness consists of commits `96f1e19738b460e279c6d6855da3a87e091076f9` (preserve failed state) and `06e3dffaf201339dfcb82b79c71fce6e1c96e8ba` (direct instrumentation verification plus DataStore-file snapshots). Standalone Runs #4/#5 and Main Runs #340/#341 were triggered; the later run is the relevant harness candidate. UI acceptance remains skipped by policy.
@@ -214,7 +214,7 @@ No PR merge, Render deployment/config mutation, Neon SQL mutation/migration, pro
 - Neon staging credential: created branch-scoped `storage:read/write` credential (expires 2027-12-14) and saved its values directly into both staging Render services.
 - Both staging services now have all required Neon S3 environment-variable keys, with `STORAGE_BACKEND=neon`; variables were saved without deploying.
 - Added root `render.yaml` in commit `efc085067c97f1ed79848b4545a9681410db880d`, declaring only the two staging services, canonical source branch, free Ohio Docker configuration, health-check path, and auto-deploy off.
-- Render Blueprint creation was blocked: Render cannot access the private canonical GitHub repo/branch. Connect `shadman122007/foliovault-backend` under Render Git Deployment Credentials, then plan/adopt the two existing staging services. No deploy occurred.
+- Render Blueprint creation was blocked: Render cannot access the private canonical GitHub repo/branch. Connect `shadman122008/foliovault-backend` under Render Git Deployment Credentials, then plan/adopt the two existing staging services. No deploy occurred.
 - PR #8 remains Open / Draft / Unmerged. Run #350 had no available job steps/logs; UI acceptance Run #1087 skipped. No production or destructive action.
 
 
@@ -444,3 +444,32 @@ Main Validation run 49736066569, SHA 14d2636b2b86de9eca3b28505799c2f81a4e3d85:
 - Read-only Neon check reconfirmed `0015_capture_policy_state`; migrations 0016–0018 are not applied. No Neon write/deploy.
 - Continue with Render canonical source configuration/private Git credentials, staging schema reconciliation and API/storage E2E, physical device/hardware attestation, independent security assessment, release signing, and later UI acceptance.
 - No merge, deployment, staging/production mutation, secret change, destructive storage action or release signing was performed.
+
+
+---
+
+## 2026-12-16 — ordered core execution and exact-source Workstream 1 evidence
+
+**Execution order is now authoritative:** complete Workstream 1, then 2, 3, 4, 5, 6, 7, 8 and 9. No later workstream may be opened until the current one is implemented, tested and accepted. UI/design remains deferred until after all nine; AI Tutor and AI PDF Assistant remain separate future workstreams.
+
+### Task status changes / evidence
+
+| ID | Workstream | Current status | Acceptance evidence / next action |
+|---|---|---|---|
+| FV-AUTH-MFA-001 | WS1 - Owner TOTP MFA, enrollment, replay protection and recovery | IMPLEMENTED_UNVERIFIED | Source implementation on `4fd9bf8` and Android client flow on `17e1270`; Run #468 exact code head `2d603d1` passed SQLite 141/7 skipped, PostgreSQL 148, Android 34 tests, lint 0 errors/41 warnings and Debug APK build. Android MFA flow has not yet been exercised against staging. Provision bootstrap secret only in approved server secret store. |
+| FV-FUNC-001 | WS1 - Activation-code lifecycle and expiry | IMPLEMENTED_UNVERIFIED | Existing backend tests cover one-time 24-hour activation expiry and owner-approved renewal. Android-to-live/staging API acceptance remains open. |
+| FV-FUNC-002 | WS1 - Owner session lifecycle | IMPLEMENTED_UNVERIFIED | Owner server session remains fixed at 24 hours; expiry/rejection regression coverage exists. Live-service/client acceptance remains open. |
+| FV-KEYATT-001 | WS1 - Server-verified Android Key Attestation | BLOCKED | No attestation challenge, chain transport or server-side verifier is implemented. Requires final production App ID + release signer digest and trusted server verifier integration; do not accept client security-level claim as proof. |
+
+### Latest verification checkpoint
+
+- Run #468 `49756258759`, exact code head `2d603d1a8d6c0bff135147dc6cbb89a2f1487b93`, terminal success.
+- Backend SQLite: 141 passed, 7 skipped, 2 warnings; migration chain through `0019_owner_mfa`.
+- Backend PostgreSQL 18: 148 passed, 2 warnings; migration chain through `0019_owner_mfa`.
+- Production Docker build/boot smoke passed.
+- Android lint/Robolectric/debug build passed; 34 unit/Robolectric tests, 0 failures/errors/skips; lint 0 errors, 41 warnings.
+- Android security-runtime lane in Run #468 was skipped. Debug artifact ID `16979636246` is ephemeral-CI-signed and is not a release APK.
+- Global Device Ban process-death Run #19 `49756001731`: Android 16 emulator seed `OK (1 test)` and fresh-process verification `OK (1 test)`. Physical device, anti-reinstall and hardware attestation remain unverified.
+- Current Workstream 1 overall state: IN_PROGRESS. Workstreams 2-9 remain NOT STARTED in this sequential execution pass.
+
+Do not upgrade an item to ACCEPTED from source/CI alone where live staging, user-device or security evidence is still required.

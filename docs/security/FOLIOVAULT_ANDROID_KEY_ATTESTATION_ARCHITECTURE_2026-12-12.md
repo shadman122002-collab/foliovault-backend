@@ -2,7 +2,7 @@
 
 **Research date:** 12 December 2026  
 **Status:** Research and architecture decision record; no attestation code or schema migration has been implemented in this pass.  
-**Repository:** `shadman122007/foliovault-backend`  
+**Repository:** `shadman122008/foliovault-backend`  
 **Working branch:** `work/folio-ui-source-completion-20261209`
 
 ## 1. Executive decision
@@ -259,3 +259,21 @@ None of these cases were executed.
 - The verifier runtime architecture, release App ID/signer digest, and hardware-attestation enforcement/fallback policy remain unresolved deployment/product decisions.
 
 Research and source inspection only. No Gradle build, Android compilation, Python compilation/import/type/lint, tests, database migration, CI, APK, emulator, deployment, runtime attestation request or physical-device validation was run.
+
+
+---
+
+## 16 December 2026 — maintained verifier re-check (supersedes candidate-library uncertainty above)
+
+The old `google/android-key-attestation` repository is archived; the current Android-maintained project is `android/keyattestation` (Apache-2.0). Current repository: https://github.com/android/keyattestation. Release v0.5: https://github.com/android/keyattestation/releases/tag/v0.5.
+
+The current main-branch commit observed on 16 December 2026 is `be5bf3033a1403813ddb82ff25ba49a32dac8eb1`; it adds an ML-DSA-87 attestation root. Trust-root support must be kept current and verified against the trusted upstream source. Do not pin a stale root set without an update/review process.
+
+The maintained verifier's direct `Verifier` API provides certificate-path validation with Google trust anchors, revoked serial checks, an optional real challenge checker, an expected `AttestationApplicationId`, and configurable security-level / verified-boot constraints. Its web revocation-status helper fails closed if the Google status list cannot be fetched or parsed. Production must use a real one-use server challenge checker and a strict expected app ID/signing-certificate digest. The project's sample CLI uses an insecure skip-challenge checker and an empty revoked-serial set; it is a CLI demonstration, not a production configuration.
+
+FolioVault integration remains blocked on two concrete inputs/engineering items:
+
+1. The checked-in development application ID is `com.aistudio.foliovault.x7m4k9`, while the final production package ID and the release signing-certificate SHA-256 digest have not been established in the repository. No production app/signer allowlist may be inferred from the development package or ephemeral CI debug key.
+2. The current FolioVault backend runtime is Python 3.11-slim; there is no JVM verifier bridge/service in the current container. The verifier is Kotlin/JVM and requires a trusted server runtime/build integration. The integration design, pinned dependency/release, trust-root refresh and CRL cache/fail-closed policy must be implemented and tested before claiming server-side attestation.
+
+No attestation client/server code, schema, challenge endpoint, migration, dependency, deployment or runtime verification was implemented in this research update. Existing SPKI proof-of-possession and same-key recovery for legacy keys must continue; never pretend an existing key can be retroactively attested with a fresh challenge.

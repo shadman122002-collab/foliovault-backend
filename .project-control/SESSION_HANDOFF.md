@@ -75,7 +75,7 @@ Do not skip states. Do not mark a requirement `IMPLEMENTED` from documentation-o
 - Do not create repeated analysis-only reports while an actionable mapped implementation task remains.
 
 ## Current checkpoint at initialization
-- Repository: `shadman122007/foliovault-backend`
+- Repository: `shadman122008/foliovault-backend`
 - PR: #8 (open, draft, unmerged at last recorded check; recheck live)
 - Branch: `work/folio-ui-source-completion-20261209`
 - Head last observed in earlier handoff: `3e41c062bc072f9fa57fbf8aa27dee542e135c45` (must recheck live; later project-control commit may supersede it)
@@ -254,7 +254,7 @@ This section is the latest authority and supersedes earlier execution-order inst
 
 ## 2026-12-14 — Render workspace identified; process-death failure isolated; harness correction in flight
 
-- Live canonical repository remains `shadman122007/foliovault-backend`; working branch `work/folio-ui-source-completion-20261209`; PR #8 remains Open / Draft / Unmerged. Current branch head after the process-death harness correction is `06e3dffaf201339dfcb82b79c71fce6e1c96e8ba`. No merge or production deployment occurred.
+- Live canonical repository remains `shadman122008/foliovault-backend`; working branch `work/folio-ui-source-completion-20261209`; PR #8 remains Open / Draft / Unmerged. Current branch head after the process-death harness correction is `06e3dffaf201339dfcb82b79c71fce6e1c96e8ba`. No merge or production deployment occurred.
 - Run #339 (49350954975) on `dec10a76b077f6496e4d9210b405042d367eef8b` completed success. The latest Run #341 on the harness-correction head is still in progress at this checkpoint; standalone process-death Run #5 is also in progress. Earlier Run #338 and standalone Run #3 both reached instrumentation: seed passed 1/1, but fresh-process verify failed 1/1 with `Global Device Ban marker did not survive process death`. This is a real persistence-acceptance failure, not a KVM startup failure.
 - Downloaded and parsed Run #338 and Run #3 diagnostics ZIPs. Both show the same failed assertion at `FolioVaultGlobalBanProcessDeathInstrumentedTest.kt:75`. The prior driver ran `:app:connectedDebugAndroidTest` twice in one emulator session; the second Gradle connected-test invocation re-entered the install lifecycle. Root cause is not yet proven, so the next harness run records the DataStore file before/after force-stop and invokes the already-installed AndroidX runner directly with `adb shell am instrument`, avoiding a second Gradle install cycle. Failed test cleanup was also moved after all assertions so failure state is retained for diagnosis. Do not mark FV-BAN-001 verified until the corrected run proves both stages pass.
 - The updated harness consists of commits `96f1e19738b460e279c6d6855da3a87e091076f9` (preserve failed state) and `06e3dffaf201339dfcb82b79c71fce6e1c96e8ba` (direct instrumentation verification plus DataStore-file snapshots). Standalone Runs #4/#5 and Main Runs #340/#341 were triggered; the later run is the relevant harness candidate. UI acceptance remains skipped by policy.
@@ -279,7 +279,7 @@ This section is the latest authority and supersedes earlier execution-order inst
 ## Latest continuation — 2026-12-15 (Global Device Ban + staging)
 
 ### Canonical state
-- Repo: `shadman122007/foliovault-backend`; PR #8 Open / Draft / Unmerged.
+- Repo: `shadman122008/foliovault-backend`; PR #8 Open / Draft / Unmerged.
 - Branch: `work/folio-ui-source-completion-20261209`.
 - Last source commit: `2fafc9329f55dc67716b6c2af9b9dac8b872d769` (process-death harness only).
 - Do not merge, deploy production, migrate production, inspect/copy secret values, or modify/delete stored objects.
@@ -416,7 +416,7 @@ This section is the latest authority and supersedes earlier execution-order inst
 
 ## Current continuation checkpoint — 2026-12-15 17:20 Asia/Dhaka
 
-- Repository `shadman122007/foliovault-backend`; work branch `work/folio-ui-source-completion-20261209`; PR #8 Open / Draft / Unmerged.
+- Repository `shadman122008/foliovault-backend`; work branch `work/folio-ui-source-completion-20261209`; PR #8 Open / Draft / Unmerged.
 - PR head before this handoff append: `259c5c5ca6fbe4cc2a5d35c5db0dfe6b63efce4f` (docs-only). Latest migration-test source commit: `07b42b7760b64d927746b0928af2b62b3be32927`.
 - Main Validation Run #362 retry attempt again failed before runner allocation. Latest jobs: backend `152485869874`, Android `152485870186`, PostgreSQL 18 `152485870410`; all have empty steps and no log URLs. No code tests ran. Avoid another identical blind retry.
 - 0016 bridge/test source has been reviewed against canonical migration 0004 and current RenewalRequest ORM fields. No additional concrete source defect was established; do not modify migration logic speculatively. The final 0016 suite still needs execution on SQLite and PostgreSQL 18.
@@ -553,3 +553,34 @@ This section is the latest authority and supersedes earlier execution-order inst
 - The UI acceptance workflow was skipped because UI/design remains deferred. No rendered UI/accessibility/physical-device visual acceptance is claimed.
 - Next: close staging schema + Render source lineage and private-storage E2E under the existing authorization boundaries; then physical-device and independent security gates; production release signing and finally the full UI acceptance phase.
 - Preserve PR #8 as Open/Draft/Unmerged. No merge, production action, secret change or destructive storage operation without explicit authorization.
+
+
+---
+
+## 2026-12-16 — active sequential checkpoint
+
+**Start and finish only Workstream 1.** The user's controlling order is WS1 -> WS2 -> WS3 -> WS4 -> WS5 -> WS6 -> WS7 -> WS8 -> WS9. Do not resume old cross-workstream parallelism. Do not start WS2 until WS1's remaining implementation, server-verification, staging/client, recovery and acceptance gates are complete. UI/design is suspended until all nine are accepted; AI Tutor and AI PDF Assistant are separate future scope.
+
+### Last exact code validation
+
+- Feature branch: `work/folio-ui-source-completion-20261209`.
+- PR #8: Open / Draft / Unmerged.
+- Exact code head: `2d603d1a8d6c0bff135147dc6cbb89a2f1487b93`.
+- Backend MFA commit: `4fd9bf893802a4dff82cd21090f1a1d7a1b70fd7`.
+- Android MFA client commit: `17e12703ca617acd7df28038e4d06c9c32347cff`.
+- URI assertion fix: `2d603d1a8d6c0bff135147dc6cbb89a2f1487b93`.
+- Run #468 `49756258759`: terminal success; SQLite 141 passed/7 skipped, PostgreSQL 148 passed, migration chain 0019, Docker build/boot smoke passed; Android 34 tests passed, lint 0 errors/41 warnings, Android debug build succeeded.
+- Debug APK artifact `16979636246`; ZIP SHA-256 `d93082ce8734c294ea23b9fe42fc27cb642f4b2d4affc217557647af8cc05dd3`; embedded APK SHA-256 `42d911ff8bba657f6de0d58d9692d2b2ada0376fc32510eb7d329933642aa027`; size 58,088,232 bytes. It is ephemeral-CI-signed DEBUG only, not a release APK.
+- Run #468 Android security runtime lane was skipped.
+- Run #19 `49756001731` Global Device Ban process-death: Android 16 emulator seed test and fresh-process verification each returned OK (1 test). This is force-stop/fresh-process persistence only.
+
+### Active remaining WS1 work
+
+1. Add and validate fresh server challenge -> Android Keystore attested key/certificate chain -> trusted server-side verifier -> app/signer/security/boot/CRL policy -> atomic one-time challenge and activation binding.
+2. Do not invent release App ID or signing digest. Checked development ID is `com.aistudio.foliovault.x7m4k9`; release signer digest is absent. Existing backend image is Python 3.11-slim without a JVM verifier bridge.
+3. Finish staging/client testing of Owner/Recipient authentication, one-time activation, 24-hour access/session rules, Owner-approved renewal, key loss/reinstall recovery and revoked credentials.
+4. Document environment prerequisites: production forces Owner MFA. A separate random 32+ character `OWNER_MFA_ENROLLMENT_SECRET` must be provisioned in the server secret store; do not commit the value. Preserve the existing `MASTER_ENCRYPTION_KEY`.
+
+No Render config, Firebase, Neon, S3 object, production secret, main branch or deployment was changed. No migration was run against staging or production.
+
+**Resume command:** continue Workstream 1 from the attestation protocol and its exact signing-identity prerequisite; do not begin Workstream 2.

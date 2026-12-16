@@ -1,7 +1,7 @@
 # FolioVault — Master Work Record and Cross-Chat Resume Handoff
 
 **Record date:** 11 December 2026 (Asia/Dhaka)  
-**Canonical repository:** `shadman122007/foliovault-backend`  
+**Canonical repository:** `shadman122008/foliovault-backend`  
 **Working branch:** `work/folio-ui-source-completion-20261209`  
 **Pull request:** #8 — open, draft, unmerged  
 **Observed PR head at record creation:** `ac69285b7c1a3daeb7614d381a0d6af23ea84a9c`  
@@ -68,7 +68,7 @@ The Vault is a futuristic/cyber-forensic digital laboratory/chamber, not an anti
 
 Read-only GitHub inspection confirmed:
 
-- Private canonical repository: `shadman122007/foliovault-backend`; default branch `main`.
+- Private canonical repository: `shadman122008/foliovault-backend`; default branch `main`.
 - PR #8: open, draft, unmerged; base `main`; mergeability reported as not mergeable in its current metadata at the prior inspection.
 - Working branch: `work/folio-ui-source-completion-20261209`.
 - Current PR head: `ac69285b7c1a3daeb7614d381a0d6af23ea84a9c`.
@@ -154,7 +154,7 @@ At the end of every work session, update this record or write a dated successor 
 ## 11 December 2026 — resumed source work: chat, code-copy, limits and ban audit
 
 **Resume time:** 11 December 2026, Bangladesh time  
-**Canonical repository:** shadman122007/foliovault-backend  
+**Canonical repository:** shadman122008/foliovault-backend  
 **Working branch:** work/folio-ui-source-completion-20261209  
 **PR:** #8, open, draft, unmerged; base main remains 0a725c339863fe0894871da14d546380b64aba87.  
 **Last observed branch HEAD before this master-record append:** cf197edaee45e8cb01a294e9bba7e3e1aebace84.  
@@ -261,7 +261,7 @@ Gate 2 UI source completion is still in progress. Continue the accessibility/ada
 ## 11 December 2026 — Reader adaptive toolbar and accessibility semantics continuation
 
 **Checkpoint before this append:** `eb3fb217f3864daba13327443b0f0cdc74eaf8ae`  
-**Canonical repo:** `shadman122007/foliovault-backend`  
+**Canonical repo:** `shadman122008/foliovault-backend`  
 **Branch:** `work/folio-ui-source-completion-20261209`  
 **PR:** #8 open/draft/unmerged; base `main` at `0a725c339863fe0894871da14d546380b64aba87`.  
 **Scope:** continued adaptive/accessibility work in the active Android UI. The build, test, CI, APK and deployment gates remain closed.
@@ -302,7 +302,7 @@ Continue the remaining Gate 2 adaptive/accessibility source pass. Inspect every 
 ## 11 December 2026 — resumed completion work and live-source update
 
 **Live repository check**
-- Canonical repository: `shadman122007/foliovault-backend`.
+- Canonical repository: `shadman122008/foliovault-backend`.
 - Working branch: `work/folio-ui-source-completion-20261209`.
 - PR #8 remains open, draft and unmerged; base `main` remains `0a725c339863fe0894871da14d546380b64aba87`.
 - Latest observed PR/branch HEAD at this checkpoint: `03161f81a0b20c2e2ca0662022af57e1cc3713d1` (commit: “Remove obsolete Reader pane-width variable”).
@@ -340,7 +340,7 @@ Continue Gate 2 source completion against the live branch: reconcile the screen/
 ## 11 December 2026 — fold-aware Reader recovery and live-source reconciliation
 
 **Checkpoint before this append:** `af6287459b3009a3f4ca8b41127304bea453699a`  
-**Canonical repo:** `shadman122007/foliovault-backend`  
+**Canonical repo:** `shadman122008/foliovault-backend`  
 **Branch:** `work/folio-ui-source-completion-20261209`  
 **PR #8:** open, draft, unmerged; base `main` remains `0a725c339863fe0894871da14d546380b64aba87`.  
 **Scope:** continue Gate 2 UI source and reconcile concurrent branch updates. No validation job was run.
@@ -395,7 +395,7 @@ Continue Gate 2 source completion against the live branch: reconcile the screen/
 ## 11 December 2026 — Messenger keyboard and confirmation-dialog accessibility follow-up
 
 **Checkpoint before this append:** `86112437d3a86c9afc85c455401db7a104b0794f`  
-**Canonical repo/branch:** `shadman122007/foliovault-backend` / `work/folio-ui-source-completion-20261209`  
+**Canonical repo/branch:** `shadman122008/foliovault-backend` / `work/folio-ui-source-completion-20261209`  
 **PR #8:** open, draft, unmerged; base `main` remains `0a725c339863fe0894871da14d546380b64aba87`.
 
 ### Completed in this source pass
@@ -423,7 +423,7 @@ Continue Gate 2 source completion against the live branch: reconcile the screen/
 ## 11 December 2026 — current source implementation: Welcome server selection and source repair
 
 **Live checkpoint**
-- Canonical repository: `shadman122007/foliovault-backend`.
+- Canonical repository: `shadman122008/foliovault-backend`.
 - Working branch: `work/folio-ui-source-completion-20261209`.
 - PR #8: open, draft, unmerged; base `main` = `0a725c339863fe0894871da14d546380b64aba87`.
 - Live PR head at this checkpoint: `12240a6a82e8c03258ce5c5658d5724c3fc16253`.
@@ -465,7 +465,7 @@ Continue Gate 2 source completion against the live branch: reconcile the screen/
 ## 11 December 2026 — follow-up source repair and endpoint persistence test
 
 **Live checkpoint**
-- Canonical repo/branch: `shadman122007/foliovault-backend` / `work/folio-ui-source-completion-20261209`.
+- Canonical repo/branch: `shadman122008/foliovault-backend` / `work/folio-ui-source-completion-20261209`.
 - PR #8: open, draft, unmerged; base `main` = `0a725c339863fe0894871da14d546380b64aba87`.
 - Current PR head: `cc1d57e32fcb619c9d61e6e934b434a6f9b6a264`; GitHub reports mergeable=false, 95 changed files, 897 commits.
 - The preceding checkpoint section records the complete Welcome HTTPS URL source change, Messenger changes and contrast source refinements. This section records subsequent repair/testing-source work.
@@ -517,7 +517,7 @@ Continue Gate 2 source completion against the live branch: reconcile the screen/
 
 ### Canonical live repository state (rechecked before this record update)
 
-- Repository: `shadman122007/foliovault-backend`.
+- Repository: `shadman122008/foliovault-backend`.
 - Working branch: `work/folio-ui-source-completion-20261209`.
 - PR #8: open, draft, unmerged. GitHub reported `mergeable=true` at this checkpoint; this is mergeability metadata only, not approval to merge.
 - Base branch: `main` at `0a725c339863fe0894871da14d546380b64aba87`.
@@ -764,7 +764,7 @@ Never claim work is complete merely because it was discussed or planned. Do not 
 Re-opened the current Master Work Record, Execution Protocol, current-source traceability audit, screen-by-screen audit, ViewModel/UI action matrix, 29-image reference mapping and saved FolioVault source materials in the Library. Re-queried live PR #8 and the canonical work branch before inspecting source.
 
 Current repository state before this documentation checkpoint:
-- Canonical repo: shadman122007/foliovault-backend
+- Canonical repo: shadman122008/foliovault-backend
 - Branch: work/folio-ui-source-completion-20261209
 - PR #8: open, draft, unmerged; base main at 0a725c339863fe0894871da14d546380b64aba87
 - Observed head before this task: e941eaf72c9a95e6a67aff2ba44e396e1a446d5
@@ -822,7 +822,7 @@ Continue Gate 2 using the current audit: complete route × state × action edge-
 
 Continued the current Gate 2 UI-source state audit from PR #8, without reopening the Gate 3 test/build freeze.
 
-- Repository: `shadman122007/foliovault-backend`
+- Repository: `shadman122008/foliovault-backend`
 - Branch: `work/folio-ui-source-completion-20261209`
 - PR #8 remained open, draft and unmerged at the start of this task.
 - Base `main`: `0a725c339863fe0894871da14d546380b64aba87`
@@ -879,7 +879,7 @@ Continue the active-screen × state × action review on the current source. Prio
 
 Resumed the exact Gate 2 continuation from the preceding checkpoint. Re-read the live Master Work Record, Execution Protocol, current-source traceability audit, screen audit, ViewModel action matrix and relevant Library materials before making source changes.
 
-- Canonical repository: `shadman122007/foliovault-backend`
+- Canonical repository: `shadman122008/foliovault-backend`
 - Working branch: `work/folio-ui-source-completion-20261209`
 - PR #8: open, draft, unmerged, mergeable=false; base `main`
 - Base SHA: `0a725c339863fe0894871da14d546380b64aba87`
@@ -976,7 +976,7 @@ The Owner operation-scope and Recipient grant-bound Messenger source corrections
 
 ### Task and checkpoint
 
-Resumed the next Gate 2 task from the recorded Recipient lifecycle audit. Canonical repository is `shadman122007/foliovault-backend`; working branch is `work/folio-ui-source-completion-20261209`; PR #8 remains draft/open/unmerged. Source work stayed on the existing feature branch. No build/test/CI/APK operation was initiated.
+Resumed the next Gate 2 task from the recorded Recipient lifecycle audit. Canonical repository is `shadman122008/foliovault-backend`; working branch is `work/folio-ui-source-completion-20261209`; PR #8 remains draft/open/unmerged. Source work stayed on the existing feature branch. No build/test/CI/APK operation was initiated.
 
 ### Confirmed source defect
 
@@ -1074,7 +1074,7 @@ This remains static source work only. No Gradle compilation, Kotlin lint, unit/R
 
 ### Exact branch snapshot before this record update
 
-- Repository: `shadman122007/foliovault-backend`.
+- Repository: `shadman122008/foliovault-backend`.
 - Branch: `work/folio-ui-source-completion-20261209`.
 - Latest source head observed before this record append: `f1763b0c0d27dbc225b4fdcfdb6307e0f814ba1a`; subsequent action-matrix documentation commit: `ddae7ef67db352283509b59607fff9549e666afe`.
 - PR #8: open, draft, unmerged; base `main` = `0a725c339863fe0894871da14d546380b64aba87`.
@@ -1087,7 +1087,7 @@ This remains static source work only. No Gradle compilation, Kotlin lint, unit/R
 
 ### Live checkpoint
 
-- Canonical repository: `shadman122007/foliovault-backend`.
+- Canonical repository: `shadman122008/foliovault-backend`.
 - Branch: `work/folio-ui-source-completion-20261209`.
 - PR #8: open, draft and unmerged; base `main` at `0a725c339863fe0894871da14d546380b64aba87`.
 - Exact branch HEAD at this record append: `f98d1638754154fae8e95b3d780edd52bb16a6f0`.
@@ -1308,7 +1308,7 @@ Continue Gate 2 with complete Owner route × state × action and Recipient route
 
 ### Live repository checkpoint
 
-- Canonical private repository: `shadman122007/foliovault-backend`.
+- Canonical private repository: `shadman122008/foliovault-backend`.
 - Working branch: `work/folio-ui-source-completion-20261209`.
 - PR #8: open, draft, unmerged; base `main`; no merge or base-branch write.
 - Branch head immediately before this Master Work Record append: `f021b146ee7857f1e4deb2a64aa168ef16c80c64`.
@@ -1365,7 +1365,7 @@ The active branch now has a source-level client/server recovery sequence:
 ## 12 December 2026 — Liquid Glass Mother Theme correction, cross-OS research and reduced-motion source fix
 
 ### Live repository checkpoint
-- Canonical repository: `shadman122007/foliovault-backend`.
+- Canonical repository: `shadman122008/foliovault-backend`.
 - Working branch: `work/folio-ui-source-completion-20261209`.
 - PR #8: open, draft, unmerged; base `main` at `0a725c339863fe0894871da14d546380b64aba87`.
 - Latest observed branch/PR head after this task block: `bf37a716da308760e93d6e2fecb9922675608781`.
@@ -1500,7 +1500,7 @@ A push-triggered Gate 3 workflow for this head, run **#625** (`48917814476`), co
 - The licensed Unsplash photos and their credits remain in NATURAL_PHOTO_ASSET_MANIFEST.md. FAVIMG is a visual reference only; no AI-generated final photograph is used.
 
 ### Current repository checkpoint
-- Canonical repo: shadman122007/foliovault-backend.
+- Canonical repo: shadman122008/foliovault-backend.
 - Working branch: work/folio-ui-source-completion-20261209.
 - Latest observed PR #8 head after the photo-manifest update: 345b2724fecd0b74c9f3c95efbc6a3c7134eb276.
 - PR #8 remains open, draft, unmerged; base main remains 0a725c339863fe0894871da14d546380b64aba87. GitHub reports mergeable=false. No merge, deployment or production mutation occurred.
@@ -1539,7 +1539,7 @@ The source-level UI/research/reconciliation tasks in this gate are complete. Thi
 - Gate 3 may begin only after the user's explicit approval. No approval is inferred from this source-only completion.
 
 ### Final live GitHub state at source checkpoint
-- Repository: shadman122007/foliovault-backend.
+- Repository: shadman122008/foliovault-backend.
 - Branch: work/folio-ui-source-completion-20261209.
 - PR #8: open, draft, unmerged; base main at 0a725c339863fe0894871da14d546380b64aba87.
 - Latest observed source/document head before this Master checkpoint commit: 9530bbef564741252184b65e54134cef9a961f5f.
@@ -1649,7 +1649,7 @@ No Python compile/import/type/lint, backend test, Android compile, Gradle depend
 
 ### Live GitHub checkpoint at the time of this record
 
-- Repository: `shadman122007/foliovault-backend`.
+- Repository: `shadman122008/foliovault-backend`.
 - Branch: `work/folio-ui-source-completion-20261209`.
 - PR #8: open, draft, unmerged; base `main` at `0a725c339863fe0894871da14d546380b64aba87`.
 - Latest observed source/document head before this Master update: `830105695fb7096ab0cbfffe5e63844dc55f38f7`.
@@ -1807,7 +1807,7 @@ No Android build, Kotlin compiler, Python import/type/lint, DataStore serializat
 - The supplied `Pasted text(2).txt` remains truncated at its recorded end. Do not invent requirements beyond the visible source.
 
 ### Verified starting point for this continuation
-- Repository: `shadman122007/foliovault-backend`.
+- Repository: `shadman122008/foliovault-backend`.
 - PR #8: open, draft and unmerged; branch `work/folio-ui-source-completion-20261209`.
 - Source checkpoint before this continuation's documentation updates: `5a698913c66d5a2897e686bb7b2c3c42c64ec362`.
 - At that checkpoint, push workflow #711 ended as `skipped`; no pull_request run and no combined required status were present. This is not passing build/test evidence.
@@ -2121,7 +2121,7 @@ The current controlling visual direction is Liquid Glass as Mother Theme; colour
 ## 12 December 2026 — Run #775 backend pass, active Android validation and theme/source reconciliation
 
 ### Live branch and authority
-- Canonical repo: `shadman122007/foliovault-backend`; branch: `work/folio-ui-source-completion-20261209`; PR #8 remains open, draft and unmerged.
+- Canonical repo: `shadman122008/foliovault-backend`; branch: `work/folio-ui-source-completion-20261209`; PR #8 remains open, draft and unmerged.
 - Latest observed source head before this Master-record update: `f7f15512f0c04fc148eaa7ad3a050984ef8ffdf8`. Latest observed PR mergeability flag: `true`; no merge attempt was made.
 - The user's 12 December authorization remains active. The historical Gate 3 testing freeze is superseded by the dated addenda in the screen audit, cross-OS research and execution protocol. The protocol now says to continue tagged verification without another approval, while retaining the production/service/secret/storage/signing restrictions.
 
@@ -2674,7 +2674,7 @@ No merge, production deployment, live migration, production secret/signing edit,
 - No Turnstile widget, WebView challenge, Play Integrity dependency, Google Cloud project, Play Console link, secret, API route or backend validation code was created or enabled.
 
 ### Current source and CI evidence after the documentation updates
-- Canonical repository: `shadman122007/foliovault-backend`; PR #8 remains open, draft and unmerged; working branch `work/folio-ui-source-completion-20261209`; base `main` = `0a725c339863fe0894871da14d546380b64aba87`.
+- Canonical repository: `shadman122008/foliovault-backend`; PR #8 remains open, draft and unmerged; working branch `work/folio-ui-source-completion-20261209`; base `main` = `0a725c339863fe0894871da14d546380b64aba87`.
 - Latest observed PR head before this Master Work Record update: `421ced6c492c585ae5bcc6e0a067c37e70483041`; GitHub reported `mergeable=false` at that observation. The reason has not yet been established; inspect the live base/main and merge-conflict state before drawing a conclusion. Do not merge.
 - Current-head push workflow #880 / ID `49089728461` on `421ced6c...` completed **skipped** because the commit was documentation-only and did not carry the `[gate3]` trigger. Combined commit statuses were empty. This is not a current-head test pass.
 - Gate 3 run #878 / ID `49088941127` on earlier head `f17a0df96d7fa836cd6e510fd4d4b9b4ac167737` was still pending with no jobs allocated at the latest check.
@@ -3550,7 +3550,7 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 ## 2026-12-14 — Latest branch CI revalidation and Android/backend route audit
 
 ### Exact latest branch and CI evidence
-- Canonical repository: `shadman122007/foliovault-backend`; working branch: `work/folio-ui-source-completion-20261209`.
+- Canonical repository: `shadman122008/foliovault-backend`; working branch: `work/folio-ui-source-completion-20261209`.
 - PR #8 remains **Open / Draft / Unmerged**. Latest observed PR/branch head: `a83f03e4086459f8fcde433eb52e092fb0c39c55`.
 - Compared `017ece3fd7521a4129072d2ef80f6852779cd141` (the latest app/backend source and test commit) to `a83f03e4086459f8fcde433eb52e092fb0c39c55`: four commits, with changes limited to the three project-control/engineering record files (`.project-control/SESSION_HANDOFF.md`, `.project-control/TASK_LEDGER.md`, and `docs/engineering/FOLIOVAULT_MASTER_WORK_RECORD_2026-12-11.md`). No Android or backend application source changed.
 - Main validation Run #323 (GitHub run `49334962647`) checked out the exact latest branch head `a83f03e...`; all three configured jobs completed successfully:
@@ -3663,7 +3663,7 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 
 ## 2026-12-14 — Render workspace identified; process-death failure isolated; harness correction in flight
 
-- Live canonical repository remains `shadman122007/foliovault-backend`; working branch `work/folio-ui-source-completion-20261209`; PR #8 remains Open / Draft / Unmerged. Current branch head after the process-death harness correction is `06e3dffaf201339dfcb82b79c71fce6e1c96e8ba`. No merge or production deployment occurred.
+- Live canonical repository remains `shadman122008/foliovault-backend`; working branch `work/folio-ui-source-completion-20261209`; PR #8 remains Open / Draft / Unmerged. Current branch head after the process-death harness correction is `06e3dffaf201339dfcb82b79c71fce6e1c96e8ba`. No merge or production deployment occurred.
 - Run #339 (49350954975) on `dec10a76b077f6496e4d9210b405042d367eef8b` completed success. The latest Run #341 on the harness-correction head is still in progress at this checkpoint; standalone process-death Run #5 is also in progress. Earlier Run #338 and standalone Run #3 both reached instrumentation: seed passed 1/1, but fresh-process verify failed 1/1 with `Global Device Ban marker did not survive process death`. This is a real persistence-acceptance failure, not a KVM startup failure.
 - Downloaded and parsed Run #338 and Run #3 diagnostics ZIPs. Both show the same failed assertion at `FolioVaultGlobalBanProcessDeathInstrumentedTest.kt:75`. The prior driver ran `:app:connectedDebugAndroidTest` twice in one emulator session; the second Gradle connected-test invocation re-entered the install lifecycle. Root cause is not yet proven, so the next harness run records the DataStore file before/after force-stop and invokes the already-installed AndroidX runner directly with `adb shell am instrument`, avoiding a second Gradle install cycle. Failed test cleanup was also moved after all assertions so failure state is retained for diagnosis. Do not mark FV-BAN-001 verified until the corrected run proves both stages pass.
 - The updated harness consists of commits `96f1e19738b460e279c6d6855da3a87e091076f9` (preserve failed state) and `06e3dffaf201339dfcb82b79c71fce6e1c96e8ba` (direct instrumentation verification plus DataStore-file snapshots). Standalone Runs #4/#5 and Main Runs #340/#341 were triggered; the later run is the relevant harness candidate. UI acceptance remains skipped by policy.
@@ -3687,7 +3687,7 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 
 ## 2026-12-15 — Global Device Ban process-death harness correction and staging integration audit
 
-- Canonical repository/PR revalidated: `shadman122007/foliovault-backend`, branch `work/folio-ui-source-completion-20261209`, PR #8 remains **Open / Draft / Unmerged**. Source head at this checkpoint: `2fafc9329f55dc67716b6c2af9b9dac8b872d769`. No merge, Render deployment, Neon migration/write, production operation or destructive storage action was performed.
+- Canonical repository/PR revalidated: `shadman122008/foliovault-backend`, branch `work/folio-ui-source-completion-20261209`, PR #8 remains **Open / Draft / Unmerged**. Source head at this checkpoint: `2fafc9329f55dc67716b6c2af9b9dac8b872d769`. No merge, Render deployment, Neon migration/write, production operation or destructive storage action was performed.
 - Prior standalone Global Device Ban Run #5 (`49353493745`) diagnostics were inspected from artifact `16789459959`: seed instrumentation passed 1/1, Gradle `:app:connectedDebugAndroidTest` completed successfully, then the script's first `adb shell run-as com.aistudio.foliovault.x7m4k9` returned `unknown package`. The verify stage never ran. This established that the previous harness lost target-package availability at the connected-test lifecycle boundary; it did **not** prove a DataStore persistence failure on that run.
 - Corrected only the harness, commit `2fafc9329f55dc67716b6c2af9b9dac8b872d769`: it now builds `:app:assembleDebug` and `:app:assembleDebugAndroidTest`, explicitly installs both APKs with `adb install -r`, confirms both package paths, and invokes seed/verify directly through `adb shell am instrument` with force-stop between them. It no longer invokes Gradle's connected-test install lifecycle. This is an intended harness correction, **not yet validated**.
 - Standalone process-death Run #6 (`49359625991`) and Main validation Run #347 (`49359626043`) on the new commit failed before any runner executed. The GitHub job payloads show `runner_id=0`, empty `steps=[]`, completion within about two seconds and no artifacts. Re-running failed jobs (attempt 2) produced the same no-runner result. GitHub's job-log endpoint returned `BlobNotFound`; there is no execution log or test report. Do not attribute this to Kotlin/source or mark the harness pass/fail from test evidence—the harness was not executed. The reason GitHub did not allocate a runner remains undetermined.
@@ -3727,9 +3727,9 @@ These are Gate 3 runtime/visual acceptance items, not source-only criteria.
 - Issued a new Neon Object Storage credential scoped to staging branch `br-quiet-wave-bdrn6bir`, with `storage:read` and `storage:write` scopes and expiry `2027-12-14T18:40:00Z`. Its S3 credential values were written directly into Render environment variables; raw secret values were not added to Git or this record.
 - Updated (merge-only, **deploy=false**) both Render staging service configurations, `foliovault-staging-api` and `foliovault-staging-test-api`, with `STORAGE_BACKEND=neon`, branch-specific S3 endpoint, access key, secret key, `AWS_REGION=us-east-2`, and private bucket `uploads`. Re-read key names on both services: all six storage settings are present on both. No deployment was triggered; the saved values apply on the next deployment. The existing `foliovault-api` service was not changed.
 - Added canonical root `render.yaml` in commit `efc085067c97f1ed79848b4545a9681410db880d`. It declares only the two staging services, points them at the Blueprint's canonical repository/branch, preserves the existing free plan and Ohio region, uses the monorepo backend Dockerfile/context, configures `/api/v1/health`, disables service auto-deploy and preview environments. YAML was read back from GitHub; no Render deployment was performed.
-- Attempted to create a Render Blueprint using `https://github.com/shadman122007/foliovault-backend`, branch `work/folio-ui-source-completion-20261209`, path `render.yaml`, and `existingResources=adopt`. Render rejected the repository/branch/file with HTTP 400: it could not access the repository, branch or Blueprint file. Therefore no plan was created and no service was adopted/deployed.
+- Attempted to create a Render Blueprint using `https://github.com/shadman122008/foliovault-backend`, branch `work/folio-ui-source-completion-20261209`, path `render.yaml`, and `existingResources=adopt`. Render rejected the repository/branch/file with HTTP 400: it could not access the repository, branch or Blueprint file. Therefore no plan was created and no service was adopted/deployed.
 - Render workspace still lists only the pre-existing `FolioVault Backend` Blueprint, tied to legacy `SH55052/foliovault-backend` branch `main`, path `backend/render.yaml`, auto-sync enabled, status `error`. The staging services were created after that Blueprint's last sync; no alteration to that old Blueprint was made.
-- **Next required external prerequisite:** grant Render Git Deployment Credentials access to the private canonical repository `shadman122007/foliovault-backend` (Render Account Settings → Git Deployment Credentials / connected GitHub account). Then rerun Blueprint planning and review the exact two-service adoption plan before approval. Connected Render tools cannot grant that GitHub repository permission.
+- **Next required external prerequisite:** grant Render Git Deployment Credentials access to the private canonical repository `shadman122008/foliovault-backend` (Render Account Settings → Git Deployment Credentials / connected GitHub account). Then rerun Blueprint planning and review the exact two-service adoption plan before approval. Connected Render tools cannot grant that GitHub repository permission.
 - Canonical PR #8 remains Open / Draft / Unmerged at head `efc085067c97f1ed79848b4545a9681410db880d`. Main validation Run #350 (`49365581957`) failed with no available job steps/logs; UI acceptance Run #1087 (`49365582042`) was skipped. No code tests were run in Run #350. No deployment, migration, production action, PR merge, object read/list/delete, or destructive operation occurred.
 
 
@@ -3879,7 +3879,7 @@ Main Validation Run #362 on commit `07b42b7760b64d927746b0928af2b62b3be32927` ag
 ## 2026-12-15 — Run #362 retry and schema-bridge continuation (17:20 Asia/Dhaka)
 
 ### Live repository / workflow evidence
-- Canonical repository: `shadman122007/foliovault-backend`; branch: `work/folio-ui-source-completion-20261209`; PR #8 remains Open / Draft / Unmerged.
+- Canonical repository: `shadman122008/foliovault-backend`; branch: `work/folio-ui-source-completion-20261209`; PR #8 remains Open / Draft / Unmerged.
 - PR head immediately before this append: `259c5c5ca6fbe4cc2a5d35c5db0dfe6b63efce4f` (documentation-only staging RCA update). Latest migration regression-test source commit: `07b42b7760b64d927746b0928af2b62b3be32927`.
 - Main Validation Run #362 (run ID `49525346887`) was re-run once using the failed-jobs retry operation. The latest attempt created backend, Android and PostgreSQL 18 job IDs `152485869874`, `152485870186`, and `152485870410`; all completed with failure before any runner steps, with empty step records and no log URLs. The Android security runtime was skipped because the commit did not carry the process-death trigger marker.
 - This result is a runner-start failure, not a migration/test assertion failure and not a pass. No source test was executed. Do not infer a cause such as billing, quota, or policy without runner annotations. Do not repeat unchanged retries.
@@ -4085,3 +4085,46 @@ A GitHub compare of `14d2636b` to `82374c78` reports exactly one descendant comm
 6. UI: remain deferred until core functionality/integration gates are accepted; then execute the approved zero-reuse rebuild and rendered visual/accessibility/adaptive acceptance. Do not infer UI completion from source compilation.
 
 The 14 December 2026 user-directed priority correction remains authoritative over the older UI-first/testing-freeze wording in the historical charter: complete core functionality and integration first; UI/design is last. The raw `Pasted text(2).txt` is available only through its recorded truncation marker; missing content is not inferred.
+
+
+---
+
+## 16 December 2026 — sequential Workstream 1 execution checkpoint
+
+**Execution instruction:** the user has explicitly replaced the previous cross-workstream execution pattern with a strict ordered sequence: Workstream 1 must be fully completed before Workstream 2 starts, then Workstreams 3 through 9 in order. UI/design remains separate and deferred until all nine core workstreams are complete. AI Tutor and AI PDF Assistant remain future, separate workstreams and are not core completion conditions.
+
+**Current state:** Workstream 1 — Authentication and Account Security — remains IN PROGRESS. No Workstream 2 work has been started in this sequential pass. Do not infer overall project completion from the source CI pass below.
+
+### Source changes on the feature branch
+
+- Backend commit `4fd9bf893802a4dff82cd21090f1a1d7a1b70fd7`: added Owner TOTP MFA enrollment/confirmation, AES-256-GCM encrypted TOTP secret storage using the existing master key, RFC 6238 verification, persisted replay counter, ten HMAC-hashed one-time recovery codes, atomic recovery-code consumption, MFA preservation during Owner passphrase rotation, and migration `0019_owner_mfa`.
+- Migration `0019_owner_mfa` adds MFA columns/recovery-code storage and revokes all pre-MFA Owner sessions so a passphrase-only session cannot remain privileged after mandatory MFA is introduced.
+- Android commit `17e12703ca617acd7df28038e4d06c9c32347cff`: wired Owner MFA sign-in, enrollment and confirmation endpoints, authenticator/recovery-code input, one-time recovery-code display/copy/clear behavior, sensitive-window state and `FLAG_SECURE`.
+- Test correction commit `2d603d1a8d6c0bff135147dc6cbb89a2f1487b93`: corrected the RFC 6238 provisioning URI issuer assertion exposed by the first CI run.
+- No production value for `OWNER_MFA_ENROLLMENT_SECRET` was set. Production configuration must provision a separate random secret of at least 32 characters through the server secret store. The existing `MASTER_ENCRYPTION_KEY` must remain stable.
+
+### Exact-source validation
+
+Run #468, ID `49756258759`, exact code head `2d603d1a8d6c0bff135147dc6cbb89a2f1487b93`, completed SUCCESS:
+
+- SQLite backend: 141 passed, 7 skipped, 2 warnings; Alembic chain reached `0019_owner_mfa`.
+- PostgreSQL 18 backend: 148 passed, 2 warnings; Alembic chain reached `0019_owner_mfa`.
+- Production Docker image build and boot smoke: success.
+- Android command `:app:lintDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug`: Gradle BUILD SUCCESSFUL.
+- Android unit/Robolectric JUnit results: 34 tests, 0 failures, 0 errors, 0 skipped.
+- Android lint: 0 errors, 41 warnings. Warnings include default-locale formatting, target SDK 36 compatibility notice, manifest attribute/label warnings, and dependency/tooling update notices.
+- Debug APK artifact ID `16979636246`, ZIP SHA-256 `d93082ce8734c294ea23b9fe42fc27cb642f4b2d4affc217557647af8cc05dd3`; embedded `app-debug.apk` size 58,088,232 bytes and SHA-256 `42d911ff8bba657f6de0d58d9692d2b2ada0376fc32510eb7d329933642aa027`. This was an ephemeral-CI-signed DEBUG APK, not a release-signed APK.
+- Android security-runtime/instrumented lane in Run #468 was SKIPPED. This is not an instrumentation pass.
+- Separate Global Device Ban process-death Run #19, ID `49756001731`, completed SUCCESS on Android 16 emulator: seed instrumentation `OK (1 test)`, force-stop boundary/package-presence checks, fresh instrumentation process `OK (1 test)`. This establishes tested emulator force-stop/fresh-process persistence only; it does not establish physical-device acceptance, anti-reinstall identity, TEE/StrongBox attestation, or permanent handset identity.
+- Workflow Run #468: https://github.com/shadman122008/foliovault-backend/actions/runs/49756258759
+- Run #19: https://github.com/shadman122008/foliovault-backend/actions/runs/49756001731
+
+### Remaining Workstream 1 gates
+
+1. Android Key Attestation is not implemented. Current Android key creation does not set a server attestation challenge or retrieve/send the certificate chain; the backend accepts a client-reported security-level label and does not validate Google's attestation chain, challenge, application identity or revocation state.
+2. The checked-in development application ID is `com.aistudio.foliovault.x7m4k9`; the final production App ID and release signing-certificate digest are not established in the repository. Do not create a production allowlist from the development identity or an ephemeral CI debug signer.
+3. The current backend container is Python 3.11-slim and has no trusted JVM verifier bridge. Integrate Google's maintained Android Key Attestation verifier only with a pinned, reviewed source/version, explicit application/signer constraints, real one-use challenge matching and current fail-closed revocation checks. The verifier's sample CLI skip-challenge/empty-revocation configuration is not production-safe.
+4. Complete Android client-to-staging API acceptance for activation, fixed 24-hour session handling, renewal approval, device-key loss/reinstall recovery and revoked credential handling.
+5. Provision the MFA enrollment bootstrap secret in the server secret store only when an authorized staging/production environment is prepared. No production secret/configuration change is authorized by this record.
+
+**Next task:** close the remaining Workstream 1 attestation protocol and trusted verification prerequisites without inventing the release package/signer identity; then complete staging/client authentication and recovery acceptance. Do not start Workstream 2 until Workstream 1 acceptance evidence is complete. No main merge, deployment, live migration or production mutation occurred.
