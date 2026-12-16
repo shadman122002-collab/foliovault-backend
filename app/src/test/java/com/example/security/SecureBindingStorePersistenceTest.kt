@@ -192,6 +192,17 @@ class SecureBindingStorePersistenceTest {
 
         SecureBindingStore(context, cipher).clearPendingDeviceAttestation()
         assertNull(SecureBindingStore(context, cipher).loadPendingDeviceAttestation())
+
+        val proofOnly = pending.copy(
+            certificateChainB64 = emptyList(),
+            requiresCertificateAttestation = false,
+        )
+        SecureBindingStore(context, cipher).savePendingDeviceAttestation(proofOnly)
+        assertEquals(
+            "A same-key proof-only challenge must remain distinguishable from first-time certificate attestation.",
+            proofOnly,
+            SecureBindingStore(context, cipher).loadPendingDeviceAttestation(),
+        )
     }
 
     @Test
