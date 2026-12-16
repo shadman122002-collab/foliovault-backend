@@ -35,6 +35,7 @@ class DeviceKeyUnavailableException(
 interface DeviceSigningBackend {
     fun getOrCreateDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS): DeviceKeyMetadata
     fun getExistingDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS): DeviceKeyMetadata
+    fun getExistingDeviceKeyIfPresent(alias: String = DEFAULT_DEVICE_KEY_ALIAS): DeviceKeyMetadata? = null
     fun getOrCreateAttestedDeviceKey(challenge: ByteArray, alias: String = DEFAULT_DEVICE_KEY_ALIAS): AttestedDeviceKeyMetadata =
         throw DeviceKeyUnavailableException("Android Key Attestation is not supported by this signing backend.")
     fun getExistingAttestedDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS): AttestedDeviceKeyMetadata =
@@ -125,6 +126,12 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
             throw DeviceKeyUnavailableException("The saved Android Keystore attestation chain is incomplete.")
         }
         return AttestedDeviceKeyMetadata(metadata, chain)
+    }
+
+    override fun getExistingDeviceKeyIfPresent(alias: String): DeviceKeyMetadata? {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        if (!keyStore.containsAlias(alias)) return null
+        return getExistingDeviceKey(alias)
     }
 
     override fun getExistingDeviceKey(alias: String): DeviceKeyMetadata {
