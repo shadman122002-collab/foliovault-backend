@@ -3620,17 +3620,17 @@ def _attested_activation_request(client, owner_token, activation_code):
             base64.b64encode(b"test-root-certificate").decode("ascii"),
         ],
         "attestation_proof_signature_b64": signature,
-    }, challenge
+    }, challenge, private_key
 
 
-def test_attested_activation_recovery_is_idempotent_and_requires_same_private_key(monkeypatch):
+def test_attested_activation_recovery_requires_fresh_one_time_key_proof(monkeypatch):
     _configure_android_attestation_for_test(monkeypatch)
     monkeypatch.setattr(main_module, "verify_android_key_attestation", lambda **kwargs: "VERIFIED_TEE")
     try:
         with TestClient(app) as client:
             owner_token = _owner_login(client)
             document_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
-            payload, challenge = _attested_activation_request(client, owner_token, activation_code)
+            payload, challenge, original_private_key = _attested_activation_request(client, owner_token, activation_code)
 
             first = client.post("/api/v1/activate", json=payload)
             assert first.status_code == 200, first.text
@@ -3649,20 +3649,71 @@ def test_attested_activation_recovery_is_idempotent_and_requires_same_private_ke
                 saved_challenge = db.get(DeviceAttestationChallenge, challenge["challenge_id"])
                 assert saved_challenge is not None and saved_challenge.is_consumed
 
-            # Simulates the server committing the binding while the first HTTP response
-            # is lost before Android persists its local encrypted grant.
-            retry = client.post("/api/v1/activate", json=payload)
+            # Replaying the original consumed proof must never mint another token.
+            stale_retry = client.post("/api/v1/activate", json=payload)
+            assert stale_retry.status_code == 409
+            assert stale_retry.json()["detail"]["code"] == "ACTIVATION_RECOVERY_CHALLENGE_REQUIRED"
+
+            recovery_challenge_response = client.post(
+                "/api/v1/activate/challenge",
+                json={
+                    "activation_code": activation_code,
+                    "public_key_spki_b64": payload["public_key_spki_b64"],
+                },
+            )
+            assert recovery_challenge_response.status_code == 200, recovery_challenge_response.text
+            recovery_challenge = recovery_challenge_response.json()
+            assert recovery_challenge["required"] is True
+            assert recovery_challenge["proof_only"] is True
+            recovery_bytes = base64.b64decode(recovery_challenge["challenge_b64"], validate=True)
+            recovery_signature = base64.b64encode(
+                original_private_key.sign(recovery_bytes, ec.ECDSA(hashes.SHA256()))
+            ).decode("ascii")
+            recovery_payload = {
+                **payload,
+                "attestation_challenge_id": recovery_challenge["challenge_id"],
+                "attestation_challenge_b64": recovery_challenge["challenge_b64"],
+                "attestation_certificate_chain_b64": [],
+                "attestation_proof_signature_b64": recovery_signature,
+            }
+            retry = client.post("/api/v1/activate", json=recovery_payload)
             assert retry.status_code == 200, retry.text
             assert retry.json()["device_id"] == first_body["device_id"]
             assert retry.json()["key_fingerprint"] == first_body["key_fingerprint"]
 
-            tampered = dict(payload)
-            tampered["attestation_proof_signature_b64"] = base64.b64encode(b"x" * 64).decode("ascii")
+            # The recovery proof itself is also single-use. Replaying its body is denied.
+            replay = client.post("/api/v1/activate", json=recovery_payload)
+            assert replay.status_code == 409
+            assert replay.json()["detail"]["code"] == "ACTIVATION_RECOVERY_CHALLENGE_REQUIRED"
+
+            tamper_challenge_response = client.post(
+                "/api/v1/activate/challenge",
+                json={
+                    "activation_code": activation_code,
+                    "public_key_spki_b64": payload["public_key_spki_b64"],
+                },
+            )
+            assert tamper_challenge_response.status_code == 200, tamper_challenge_response.text
+            tamper_challenge = tamper_challenge_response.json()
+            tamper_bytes = base64.b64decode(tamper_challenge["challenge_b64"], validate=True)
+            attacker_private_key, _ = _generate_ec_keypair()
+            tampered = {
+                **recovery_payload,
+                "attestation_challenge_id": tamper_challenge["challenge_id"],
+                "attestation_challenge_b64": tamper_challenge["challenge_b64"],
+                "attestation_proof_signature_b64": base64.b64encode(
+                    attacker_private_key.sign(tamper_bytes, ec.ECDSA(hashes.SHA256()))
+                ).decode("ascii"),
+            }
             refused = client.post("/api/v1/activate", json=tampered)
             assert refused.status_code == 403
             assert refused.json()["detail"]["code"] == "ACTIVATION_RECOVERY_PROOF_INVALID"
 
             with SessionLocal() as db:
+                consumed_recovery = db.get(DeviceAttestationChallenge, recovery_challenge["challenge_id"])
+                unused_tamper_challenge = db.get(DeviceAttestationChallenge, tamper_challenge["challenge_id"])
+                assert consumed_recovery is not None and consumed_recovery.is_consumed
+                assert unused_tamper_challenge is not None and unused_tamper_challenge.is_consumed is False
                 assert (db.scalar(select(func.count(DeviceBinding.id)).where(
                     DeviceBinding.document_id == document_id
                 )) or 0) == 1
@@ -3688,7 +3739,7 @@ def test_attestation_verifier_outage_does_not_consume_challenge_and_same_proof_c
         with TestClient(app) as client:
             owner_token = _owner_login(client)
             _, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
-            payload, challenge = _attested_activation_request(client, owner_token, activation_code)
+            payload, challenge, _ = _attested_activation_request(client, owner_token, activation_code)
 
             unavailable = client.post("/api/v1/activate", json=payload)
             assert unavailable.status_code == 503
@@ -3713,7 +3764,7 @@ def test_attestation_activation_rejects_invalid_device_proof_without_consuming_c
         with TestClient(app) as client:
             owner_token = _owner_login(client)
             _, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
-            payload, challenge = _attested_activation_request(client, owner_token, activation_code)
+            payload, challenge, _ = _attested_activation_request(client, owner_token, activation_code)
             payload["attestation_proof_signature_b64"] = base64.b64encode(b"invalid-signature" * 4).decode("ascii")
 
             refused = client.post("/api/v1/activate", json=payload)
