@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 import secrets
@@ -191,6 +192,114 @@ def _cancel_pending_renewals_for_device(
     return len(pending)
 
 
+class _OwnerUploadBodyLimitMiddleware:
+    """Bound multipart request buffering before FastAPI parses UploadFile bodies."""
+
+    def __init__(self, app, *, max_body_bytes: int, max_concurrent_uploads: int = 1) -> None:
+        self.app = app
+        self.max_body_bytes = max_body_bytes
+        self.upload_slots = asyncio.Semaphore(max_concurrent_uploads)
+
+    async def _reject(self, scope, receive, send, *, status_code: int, code: str, message: str) -> None:
+        response = JSONResponse(
+            status_code=status_code,
+            content={"detail": {"code": code, "message": message}},
+        )
+        await response(scope, receive, send)
+
+    async def __call__(self, scope, receive, send):
+        if not (
+            scope.get("type") == "http"
+            and scope.get("method", "").upper() == "POST"
+            and scope.get("path") == "/api/v1/owner/documents"
+        ):
+            await self.app(scope, receive, send)
+            return
+
+        raw_headers = dict(scope.get("headers", []))
+        raw_length = raw_headers.get(b"content-length")
+        if raw_length is not None:
+            try:
+                declared_length = int(raw_length)
+            except (TypeError, ValueError):
+                declared_length = -1
+            if declared_length < 0 or declared_length > self.max_body_bytes:
+                await self._reject(
+                    scope,
+                    receive,
+                    send,
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    code="FILE_TOO_LARGE",
+                    message="PDF upload request exceeds the maximum allowed size.",
+                )
+                return
+
+        try:
+            await asyncio.wait_for(self.upload_slots.acquire(), timeout=5.0)
+        except asyncio.TimeoutError:
+            await self._reject(
+                scope,
+                receive,
+                send,
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                code="UPLOAD_BUSY",
+                message="Another PDF upload is being processed. Retry shortly.",
+            )
+            return
+
+        try:
+            buffered = bytearray()
+            disconnected = False
+            try:
+                while True:
+                    message = await asyncio.wait_for(receive(), timeout=60.0)
+                    if message.get("type") == "http.disconnect":
+                        disconnected = True
+                        break
+                    if message.get("type") != "http.request":
+                        continue
+                    buffered.extend(message.get("body", b""))
+                    if len(buffered) > self.max_body_bytes:
+                        await self._reject(
+                            scope,
+                            receive,
+                            send,
+                            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                            code="FILE_TOO_LARGE",
+                            message="PDF upload request exceeds the maximum allowed size.",
+                        )
+                        return
+                    if not message.get("more_body", False):
+                        break
+            except asyncio.TimeoutError:
+                await self._reject(
+                    scope,
+                    receive,
+                    send,
+                    status_code=status.HTTP_408_REQUEST_TIMEOUT,
+                    code="UPLOAD_BODY_TIMEOUT",
+                    message="PDF upload body was not received within the allowed time.",
+                )
+                return
+
+            if disconnected:
+                return
+
+            body = bytes(buffered)
+            replayed = False
+
+            async def replay_receive():
+                nonlocal replayed
+                if not replayed:
+                    replayed = True
+                    return {"type": "http.request", "body": body, "more_body": False}
+                return await receive()
+
+            await self.app(scope, replay_receive, send)
+        finally:
+            self.upload_slots.release()
+
+
 settings_init = get_settings()
 
 def _chat_presence_response(conversation: ChatConversation, now: datetime) -> ChatPresenceResponse:
@@ -328,6 +437,11 @@ app = FastAPI(
     docs_url="/docs" if settings_init.ENV.lower() != "production" else None,
     redoc_url=None,
     lifespan=lifespan,
+)
+app.add_middleware(
+    _OwnerUploadBodyLimitMiddleware,
+    max_body_bytes=settings_init.MAX_PDF_UPLOAD_BYTES + 128 * 1024,
+    max_concurrent_uploads=1,
 )
 
 app.include_router(chat_router)
