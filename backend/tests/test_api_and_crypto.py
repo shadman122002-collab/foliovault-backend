@@ -2294,6 +2294,98 @@ def test_postgres_concurrent_case_variant_folder_creates_have_one_winner():
             assert len(folders) == 1
 
 
+
+
+def test_folder_active_device_counts_exclude_document_policy_blocks_and_revocation():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+
+        folder_response = client.post(
+            "/api/v1/owner/folders",
+            headers=owner_headers,
+            json={"name": f"Active count {uuid.uuid4().hex[:8]}"},
+        )
+        assert folder_response.status_code == 201, folder_response.text
+        folder_id = folder_response.json()["folder_id"]
+
+        upload = client.post(
+            "/api/v1/owner/documents",
+            headers=owner_headers,
+            files={"file": ("folder-count.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={
+                "title": "Folder count test",
+                "recipient_label": "Alex Rivera",
+                "owner_note": "",
+                "folder_id": folder_id,
+            },
+        )
+        assert upload.status_code == 201, upload.text
+        document_id = upload.json()["document_id"]
+        code = client.post(
+            f"/api/v1/owner/documents/{document_id}/activation-code",
+            headers=owner_headers,
+        )
+        assert code.status_code == 200, code.text
+        private_key, public_key = _generate_ec_keypair()
+        activation = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": code.json()["activation_code"],
+                "public_key_spki_b64": public_key,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "TEE",
+                "device_label": "Folder active-count test",
+            },
+        )
+        assert activation.status_code == 200, activation.text
+        device_id = activation.json()["device_id"]
+
+        def folder_item():
+            response = client.get("/api/v1/owner/folders", headers=owner_headers)
+            assert response.status_code == 200, response.text
+            return next(item for item in response.json() if item["folder_id"] == folder_id)["documents"][0]
+
+        assert folder_item()["active_device_count"] == 1
+
+        banned = client.post(
+            f"/api/v1/owner/devices/{device_id}/document-ban",
+            headers=owner_headers,
+        )
+        assert banned.status_code == 200, banned.text
+        assert folder_item()["active_device_count"] == 0
+
+        unbanned = client.post(
+            f"/api/v1/owner/devices/{device_id}/document-unban",
+            headers=owner_headers,
+        )
+        assert unbanned.status_code == 200, unbanned.text
+        assert folder_item()["active_device_count"] == 1
+
+        disabled = client.patch(
+            f"/api/v1/owner/documents/{document_id}",
+            headers=owner_headers,
+            json={"is_enabled": False},
+        )
+        assert disabled.status_code == 200, disabled.text
+        assert folder_item()["active_device_count"] == 0
+
+        enabled = client.patch(
+            f"/api/v1/owner/documents/{document_id}",
+            headers=owner_headers,
+            json={"is_enabled": True},
+        )
+        assert enabled.status_code == 200, enabled.text
+        assert folder_item()["active_device_count"] == 1
+
+        revoked = client.post(
+            f"/api/v1/owner/devices/{device_id}/revoke",
+            headers=owner_headers,
+        )
+        assert revoked.status_code == 200, revoked.text
+        assert folder_item()["active_device_count"] == 0
+
+
 def test_owner_folder_rejects_mixed_recipient_upload_and_move():
     with TestClient(app) as client:
         owner_token = _owner_login(client)
