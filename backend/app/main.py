@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
+from app.activation_policy import document_recovery_fingerprint_or_raise
 from app.crypto import (
     build_challenge_signing_payload,
     decrypt_pdf_envelope,
@@ -1253,28 +1254,7 @@ def generate_document_activation_code(
             detail={"code": "DOCUMENT_DISABLED", "message": "Enable this document before issuing an activation code."},
         )
 
-    recovery_fingerprint = (doc.global_ban_recovery_fingerprint or "").strip().upper() or None
-    if recovery_fingerprint:
-        ban = db.scalar(
-            select(GlobalDeviceBan)
-            .where(GlobalDeviceBan.key_fingerprint == recovery_fingerprint)
-        )
-        if ban is None:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail={
-                    "code": "GLOBAL_BAN_RECOVERY_STATE_INVALID",
-                    "message": "This document is locked to a prior device identity, but its global-ban record is missing. Contact the Owner before issuing another code.",
-                },
-            )
-        if ban.unbanned_at is None:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={
-                    "code": "DEVICE_POLICY_BANNED",
-                    "message": "The Owner must remove the installation-wide device ban before issuing a recovery code.",
-                },
-            )
+    recovery_fingerprint = document_recovery_fingerprint_or_raise(db, doc)
 
     active_device_id = db.scalar(
         select(DeviceBinding.id).where(
