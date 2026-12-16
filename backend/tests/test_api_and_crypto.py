@@ -52,6 +52,7 @@ from app.models import (  # noqa: E402
     DocumentPreparation,
     OwnerCredential,
     OwnerSession,
+    RenewalRequest,
     PreparedPage,
     PreparedPageCleanup,
     SourceBlobCleanup,
@@ -1286,6 +1287,130 @@ def _activate_recipient_grant(client: TestClient, owner_token: str):
     )
     assert activation.status_code == 200, activation.text
     return document_id, activation.json()["device_id"], activation.json()["access_token"], private_key
+
+
+
+
+def test_pending_renewals_are_cancelled_when_owner_disables_document_or_revokes_device():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+
+        def create_pending_renewal(device_id: str, document_id: str) -> str:
+            now = datetime.now(timezone.utc)
+            with SessionLocal() as db:
+                owner_session = db.scalar(
+                    select(OwnerSession)
+                    .where(OwnerSession.is_revoked.is_(False))
+                    .order_by(OwnerSession.created_at.desc())
+                    .limit(1)
+                )
+                assert owner_session is not None
+                item = RenewalRequest(
+                    device_id=device_id,
+                    document_id=document_id,
+                    status="pending",
+                    requested_at=now,
+                    decision_deadline=now + timedelta(hours=24),
+                )
+                db.add(item)
+                db.flush()
+                db.add(VaultNotification(
+                    device_id=device_id,
+                    audience="owner",
+                    notification_type="RENEWAL_REQUESTED",
+                    title="24-hour access renewal requested",
+                    body="A test Recipient requested renewed document access.",
+                    related_id=item.id,
+                    created_at=now,
+                ))
+                db.commit()
+                return item.id
+
+        disabled_document_id, disabled_device_id, _, _ = _activate_recipient_grant(client, owner_token)
+        disabled_renewal_id = create_pending_renewal(disabled_device_id, disabled_document_id)
+
+        disabled = client.patch(
+            f"/api/v1/owner/documents/{disabled_document_id}",
+            headers=owner_headers,
+            json={"is_enabled": False},
+        )
+        assert disabled.status_code == 200, disabled.text
+
+        with SessionLocal() as db:
+            disabled_renewal = db.get(RenewalRequest, disabled_renewal_id)
+            assert disabled_renewal is not None
+            assert disabled_renewal.status == "cancelled"
+            assert disabled_renewal.decided_at is not None
+            assert disabled_renewal.decided_by_owner_session_id is not None
+            owner_request_notice = db.scalar(
+                select(VaultNotification).where(
+                    VaultNotification.related_id == disabled_renewal_id,
+                    VaultNotification.audience == "owner",
+                    VaultNotification.notification_type == "RENEWAL_REQUESTED",
+                )
+            )
+            assert owner_request_notice is not None and owner_request_notice.read_at is not None
+            recipient_cancel_notice = db.scalar(
+                select(VaultNotification).where(
+                    VaultNotification.related_id == disabled_renewal_id,
+                    VaultNotification.audience == "recipient",
+                    VaultNotification.notification_type == "RENEWAL_CANCELLED",
+                )
+            )
+            assert recipient_cancel_notice is not None
+            cancellation_audit = db.scalar(
+                select(SecurityAuditEvent).where(
+                    SecurityAuditEvent.event_type == "RENEWAL_CANCELLED_BY_DOCUMENT_DISABLE",
+                    SecurityAuditEvent.subject_id == disabled_renewal_id,
+                )
+            )
+            assert cancellation_audit is not None
+
+        disabled_approval = client.post(
+            f"/api/v1/owner/renewal-requests/{disabled_renewal_id}/approve",
+            headers=owner_headers,
+        )
+        assert disabled_approval.status_code == 409
+        assert disabled_approval.json()["detail"]["code"] == "RENEWAL_ALREADY_DECIDED"
+
+        revoked_document_id, revoked_device_id, _, _ = _activate_recipient_grant(client, owner_token)
+        revoked_renewal_id = create_pending_renewal(revoked_device_id, revoked_document_id)
+
+        revoked = client.post(
+            f"/api/v1/owner/devices/{revoked_device_id}/revoke",
+            headers=owner_headers,
+        )
+        assert revoked.status_code == 200, revoked.text
+
+        with SessionLocal() as db:
+            revoked_renewal = db.get(RenewalRequest, revoked_renewal_id)
+            assert revoked_renewal is not None
+            assert revoked_renewal.status == "cancelled"
+            assert revoked_renewal.decided_at is not None
+            assert revoked_renewal.decided_by_owner_session_id is not None
+            cancellation_audit = db.scalar(
+                select(SecurityAuditEvent).where(
+                    SecurityAuditEvent.event_type == "RENEWAL_CANCELLED_BY_DEVICE_REVOCATION",
+                    SecurityAuditEvent.subject_id == revoked_renewal_id,
+                )
+            )
+            assert cancellation_audit is not None
+            recipient_cancel_notice = db.scalar(
+                select(VaultNotification).where(
+                    VaultNotification.related_id == revoked_renewal_id,
+                    VaultNotification.audience == "recipient",
+                    VaultNotification.notification_type == "RENEWAL_CANCELLED",
+                )
+            )
+            assert recipient_cancel_notice is not None
+
+        revoked_approval = client.post(
+            f"/api/v1/owner/renewal-requests/{revoked_renewal_id}/approve",
+            headers=owner_headers,
+        )
+        assert revoked_approval.status_code == 409
+        assert revoked_approval.json()["detail"]["code"] == "RENEWAL_ALREADY_DECIDED"
 
 
 def test_recipient_first_chat_request_accept_message_and_presence_flow():
