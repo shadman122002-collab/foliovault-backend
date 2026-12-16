@@ -521,6 +521,19 @@ class VaultRepository(
                 "The available Android Keystore key does not match this installation's saved global-ban identity. No activation request was sent.")
         }
 
+        val attestationProofSignatureB64 = try {
+            pendingAttestation?.let { pending ->
+                val challengeBytes = android.util.Base64.decode(pending.challengeB64, android.util.Base64.DEFAULT)
+                keyManager.signPayload(challengeBytes, keyMeta.alias)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return@withContext VaultResult.Failure(
+                "DEVICE_ATTESTATION_PROOF_UNAVAILABLE",
+                "The original Android Keystore identity could not sign its saved attestation challenge. No replacement key was created.",
+            )
+        }
         val response = safeApiCall {
             api.activate(ActivateRequestDto(
                 activationCode = activationCode.trim(),
@@ -528,9 +541,10 @@ class VaultRepository(
                 keyAlgorithm = keyMeta.algorithm,
                 keySecurityLevel = keyMeta.securityLevel.apiValue,
                 deviceLabel = deviceLabel,
-                attestationChallengeId = attestationChallengeId,
-                attestationChallengeB64 = attestationChallengeB64,
-                attestationCertificateChainB64 = attestationCertificateChainB64,
+                attestationChallengeId = pendingAttestation?.challengeId,
+                attestationChallengeB64 = pendingAttestation?.challengeB64,
+                attestationCertificateChainB64 = pendingAttestation?.certificateChainB64 ?: emptyList(),
+                attestationProofSignatureB64 = attestationProofSignatureB64,
             ))
         }
         when (response) {
@@ -578,6 +592,7 @@ class VaultRepository(
                         // grant. No token from the activation response is retained.
                         bindingStore.markGlobalDeviceBan(normalizedUrl, body.keyFingerprint)
                         bindingStore.saveBinding(binding)
+                        if (pendingAttestation != null) bindingStore.clearPendingDeviceAttestation()
                         return@withContext completeGlobalBanRecovery(binding)
                     }
 
@@ -591,6 +606,7 @@ class VaultRepository(
                     } else {
                         bindingStore.saveBinding(binding)
                     }
+                    if (pendingAttestation != null) bindingStore.clearPendingDeviceAttestation()
                     tokenVault.setRecipientToken(body.deviceId, body.accessToken, expEpoch)
                     VaultResult.Success(binding)
                 } catch (cancelled: CancellationException) {
