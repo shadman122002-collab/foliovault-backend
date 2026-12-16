@@ -2686,8 +2686,8 @@ def _recover_committed_attested_activation(
     proof_signature = body.attestation_proof_signature_b64
     if not challenge_id or not challenge_b64 or not proof_signature:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "ACTIVATION_RECOVERY_PROOF_REQUIRED", "message": "A fresh proof of possession from the original attested device key is required."},
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "ACTIVATION_RECOVERY_CHALLENGE_REQUIRED", "message": "A fresh one-time recovery challenge must be issued and signed by the original device key."},
         )
     challenge = db.scalar(
         select(DeviceAttestationChallenge)
@@ -2709,7 +2709,7 @@ def _recover_committed_attested_activation(
         ) from exc
     if (
         challenge is None
-        or not challenge.is_consumed
+        or challenge.is_consumed
         or ensure_utc(challenge.expires_at) <= datetime.now(timezone.utc)
         or ensure_utc(activation.expires_at) <= datetime.now(timezone.utc)
         or len(challenge_bytes) != 32
@@ -2719,7 +2719,25 @@ def _recover_committed_attested_activation(
     ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "ACTIVATION_RECOVERY_PROOF_INVALID", "message": "The original activation challenge or device-key proof could not be verified."},
+            detail={"code": "ACTIVATION_RECOVERY_PROOF_INVALID", "message": "The fresh activation recovery challenge or device-key proof could not be verified."},
+        )
+
+    consumed = db.execute(
+        update(DeviceAttestationChallenge)
+        .where(
+            DeviceAttestationChallenge.id == challenge.id,
+            DeviceAttestationChallenge.activation_code_id == activation.id,
+            DeviceAttestationChallenge.is_consumed.is_(False),
+            DeviceAttestationChallenge.expires_at > datetime.now(timezone.utc),
+        )
+        .values(is_consumed=True)
+        .execution_options(synchronize_session=False)
+    )
+    if consumed.rowcount != 1:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "ACTIVATION_RECOVERY_CHALLENGE_REQUIRED", "message": "The recovery challenge was already used. Request and sign a fresh one-time challenge."},
         )
 
     now = datetime.now(timezone.utc)
