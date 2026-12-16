@@ -11,6 +11,7 @@ from app.crypto import generate_activation_code, generate_activation_ref, hash_a
 from app.database import get_db
 from app.models import (
     ActivationCode,
+    GlobalDeviceBan,
     AuthChallenge,
     DeviceBinding,
     Document,
@@ -75,6 +76,29 @@ class FolderAssignmentResponse(BaseModel):
     folder_name: str
     recipient_label: str
     codes: list[FolderAssignmentCode]
+
+
+def _active_device_count(db: Session, document_id: str) -> int:
+    active_global_ban = (
+        select(GlobalDeviceBan.id)
+        .where(
+            GlobalDeviceBan.key_fingerprint == func.upper(DeviceBinding.key_fingerprint),
+            GlobalDeviceBan.unbanned_at.is_(None),
+        )
+        .exists()
+    )
+    return db.scalar(
+        select(func.count(DeviceBinding.id))
+        .join(Document, Document.id == DeviceBinding.document_id)
+        .where(
+            DeviceBinding.document_id == document_id,
+            DeviceBinding.is_revoked.is_(False),
+            DeviceBinding.is_document_banned.is_(False),
+            Document.is_enabled.is_(True),
+            Document.is_recipient_banned.is_(False),
+            ~active_global_ban,
+        )
+    ) or 0
 
 
 def _audit(
@@ -162,11 +186,25 @@ def list_owner_folders(
         select(Document).where(Document.folder_id.in_(folder_ids)).order_by(Document.created_at.desc())
     ).all()
     document_ids = [document.id for document in documents]
+    active_global_ban = (
+        select(GlobalDeviceBan.id)
+        .where(
+            GlobalDeviceBan.key_fingerprint == func.upper(DeviceBinding.key_fingerprint),
+            GlobalDeviceBan.unbanned_at.is_(None),
+        )
+        .exists()
+    )
     active_devices = (
         db.scalars(
-            select(DeviceBinding).where(
+            select(DeviceBinding)
+            .join(Document, Document.id == DeviceBinding.document_id)
+            .where(
                 DeviceBinding.document_id.in_(document_ids),
                 DeviceBinding.is_revoked.is_(False),
+                DeviceBinding.is_document_banned.is_(False),
+                Document.is_enabled.is_(True),
+                Document.is_recipient_banned.is_(False),
+                ~active_global_ban,
             )
         ).all()
         if document_ids
@@ -260,12 +298,7 @@ def rename_folder(
                 folder_id=folder.id,
                 folder_name=folder.name,
                 is_enabled=document.is_enabled,
-                active_device_count=db.scalar(
-                    select(func.count()).select_from(DeviceBinding).where(
-                        DeviceBinding.document_id == document.id,
-                        DeviceBinding.is_revoked.is_(False),
-                    )
-                ) or 0,
+                active_device_count=_active_device_count(db, document.id),
                 created_at=document.created_at,
             )
             for document in documents
@@ -339,12 +372,7 @@ def move_document_to_folder(
             previous.updated_at = now
     if folder:
         folder.updated_at = now
-    active_count = db.scalar(
-        select(func.count()).select_from(DeviceBinding).where(
-            DeviceBinding.document_id == document.id,
-            DeviceBinding.is_revoked.is_(False),
-        )
-    ) or 0
+    active_count = _active_device_count(db, document.id)
     db.commit()
     return FolderDocumentItem(
         document_id=document.id,
