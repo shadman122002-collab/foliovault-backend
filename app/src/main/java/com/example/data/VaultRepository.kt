@@ -510,6 +510,7 @@ class VaultRepository(
                     pendingAttestation = savedPending
                     existing
                 }
+                }
             }
             if (savedPending == null) {
                 val existing = keyManager.getExistingDeviceKeyIfPresent()
