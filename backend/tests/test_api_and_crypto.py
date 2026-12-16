@@ -50,6 +50,7 @@ from app.models import (  # noqa: E402
     AccessEvent,
     ActivationCode,
     DeviceBinding,
+    DeviceAttestationChallenge,
     Document,
     Folder,
     GlobalDeviceBan,
@@ -3583,3 +3584,144 @@ def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(m
         assert reused_recovery.status_code == 401
 
     get_settings.cache_clear()
+
+
+def _configure_android_attestation_for_test(monkeypatch):
+    monkeypatch.setenv("ANDROID_KEY_ATTESTATION_REQUIRED", "true")
+    monkeypatch.setenv("ANDROID_KEY_ATTESTATION_PACKAGE_NAME", "com.example.folio")
+    monkeypatch.setenv("ANDROID_KEY_ATTESTATION_SIGNER_SHA256", "11" * 32)
+    get_settings.cache_clear()
+
+
+def _attested_activation_request(client, owner_token, activation_code):
+    challenge_response = client.post(
+        "/api/v1/activate/challenge",
+        json={"activation_code": activation_code},
+    )
+    assert challenge_response.status_code == 200, challenge_response.text
+    challenge = challenge_response.json()
+    assert challenge["required"] is True
+    challenge_bytes = base64.b64decode(challenge["challenge_b64"], validate=True)
+    private_key, public_key = _generate_ec_keypair()
+    signature = base64.b64encode(
+        private_key.sign(challenge_bytes, ec.ECDSA(hashes.SHA256()))
+    ).decode("ascii")
+    return {
+        "activation_code": activation_code,
+        "public_key_spki_b64": public_key,
+        "key_algorithm": "EC_P256_SHA256",
+        "key_security_level": "SOFTWARE",  # Client-supplied labels remain untrusted.
+        "device_label": "Attestation integration test",
+        "attestation_challenge_id": challenge["challenge_id"],
+        "attestation_challenge_b64": challenge["challenge_b64"],
+        "attestation_certificate_chain_b64": [
+            base64.b64encode(b"test-leaf-certificate").decode("ascii"),
+            base64.b64encode(b"test-root-certificate").decode("ascii"),
+        ],
+        "attestation_proof_signature_b64": signature,
+    }, challenge
+
+
+def test_attested_activation_recovery_is_idempotent_and_requires_same_private_key(monkeypatch):
+    _configure_android_attestation_for_test(monkeypatch)
+    monkeypatch.setattr(main_module, "verify_android_key_attestation", lambda **kwargs: "VERIFIED_TEE")
+    try:
+        with TestClient(app) as client:
+            owner_token = _owner_login(client)
+            document_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+            payload, challenge = _attested_activation_request(client, owner_token, activation_code)
+
+            first = client.post("/api/v1/activate", json=payload)
+            assert first.status_code == 200, first.text
+            first_body = first.json()
+            assert first_body["key_security_level"] == "TEE"
+
+            with SessionLocal() as db:
+                binding = db.scalar(select(DeviceBinding).where(DeviceBinding.activation_code_id == (
+                    db.scalar(select(ActivationCode.id).where(ActivationCode.code_hash == main_module.hash_activation_code(
+                        activation_code, get_settings().activation_pepper_bytes
+                    )))
+                )))
+                assert binding is not None
+                assert binding.key_attestation_status == "VERIFIED_TEE"
+                assert binding.key_security_level == "TEE"
+                saved_challenge = db.get(DeviceAttestationChallenge, challenge["challenge_id"])
+                assert saved_challenge is not None and saved_challenge.is_consumed
+
+            # Simulates the server committing the binding while the first HTTP response
+            # is lost before Android persists its local encrypted grant.
+            retry = client.post("/api/v1/activate", json=payload)
+            assert retry.status_code == 200, retry.text
+            assert retry.json()["device_id"] == first_body["device_id"]
+            assert retry.json()["key_fingerprint"] == first_body["key_fingerprint"]
+
+            tampered = dict(payload)
+            tampered["attestation_proof_signature_b64"] = base64.b64encode(b"x" * 64).decode("ascii")
+            refused = client.post("/api/v1/activate", json=tampered)
+            assert refused.status_code == 403
+            assert refused.json()["detail"]["code"] == "ACTIVATION_RECOVERY_PROOF_INVALID"
+
+            with SessionLocal() as db:
+                assert (db.scalar(select(func.count(DeviceBinding.id)).where(
+                    DeviceBinding.document_id == document_id
+                )) or 0) == 1
+                assert (db.scalar(select(func.count(DocumentPreparation.id)).where(
+                    DocumentPreparation.document_id == document_id
+                )) or 0) == 1
+    finally:
+        get_settings.cache_clear()
+
+
+def test_attestation_verifier_outage_does_not_consume_challenge_and_same_proof_can_retry(monkeypatch):
+    _configure_android_attestation_for_test(monkeypatch)
+    verifier_calls = {"count": 0}
+
+    def flaky_verifier(**kwargs):
+        verifier_calls["count"] += 1
+        if verifier_calls["count"] == 1:
+            raise main_module.AndroidAttestationUnavailable("simulated Google revocation outage")
+        return "VERIFIED_STRONGBOX"
+
+    monkeypatch.setattr(main_module, "verify_android_key_attestation", flaky_verifier)
+    try:
+        with TestClient(app) as client:
+            owner_token = _owner_login(client)
+            _, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+            payload, challenge = _attested_activation_request(client, owner_token, activation_code)
+
+            unavailable = client.post("/api/v1/activate", json=payload)
+            assert unavailable.status_code == 503
+            assert unavailable.json()["detail"]["code"] == "DEVICE_ATTESTATION_UNAVAILABLE"
+            with SessionLocal() as db:
+                saved_challenge = db.get(DeviceAttestationChallenge, challenge["challenge_id"])
+                assert saved_challenge is not None
+                assert saved_challenge.is_consumed is False
+
+            retried = client.post("/api/v1/activate", json=payload)
+            assert retried.status_code == 200, retried.text
+            assert retried.json()["key_security_level"] == "STRONGBOX"
+            assert verifier_calls["count"] == 2
+    finally:
+        get_settings.cache_clear()
+
+
+def test_attestation_activation_rejects_invalid_device_proof_without_consuming_challenge(monkeypatch):
+    _configure_android_attestation_for_test(monkeypatch)
+    monkeypatch.setattr(main_module, "verify_android_key_attestation", lambda **kwargs: "VERIFIED_TEE")
+    try:
+        with TestClient(app) as client:
+            owner_token = _owner_login(client)
+            _, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+            payload, challenge = _attested_activation_request(client, owner_token, activation_code)
+            payload["attestation_proof_signature_b64"] = base64.b64encode(b"invalid-signature" * 4).decode("ascii")
+
+            refused = client.post("/api/v1/activate", json=payload)
+            assert refused.status_code == 403
+            assert refused.json()["detail"]["code"] == "DEVICE_ATTESTATION_PROOF_INVALID"
+            with SessionLocal() as db:
+                saved_challenge = db.get(DeviceAttestationChallenge, challenge["challenge_id"])
+                assert saved_challenge is not None
+                assert saved_challenge.is_consumed is False
+                assert (db.scalar(select(func.count(DeviceBinding.id))) or 0) == 0
+    finally:
+        get_settings.cache_clear()
