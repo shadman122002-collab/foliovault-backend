@@ -367,8 +367,269 @@ class VaultRepository(
         val api = buildApi(normalizedUrl)
         val deviceLabel = "${Build.MANUFACTURER} ${Build.MODEL}".take(100).ifBlank { "Android Device" }
         var pendingAttestation: PersistedPendingDeviceAttestation? = null
+        val activationDigest = MessageDigest.getInstance("SHA-256")
+            .digest(activationCode.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val hasExistingServerIdentity = banMarker != null || existingBindings.isNotEmpty()
 
-        // Never replace an identity already used by a saved grant or a global ban.
+        var savedPending = try {
+            bindingStore.loadPendingDeviceAttestation()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: LocalBindingKeyUnavailableException) {
+            return@withContext VaultResult.Failure(
+                "PENDING_ATTESTATION_KEY_UNAVAILABLE",
+                error.message ?: "The pending activation proof cannot be decrypted. The existing device identity is preserved.",
+            )
+        } catch (error: LocalBindingDataUnavailableException) {
+            return@withContext VaultResult.Failure(
+                "PENDING_ATTESTATION_DATA_UNAVAILABLE",
+                error.message ?: "The pending activation proof cannot be verified. The existing device identity is preserved.",
+            )
+        }
+
+        if (savedPending != null) {
+            if (savedPending.serverUrl != normalizedUrl) {
+                return@withContext VaultResult.Failure(
+                    "PENDING_ATTESTATION_SERVER_MISMATCH",
+                    "A pending activation belongs to a different server. No device identity or proof was changed.",
+                )
+            }
+            if (savedPending.activationCodeSha256 != activationDigest) {
+                val pendingKeyMatchesCommittedGrant = existingBindings.any { binding ->
+                    binding.serverUrl == savedPending.serverUrl &&
+                        savedPending.keyFingerprint != null &&
+                        binding.keyFingerprint.equals(savedPending.keyFingerprint, ignoreCase = true)
+                }
+                if (pendingKeyMatchesCommittedGrant) {
+                    // The activation/grant was committed before process death interrupted
+                    // the local pending-record cleanup. A saved grant for this same key is
+                    // authoritative; it is safe to clear only this stale duplicate.
+                    bindingStore.clearPendingDeviceAttestation()
+                    savedPending = null
+                } else {
+                    return@withContext VaultResult.Failure(
+                        "PENDING_ATTESTATION_IDENTITY_MISMATCH",
+                        "A different activation is already pending for this Android Keystore identity. No key or pending proof was replaced.",
+                    )
+                }
+            }
+        }
+
+        // Reuse of an existing signing key must also be proved to the server. This
+        // challenge is not embedded into the old key's immutable certificate; the
+        // backend accepts it only for the exact public key it already has on record.
+        val keyMeta = try {
+            if (savedPending != null) {
+                if (savedPending.expiresAtEpochSeconds <= System.currentTimeMillis() / 1000L) {
+                    return@withContext VaultResult.Failure(
+                        "PENDING_ATTESTATION_EXPIRED",
+                        "The original activation challenge expired. The existing signing key is preserved; request a new Owner-issued activation.",
+                    )
+                }
+                val challengeBytes = try {
+                    android.util.Base64.decode(savedPending.challengeB64, android.util.Base64.DEFAULT)
+                } catch (_: IllegalArgumentException) {
+                    return@withContext VaultResult.Failure(
+                        "PENDING_ATTESTATION_INVALID",
+                        "The saved activation challenge is malformed.",
+                    )
+                }
+                if (challengeBytes.size != 32) {
+                    return@withContext VaultResult.Failure(
+                        "PENDING_ATTESTATION_INVALID",
+                        "The saved activation challenge must contain exactly 32 bytes.",
+                    )
+                }
+
+                val existingKey = keyManager.getExistingDeviceKeyIfPresent()
+                if (savedPending.requiresCertificateAttestation) {
+                    if (existingKey == null && (savedPending.publicKeySpkiB64 != null || hasExistingServerIdentity)) {
+                        return@withContext VaultResult.Failure(
+                            "PENDING_ATTESTATION_KEY_LOST",
+                            "The original signing key for this attestation challenge is unavailable. A replacement key will not be generated.",
+                        )
+                    }
+                    val attested = if (existingKey == null) {
+                        // Crash occurred after the server challenge was encrypted locally,
+                        // but before the corresponding Android Keystore key was created.
+                        keyManager.getOrCreateAttestedDeviceKey(challengeBytes)
+                    } else {
+                        // Re-read the certificate chain from the exact original alias.
+                        keyManager.getExistingAttestedDeviceKey()
+                    }
+                    if (
+                        savedPending.publicKeySpkiB64 != null &&
+                        savedPending.publicKeySpkiB64 != attested.deviceKey.publicKeySpkiB64 ||
+                        savedPending.keyFingerprint != null &&
+                        !savedPending.keyFingerprint.equals(attested.deviceKey.fingerprint, ignoreCase = true) ||
+                        savedPending.keySecurityLevel != null &&
+                        savedPending.keySecurityLevel != attested.deviceKey.securityLevel.apiValue ||
+                        savedPending.certificateChainB64.isNotEmpty() &&
+                        savedPending.certificateChainB64 != attested.certificateChainB64
+                    ) {
+                        return@withContext VaultResult.Failure(
+                            "PENDING_ATTESTATION_KEY_MISMATCH",
+                            "The recovered Android Keystore key or certificate chain does not match the saved attestation proof.",
+                        )
+                    }
+                    pendingAttestation = savedPending.copy(
+                        publicKeySpkiB64 = attested.deviceKey.publicKeySpkiB64,
+                        keyFingerprint = attested.deviceKey.fingerprint,
+                        keySecurityLevel = attested.deviceKey.securityLevel.apiValue,
+                        certificateChainB64 = attested.certificateChainB64,
+                    )
+                    bindingStore.savePendingDeviceAttestation(pendingAttestation!!)
+                    attested.deviceKey
+                } else {
+                    val existing = existingKey ?: return@withContext VaultResult.Failure(
+                        "PENDING_ATTESTATION_KEY_LOST",
+                        "The original registered device key for this activation proof is unavailable. A replacement key will not be generated.",
+                    )
+                    if (
+                        savedPending.publicKeySpkiB64 != existing.publicKeySpkiB64 ||
+                        savedPending.keyFingerprint.isNullOrBlank() ||
+                        !savedPending.keyFingerprint.equals(existing.fingerprint, ignoreCase = true) ||
+                        (savedPending.keySecurityLevel != null && savedPending.keySecurityLevel != existing.securityLevel.apiValue) ||
+                        savedPending.certificateChainB64.isNotEmpty()
+                    ) {
+                        return@withContext VaultResult.Failure(
+                            "PENDING_DEVICE_PROOF_IDENTITY_MISMATCH",
+                            "The currently available Android Keystore identity does not match the encrypted pending proof.",
+                        )
+                    }
+                    pendingAttestation = savedPending
+                    existing
+                }
+            } else {
+                val existing = keyManager.getExistingDeviceKeyIfPresent()
+                if (hasExistingServerIdentity && existing == null) {
+                    return@withContext VaultResult.Failure(
+                        "LOCAL_DEVICE_KEY_UNAVAILABLE",
+                        "A previously registered or restricted device identity has no available Android Keystore key. A replacement will not be created.",
+                    )
+                }
+                val challengeResult = safeApiCall {
+                    api.createActivationAttestationChallenge(
+                        ActivationAttestationChallengeRequestDto(activationCode.trim()),
+                    )
+                }
+                val challenge = when (challengeResult) {
+                    is VaultResult.Success -> challengeResult.data
+                    is VaultResult.Failure -> return@withContext VaultResult.Failure(
+                        challengeResult.code,
+                        challengeResult.message,
+                        challengeResult.httpStatus,
+                    )
+                }
+                if (challenge.required) {
+                    val challengeId = challenge.challengeId
+                        ?: return@withContext VaultResult.Failure(
+                            "ATTESTATION_CHALLENGE_INVALID",
+                            "The server omitted the activation challenge ID.",
+                        )
+                    val challengeB64 = challenge.challengeB64
+                        ?: return@withContext VaultResult.Failure(
+                            "ATTESTATION_CHALLENGE_INVALID",
+                            "The server omitted the activation challenge bytes.",
+                        )
+                    val challengeBytes = try {
+                        android.util.Base64.decode(challengeB64, android.util.Base64.DEFAULT)
+                    } catch (_: IllegalArgumentException) {
+                        return@withContext VaultResult.Failure(
+                            "ATTESTATION_CHALLENGE_INVALID",
+                            "The server returned malformed activation challenge bytes.",
+                        )
+                    }
+                    if (challengeBytes.size != 32) {
+                        return@withContext VaultResult.Failure(
+                            "ATTESTATION_CHALLENGE_INVALID",
+                            "The server challenge must contain exactly 32 bytes.",
+                        )
+                    }
+                    val expiresAt = challenge.expiresAt?.let { parseIsoEpochSeconds(it) }
+                        ?: return@withContext VaultResult.Failure(
+                            "ATTESTATION_CHALLENGE_INVALID",
+                            "The server omitted the challenge expiry.",
+                        )
+
+                    if (existing != null) {
+                        // Existing identities are not re-keyed. Save a proof-only
+                        // challenge so process death can retry with the exact same key.
+                        pendingAttestation = PersistedPendingDeviceAttestation(
+                            serverUrl = normalizedUrl,
+                            activationCodeSha256 = activationDigest,
+                            challengeId = challengeId,
+                            challengeB64 = challengeB64,
+                            expiresAtEpochSeconds = expiresAt,
+                            publicKeySpkiB64 = existing.publicKeySpkiB64,
+                            keyFingerprint = existing.fingerprint,
+                            keySecurityLevel = existing.securityLevel.apiValue,
+                            certificateChainB64 = emptyList(),
+                            requiresCertificateAttestation = false,
+                        )
+                        bindingStore.savePendingDeviceAttestation(pendingAttestation!!)
+                        existing
+                    } else {
+                        val initialPending = PersistedPendingDeviceAttestation(
+                            serverUrl = normalizedUrl,
+                            activationCodeSha256 = activationDigest,
+                            challengeId = challengeId,
+                            challengeB64 = challengeB64,
+                            expiresAtEpochSeconds = expiresAt,
+                            requiresCertificateAttestation = true,
+                        )
+                        // The encrypted write must complete before creating a key whose
+                        // certificate extension permanently embeds this challenge.
+                        bindingStore.savePendingDeviceAttestation(initialPending)
+                        val attested = keyManager.getOrCreateAttestedDeviceKey(challengeBytes)
+                        pendingAttestation = initialPending.copy(
+                            publicKeySpkiB64 = attested.deviceKey.publicKeySpkiB64,
+                            keyFingerprint = attested.deviceKey.fingerprint,
+                            keySecurityLevel = attested.deviceKey.securityLevel.apiValue,
+                            certificateChainB64 = attested.certificateChainB64,
+                        )
+                        bindingStore.savePendingDeviceAttestation(pendingAttestation!!)
+                        attested.deviceKey
+                    }
+                } else {
+                    existing ?: keyManager.getOrCreateDeviceKey()
+                }
+            }
+        } catch (_: DeviceKeyUnavailableException) {
+            return@withContext VaultResult.Failure(
+                "LOCAL_DEVICE_KEY_UNAVAILABLE",
+                "The original Android Keystore key is unavailable or this device cannot provide the required attestation chain.",
+            )
+        } catch (_: LocalBindingKeyUnavailableException) {
+            return@withContext VaultResult.Failure(
+                "PENDING_ATTESTATION_KEY_UNAVAILABLE",
+                "The pending activation proof cannot be saved or recovered. The original device identity is preserved.",
+            )
+        } catch (_: LocalBindingDataUnavailableException) {
+            return@withContext VaultResult.Failure(
+                "PENDING_ATTESTATION_DATA_UNAVAILABLE",
+                "The pending activation proof cannot be verified. The original device identity is preserved.",
+            )
+        } catch (_: Exception) {
+            return@withContext VaultResult.Failure(
+                "KEYSTORE_ERROR",
+                "Unable to create or access the Android Keystore device signing key.",
+            )
+        }
+
+        if (banMarker != null && !keyMeta.fingerprint.equals(banMarker.keyFingerprint, ignoreCase = true)) {
+            return@withContext VaultResult.Failure(
+                "LOCAL_DEVICE_IDENTITY_MISMATCH",
+                "The available Android Keystore key does not match this installation's saved global-ban identity. No activation request was sent.",
+            )
+        }
+
+        } catch (_: Exception) {
+            return@withContext VaultResult.Failure("KEYSTORE_ERROR", "Unable to create or access the Android Keystore device signing key.")
+        }
+
+        if (banMarker != null && !keyMeta.fingerprint.equals(banMarker.keyFingerprint, ignoreCase = true)) {
         // An in-flight first activation is persisted before key generation so the
         // exact original challenge and KeyStore chain can be recovered after process death.
         val keyMeta = try {
