@@ -599,3 +599,20 @@ No Render config, Firebase, Neon, S3 object, production secret, main branch or d
 - Infrastructure blocker: Render staging services point to old SH55052/foliovault-backend branches. Neon foliovault-staging is at Alembic 0015_capture_policy_state while source head is 0020_android_key_attestation. Do not deploy or migrate without explicit authorization.
 - Run #474 49762721273 was still running at checkpoint; SQLite and PostgreSQL tests succeeded, Docker smoke and Android Gradle remained active. Run #21 49762721272 process-death emulator test remained active.
 - Continue WS1 only. Do not start WS2. UI/design remains deferred. No production or staging mutation occurred.
+
+
+---
+
+## 16 December 2026 — WS1 attestation recovery handoff
+
+- Repository: shadman122008/foliovault-backend; branch: work/folio-ui-source-completion-20261209; PR #8 remains Open / Draft / Unmerged.
+- Current feature head: 25f5dd9de22c5d6a59295986eca306c251ecf692.
+- WS1 is still active. Do not begin WS2; UI/design remains suspended.
+- Attestation source now includes server one-use challenge, Android Keystore challenge-bound EC key generation, certificate-chain transport, trusted Google verifier in a JVM runtime inside the backend image, strict app/signer/verified-boot/security-level policy, one-time challenge consumption, encrypted pending proof persistence and same-key recovery.
+- Existing registered identities must sign a fresh activation-scoped challenge; the backend compares the exact registered SPKI and does not upgrade the saved trust status.
+- Fixes since the prior checkpoint: ea279738... restored Kotlin activation-branch scope after CI exposed a compile error; 25f5dd9... corrected the backend public-key comparison to use canonical SPKI bytes after tests exposed a cryptography key-object/bytes mismatch.
+- Main Validation Run 49831857491 on exact head 25f5dd9...: PostgreSQL 18 job passed; SQLite/Docker and Android lint/Robolectric/debug APK jobs were still running at the last check; Android security-runtime lane was skipped.
+- Dedicated process-death Run 49831437545 was still running on ea279..., which contains the same Android client code; inspect terminal seed → force-stop/package-presence → fresh-process logs before marking persistence verified.
+- Preserve failed attempts: Run 49819483674 and 49819483595 failed on the prior Kotlin compile issue; backend tests also exposed the SPKI type mismatch. The two source fixes are present on the current head; current-head CI must prove them.
+- External blockers: no approved production package/signer digest; Render services remain attached to legacy SH55052 repos/branches and auto-deploy disabled; Neon staging remains at 0015_capture_policy_state while source is 0020_android_key_attestation; no authorized current-source staging E2E; no independent security review.
+- No merge, deployment, staging/production migration, production secret change, release signing, or destructive storage operation. Continue WS1 only.
