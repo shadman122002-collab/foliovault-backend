@@ -2042,9 +2042,9 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 if (state.chatConversations.isEmpty() && state.isChatBusy) item { LoadingState("Loading conversations") }
                 else if (state.chatConversations.isEmpty() && state.chatError == null) item { EmptyState("No conversations yet", "Recipient chat requests and messages will appear here.") }
                 state.selectedChatConversationId?.let { selectedConversationId ->
-                    if (state.isChatBusy && state.selectedChatTimeline == null) {
+                    if (state.isChatBusy) {
                         item { LoadingState("Loading selected conversation") }
-                    } else if (state.chatNeedsRefresh && state.selectedChatTimeline == null) {
+                    } else if (state.chatNeedsRefresh) {
                         item {
                             StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
                                 Text("Conversation unavailable", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
@@ -2064,7 +2064,7 @@ private fun OwnerMessages(state: OwnerUiState, vm: OwnerViewModel, draft: String
                 }
             }
         } else {
-            val timeline = state.selectedChatTimeline!!
+            val timeline = state.selectedChatTimeline
             LaunchedEffect(timeline.messages.size, state.selectedChatConversationId) {
                 if (timeline.messages.isNotEmpty()) {
                     if (systemAnimationsEnabled) messageListState.animateScrollToItem(timeline.messages.lastIndex)

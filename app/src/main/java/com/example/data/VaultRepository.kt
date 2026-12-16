@@ -815,7 +815,7 @@ class VaultRepository(
                                     retriedAfterRefresh = true,
                                 )
                             }
-                            is VaultResult.Failure -> renew
+                            is VaultResult.Failure -> return@use renew
                         }
                     }
                     err
