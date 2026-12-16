@@ -363,6 +363,17 @@ data class RenewalRequestDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class SecurityAuditEventDto(
+    val id: String,
+    @Json(name = "event_type") val eventType: String,
+    @Json(name = "subject_type") val subjectType: String,
+    @Json(name = "subject_id") val subjectId: String,
+    @Json(name = "key_fingerprint") val keyFingerprint: String? = null,
+    val reason: String,
+    @Json(name = "created_at") val createdAt: String,
+)
+
+@JsonClass(generateAdapter = true)
 data class VaultNotificationDto(
     val id: String,
     @Json(name = "device_id") val deviceId: String,

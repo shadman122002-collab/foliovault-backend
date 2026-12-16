@@ -4,13 +4,13 @@ from datetime import datetime, timedelta, timezone
 import secrets
 import uuid
 
-from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile, status
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from app.rate_limit import limiter
-from sqlalchemy import func, select, text, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -69,6 +69,7 @@ from app.schemas import (
     GlobalDeviceBanItem,
     HealthResponse,
     OwnerStorageInventoryResponse,
+    SecurityAuditEventItem,
     OwnerActionResponse,
     OwnerDocumentItem,
     OwnerDocumentUploadResponse,
@@ -656,6 +657,51 @@ def owner_storage_inventory(
         total_bytes=source_bytes + prepared_bytes,
         measured_at=now,
     )
+
+
+@app.get("/api/v1/owner/audit-events", response_model=list[SecurityAuditEventItem])
+@limiter.limit("60/minute")
+def owner_audit_events(
+    request: Request,
+    limit: int = Query(default=100, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    _owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    """Return paginated, newest-first security and access audit history."""
+    return db.scalars(
+        select(SecurityAuditEvent)
+        .order_by(SecurityAuditEvent.created_at.desc(), SecurityAuditEvent.id.desc())
+        .offset(offset)
+        .limit(limit)
+    ).all()
+
+
+@app.delete("/api/v1/owner/audit-events", response_model=OwnerActionResponse)
+@limiter.limit("6/hour")
+def owner_clear_audit_events(
+    request: Request,
+    owner: AuthorizedOwnerContext = Depends(require_owner_session),
+    db: Session = Depends(get_db),
+):
+    """Clear audit history only; preserve documents, grants, sessions and policy state."""
+    result = db.execute(delete(SecurityAuditEvent))
+    affected = max(0, int(result.rowcount or 0))
+    db.add(
+        SecurityAuditEvent(
+            event_type="AUDIT_HISTORY_CLEARED",
+            subject_type="audit_history",
+            subject_id=str(uuid.uuid4()),
+            reason=(
+                f"Owner cleared {affected} prior audit record(s). "
+                "Document access, device grants, credentials and sessions were not modified."
+            ),
+            owner_session_id=owner.session.id,
+            created_at=datetime.now(timezone.utc),
+        )
+    )
+    db.commit()
+    return OwnerActionResponse(status="cleared", affected_records=affected)
 
 
 @app.post("/api/v1/owner/auth/login", response_model=OwnerSessionResponse)

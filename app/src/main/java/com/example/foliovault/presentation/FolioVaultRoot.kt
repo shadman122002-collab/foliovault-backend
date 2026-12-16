@@ -1753,6 +1753,7 @@ private fun DocumentRow(doc: OwnerDocumentItemDto, onCode: () -> Unit) {
 private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
     var pendingDecision by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var pendingDescription by remember { mutableStateOf("") }
+    var confirmAuditClear by remember { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
         item {
             StableSurface(Modifier.fillMaxWidth()) {
@@ -1830,10 +1831,50 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
                 if (!note.isRead) TextButton(onClick = { vm.markActivityNotificationRead(note.id) }, enabled = !state.isActivityBusy) { Text("Mark as read") }
             }
         }
+        item {
+            StableSurface(Modifier.fillMaxWidth(), PaddingValues(14.dp)) {
+                Text("Security and access history", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                Text("Owner-attributed policy, access and security events.", color = MutedInk, fontSize = 12.sp)
+                TextButton(
+                    onClick = { confirmAuditClear = true },
+                    enabled = !state.isActivityBusy && state.securityAuditEvents.isNotEmpty(),
+                ) { Text("Clear history") }
+            }
+        }
+        if (state.securityAuditEvents.isEmpty() && state.isActivityBusy) {
+            item { LoadingState("Loading security history") }
+        } else if (state.securityAuditEvents.isEmpty() && state.auditHistoryError == null) {
+            item { EmptyState("No security history", "Owner security and access events will appear here.") }
+        }
+        items(state.securityAuditEvents, key = { "audit-" + it.id }) { event ->
+            StableSurface(Modifier.fillMaxWidth(), PaddingValues(12.dp)) {
+                Text(event.eventType.replace('_', ' '), color = Ink, fontWeight = FontWeight.SemiBold)
+                Text(event.reason, color = MutedInk, fontSize = 12.sp)
+                Text(event.subjectType + " · " + event.subjectId, color = MutedInk, fontSize = 10.sp)
+                Text(event.createdAt, color = MutedInk, fontSize = 10.sp)
+            }
+        }
+        state.auditHistoryError?.let { item { InlineNotice(it, true) } }
         state.renewalRequestsError?.let { item { InlineNotice(it, true) } }
         state.activityNotificationsError?.let { item { InlineNotice(it, true) } }
         state.errorBanner?.let { item { InlineNotice(it, true) } }
         state.statusBanner?.let { item { InlineNotice(it, false) } }
+    }
+    if (confirmAuditClear) {
+        AlertDialog(
+            onDismissRequest = { if (!state.isActivityBusy) confirmAuditClear = false },
+            title = { Text("Clear security history?", modifier = Modifier.semantics { heading() }) },
+            text = { Text("Previous audit records will be removed. Documents, access grants, bans and Owner sessions will not change. A new clear-action record will remain.") },
+            confirmButton = {
+                TextButton(
+                    onClick = { vm.clearAuditHistory(); confirmAuditClear = false },
+                    enabled = !state.isActivityBusy,
+                ) { Text("Clear history") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmAuditClear = false }, enabled = !state.isActivityBusy) { Text("Cancel") }
+            },
+        )
     }
     pendingDecision?.let { decision ->
         AlertDialog(

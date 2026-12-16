@@ -199,6 +199,18 @@ interface FolioVaultApi {
         @Path("fingerprint") fingerprint: String,
     ): Response<OwnerActionResponseDto>
 
+    @GET("api/v1/owner/audit-events")
+    suspend fun ownerAuditHistory(
+        @Header("Authorization") authorization: String,
+        @Query("limit") limit: Int = 100,
+        @Query("offset") offset: Int = 0,
+    ): Response<List<SecurityAuditEventDto>>
+
+    @DELETE("api/v1/owner/audit-events")
+    suspend fun ownerClearAuditHistory(
+        @Header("Authorization") authorization: String,
+    ): Response<OwnerActionResponseDto>
+
     // Owner renewal approval and in-app activity
     @GET("api/v1/owner/renewal-requests")
     suspend fun ownerRenewalRequests(

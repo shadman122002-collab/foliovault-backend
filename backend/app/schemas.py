@@ -23,6 +23,16 @@ class OwnerStorageInventoryResponse(BaseModel):
     measured_at: datetime
 
 
+class SecurityAuditEventItem(BaseModel):
+    id: str
+    event_type: str
+    subject_type: str
+    subject_id: str
+    key_fingerprint: str | None = None
+    reason: str
+    created_at: datetime
+
+
 class OwnerLoginRequest(BaseModel):
     passphrase: str = Field(..., min_length=8, max_length=256)
 

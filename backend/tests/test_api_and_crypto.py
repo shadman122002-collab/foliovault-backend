@@ -193,6 +193,72 @@ def _upload_and_issue_code(client: TestClient, owner_token: str, pages: int = 2)
     return doc_id, code_res.json()["activation_code"], code_res.json()["activation_ref"], pdf_bytes
 
 
+def test_owner_audit_history_is_paginated_and_clear_preserves_access_state():
+    with TestClient(app) as client:
+        assert client.get("/api/v1/owner/audit-events").status_code == 401
+        assert client.delete("/api/v1/owner/audit-events").status_code == 401
+
+        owner_token = _owner_login(client)
+        auth = {"Authorization": f"Bearer {owner_token}"}
+        now = datetime.now(timezone.utc)
+        seeded_ids = []
+        with SessionLocal() as db:
+            for index in range(3):
+                event = SecurityAuditEvent(
+                    event_type=f"TEST_AUDIT_{index}",
+                    subject_type="test",
+                    subject_id=str(uuid.uuid4()),
+                    reason=f"Pagination fixture {index}",
+                    created_at=now + timedelta(seconds=index + 1),
+                )
+                db.add(event)
+                db.flush()
+                seeded_ids.append(event.id)
+            db.commit()
+
+            before_documents = db.scalar(select(func.count(Document.id))) or 0
+            before_bindings = db.scalar(select(func.count(DeviceBinding.id))) or 0
+            before_sessions = db.scalar(
+                select(func.count(OwnerSession.id)).where(OwnerSession.is_revoked.is_(False))
+            ) or 0
+            before_renewals = db.scalar(select(func.count(RenewalRequest.id))) or 0
+            before_audits = db.scalar(select(func.count(SecurityAuditEvent.id))) or 0
+
+        first_page = client.get("/api/v1/owner/audit-events?limit=2&offset=0", headers=auth)
+        second_page = client.get("/api/v1/owner/audit-events?limit=2&offset=2", headers=auth)
+        assert first_page.status_code == 200
+        assert second_page.status_code == 200
+        assert [item["id"] for item in first_page.json()] == list(reversed(seeded_ids[1:]))
+        assert second_page.json()[0]["id"] == seeded_ids[0]
+        assert client.get("/api/v1/owner/audit-events?limit=201", headers=auth).status_code == 422
+
+        cleared = client.delete("/api/v1/owner/audit-events", headers=auth)
+        assert cleared.status_code == 200
+        assert cleared.json()["status"] == "cleared"
+        assert cleared.json()["affected_records"] == before_audits
+
+        remaining = client.get("/api/v1/owner/audit-events", headers=auth)
+        assert remaining.status_code == 200
+        assert len(remaining.json()) == 1
+        assert remaining.json()[0]["event_type"] == "AUDIT_HISTORY_CLEARED"
+        assert str(before_audits) in remaining.json()[0]["reason"]
+
+        # Clearing audit rows must not change documents, grants, renewals or Owner sessions.
+        assert client.get("/api/v1/owner/documents", headers=auth).status_code == 200
+        with SessionLocal() as db:
+            assert (db.scalar(select(func.count(Document.id))) or 0) == before_documents
+            assert (db.scalar(select(func.count(DeviceBinding.id))) or 0) == before_bindings
+            assert (
+                db.scalar(
+                    select(func.count(OwnerSession.id)).where(OwnerSession.is_revoked.is_(False))
+                ) or 0
+            ) == before_sessions
+            assert (db.scalar(select(func.count(RenewalRequest.id))) or 0) == before_renewals
+            audit_rows = db.scalars(select(SecurityAuditEvent)).all()
+            assert len(audit_rows) == 1
+            assert audit_rows[0].event_type == "AUDIT_HISTORY_CLEARED"
+
+
 def test_aes_gcm_envelope_encryption_and_tamper_rejection():
     master_key = os.urandom(32)
     doc_id = str(uuid.uuid4())
