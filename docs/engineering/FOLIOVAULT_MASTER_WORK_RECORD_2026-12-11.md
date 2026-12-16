@@ -3914,3 +3914,13 @@ Main Validation Run #362 on commit `07b42b7760b64d927746b0928af2b62b3be32927` ag
 - Added regression test in `backend/tests/test_chat_moderation.py`, commit `f0439fc988f56f1bfc77b5af10d7d46e7d4ae8d3`. It simulates the competing insert, verifies the winner's state is reloaded and locked, and asserts the count advances from one to two with the expected warning response.
 - Re-read both changed files from GitHub after the updates; imports and inserted source/test blocks are present. The existing moderation behavior tests remain in the same module.
 - Validation boundary: this new test has **not yet been executed**. No CI pass is claimed. PR #8 remains Open / Draft / Unmerged. No staging/production DB write, migration, Render deployment, merge, or UI redesign occurred.
+
+
+## 2026-12-16 — exact-head SQLite/PostgreSQL validation and migration fixture correction
+
+- Chat moderation first-row insert race fix: `backend/app/chat_routes.py` commit `e84e0d05ac501d3deb68b9c1578bb64f658d04a2`; regression and FakeDb savepoint support: `backend/tests/test_chat_moderation.py` commit `f0439fc988f56f1bfc77b5af10d7d46e7d4ae8d3`.
+- Main Run #374 exposed two issues on its earlier source snapshot: the moderation FakeDb had not yet implemented `begin_nested()`; and the PostgreSQL migration fixture's broad `.replace("DEFAULT 0", "DEFAULT FALSE")` changed integer `violation_count` default to boolean. The FakeDb was updated in the following test commit; the PostgreSQL fixture conversion was narrowed to named boolean columns only.
+- Migration fixture correction commit: `a800066f5091107c7c87110bd6c73b74d5b9d0e5`. Added a PostgreSQL insert/read assertion proving `chat_moderation_states.violation_count=0` and `permanently_banned=false` defaults retain their proper types.
+- Main Run #375 on exact head `a800066f5091107c7c87110bd6c73b74d5b9d0e5`: SQLite backend **72 passed, 3 skipped**; SQLite Alembic upgrade through `0016_schema_bridge` passed. PostgreSQL 18 API/security/concurrency suite **75 passed**; PostgreSQL Alembic upgrade through `0016_schema_bridge` passed. Both backend jobs completed successfully.
+- Android lint/Robolectric/debug APK job in Run #375 was still in progress at this record update. Android completion is not inferred.
+- No Neon staging migration/write, Render deployment/config mutation, PR merge, production operation, or UI redesign occurred. PR #8 remains Open / Draft / Unmerged.
