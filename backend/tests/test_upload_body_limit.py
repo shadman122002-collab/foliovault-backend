@@ -128,3 +128,30 @@ def test_upload_body_limit_releases_slot_after_oversize_rejection():
         assert middleware.upload_slots._value == 1
 
     asyncio.run(scenario())
+
+
+
+def test_upload_body_limit_enforces_total_deadline_against_slow_drip_clients():
+    async def scenario():
+        response = []
+
+        async def send(message):
+            response.append(message)
+
+        async def receive():
+            await asyncio.Event().wait()
+            return {"type": "http.request", "body": b"x", "more_body": True}
+
+        async def app(_scope, _receive, _send):
+            raise AssertionError("Timed-out upload must not reach the multipart parser")
+
+        middleware = _OwnerUploadBodyLimitMiddleware(
+            app,
+            max_body_bytes=5,
+            request_body_timeout_seconds=0.01,
+        )
+        await middleware(_scope(), receive, send)
+        assert _response_status(response) == 408
+        assert middleware.upload_slots._value == 1
+
+    asyncio.run(scenario())
