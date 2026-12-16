@@ -320,8 +320,10 @@ def test_legacy_lineage_bridge_executes_on_postgresql():
                 postgres_statement = (
                     statement
                     .replace("DATETIME", "TIMESTAMP")
-                    .replace("DEFAULT 1", "DEFAULT TRUE")
-                    .replace("DEFAULT 0", "DEFAULT FALSE")
+                    .replace("is_active BOOLEAN NOT NULL DEFAULT 1", "is_active BOOLEAN NOT NULL DEFAULT TRUE")
+                    .replace("is_revoked BOOLEAN NOT NULL DEFAULT 0", "is_revoked BOOLEAN NOT NULL DEFAULT FALSE")
+                    .replace("is_closed BOOLEAN NOT NULL DEFAULT 0", "is_closed BOOLEAN NOT NULL DEFAULT FALSE")
+                    .replace("permanently_banned BOOLEAN NOT NULL DEFAULT 0", "permanently_banned BOOLEAN NOT NULL DEFAULT FALSE")
                     .replace("is_revoked=0", "is_revoked=FALSE")
                 )
                 connection.exec_driver_sql(postgres_statement)
@@ -396,6 +398,22 @@ def test_legacy_lineage_bridge_executes_on_postgresql():
                     "WHERE id='challenge-without-legacy-grant' AND grant_id IS NULL"
                 )
             ).scalar_one() == 1
+            connection.execute(
+                sa.text(
+                    "INSERT INTO chat_moderation_states "
+                    "(id, grant_id, sender_role, created_at, updated_at) "
+                    "VALUES ('moderation-defaults', 'device-1', 'recipient', "
+                    "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+                )
+            )
+            moderation_defaults = connection.execute(
+                sa.text(
+                    "SELECT violation_count, permanently_banned "
+                    "FROM chat_moderation_states WHERE id='moderation-defaults'"
+                )
+            ).one()
+            assert moderation_defaults.violation_count == 0
+            assert moderation_defaults.permanently_banned is False
             connection.commit()
         finally:
             connection.rollback()
