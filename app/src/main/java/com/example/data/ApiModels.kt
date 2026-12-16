@@ -227,6 +227,7 @@ data class ActivateRequestDto(
     @Json(name = "attestation_challenge_id") val attestationChallengeId: String? = null,
     @Json(name = "attestation_challenge_b64") val attestationChallengeB64: String? = null,
     @Json(name = "attestation_certificate_chain_b64") val attestationCertificateChainB64: List<String> = emptyList(),
+    @Json(name = "attestation_proof_signature_b64") val attestationProofSignatureB64: String? = null,
 )
 
 @JsonClass(generateAdapter = true)
