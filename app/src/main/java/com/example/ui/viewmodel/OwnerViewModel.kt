@@ -1520,6 +1520,50 @@ class OwnerViewModel(
         }
     }
 
+    fun loadMoreAccessHistory() {
+        val current = _uiState.value
+        val history = current.accessHistory ?: return
+        if (
+            !current.isAuthenticated ||
+            current.isActivityBusy ||
+            history.events.size >= history.totalCount
+        ) return
+        val offset = history.events.size
+        _uiState.update { it.copy(isActivityBusy = true, accessHistoryError = null) }
+        ownerOperationsScope.launch {
+            try {
+                when (val result = repository.ownerAccessHistory(current.serverUrl, offset = offset)) {
+                    is VaultResult.Failure -> {
+                        _uiState.update {
+                            it.copy(isActivityBusy = false, accessHistoryError = result.message)
+                        }
+                        if (result.code in OWNER_SESSION_FAILURE_CODES) handleOwnerFailure(result)
+                    }
+                    is VaultResult.Success -> {
+                        _uiState.update { state ->
+                            val existing = state.accessHistory?.events.orEmpty()
+                            val combined = (existing + result.data.events).distinctBy { it.eventId }
+                            state.copy(
+                                isActivityBusy = false,
+                                accessHistory = result.data.copy(events = combined),
+                                accessHistoryError = null,
+                            )
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isActivityBusy = false,
+                        accessHistoryError = error.message ?: "More PDF access history could not be loaded.",
+                    )
+                }
+            }
+        }
+    }
+
     fun decideRenewal(requestId: String, approve: Boolean) {
         val current = _uiState.value
         if (!current.isAuthenticated || current.isActivityBusy) return

@@ -1884,6 +1884,19 @@ private fun OwnerActivity(state: OwnerUiState, vm: OwnerViewModel) {
                 Text(event.createdAt, color = MutedInk, fontSize = 10.sp)
             }
         }
+        state.accessHistory?.let { history ->
+            if (history.events.size < history.totalCount) {
+                item {
+                    TextButton(
+                        onClick = vm::loadMoreAccessHistory,
+                        enabled = !state.isActivityBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Load more PDF access history (" + (history.totalCount - history.events.size) + " remaining)")
+                    }
+                }
+            }
+        }
         state.accessHistoryError?.let { item { InlineNotice(it, true) } }
         state.auditHistoryError?.let { item { InlineNotice(it, true) } }
         state.renewalRequestsError?.let { item { InlineNotice(it, true) } }

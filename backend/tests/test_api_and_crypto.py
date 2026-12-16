@@ -296,13 +296,20 @@ def test_owner_access_history_logs_activation_and_document_open_and_clear_does_n
         )
         assert opened.status_code == 200
 
-        history = client.get(
-            "/api/v1/owner/access-history?limit=10&offset=0",
+        first_page = client.get(
+            "/api/v1/owner/access-history?limit=1&offset=0",
             headers=owner_headers,
         )
-        assert history.status_code == 200
-        assert history.json()["total_count"] == 2
-        entries = history.json()["events"]
+        second_page = client.get(
+            "/api/v1/owner/access-history?limit=1&offset=1",
+            headers=owner_headers,
+        )
+        assert first_page.status_code == 200
+        assert second_page.status_code == 200
+        assert first_page.json()["total_count"] == 2
+        assert second_page.json()["total_count"] == 2
+        entries = first_page.json()["events"] + second_page.json()["events"]
+        assert len(entries) == 2
         assert {item["event_type"] for item in entries} == {"device_activated", "document_opened"}
         assert all(item["document_id"] == document_id for item in entries)
         assert all(item["device_id"] == device_id for item in entries)
