@@ -167,12 +167,25 @@ class UpdateDocumentAccessRequest(BaseModel):
     is_enabled: bool
 
 
+class ActivationAttestationChallengeRequest(BaseModel):
+    activation_code: str = Field(..., min_length=8, max_length=32)
+
+
+class ActivationAttestationChallengeResponse(BaseModel):
+    challenge_id: str
+    challenge_b64: str
+    expires_at: datetime
+
+
 class ActivateRequest(BaseModel):
     activation_code: str = Field(..., min_length=8, max_length=32)
     public_key_spki_b64: str = Field(..., min_length=40, max_length=2048)
     key_algorithm: str = Field(default="EC_P256_SHA256", min_length=3, max_length=48)
     key_security_level: KeySecurityLevel = "UNKNOWN"
     device_label: str = Field(..., min_length=2, max_length=120)
+    attestation_challenge_id: str | None = Field(default=None, min_length=36, max_length=36)
+    attestation_challenge_b64: str | None = Field(default=None, min_length=40, max_length=64)
+    attestation_certificate_chain_b64: list[str] = Field(default_factory=list, max_length=8)
 
 
 class DocumentMetaResponse(BaseModel):

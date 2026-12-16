@@ -133,6 +133,22 @@ class ActivationCode(Base):
     )
 
 
+class DeviceAttestationChallenge(Base):
+    __tablename__ = "device_attestation_challenges"
+    __table_args__ = (
+        Index("ix_device_attestation_challenge_activation_expiry", "activation_code_id", "expires_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    activation_code_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("activation_codes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    challenge_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    is_consumed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 class DeviceBinding(Base):
     __tablename__ = "device_bindings"
     __table_args__ = (
@@ -161,6 +177,8 @@ class DeviceBinding(Base):
     key_security_level: Mapped[str] = mapped_column(String(24), nullable=False, default="UNKNOWN")
     device_label: Mapped[str] = mapped_column(String(120), nullable=False)
     is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Existing pre-attestation approvals remain explicitly marked as legacy.
+    key_attestation_status: Mapped[str] = mapped_column(String(24), nullable=False, default="LEGACY_TRUSTED")
     # Recovery grants stay unusable until a signed post-save confirmation succeeds.
     is_global_ban_recovery_pending: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     global_ban_recovery_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

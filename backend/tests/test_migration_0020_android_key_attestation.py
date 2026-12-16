@@ -1,0 +1,44 @@
+from __future__ import annotations
+import importlib.util
+from pathlib import Path
+import sqlalchemy as sa
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+
+MIGRATION_PATH = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "0020_android_key_attestation.py"
+SPEC = importlib.util.spec_from_file_location("migration_0020_android_key_attestation", MIGRATION_PATH)
+assert SPEC is not None and SPEC.loader is not None
+MIGRATION = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MIGRATION)
+
+def _upgrade(engine):
+    with engine.begin() as connection:
+        MIGRATION.op = Operations(MigrationContext.configure(connection))
+        MIGRATION.upgrade()
+
+def test_attestation_migration_adds_legacy_status_and_challenge_table():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("CREATE TABLE activation_codes (id VARCHAR(36) PRIMARY KEY)")
+            connection.exec_driver_sql("CREATE TABLE device_bindings (id VARCHAR(36) PRIMARY KEY)")
+        _upgrade(engine)
+        inspector = sa.inspect(engine)
+        assert "key_attestation_status" in {c["name"] for c in inspector.get_columns("device_bindings")}
+        assert inspector.has_table("device_attestation_challenges")
+        assert "ix_device_attestation_challenge_activation_expiry" in {
+            i["name"] for i in inspector.get_indexes("device_attestation_challenges")}
+    finally:
+        engine.dispose()
+
+def test_attestation_migration_handles_preexisting_additions():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("CREATE TABLE activation_codes (id VARCHAR(36) PRIMARY KEY)")
+            connection.exec_driver_sql("CREATE TABLE device_bindings (id VARCHAR(36) PRIMARY KEY, key_attestation_status VARCHAR(24) NOT NULL)")
+            connection.exec_driver_sql("CREATE TABLE device_attestation_challenges (id VARCHAR(36) PRIMARY KEY, activation_code_id VARCHAR(36) NOT NULL, challenge_hash VARCHAR(64) NOT NULL UNIQUE, is_consumed BOOLEAN NOT NULL DEFAULT 0, expires_at DATETIME NOT NULL, created_at DATETIME NOT NULL)")
+        _upgrade(engine)
+        assert "key_attestation_status" in {c["name"] for c in sa.inspect(engine).get_columns("device_bindings")}
+    finally:
+        engine.dispose()

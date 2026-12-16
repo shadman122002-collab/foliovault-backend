@@ -1,4 +1,6 @@
 import asyncio
+import base64
+import hashlib
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 import hmac
@@ -34,6 +36,11 @@ from app.crypto import (
     verify_owner_secret,
 )
 from app.database import Base, SessionLocal, engine, get_db
+from app.attestation_verifier import (
+    AndroidAttestationRejected,
+    AndroidAttestationUnavailable,
+    verify_android_key_attestation,
+)
 from app.mfa import (
     create_totp_secret,
     decrypt_totp_secret,
@@ -48,6 +55,7 @@ from app.models import (
     AccessEvent,
     ActivationCode,
     AuthChallenge,
+    DeviceAttestationChallenge,
     DeviceBinding,
     Document,
     Folder,
@@ -73,6 +81,8 @@ from app.renderer import inspect_pdf_page_count, render_watermarked_page_png
 from app.schemas import (
     ActivateRequest,
     ActivateResponse,
+    ActivationAttestationChallengeRequest,
+    ActivationAttestationChallengeResponse,
     ActivationStatusSummary,
     ChallengeRequest,
     ChallengeResponse,
@@ -2435,6 +2445,50 @@ def owner_unban_global_device_key(
     return OwnerActionResponse(status="global_device_unbanned", affected_records=1)
 
 
+@app.post("/api/v1/activate/challenge", response_model=ActivationAttestationChallengeResponse)
+@limiter.limit("10/minute")
+def create_activation_attestation_challenge(
+    request: Request,
+    body: ActivationAttestationChallengeRequest,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    code_hash = hash_activation_code(body.activation_code, settings.activation_pepper_bytes)
+    activation_hint = db.scalar(select(ActivationCode).where(ActivationCode.code_hash == code_hash))
+    if activation_hint is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "INVALID_ACTIVATION_CODE", "message": "Activation code is invalid."})
+    doc = db.scalar(
+        select(Document).where(Document.id == activation_hint.document_id)
+        .with_for_update().execution_options(populate_existing=True)
+    )
+    activation = db.scalar(
+        select(ActivationCode).where(ActivationCode.code_hash == code_hash)
+        .with_for_update().execution_options(populate_existing=True)
+    )
+    now = datetime.now(timezone.utc)
+    if (
+        activation is None or doc is None or activation.document_id != doc.id
+        or activation.is_invalidated or activation.is_consumed
+        or ensure_utc(activation.expires_at) <= now
+        or not doc.is_enabled or doc.is_recipient_banned
+    ):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "ACTIVATION_NOT_AVAILABLE", "message": "This activation code is no longer available."})
+    challenge_bytes = secrets.token_bytes(32)
+    challenge = DeviceAttestationChallenge(
+        activation_code_id=activation.id,
+        challenge_hash=hashlib.sha256(challenge_bytes).hexdigest(),
+        expires_at=now + timedelta(seconds=120),
+        created_at=now,
+    )
+    db.add(challenge)
+    db.commit()
+    return ActivationAttestationChallengeResponse(
+        challenge_id=challenge.id,
+        challenge_b64=base64.b64encode(challenge_bytes).decode("ascii"),
+        expires_at=challenge.expires_at,
+    )
+
+
 @app.post("/api/v1/activate", response_model=ActivateResponse)
 @limiter.limit("10/minute")
 def activate_device(
@@ -2444,23 +2498,80 @@ def activate_device(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
+    code_hash = hash_activation_code(body.activation_code, settings.activation_pepper_bytes)
+    activation_hint = db.scalar(select(ActivationCode).where(ActivationCode.code_hash == code_hash))
+    if activation_hint is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "INVALID_ACTIVATION_CODE", "message": "Activation code is invalid."})
+
     try:
         _, key_fingerprint = parse_and_validate_ec_p256_public_key(body.public_key_spki_b64)
         lock_device_key_policy(db, key_fingerprint)
         ensure_device_not_banned(db, key_fingerprint)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "INVALID_PUBLIC_KEY", "message": str(exc)},
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "INVALID_PUBLIC_KEY", "message": str(exc)}) from exc
 
-    code_hash = hash_activation_code(body.activation_code, settings.activation_pepper_bytes)
-    # Read only the immutable parent identifier first, then lock the Document
-    # before the ActivationCode. Global ban and code-issue flows use this same
-    # document -> activation-code order, avoiding a row-lock inversion.
-    activation_hint = db.scalar(
-        select(ActivationCode).where(ActivationCode.code_hash == code_hash)
+    prior_key_binding = db.scalar(
+        select(DeviceBinding).where(DeviceBinding.key_fingerprint == key_fingerprint)
+        .order_by(DeviceBinding.created_at.asc()).limit(1)
     )
+    key_attestation_status = "LEGACY_TRUSTED"
+    verified_key_security_level = "UNKNOWN"
+    if prior_key_binding is not None:
+        key_attestation_status = prior_key_binding.key_attestation_status
+        if key_attestation_status == "VERIFIED_TEE":
+            verified_key_security_level = "TEE"
+        elif key_attestation_status == "VERIFIED_STRONGBOX":
+            verified_key_security_level = "STRONGBOX"
+    elif settings.android_key_attestation_required:
+        if not settings.android_key_attestation_ready:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail={"code": "ATTESTATION_POLICY_NOT_READY", "message": "New device activation is blocked until the release app identity and signer digest are configured."})
+        if (
+            not body.attestation_challenge_id or not body.attestation_challenge_b64
+            or not body.attestation_certificate_chain_b64 or len(body.attestation_certificate_chain_b64) > 8
+            or any(not item or len(item) > 20_000 for item in body.attestation_certificate_chain_b64)
+        ):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "DEVICE_ATTESTATION_REQUIRED", "message": "This new device must provide a fresh Android Key Attestation chain."})
+        challenge_record = db.scalar(
+            select(DeviceAttestationChallenge).where(
+                DeviceAttestationChallenge.id == body.attestation_challenge_id,
+                DeviceAttestationChallenge.activation_code_id == activation_hint.id,
+            ).with_for_update().execution_options(populate_existing=True)
+        )
+        now_for_challenge = datetime.now(timezone.utc)
+        if challenge_record is None or challenge_record.is_consumed or ensure_utc(challenge_record.expires_at) <= now_for_challenge:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "ATTESTATION_CHALLENGE_INVALID", "message": "The challenge is missing, expired or already used. Request a new challenge."})
+        try:
+            challenge_bytes = base64.b64decode(body.attestation_challenge_b64, validate=True)
+        except ValueError as exc:
+            db.rollback()
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail={"code": "ATTESTATION_CHALLENGE_BYTES_INVALID", "message": "The challenge is malformed."}) from exc
+        if len(challenge_bytes) != 32 or not hmac.compare_digest(hashlib.sha256(challenge_bytes).hexdigest(), challenge_record.challenge_hash):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "ATTESTATION_CHALLENGE_MISMATCH", "message": "The provided challenge does not match the server-issued challenge."})
+        consumed = db.execute(
+            update(DeviceAttestationChallenge).where(
+                DeviceAttestationChallenge.id == challenge_record.id,
+                DeviceAttestationChallenge.is_consumed.is_(False),
+                DeviceAttestationChallenge.expires_at > now_for_challenge,
+            ).values(is_consumed=True)
+        )
+        if consumed.rowcount != 1:
+            db.rollback()
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "ATTESTATION_CHALLENGE_INVALID", "message": "The challenge has already been consumed."})
+        db.commit()
+        try:
+            key_attestation_status = verify_android_key_attestation(
+                certificate_chain_b64=body.attestation_certificate_chain_b64,
+                challenge_b64=body.attestation_challenge_b64,
+                public_key_spki_b64=body.public_key_spki_b64,
+                settings=settings,
+            )
+        except AndroidAttestationRejected as exc:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "DEVICE_ATTESTATION_REJECTED", "message": "Android Key Attestation verification failed; the device key was not registered."}) from exc
+        except AndroidAttestationUnavailable as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail={"code": "DEVICE_ATTESTATION_UNAVAILABLE", "message": "The trusted verifier or Google revocation service is unavailable; activation remains blocked."}) from exc
+        verified_key_security_level = "STRONGBOX" if key_attestation_status == "VERIFIED_STRONGBOX" else "TEE"
+
+    # Preserve the existing document -> activation-code lock order below.
     if activation_hint is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -2593,7 +2704,8 @@ def activate_device(
         public_key_spki_b64=body.public_key_spki_b64,
         key_fingerprint=key_fingerprint,
         key_algorithm=body.key_algorithm.strip(),
-        key_security_level=body.key_security_level,
+        key_security_level=verified_key_security_level,
+        key_attestation_status=key_attestation_status,
         device_label=body.device_label.strip(),
         is_revoked=recovery_pending,
         is_global_ban_recovery_pending=recovery_pending,
@@ -2601,6 +2713,15 @@ def activate_device(
         last_seen_at=now,
     )
     db.add(device)
+    if key_attestation_status.startswith("VERIFIED_"):
+        db.add(SecurityAuditEvent(
+            event_type="DEVICE_KEY_ATTESTATION_VERIFIED",
+            subject_type="device_binding",
+            subject_id=device.id,
+            key_fingerprint=key_fingerprint,
+            reason=f"Server verified Android Key Attestation: {key_attestation_status}.",
+            created_at=now,
+        ))
     db.add(SecurityAuditEvent(
         event_type="ACTIVATION_CODE_REDEEMED",
         subject_type="activation_code",

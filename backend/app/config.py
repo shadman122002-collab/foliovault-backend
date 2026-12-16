@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     OWNER_BOOTSTRAP_SECRET_HASH: Optional[str] = None
     OWNER_MFA_REQUIRED: bool = False
     OWNER_MFA_ENROLLMENT_SECRET: Optional[str] = None
+    ANDROID_KEY_ATTESTATION_REQUIRED: bool = False
+    ANDROID_KEY_ATTESTATION_PACKAGE_NAME: Optional[str] = None
+    ANDROID_KEY_ATTESTATION_SIGNER_SHA256: Optional[str] = None
+    ANDROID_KEY_ATTESTATION_MIN_VERSION: int = Field(default=1, ge=1, le=2_147_483_647)
+    ATTESTATION_VERIFIER_CLASSPATH: str = "/opt/foliovault-attestation/lib/*"
     MASTER_ENCRYPTION_KEY: Optional[str] = None
     ACTIVATION_HMAC_PEPPER: Optional[str] = None
     TOKEN_SIGNING_SECRET: Optional[str] = None
@@ -96,6 +101,26 @@ class Settings(BaseSettings):
     def owner_mfa_enrollment_secret(self) -> str | None:
         value = (self.OWNER_MFA_ENROLLMENT_SECRET or "").strip()
         return value if len(value) >= 32 else None
+
+    @property
+    def android_key_attestation_required(self) -> bool:
+        return self._is_production() or self.ANDROID_KEY_ATTESTATION_REQUIRED
+
+    @property
+    def android_key_attestation_package_name(self) -> str | None:
+        value = (self.ANDROID_KEY_ATTESTATION_PACKAGE_NAME or "").strip()
+        return value or None
+
+    @property
+    def android_key_attestation_signer_bytes(self) -> bytes | None:
+        value = (self.ANDROID_KEY_ATTESTATION_SIGNER_SHA256 or "").strip()
+        if len(value) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in value):
+            return None
+        return bytes.fromhex(value)
+
+    @property
+    def android_key_attestation_ready(self) -> bool:
+        return self.android_key_attestation_package_name is not None and self.android_key_attestation_signer_bytes is not None
 
     @property
     def rate_limiting_enabled(self) -> bool:
