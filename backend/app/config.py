@@ -81,6 +81,13 @@ class Settings(BaseSettings):
     def _is_production(self) -> bool:
         return self.ENV.strip().lower() == "production"
 
+    @property
+    def rate_limiting_enabled(self) -> bool:
+        # Rate limiting may be disabled for isolated test suites, but a
+        # production environment must never be able to turn it off through
+        # an environment-variable mistake.
+        return self._is_production() or self.RATE_LIMIT_ENABLED
+
     def validated_storage_backend(self) -> str:
         """Return the configured storage backend or fail closed for invalid production settings."""
         backend = self.STORAGE_BACKEND.strip().lower()
