@@ -450,7 +450,15 @@ class FolioVaultUiAcceptanceInstrumentedTest {
                 ownerState = sampleOwnerState(),
                 recipientState = sampleRecipientState(),
             )
-            scenario.onActivity { activity -> activity.window.decorView.requestFocus() }
+            scenario.onActivity { activity ->
+                val contentRoot = activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                val composeHost = contentRoot.getChildAt(0)
+                composeHost.isFocusableInTouchMode = true
+                assertTrue(
+                    "The Compose host must accept hardware-keyboard focus before Tab traversal.",
+                    composeHost.requestFocus(),
+                )
+            }
             injectKey(KeyEvent.KEYCODE_TAB)
             val firstFocus = focusedControlLabel()
             assertTrue("First Tab did not focus a named interactive control.", !firstFocus.isNullOrBlank())
@@ -1085,30 +1093,56 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     private fun captureDisplay(name: String) {
         require(name.matches(Regex("[a-z0-9-]+")))
         val bitmap = instrumentation.uiAutomation.takeScreenshot()
-        try {
+        val png = try {
             val output = ByteArrayOutputStream()
             assertTrue(
                 "Could not encode the $name emulator display screenshot.",
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, output),
             )
-            val png = output.toByteArray()
-            assertTrue("$name screenshot is unexpectedly small.", png.size >= 1_024)
-            val signature = byteArrayOf(
-                0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
-            )
-            assertTrue("$name screenshot has an invalid PNG signature.", png.copyOfRange(0, 8).contentEquals(signature))
+            output.toByteArray().also { bytes ->
+                assertTrue("$name screenshot is unexpectedly small.", bytes.size >= 1_024)
+                val signature = byteArrayOf(
+                    0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+                )
+                assertTrue(
+                    "$name screenshot has an invalid PNG signature.",
+                    bytes.copyOfRange(0, 8).contentEquals(signature),
+                )
+            }
         } finally {
             bitmap.recycle()
         }
 
-        // /data/local/tmp is shared with the adb shell identity and survives
-        // target-app instrumentation teardown/uninstall. Public Downloads was
-        // observed empty by the host adb pull despite successful in-test stat.
+        // Export the exact UiAutomation bitmap bytes through the shell identity.
+        // This avoids screencap filename handling creating directory entries
+        // that adb pull cannot treat as PNG files on Android 16.
         val remoteDirectory = "/data/local/tmp/foliovault-ui-acceptance"
         val remotePath = "$remoteDirectory/$name.png"
-        readShellOutput("mkdir -p $remoteDirectory && screencap -p $remotePath")
-        val byteCount = readShellOutput("stat -c %s $remotePath").trim().toLongOrNull() ?: 0L
-        assertTrue("$name screen capture was not exported from the emulator.", byteCount >= 1_024L)
+        val prepared = readShellOutput(
+            "mkdir -p '$remoteDirectory' && rm -f '$remotePath' && test -d '$remoteDirectory' && echo READY",
+        )
+        assertTrue("$name screenshot directory could not be prepared.", prepared.trim() == "READY")
+
+        val pipes = instrumentation.uiAutomation.executeShellCommandRwe("cat > '$remotePath'")
+        assertTrue("$name screenshot export did not provide all shell streams.", pipes.size == 3)
+        try {
+            android.os.ParcelFileDescriptor.AutoCloseOutputStream(pipes[0]).use { sink ->
+                sink.write(png)
+            }
+            val stdout = android.os.ParcelFileDescriptor.AutoCloseInputStream(pipes[1])
+                .use { it.readBytes().decodeToString() }
+            val stderr = android.os.ParcelFileDescriptor.AutoCloseInputStream(pipes[2])
+                .use { it.readBytes().decodeToString() }
+            assertTrue("$name screenshot export wrote unexpected stdout: $stdout", stdout.isBlank())
+            assertTrue("$name screenshot export failed: $stderr", stderr.isBlank())
+        } finally {
+            pipes.forEach { descriptor -> runCatching { descriptor.close() } }
+        }
+
+        val fileCheck = readShellOutput("[ -f '$remotePath' ] && echo FILE_OK || echo NOT_A_FILE")
+        assertTrue("$name screenshot path is not a regular file.", fileCheck.trim() == "FILE_OK")
+        val byteCount = readShellOutput("stat -c %s '$remotePath'").trim().toLongOrNull() ?: 0L
+        assertTrue("$name screenshot export changed or truncated the PNG bytes.", byteCount == png.size.toLong())
     }
 
     private fun readShellOutput(command: String): String {
