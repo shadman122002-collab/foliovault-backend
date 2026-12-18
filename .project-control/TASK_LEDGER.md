@@ -6,7 +6,7 @@ A task may move to `VERIFIED` only when its acceptance evidence is linked. A CI 
 
 | ID | Workstream | Current status | Acceptance evidence / next action |
 |---|---|---|---|
-| FV-CTRL-001 | Persistent project-control workspace | IN_PROGRESS | Create and verify all files in this directory; then read them back from the branch. |
+| FV-CTRL-001 | Persistent project-control workspace | VERIFIED | Read-only `.project-control/` directory listing + content read-back on 18 Dec 2026 confirmed all five files: README, DECISION_LOG, RESOURCE_REGISTER, TASK_LEDGER, SESSION_HANDOFF. Blob SHAs: d4421b4beb992e9f685cb0018ec5ee2f3b85785c, eade88040a1bded7fa4b5d25562fa32e158f9288, 0c2f5744dcf2f6f4ec9743017646e6f59b2664e8, 89283b8cf531d5d899bef974534fb5a6489400cf, 12a71c17e26b31a7f21fe8ae196d7be5964d764b. |
 | FV-RES-001 | Inspect design/UI source materials | DEFERRED | Preserve original Library materials as archive; do not inspect for current implementation or use them as design authority until the later UI phase. |
 | FV-RES-002 | Inspect old UI reference images | DEFERRED | No old appearance/design reference may be followed or reused. Reassess only if user supplies a new design direction for the later UI phase. |
 | FV-RES-003 | Inspect FAV / appearance assets | DEFERRED | No appearance work in current phase; do not use prior appearance references as design authority. |
