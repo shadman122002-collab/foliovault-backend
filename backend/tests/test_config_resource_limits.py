@@ -219,3 +219,48 @@ def test_production_secret_placeholder_is_rejected_case_insensitively(placeholde
     settings = Settings(_env_file=None, ENV="production", TOKEN_SIGNING_SECRET=placeholder)
     with pytest.raises(ValueError, match="TOKEN_SIGNING_SECRET must be configured"):
         settings.token_signing_secret
+
+
+def test_owner_bootstrap_configuration_rejects_malformed_argon2_hash():
+    from app.security import validate_owner_bootstrap_configuration
+
+    settings = Settings(
+        _env_file=None,
+        OWNER_BOOTSTRAP_SECRET_HASH="not-an-argon2-encoded-hash",
+    )
+    with pytest.raises(RuntimeError, match="valid encoded Argon2 hash"):
+        validate_owner_bootstrap_configuration(settings)
+
+
+def test_production_owner_bootstrap_passphrase_requires_minimum_length():
+    from app.security import validate_owner_bootstrap_configuration
+
+    settings = Settings(
+        _env_file=None,
+        ENV="production",
+        OWNER_BOOTSTRAP_SECRET="too-short",
+    )
+    with pytest.raises(RuntimeError, match="at least 12 characters"):
+        validate_owner_bootstrap_configuration(settings)
+
+
+def test_production_owner_bootstrap_passphrase_accepts_long_passphrase():
+    from app.security import validate_owner_bootstrap_configuration
+
+    settings = Settings(
+        _env_file=None,
+        ENV="production",
+        OWNER_BOOTSTRAP_SECRET="Owner-Bootstrap-Passphrase-2026!",
+    )
+    validate_owner_bootstrap_configuration(settings)
+
+
+def test_owner_bootstrap_configuration_accepts_a_valid_argon2_hash():
+    from app.crypto import hash_owner_secret
+    from app.security import validate_owner_bootstrap_configuration
+
+    settings = Settings(
+        _env_file=None,
+        OWNER_BOOTSTRAP_SECRET_HASH=hash_owner_secret("Owner-Bootstrap-Passphrase-2026!"),
+    )
+    validate_owner_bootstrap_configuration(settings)

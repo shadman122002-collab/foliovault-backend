@@ -1,4 +1,7 @@
 from dataclasses import dataclass
+
+from argon2 import extract_parameters
+from argon2.exceptions import InvalidHashError
 import hashlib
 from datetime import datetime, timedelta, timezone
 import re
@@ -116,6 +119,20 @@ class AuthorizedOwnerContext:
     session: OwnerSession
 
 
+def validate_owner_bootstrap_configuration(settings: Settings) -> None:
+    """Validate one-time bootstrap inputs before creating the initial Owner credential."""
+    env_hash = (settings.OWNER_BOOTSTRAP_SECRET_HASH or "").strip()
+    env_plain = (settings.OWNER_BOOTSTRAP_SECRET or "").strip()
+
+    if env_hash:
+        try:
+            extract_parameters(env_hash)
+        except (InvalidHashError, ValueError) as exc:
+            raise RuntimeError("OWNER_BOOTSTRAP_SECRET_HASH must be a valid encoded Argon2 hash.") from exc
+    elif env_plain and settings._is_production() and len(env_plain) < 12:
+        raise RuntimeError("OWNER_BOOTSTRAP_SECRET must contain at least 12 characters in production.")
+
+
 def ensure_owner_bootstrap_if_empty(db: Session, settings: Settings) -> OwnerCredential | None:
     """Bootstraps version=1 ONLY when owner_credentials has zero rows; never overwrites DB state."""
     existing_count = db.scalar(select(func.count()).select_from(OwnerCredential)) or 0
@@ -126,6 +143,7 @@ def ensure_owner_bootstrap_if_empty(db: Session, settings: Settings) -> OwnerCre
             .order_by(OwnerCredential.version.desc())
         )
 
+    validate_owner_bootstrap_configuration(settings)
     env_hash = (settings.OWNER_BOOTSTRAP_SECRET_HASH or "").strip()
     env_plain = (settings.OWNER_BOOTSTRAP_SECRET or "").strip()
 
