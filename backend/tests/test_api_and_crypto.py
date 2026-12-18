@@ -4091,6 +4091,72 @@ def test_revoked_registered_key_activation_challenge_remains_proof_only(monkeypa
         get_settings.cache_clear()
 
 
+
+
+def test_attestation_activation_rejects_expired_challenge_without_consuming_it(monkeypatch):
+    _configure_android_attestation_for_test(monkeypatch)
+    verifier_calls = {"count": 0}
+
+    def verifier_must_not_run(**kwargs):
+        verifier_calls["count"] += 1
+        return "VERIFIED_TEE"
+
+    monkeypatch.setattr(main_module, "verify_android_key_attestation", verifier_must_not_run)
+    try:
+        with TestClient(app) as client:
+            owner_token = _owner_login(client)
+            _, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+            payload, challenge, _ = _attested_activation_request(client, owner_token, activation_code)
+            with SessionLocal() as db:
+                saved = db.get(DeviceAttestationChallenge, challenge["challenge_id"])
+                assert saved is not None and saved.is_consumed is False
+                saved.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+                db.commit()
+
+            response = client.post("/api/v1/activate", json=payload)
+            assert response.status_code == 409
+            assert response.json()["detail"]["code"] == "ATTESTATION_CHALLENGE_INVALID"
+            assert verifier_calls["count"] == 0
+            with SessionLocal() as db:
+                saved = db.get(DeviceAttestationChallenge, challenge["challenge_id"])
+                assert saved is not None and saved.is_consumed is False
+                assert (db.scalar(select(func.count(DeviceBinding.id))) or 0) == 0
+    finally:
+        get_settings.cache_clear()
+
+
+def test_attestation_challenge_bytes_mismatch_is_rejected_before_verifier(monkeypatch):
+    _configure_android_attestation_for_test(monkeypatch)
+    verifier_calls = {"count": 0}
+
+    def verifier_must_not_run(**kwargs):
+        verifier_calls["count"] += 1
+        return "VERIFIED_TEE"
+
+    monkeypatch.setattr(main_module, "verify_android_key_attestation", verifier_must_not_run)
+    try:
+        with TestClient(app) as client:
+            owner_token = _owner_login(client)
+            _, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+            payload, challenge, private_key = _attested_activation_request(client, owner_token, activation_code)
+            substituted_challenge = bytes([0xA5]) * 32
+            payload["attestation_challenge_b64"] = base64.b64encode(substituted_challenge).decode("ascii")
+            payload["attestation_proof_signature_b64"] = base64.b64encode(
+                private_key.sign(substituted_challenge, ec.ECDSA(hashes.SHA256()))
+            ).decode("ascii")
+
+            response = client.post("/api/v1/activate", json=payload)
+            assert response.status_code == 403
+            assert response.json()["detail"]["code"] == "ATTESTATION_CHALLENGE_MISMATCH"
+            assert verifier_calls["count"] == 0
+            with SessionLocal() as db:
+                saved = db.get(DeviceAttestationChallenge, challenge["challenge_id"])
+                assert saved is not None and saved.is_consumed is False
+                assert (db.scalar(select(func.count(DeviceBinding.id))) or 0) == 0
+    finally:
+        get_settings.cache_clear()
+
+
 def test_activation_challenge_rejects_active_global_device_ban(monkeypatch):
     _configure_android_attestation_for_test(monkeypatch)
     try:
