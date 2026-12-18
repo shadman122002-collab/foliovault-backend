@@ -4982,3 +4982,42 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - No PR merge, deployment, Neon migration/data write, secret provisioning/change, production action, release signing, object-storage mutation or physical-device/independent-security acceptance was performed.
 - Existing permissions and user-supplied release identity remain hard boundaries. Do not invent the final application ID or signer digest, request or expose secret material in chat, or claim physical/third-party acceptance without evidence.
 - Next action remains WS1-only until its current-source validation, migration rehearsal and separately gated staging/security/release acceptances are resolved; after WS1 acceptance, continue directly through WS2–WS9 in order.
+
+
+## 19 December 2026 — WS1 attestation-verifier response-contract hardening and Run #551
+
+### Scope and source inspection
+
+- Continued within WS1 — Authentication and Account Security — using the canonical account shadman122008, repository shadman122008/foliovault-backend, and working branch work/folio-ui-source-completion-20261209.
+- Re-read the current backend attestation boundary and supporting implementation: backend/app/attestation_verifier.py, backend/tests/test_attestation_verifier.py, backend/attestation-verifier/src/main/kotlin/com/foliovault/attestation/Main.kt, its pinned Google verifier integration tests and fixture setup, backend/Dockerfile, backend/app/config.py, migration 0020_android_key_attestation, and the Android DeviceKeyManager.kt, AttestationRecoveryPolicy.kt and relevant VaultRepository.kt activation/recovery paths.
+- Existing design inspected: a server-issued, one-use 32-byte challenge; configured maximum 120-second lifetime; activation/attestation challenge binding; challenge expiry checked again at atomic consumption; strict application package and signing-certificate identity; pinned Google trust anchors and online revocation provider; locked and verified boot; TEE/StrongBox-only acceptance; byte-for-byte match between attested public SPKI and submitted signing key; Android Keystore key-preservation and fail-closed recovery behavior. This was source inspection, not a fresh build, runtime or physical-handset result.
+
+### Defect and correction
+
+- The Python subprocess adapter parsed verifier output using json.loads and only annotated the result as a dictionary. Python annotations do not enforce runtime JSON types. A valid JSON array/scalar/null could therefore reach .get() and raise AttributeError; an array/object in key_attestation_status could raise TypeError during membership testing. These outputs could not establish successful attestation, but did not follow the adapter's deliberate AndroidAttestationUnavailable / AndroidAttestationRejected failure contract.
+- Updated backend/app/attestation_verifier.py to require a JSON object, exact boolean types for both accepted and unavailable, and a string-valued security level explicitly equal to VERIFIED_TEE or VERIFIED_STRONGBOX before decoding or comparing the attested key. Invalid response structure maps to unavailable; a malformed/unapproved security level maps to rejected. No trust rule was relaxed.
+- Added tests to backend/tests/test_attestation_verifier.py for array, null, string, non-boolean accepted, missing unavailable flag, and non-string security level replies.
+
+### Commits and exact validation result
+
+- Adapter implementation commit: 06590da2aa4482d691ecaf50870a11111c8c9810 (blob 80cb14b30ee17c170e89f3dd2f34ed016e4d503e).
+- Regression test commit and current branch head: fd9d0fd794269087a35bfa071c3f8b6c067aa592 (test blob 69b80f1ff2a02b62644987bf6c6cfd81147f91ff).
+- Main Validation #551 / run 50372645868 was triggered on exact test commit fd9d0fd794269087a35bfa071c3f8b6c067aa592. Android job 155403306758, backend SQLite/Docker job 155403307386, and PostgreSQL 18 job 155403307342 all ended before runner allocation: runner_id=0, empty runner name, zero steps and no log URLs. The Android security-runtime lane was skipped; UI/Gate 3 was skipped by its current workstream policy. No source tests, build or lint steps executed. This is a GitHub hosted-runner allocation failure, not a test failure and not a pass. Keep both the adapter correction and its new tests IMPLEMENTED_UNVERIFIED.
+- Run #550 / 50372635099 on implementation commit 06590da2aa4482d691ecaf50870a11111c8c9810 was cancelled when the test commit was pushed; it is not validation evidence.
+- Last full core CI pass remains Main Validation #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. It does not validate the later challenge-TTL, adapter, Owner-MFA expiry, challenge TOCTOU or this JSON response-contract change. Do not retry unchanged hosted-runner jobs absent new runner evidence.
+
+### Gate state and boundaries
+
+- WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED in the user's required order. No UI redesign or AI integration was started.
+- Still open: executing current-head backend/Android verification; actual Alembic 0016→0020 rehearsal on the isolated Neon restore branch; authorized staging source/configuration reconciliation and current-source API/private-storage E2E; secure Owner MFA bootstrap-secret provisioning and live tests; approved production application ID and actual release signing-certificate SHA-256; live Google certificate revocation plus supported physical-device TEE/StrongBox acceptance; independent security assessment/remediation/retest; release-key custody/signing and final physical-device acceptance.
+- The isolated Neon rehearsal branch remains a prepared target only; the prior recorded read-only revision is 0015_capture_policy_state. No migration was applied in this continuation. Render source/configuration, deployment, environment secrets and storage were not changed.
+- No PR merge, main update, staging/production deployment, database SQL write/migration, secret provisioning/change, object-storage operation, signing-key generation/rotation, release signing, production action or destructive operation occurred.
+- Exact next task: continue WS1-only with independent read-only/source-level review and focused security regressions that need no external credentials or physical device; resume exact-head CI only after a genuinely executable runner is available. Keep WS2–WS9 blocked behind WS1 acceptance.
+
+### Current repository checkpoint
+
+- PR #8: Open / Draft / Unmerged.
+- Base main: 0a725c339863fe0894871da14d546380b64aba87.
+- Working branch: work/folio-ui-source-completion-20261209.
+- Branch head at this record append: fd9d0fd794269087a35bfa071c3f8b6c067aa592.
+- Canonical repository: shadman122008/foliovault-backend.
