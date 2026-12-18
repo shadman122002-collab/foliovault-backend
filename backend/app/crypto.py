@@ -9,7 +9,7 @@ from urllib.parse import quote
 import uuid
 
 from argon2 import PasswordHasher
-from argon2.exceptions import InvalidHashError, VerifyMismatchError
+from argon2.exceptions import InvalidHashError, VerificationError
 from cryptography.exceptions import InvalidSignature, InvalidTag
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -117,7 +117,7 @@ def hash_owner_secret(secret: str) -> str:
 def verify_owner_secret(secret: str, stored_hash: str) -> bool:
     try:
         return _ARGON2.verify(stored_hash, secret)
-    except (VerifyMismatchError, InvalidHashError):
+    except (VerificationError, InvalidHashError):
         return False
 
 

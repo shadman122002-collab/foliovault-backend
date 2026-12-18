@@ -4301,3 +4301,13 @@ def test_activation_challenge_rejects_active_global_device_ban(monkeypatch):
                 ) == 0
     finally:
         get_settings.cache_clear()
+
+
+def test_verify_owner_secret_fails_closed_on_argon2_verification_error(monkeypatch):
+    from argon2.exceptions import VerificationError
+
+    def reject_corrupt_hash(*_args, **_kwargs):
+        raise VerificationError("argon2 verification failed")
+
+    monkeypatch.setattr("app.crypto._ARGON2.verify", reject_corrupt_hash)
+    assert verify_owner_secret("candidate", "$argon2id$v=19$corrupt") is False
