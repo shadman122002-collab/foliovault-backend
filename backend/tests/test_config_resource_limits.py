@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.config import Settings
+from app.config import Settings, validate_owner_mfa_enrollment_bootstrap
 
 
 @pytest.mark.parametrize(
@@ -90,3 +90,24 @@ def test_owner_mfa_enrollment_secret_requires_at_least_32_characters():
         _env_file=None,
         OWNER_MFA_ENROLLMENT_SECRET="0123456789abcdef0123456789abcdef",
     ).owner_mfa_enrollment_secret == "0123456789abcdef0123456789abcdef"
+
+
+@pytest.mark.parametrize("secret", [None, "too-short"])
+def test_mandatory_owner_mfa_prevents_startup_without_valid_enrollment_bootstrap(secret):
+    settings = Settings(
+        _env_file=None,
+        ENV="production",
+        OWNER_MFA_ENROLLMENT_SECRET=secret,
+    )
+    with pytest.raises(RuntimeError, match="OWNER_MFA_ENROLLMENT_SECRET"):
+        validate_owner_mfa_enrollment_bootstrap(settings, mfa_enabled=False)
+
+
+def test_enrolled_owner_can_start_without_enrollment_bootstrap_secret():
+    settings = Settings(_env_file=None, ENV="production")
+    validate_owner_mfa_enrollment_bootstrap(settings, mfa_enabled=True)
+
+
+def test_optional_owner_mfa_does_not_require_enrollment_bootstrap_secret():
+    settings = Settings(_env_file=None, ENV="development", OWNER_MFA_REQUIRED=False)
+    validate_owner_mfa_enrollment_bootstrap(settings, mfa_enabled=False)

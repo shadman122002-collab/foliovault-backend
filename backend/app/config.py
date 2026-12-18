@@ -167,6 +167,14 @@ class Settings(BaseSettings):
         return self._require_secret("TOKEN_SIGNING_SECRET", self.TOKEN_SIGNING_SECRET)
 
 
+def validate_owner_mfa_enrollment_bootstrap(settings: Settings, *, mfa_enabled: bool) -> None:
+    """Fail startup when mandatory Owner MFA cannot be enrolled by an existing Owner."""
+    if settings.owner_mfa_required and not mfa_enabled and settings.owner_mfa_enrollment_secret is None:
+        raise RuntimeError(
+            "OWNER_MFA_ENROLLMENT_SECRET must be provisioned before startup while mandatory Owner MFA is not enrolled."
+        )
+
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

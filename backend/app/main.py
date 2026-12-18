@@ -17,7 +17,7 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.config import Settings, get_settings
+from app.config import Settings, get_settings, validate_owner_mfa_enrollment_bootstrap
 from app.activation_policy import document_recovery_fingerprint_or_raise
 from app.crypto import (
     build_challenge_signing_payload,
@@ -492,6 +492,11 @@ async def lifespan(_: FastAPI):
             raise RuntimeError(
                 "No active Owner Console credential exists. Configure OWNER_BOOTSTRAP_SECRET "
                 "for first startup or verify the existing owner credential in PostgreSQL."
+            )
+        if owner_credential is not None:
+            validate_owner_mfa_enrollment_bootstrap(
+                settings,
+                mfa_enabled=owner_credential.mfa_enabled,
             )
     yield
 
