@@ -840,3 +840,32 @@ No source code was changed in the 18 December audit. No merge, deployment, Rende
 - PR #8 remains **Open / Draft / Unmerged**. Current documentation updates are documentation-only descendants of the tested source commit. `main` remains at `0a725c339863fe0894871da14d546380b64aba87`.
 - **Still not accepted / external WS1 gates:** confirm approved production application ID and actual release-signer SHA-256; physical supported handset TEE/StrongBox attestation; live certificate-revocation verification using final package/signer identity; authorised Render/Neon staging reconciliation and live app/API/storage E2E; provision Owner MFA enrollment secret in the intended environment and complete live MFA/session/activation/expiry/renewal/recovery acceptance; independent security assessment, remediation and retest; release-key custody/signing and final physical-device acceptance.
 - No PR merge, `main` update, production deployment, live Neon migration/data write, Render configuration mutation, production secret mutation, storage-object operation, production signing-key generation/rotation, or release action occurred. Continue **WS1 only**; UI/design and WS2–WS9 remain suspended.
+
+
+## 18 December 2026 — Read-only Render and Neon staging reconciliation discovery
+
+**Scope:** metadata and one read-only SQL SELECT only. No service, environment variable, database row, schema, secret, deployment, or storage object was changed.
+
+### Render workspace and service lineage
+
+- Render exposes one workspace to this connection: **My Workspace**, workspace ID `tea-dc5v5uei0phs73f8njjg`. The FolioVault services were discovered in that workspace; no repeat workspace-selection question is needed for read-only inspection.
+- `foliovault-staging-api` (`srv-dc6h3ou1egvs73f4112g`) is configured for repository URL `https://github.com/SH55052/foliovault-backend`, branch `feature/chat-ai-foundation`, `autoDeploy=no`, Free plan, Ohio, no configured health-check path, rootDir empty, Docker context `backend`, Dockerfile `Dockerfile`.
+- `foliovault-staging-test-api` (`srv-dc6h42p7lnhs73f56ajg`) uses the same repository URL and branch `feature/chat-ai-foundation`, `autoDeploy=no`, Free plan, Ohio, no configured health-check path, rootDir empty, Docker context `backend`, Dockerfile path `backend/Dockerfile`.
+- `foliovault-api` (`srv-dc5v9ek9v7es73c57of0`; production-named service) is configured for the same repository URL but branch `feature/multi-recipient-grants`, `autoDeploy=no`, Free plan, Oregon, rootDir `backend`, Docker context `.`, Dockerfile `./Dockerfile`, health-check path `/api/v1/health`.
+- GitHub resolves the `SH55052/foliovault-backend` URL to the same repository ID `1476442292`, now canonically named `shadman122008/foliovault-backend`. The issue is therefore not a different repository ID; Render's configured branches are old feature branches rather than the current PR #8 working branch `work/folio-ui-source-completion-20261209`.
+- All three services have auto-deploy disabled. Render's service-event and deploy-list queries returned no usable event/deploy rows in this inspection, so no currently running deployment commit is asserted.
+- Read-only per-service environment-variable name lists were inspected without retrieving values. The directly attached key lists do not include `OWNER_MFA_ENROLLMENT_SECRET`, `ANDROID_KEY_ATTESTATION_PACKAGE_NAME`, or `ANDROID_KEY_ATTESTATION_SIGNER_SHA256`. Render's tool explicitly omits variables inherited from linked environment groups, so this observation is **not proof** that the values are absent from all effective service configuration. Do not expose or change secret values during this audit.
+
+### Neon lineage and staging revision
+
+- Neon organization: `Shadman`, free plan, ID `org-rapid-boat-57126910`.
+- Staging project: `foliovault-staging`, ID `calm-wind-67639945`, PostgreSQL 18, AWS `us-east-2`. Its default `staging` branch is `br-quiet-wave-bdrn6bir`, state `ready`; database name `foliovault`, owner `foliovault_owner`.
+- Read-only query `SELECT version_num FROM alembic_version;` returned exactly `0015_capture_policy_state`. The validated source SQLite/PostgreSQL migration chain reaches `0020_android_key_attestation`; staging is five forward revisions behind and has not been migrated by this audit.
+- Separate Neon project `foliovault`, ID `cool-mouse-92330544`, has its `production` default branch `br-mute-moon-bd1hilky` archived. Its `folio-release-staging-2026-11-30` child branch is also archived. This is branch metadata only; no production data was queried or changed.
+
+### Concrete implications and next gate
+
+- Current PR #8 source is **not configured as the source branch** for either Render staging service. Auto-deploy is off, and the staging API has no health-check path. Current-source staging E2E cannot be claimed from the current configuration.
+- Neon staging is at revision `0015`, while candidate source expects revision `0020`. The forward migration and reconciliation require a separately approved staging migration; this audit deliberately did not apply it.
+- Before staging acceptance: reconcile service Docker context/Dockerfile settings against the repository layout; approve and plan the intended staging source branch; set/verify the health endpoint; verify effective environment-group plus service variables (without disclosing secrets); review the `0015 → 0020` migration against live staging state; then obtain explicit approval before any deploy or migration. Run current-source app/API/storage E2E only after the staging target is made consistent.
+- The production-named Render service and archived Neon production branch remain untouched. PR #8 remains Open / Draft / Unmerged; `main` remains unchanged. Continue WS1 only; UI/design and WS2–WS9 remain suspended.
