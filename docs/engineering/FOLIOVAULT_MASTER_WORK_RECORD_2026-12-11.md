@@ -4486,3 +4486,23 @@ The pre-delete lookup of the existing device key in `VaultRepository.kt` current
 7. Release-key custody/signing and final physical acceptance.
 
 No main merge/change, Render service/configuration/deploy mutation, Neon unarchive/migration/data write, secret mutation, storage-object action, production signing-key generation/rotation, or release action occurred. Continue WS1 only.
+
+## 18 December 2026 — WS1 acceptance evidence update
+
+### Validation #525 (source commit 8c876ba)
+- SQLite backend: **153 passed, 7 skipped**.
+- PostgreSQL 18 backend: **160 passed**.
+- SQLite and PostgreSQL migration chains: pass through `0020_android_key_attestation`.
+- Production Docker build/boot and API health check: pass.
+- Android lint, Robolectric, Android-test Kotlin compilation and Debug APK assembly: pass.
+- Dedicated Android 16 `android-security-runtime` process-death job: **success**. The seed instrumentation returned `OK (1 test)`; after force-stop without uninstall or clear-data, target/instrumentation packages and the 2,456-byte encrypted DataStore file remained present; fresh-process verification returned `OK (1 test)`.
+- The generic Android 16 connected instrumentation job was still running at this update. It includes Android Keystore crypto checks and UI screenshot acceptance tests. Do not treat that combined job as a visual/UI sign-off. Overall #525 remains in progress until its terminal result.
+
+### Source-level checks
+- `DeviceKeyManager.kt` now creates a P-256 Android Keystore key with `KeyGenParameterSpec.setAttestationChallenge(challenge)`, retrieves its certificate chain and derives the local security classification from `KeyInfo`. The backend verifier validates the chain and challenge; client-reported hardware labels do not establish trust.
+- Backend challenge route review: existing/revoked trusted binding path remains proof-only; a banned key fingerprint is denied by `ensure_device_not_banned()` before challenge issuance. Explicit route-level regression tests for a revoked prior binding and the Global-Ban attestation-challenge denial are missing and queued.
+- One cancellation edge remains: the pre-delete existing-key lookup in `VaultRepository.kt` catches broad `Exception` without first rethrowing `CancellationException`. Fix with the two missing backend regression tests after #525 reaches terminal status, then rerun core validation and the security-only Android 16 process-death job. Do not trigger generic UI screenshot acceptance on that follow-up commit.
+
+### Scope / external gates
+PR #8 remains Open/Draft/Unmerged. Documentation-only records advanced after source head `8c876ba...`; no source changes after the validated source head yet. Render's three services still point to the legacy `SH55052/foliovault-backend` feature branches; no Render Postgres/project was found. Neon staging was previously identified at 0015 versus source 0020. No deployment/configuration change or migration/data write occurred.
+Remaining: approved package/signer identity; physical TEE/StrongBox acceptance; live certificate revocation with the final identity; authorized staging and current-source app/API/storage E2E; separate Owner MFA enrollment secret and live acceptance; independent security assessment/retest; release signing/custody and physical acceptance. No merge, production deployment, migration, secret mutation or signing-key rotation.
