@@ -478,6 +478,8 @@ class VaultRepository(
                 // is unregistered. Ask for a challenge using the original public key.
                 val existingForReplacement = try {
                     keyManager.getExistingDeviceKeyIfPresent()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (_: Exception) {
                     return@withContext VaultResult.Failure(
                         "PENDING_ATTESTATION_KEY_UNAVAILABLE",

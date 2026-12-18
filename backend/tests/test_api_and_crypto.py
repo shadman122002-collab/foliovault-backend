@@ -4020,3 +4020,115 @@ def test_lost_global_ban_recovery_response_keeps_binding_revoked(monkeypatch):
                 ) or 0) == 0
     finally:
         get_settings.cache_clear()
+
+
+def test_revoked_registered_key_activation_challenge_remains_proof_only(monkeypatch):
+    _configure_android_attestation_for_test(monkeypatch)
+    try:
+        with TestClient(app) as client:
+            owner_token = _owner_login(client)
+            _, original_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+            _, original_public_key = _generate_ec_keypair()
+            _, fingerprint = main_module.parse_and_validate_ec_p256_public_key(original_public_key)
+            now = datetime.now(timezone.utc)
+
+            # Seed an already-registered identity whose document grant has been
+            # revoked. The new activation code must prove possession of this key;
+            # it must never be treated as a first-time key eligible for re-attestation.
+            with SessionLocal() as db:
+                original_activation = db.scalar(
+                    select(ActivationCode).where(
+                        ActivationCode.code_hash == main_module.hash_activation_code(
+                            original_code, get_settings().activation_pepper_bytes
+                        )
+                    )
+                )
+                assert original_activation is not None
+                original_activation.is_consumed = True
+                original_activation.consumed_at = now
+                db.add(DeviceBinding(
+                    document_id=original_activation.document_id,
+                    activation_code_id=original_activation.id,
+                    activation_ref=original_activation.activation_ref,
+                    public_key_spki_b64=original_public_key,
+                    key_fingerprint=fingerprint,
+                    key_algorithm="EC_P256_SHA256",
+                    key_security_level="TEE",
+                    key_attestation_status="VERIFIED_TEE",
+                    device_label="Previously registered, revoked key",
+                    is_revoked=True,
+                    revoked_at=now,
+                ))
+                db.commit()
+
+            _, replacement_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+            challenge_response = client.post(
+                "/api/v1/activate/challenge",
+                json={
+                    "activation_code": replacement_code,
+                    "public_key_spki_b64": original_public_key,
+                },
+            )
+            assert challenge_response.status_code == 200, challenge_response.text
+            challenge = challenge_response.json()
+            assert challenge["required"] is True
+            assert challenge["proof_only"] is True
+            assert challenge["challenge_id"]
+            assert len(base64.b64decode(challenge["challenge_b64"], validate=True)) == 32
+
+            with SessionLocal() as db:
+                challenge_row = db.get(DeviceAttestationChallenge, challenge["challenge_id"])
+                assert challenge_row is not None
+                assert challenge_row.is_consumed is False
+                original = db.scalar(
+                    select(DeviceBinding).where(DeviceBinding.key_fingerprint == fingerprint)
+                )
+                assert original is not None and original.is_revoked is True
+    finally:
+        get_settings.cache_clear()
+
+
+def test_activation_challenge_rejects_active_global_device_ban(monkeypatch):
+    _configure_android_attestation_for_test(monkeypatch)
+    try:
+        with TestClient(app) as client:
+            owner_token = _owner_login(client)
+            _, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+            _, public_key = _generate_ec_keypair()
+            _, fingerprint = main_module.parse_and_validate_ec_p256_public_key(public_key)
+
+            with SessionLocal() as db:
+                db.add(GlobalDeviceBan(
+                    key_fingerprint=fingerprint,
+                    reason="Activation challenge regression fixture",
+                    banned_at=datetime.now(timezone.utc),
+                ))
+                activation = db.scalar(
+                    select(ActivationCode).where(
+                        ActivationCode.code_hash == main_module.hash_activation_code(
+                            activation_code, get_settings().activation_pepper_bytes
+                        )
+                    )
+                )
+                assert activation is not None
+                activation_id = activation.id
+                db.commit()
+
+            response = client.post(
+                "/api/v1/activate/challenge",
+                json={
+                    "activation_code": activation_code,
+                    "public_key_spki_b64": public_key,
+                },
+            )
+            assert response.status_code == 403
+            assert response.json()["detail"]["code"] == "DEVICE_POLICY_BANNED"
+
+            with SessionLocal() as db:
+                assert db.scalar(
+                    select(func.count(DeviceAttestationChallenge.id)).where(
+                        DeviceAttestationChallenge.activation_code_id == activation_id
+                    )
+                ) == 0
+    finally:
+        get_settings.cache_clear()
