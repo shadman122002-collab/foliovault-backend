@@ -1,13 +1,12 @@
-from dataclasses import dataclass
-
-from argon2 import extract_parameters
-from argon2.exceptions import InvalidHashError
 import hashlib
-from datetime import datetime, timedelta, timezone
 import re
 import secrets
 import uuid
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 
+from argon2 import extract_parameters
+from argon2.exceptions import InvalidHashError
 from fastapi import Depends, Header, HTTPException, Request, status
 import jwt
 from sqlalchemy import delete, func, select
@@ -128,7 +127,9 @@ def validate_owner_bootstrap_configuration(settings: Settings) -> None:
         try:
             extract_parameters(env_hash)
         except (InvalidHashError, ValueError) as exc:
-            raise RuntimeError("OWNER_BOOTSTRAP_SECRET_HASH must be a valid encoded Argon2 hash.") from exc
+            raise RuntimeError(
+                "OWNER_BOOTSTRAP_SECRET_HASH must be a valid encoded Argon2 hash."
+            ) from exc
     elif env_plain and settings._is_production() and len(env_plain) < 12:
         raise RuntimeError("OWNER_BOOTSTRAP_SECRET must contain at least 12 characters in production.")
 
