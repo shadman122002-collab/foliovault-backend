@@ -886,3 +886,16 @@ No PR merge, `main` change, Render service/configuration/deploy mutation, Neon m
 - Main Validation #534 / run 50295577576 was created on this commit. It enables both standard Android lint/Robolectric/debug APK validation and the Android 16 connected emulator suite. UI Acceptance #1415 remains skipped by design.
 - At checkpoint, Android SDK setup was in progress, backend SQLite tests were running, and PostgreSQL setup had started. Keep FV-CI-001 and FV-FUNC-007 IN_PROGRESS until this run is terminal and both base + connected results/artifacts are inspected.
 - The exact application code under #534 includes the corrected Compose Foundation focusGroup import from 105d5379c2a3a446607b653051842172387afecc. Main remains unchanged; PR #8 remains open/draft/unmerged. No staging/production mutations.
+
+
+
+## 18 December 2026 — Main Validation #534 backend terminal results (Android pending)
+
+- Main Validation #534 / run 50295577576 is tied to exact code head ac736d8793e0365ec6c49d9e11592b312d0365fe; docs-only checkpoint commits after that head do not change app/backend/test source.
+- PostgreSQL 18 job 155136539002: SUCCESS, 163 passed / 2 warnings; full Alembic chain through 0020_android_key_attestation passed.
+- SQLite/Docker job 155136539691: SUCCESS, 155 passed / 8 skipped / 2 warnings; SQLite Alembic chain through 0020 passed; production Docker image build and startup passed; API health returned HTTP 200 and initialized database/storage adapter.
+- Android job 155136539437 remains IN_PROGRESS at step 9/20, Android lint, Robolectric tests and debug APK. Connected Android 16 step 15 has not started. Do not infer compile/lint/Robolectric/APK or connected-test results yet; inspect terminal logs and the 22 PNG validator output once the job completes.
+- Separate Android 16 process-death seed/fresh-process verify result from #528 remains a PASS; generic-suite exclusion remains in this source head.
+- FV-CTRL-001 persistent project-control workspace is independently VERIFIED after directory listing + content read-back of all five .project-control files; Master Work Record and Session Handoff contain the same proof.
+- FV-CI-001 and FV-FUNC-007 remain IN_PROGRESS pending Android exact-head validation. The WS1 external gates remain open: Render private Git deployment credentials/source-health configuration; explicit staging migration/deployment approval and migration plan; current-source Android/Owner/Recipient API + private storage E2E; approved Owner MFA secret provisioning; approved production App ID and signer digest; supported physical handset TEE/StrongBox and live revocation acceptance; independent security assessment/retest; release key custody/signing and final physical acceptance.
+- No merge, main update, Render/Neon/secret/storage/signer/production mutation performed. PR #8 remains Open/Draft/Unmerged.
