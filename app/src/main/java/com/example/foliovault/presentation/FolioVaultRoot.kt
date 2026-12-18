@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusGroup
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithCache
@@ -682,7 +683,7 @@ private fun LiquidGlassNavigationItem(
             }
         }
         .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
-        .semantics { this.selected = selected; role = Role.Tab }
+        .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected; role = Role.Tab }
         .heightIn(min = 48.dp)
         .padding(contentPadding)
         .then(
@@ -861,7 +862,7 @@ private fun AdaptiveWorkspaceNavigation(
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
                 LiquidGlassNavigationSurface(Modifier.fillMaxWidth(), PaddingValues(horizontal = 6.dp, vertical = 5.dp)) {
                     Row(
-                        Modifier.fillMaxWidth(),
+                        Modifier.fillMaxWidth().focusGroup(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -898,7 +899,7 @@ private fun AdaptiveWorkspaceNavigation(
                     Modifier.width(if (workspaceMaxWidth < 840.dp) 132.dp else 220.dp).fillMaxHeight(),
                     PaddingValues(10.dp),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Column(Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         destinations.forEach { destination ->
                             LiquidGlassNavigationItem(
                                 modifier = Modifier.fillMaxWidth(),
