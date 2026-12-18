@@ -1,4 +1,5 @@
 import base64
+import binascii
 import os
 import secrets
 from functools import lru_cache
@@ -157,7 +158,10 @@ class Settings(BaseSettings):
     @property
     def master_key_bytes(self) -> bytes:
         raw = self._require_secret("MASTER_ENCRYPTION_KEY", self.MASTER_ENCRYPTION_KEY)
-        decoded = base64.b64decode(raw)
+        try:
+            decoded = base64.b64decode(raw, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError("MASTER_ENCRYPTION_KEY must be valid Base64.") from exc
         if len(decoded) != 32:
             raise ValueError("MASTER_ENCRYPTION_KEY must decode to exactly 32 bytes (AES-256).")
         return decoded
@@ -165,11 +169,17 @@ class Settings(BaseSettings):
     @property
     def activation_pepper_bytes(self) -> bytes:
         raw = self._require_secret("ACTIVATION_HMAC_PEPPER", self.ACTIVATION_HMAC_PEPPER)
-        return raw.encode("utf-8")
+        encoded = raw.encode("utf-8")
+        if self._is_production() and len(encoded) < 32:
+            raise ValueError("ACTIVATION_HMAC_PEPPER must contain at least 32 bytes in production.")
+        return encoded
 
     @property
     def token_signing_secret(self) -> str:
-        return self._require_secret("TOKEN_SIGNING_SECRET", self.TOKEN_SIGNING_SECRET)
+        raw = self._require_secret("TOKEN_SIGNING_SECRET", self.TOKEN_SIGNING_SECRET)
+        if self._is_production() and len(raw.encode("utf-8")) < 32:
+            raise ValueError("TOKEN_SIGNING_SECRET must contain at least 32 bytes for HS256 in production.")
+        return raw
 
 
 def validate_owner_mfa_enrollment_bootstrap(settings: Settings, *, mfa_enabled: bool) -> None:

@@ -160,3 +160,36 @@ def test_development_environment_normalization_is_explicit():
     assert settings.normalized_environment == "development"
     assert settings.owner_mfa_required is False
     assert settings.android_key_attestation_required is False
+
+
+def test_master_encryption_key_requires_strict_base64_and_exact_256_bits():
+    valid = "ERERERERERERERERERERERERERERERERERERERERERE="
+    assert Settings(_env_file=None, MASTER_ENCRYPTION_KEY=valid).master_key_bytes == b"\x11" * 32
+    with pytest.raises(ValueError, match="valid Base64"):
+        Settings(_env_file=None, MASTER_ENCRYPTION_KEY="!" + valid).master_key_bytes
+    with pytest.raises(ValueError, match="exactly 32 bytes"):
+        Settings(_env_file=None, MASTER_ENCRYPTION_KEY="AQID").master_key_bytes
+
+
+@pytest.mark.parametrize("value", ["x" * 31, "short"])
+def test_production_activation_pepper_requires_at_least_256_bits(value):
+    settings = Settings(_env_file=None, ENV="production", ACTIVATION_HMAC_PEPPER=value)
+    with pytest.raises(ValueError, match="ACTIVATION_HMAC_PEPPER"):
+        settings.activation_pepper_bytes
+
+
+def test_production_activation_pepper_accepts_32_bytes():
+    settings = Settings(_env_file=None, ENV="production", ACTIVATION_HMAC_PEPPER="p" * 32)
+    assert len(settings.activation_pepper_bytes) == 32
+
+
+@pytest.mark.parametrize("value", ["x" * 31, "short"])
+def test_production_token_signing_key_requires_hs256_minimum(value):
+    settings = Settings(_env_file=None, ENV="production", TOKEN_SIGNING_SECRET=value)
+    with pytest.raises(ValueError, match="TOKEN_SIGNING_SECRET"):
+        settings.token_signing_secret
+
+
+def test_production_token_signing_key_accepts_at_least_256_bits():
+    settings = Settings(_env_file=None, ENV="production", TOKEN_SIGNING_SECRET="t" * 32)
+    assert len(settings.token_signing_secret.encode("utf-8")) >= 32
