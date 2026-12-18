@@ -5021,3 +5021,14 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Working branch: work/folio-ui-source-completion-20261209.
 - Branch head at this record append: fd9d0fd794269087a35bfa071c3f8b6c067aa592.
 - Canonical repository: shadman122008/foliovault-backend.
+
+
+## 19 December 2026 — WS1 attestation verifier regression-fixture correction and Main Validation #552
+
+- Re-read the final exact-head Python adapter test file after tightening the subprocess JSON protocol. This caught stale pre-existing fake verifier payloads: the nominal success, public-key mismatch, rejected-result, revocation-unavailable and malformed-SPKI cases did not all reflect the actual Kotlin Response object, whose serialized schema contains both accepted and unavailable booleans.
+- Updated the test fixtures so normal accepted/rejected/revocation-unavailable results match that protocol; deliberately malformed outputs used by response-contract tests remain intentionally missing or wrong-typed. This was a test-fixture-only change; no production source change was made in this follow-up.
+- Fixture-alignment commit and latest source/test head: 66581d33c2591c66576e661f4ad2be25c8575bc3; file: backend/tests/test_attestation_verifier.py (blob 1aafc68ca74138468a7ec3d299574078c343b889).
+- Main Validation #552 / run 50373494429 targeted exact source/test head 66581d33c2591c66576e661f4ad2be25c8575bc3 and ended before runner allocation. Android, SQLite/backend and PostgreSQL 18 jobs all had runner_id=0, empty runner names and zero steps; no build, lint or test executed. Android security-runtime was skipped. This is another infrastructure failure, not a source-test result and not a pass.
+- The current test suite is still IMPLEMENTED_UNVERIFIED. Last full core validation remains Main Validation #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. Stop unchanged hosted-runner retries pending new runner evidence.
+- WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED. No merge, staging deployment/configuration mutation, database migration/write, secret operation, storage-object mutation, production action, signing-key operation or release signing occurred.
+- Next step remains WS1-only source review and independently executable regression hardening; repeat current-head build/test only when an executable runner or another approved execution environment is evidenced.
