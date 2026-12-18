@@ -4629,3 +4629,32 @@ Remaining: approved package/signer identity; physical TEE/StrongBox acceptance; 
 WS1 is **NOT COMPLETE** until the blocked gates above receive their required real-world inputs and acceptance evidence. The remaining work is not another source-only status pass: it requires (1) the approved production package ID and genuine release signer digest; (2) a supported physical Android handset for TEE/StrongBox and live revocation acceptance; (3) authorized staging source/configuration and a reviewed `0015 → 0020` reconciliation/migration plan plus explicit staging migration/deployment authorization; (4) provisioned Owner MFA enrollment secret in the authorized secret store and current-source staging Owner/Recipient E2E; (5) independent security assessment and retest; and (6) release-key custody/signing and final physical acceptance.
 
 No PR merge, `main` change, Render service/configuration/deploy mutation, Neon migration/data write, secret mutation, storage-object operation, production signing-key generation/rotation or release action occurred. Continue **WS1 only**; WS2–WS9 and UI/design remain deferred.
+
+## 18 December 2026 — WS1 PostgreSQL Owner-MFA migration coverage and current-head revalidation
+
+### Source change
+- Added a dedicated PostgreSQL integration regression in `backend/tests/test_migration_0019_owner_mfa.py`, committed on the authorized branch at **`0ebb7d78f151e208ddd4f28ecf59e34e2f7b6d84`**.
+- The test creates an isolated PostgreSQL schema, inserts both an active and an already-revoked Owner session, applies migration `0019_owner_mfa`, and asserts that every pre-MFA session is revoked, MFA fields retain safe disabled/empty defaults, and `owner_mfa_recovery_codes` is created. It drops only its own isolated test schema in cleanup. The missing `uuid` import was corrected in the final commit and the file was read back from that exact commit.
+- This closes the migration-specific PostgreSQL coverage gap identified in the prior review; it is not a live staging migration.
+
+### Exact-head CI — Main Validation #528
+- Run: **`50281274669`**; tested head: **`0ebb7d78f151e208ddd4f28ecf59e34e2f7b6d84`**.
+- **PostgreSQL 18 job: SUCCESS.** Full backend test suite reports **163 passed, 2 warnings**; PostgreSQL 18 Alembic upgrade through `0020_android_key_attestation` passed. The new PostgreSQL Owner-MFA migration test ran in this job and the job passed.
+- **SQLite backend job:** compile, full `pytest -q tests`, and temporary SQLite Alembic upgrade steps completed successfully. The production Docker image build/start/health-smoke step was still running at this checkpoint; exact SQLite test totals and Docker result are intentionally not asserted here.
+- **Android job:** toolchain setup passed; lint, Robolectric, Android-test compilation and Debug APK build step was still running. Because this push also carries `[RUN-ANDROID-INSTRUMENTED]`, the connected Android 16 instrumentation/screenshot-matrix stage is included after the build.
+- **Android security-only process-death job:** SDK/KVM setup passed; Android 16 process-death instrumentation stage was still running.
+- The separate Android UI Acceptance workflow run **#1400 was skipped**, as expected for the deferred UI-design/visual-acceptance phase. No UI source/design changes were made.
+- Do not treat the still-running #528 run as terminal success. A terminal CI addendum must replace this in-progress checkpoint after its jobs finish.
+
+### Read-only Neon staging migration preflight
+- Project `foliovault-staging` (`calm-wind-67639945`), branch `staging` (`br-quiet-wave-bdrn6bir`), database `foliovault`, still reports Alembic revision **`0015_capture_policy_state`**. No DDL/DML was executed.
+- A single read-only consolidated preflight returned **true for every check**: all 11 required 0016 core tables exist; all 13 guarded legacy tables are empty; no case-fold duplicate folder names exist; all four required legacy `access_events` columns for 0018 exist; there are no active Owner sessions to be revoked; exactly one Owner credential exists; the 0019 MFA columns/recovery table and 0020 attestation-status/challenge objects are not yet present as expected; both legacy `device_bindings` bridge columns are present.
+- Individual row counts are zero for legacy grants, documents, activation codes, device bindings, auth challenges, nonces, renewals, chat, moderation, ban/capture-policy state, folders, Owner sessions and access-history rows; `owner_credentials` contains one row. No credential contents or secrets were read.
+- Reviewed 0016–0020 source: 0016 is guarded/additive and refuses non-empty legacy security/application tables; 0017 refuses case-fold folder-name collisions; 0018 preserves existing access history; 0019 revokes active Owner sessions; 0020 adds legacy attestation status plus one-time challenges. All these migrations are forward-only; automatic Alembic downgrade is explicitly refused. The preflight is evidence for preparing a reviewed migration, not authorization to run it.
+- Staging schema/data remains untouched. No backup/PITR change, migration, Render configuration update, environment/secret change, deployment, or storage operation was performed.
+
+### Current WS1 boundary
+- Exact-source backend and Android verification remain pending terminal result for #528; PostgreSQL portion is green as above.
+- Still blocked on externally controlled acceptance: Render staging service source/configuration/health-path reconciliation and approved staging deploy/migration; Owner MFA and Android attestation effective secret provisioning; current-source app/API/private object-storage E2E; approved production application ID and genuine release certificate digest; supported physical handset TEE/StrongBox plus live revocation acceptance; independent security assessment and retest; release-key custody/signing and final physical-device acceptance.
+- PR #8 remains open/draft/unmerged; `main` remains `0a725c339863fe0894871da14d546380b64aba87`. No production or staging mutation was made.
+- **WS1 remains NOT COMPLETE.** Continue WS1 only; UI/design and WS2–WS9 remain deferred.
