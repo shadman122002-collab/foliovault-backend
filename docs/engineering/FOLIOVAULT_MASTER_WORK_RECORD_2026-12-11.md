@@ -5032,3 +5032,34 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - The current test suite is still IMPLEMENTED_UNVERIFIED. Last full core validation remains Main Validation #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. Stop unchanged hosted-runner retries pending new runner evidence.
 - WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED. No merge, staging deployment/configuration mutation, database migration/write, secret operation, storage-object mutation, production action, signing-key operation or release signing occurred.
 - Next step remains WS1-only source review and independently executable regression hardening; repeat current-head build/test only when an executable runner or another approved execution environment is evidenced.
+
+
+## 19 December 2026 — WS1 mandatory MFA and Android attestation startup configuration gates
+
+### Source-backed findings
+
+- Re-reviewed the production startup and authentication boundary after adding the Python verifier's strict subprocess JSON contract. Existing production behavior always requires Owner MFA and Android Key Attestation, but startup validated neither Owner enrollment-bootstrap availability nor the approved app package/signer configuration.
+- If an Owner credential existed with MFA not yet enrolled and OWNER_MFA_ENROLLMENT_SECRET absent/too short, Owner login was deliberately denied with OWNER_MFA_SETUP_REQUIRED while enrollment returned OWNER_MFA_ENROLLMENT_NOT_CONFIGURED. The API could nevertheless finish startup and report healthy. This created a known unavailable-Owner-control state instead of failing configuration validation.
+- If Android attestation was required while the release package name or signer SHA-256 was absent/invalid, the adapter correctly failed closed at each activation request, but the API could still start without a usable device-activation configuration.
+
+### Corrections
+
+- Added validate_owner_mfa_enrollment_bootstrap(settings, mfa_enabled=...) to backend/app/config.py and invoked it in the FastAPI lifespan after obtaining the active Owner credential. Mandatory MFA with an unenrolled Owner now requires a valid 32+ character one-time enrollment secret before startup. An already-enrolled Owner may start without the bootstrap secret; non-production optional MFA remains unaffected.
+- Added validate_android_key_attestation_configuration(settings) to backend/app/config.py and invoked it early in the lifespan. When Android attestation is required (production always forces it), the package name and a 64-hex-character signer digest decoding to 32 bytes must be present before startup. Actual release identity must still be explicitly supplied/approved; the implementation does not set a guessed package or digest.
+- Added pure configuration tests in backend/tests/test_config_resource_limits.py for both helpers: missing/short MFA enrollment secret, already-enabled MFA, optional dev MFA, missing/invalid attestation identity, valid identity and optional dev attestation.
+- MFA startup-gate commit: 8a31a5281deb3da028e44d143d065dccf518d632.
+- Android attestation identity startup-gate commit/current application source head: 998acc33a542bf834106da9c1a7e85984d6477e5. Files changed: backend/app/config.py, backend/app/main.py, backend/tests/test_config_resource_limits.py.
+
+### Exact validation evidence
+
+- Main Validation #553 / run 50374021051 targeted source SHA 8a31a5281deb3da028e44d143d065dccf518d632. Android job 155408093382, backend SQLite job 155408093742 and PostgreSQL 18 job 155408093829 all ended before runner allocation: runner_id=0, empty runner names and zero steps. Android security-runtime was skipped. No build, tests or lint ran.
+- Main Validation #554 / run 50374339056 targeted exact source SHA 998acc33a542bf834106da9c1a7e85984d6477e5. Android job 155409184734, PostgreSQL 18 job 155409184923 and SQLite job 155409184989 all failed before runner allocation with runner_id=0 and zero steps. Security-runtime was skipped. No build, tests or lint ran.
+- Runs #551–#554 are four consecutive examples of pre-runner allocation failure. This is not proof the new source passes, and not proof it fails. Pause identical hosted-runner retries until a real runner is available or a genuinely different approved execution environment is evidenced.
+- Last full core pass remains Main Validation #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. All post-#542 source changes remain unverified.
+
+### Current gate state and boundaries
+
+- WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED. Do not run UI redesign/appearance work before those core workstreams pass; AI remains disabled and separately gated.
+- WS1 external acceptance still requires: exact-head executable test/build/lint; controlled 0015→0020 rehearsal on the isolated Neon restore branch; separately authorized staging source/configuration migration and live API/private-storage E2E; actual Owner MFA enrollment secret from the approved secret store and live login/session/activation/renewal/recovery acceptance; approved final application package ID and release signer SHA-256; live Google revocation and supported physical TEE/StrongBox acceptance; independent security assessment/remediation/retest; release-key custody/signing and final physical-device acceptance.
+- No database migration or SQL write, Render service/configuration change or deployment, secret provisioning/change, storage-object mutation, PR merge, production action, signing-key generation/rotation or release signing occurred.
+- Exact current source checkpoint: 998acc33a542bf834106da9c1a7e85984d6477e5. PR #8 remains Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
