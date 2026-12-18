@@ -4433,3 +4433,16 @@ No source code changed in this audit. No merge, deployment, Render configuration
 - Android security-runtime job `154921619801`: **skipped**, not a pass. UI Acceptance `1365`: **skipped**, not a pass.
 - Android 16 Global Device Ban process-death Run #41 `50231227605`, job `154921539899`: still in progress at checkpoint, in emulator instrumentation; no terminal result yet.
 - The backend passes apply to final source commit `2a533e6...`; do not mark the full WS1 task verified until Android job and process-death job have terminal evidence. The current recovery-intent Android process-death slot is not yet explicitly exercised by Run #41's existing test; an additional test has been prepared but not pushed while these CI jobs are active.
+
+
+---
+
+## 18 December 2026 — Fresh Neon / Render lineage discovery (read-only)
+
+- Neon project `foliovault-staging`: project `calm-wind-67639945`, default branch `staging` (`br-quiet-wave-bdrn6bir`), PostgreSQL 18, branch state `ready`, last updated `2026-12-18T04:50:55Z`. Database name is `foliovault`.
+- Read-only catalog query on that branch returned `alembic_version.version_num = 0015_capture_policy_state`. The final source branch and exact-head Main Validation #522 reach `0020_android_key_attestation`. Thus the current staging branch is active, not archived, but remains five migration revisions behind.
+- Current staging catalog does not include the `0016` schema-bridge objects `global_device_bans`, `security_audit_events`, `document_preparations`, `prepared_pages`, `prepared_page_cleanups`, `chat_reports`, `vault_notifications`, `source_blob_cleanups`, `storage_quota_locks`; it also lacks `owner_mfa_recovery_codes` (0019) and `device_attestation_challenges` (0020). Existing `device_bindings` has not yet been confirmed to contain `key_attestation_status`.
+- The separate Neon project `foliovault` (`cool-mouse-92330544`) has its `production` branch archived since 14 December 2026; its child `folio-release-staging-2026-11-30` branch is also archived. Do not confuse this with the active `foliovault-staging` project.
+- Migration 0019 revokes active pre-MFA `owner_sessions` as part of upgrade. Do not run 0016–0020 against staging until the owner explicitly authorizes the target and migration window, the Owner MFA bootstrap secret is ready, backups/rollback posture are confirmed, and the source migration plan is reviewed. No SQL write or migration was performed.
+- Render read-only discovery returned one workspace, `My Workspace` (`tea-dc5v5uei0phs73f8njjg`), but session has no workspace selected and no user-confirmed Render workspace. No services were queried or changed. Continue without repeatedly asking about this workspace; keep Render service lineage unresolved pending an explicit workspace selection/authorization.
+- The staging E2E gate is therefore **partially unblocked** (active Neon staging identified) but not accepted: schema remains at 0015; Render lineage is not yet verifiable; source-to-staging auth/storage E2E has not been run.
