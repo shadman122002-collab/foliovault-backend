@@ -149,8 +149,9 @@ class Settings(BaseSettings):
         return backend
 
     def _require_secret(self, name: str, value: Optional[str]) -> str:
-        if value and not value.startswith("replace-with-"):
-            return value
+        candidate = (value or "").strip()
+        if candidate and not candidate.casefold().startswith("replace-with-"):
+            return candidate
         if self._is_production():
             raise ValueError(f"{name} must be configured in production environment.")
         return _dev_secret(name)

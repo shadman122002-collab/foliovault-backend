@@ -205,3 +205,17 @@ def test_production_configuration_treats_whitespace_wrapped_environment_as_produ
     )
     with pytest.raises(ValueError, match="durable PostgreSQL"):
         validate_production_configuration(settings)
+
+
+@pytest.mark.parametrize(
+    "placeholder",
+    [
+        "replace-with-production-token-signing-secret",
+        "REPLACE-WITH-PRODUCTION-TOKEN-SIGNING-SECRET",
+        "  Replace-With-production-token-signing-secret  ",
+    ],
+)
+def test_production_secret_placeholder_is_rejected_case_insensitively(placeholder):
+    settings = Settings(_env_file=None, ENV="production", TOKEN_SIGNING_SECRET=placeholder)
+    with pytest.raises(ValueError, match="TOKEN_SIGNING_SECRET must be configured"):
+        settings.token_signing_secret
