@@ -3684,6 +3684,48 @@ def _attested_activation_request(client, owner_token, activation_code):
     }, challenge, private_key
 
 
+def test_attestation_challenge_expiring_during_verification_is_not_consumed(monkeypatch):
+    _configure_android_attestation_for_test(monkeypatch)
+    try:
+        with TestClient(app) as client:
+            owner_token = _owner_login(client)
+            _, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+            payload, challenge, _ = _attested_activation_request(client, owner_token, activation_code)
+
+            start_time = datetime.now(timezone.utc)
+
+            class AdvancingDateTime(datetime):
+                current = start_time
+
+                @classmethod
+                def now(cls, tz=None):
+                    value = cls.current
+                    return value if tz is not None else value.replace(tzinfo=None)
+
+            def verifier_completes_after_expiry(**kwargs):
+                AdvancingDateTime.current = start_time + timedelta(
+                    seconds=get_settings().CHALLENGE_TTL_SECONDS + 1
+                )
+                return "VERIFIED_TEE"
+
+            monkeypatch.setattr(main_module, "datetime", AdvancingDateTime)
+            monkeypatch.setattr(
+                main_module,
+                "verify_android_key_attestation",
+                verifier_completes_after_expiry,
+            )
+            response = client.post("/api/v1/activate", json=payload)
+
+            assert response.status_code == 409, response.text
+            assert response.json()["detail"]["code"] == "ATTESTATION_CHALLENGE_INVALID"
+            with SessionLocal() as db:
+                saved = db.get(DeviceAttestationChallenge, challenge["challenge_id"])
+                assert saved is not None and saved.is_consumed is False
+                assert (db.scalar(select(func.count(DeviceBinding.id))) or 0) == 0
+    finally:
+        get_settings.cache_clear()
+
+
 def test_attested_activation_recovery_requires_fresh_one_time_key_proof(monkeypatch):
     _configure_android_attestation_for_test(monkeypatch)
     monkeypatch.setattr(main_module, "verify_android_key_attestation", lambda **kwargs: "VERIFIED_TEE")
