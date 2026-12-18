@@ -23,7 +23,12 @@ adb shell rm -f "$DEVICE_SCREENSHOT" /sdcard/Download/foliovault-welcome-api36-e
 adb shell rm -rf "$DEVICE_ROUTE_SCREENSHOTS" || true
 
 TEST_STATUS=0
-./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest || TEST_STATUS=$?
+# Global-ban persistence is a two-process protocol. Its seed/verify methods
+# are executed only by the dedicated security workflow, which force-stops the
+# target and instrumentation packages between invocations. Exclude that class
+# from the ordinary all-tests AndroidX runner so method ordering cannot invert it.
+./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.notClass=com.example.FolioVaultGlobalBanProcessDeathInstrumentedTest || TEST_STATUS=$?
 
 # The instrumentation suite exports synthetic-state screenshots for the actual
 # Owner, Recipient, activation, preparation, Reader, vault-reveal and landscape
