@@ -1004,10 +1004,21 @@ class FolioVaultUiAcceptanceInstrumentedTest {
                 description.equals(expected, ignoreCase = true))
     }
 
+    private fun normalizeAccessibilityLabel(value: String?): String =
+        value.orEmpty()
+            .replace('\u00A0', ' ')
+            .replace('\u200B', ' ')
+            .replace('\uFEFF', ' ')
+            .replace(Regex("\\\\s+"), " ")
+            .trim()
+
     private fun containsLabel(node: AccessibilityNodeInfo, expected: String): Boolean {
+        val normalizedExpected = normalizeAccessibilityLabel(expected)
+        val normalizedText = normalizeAccessibilityLabel(node.text?.toString())
+        val normalizedDescription = normalizeAccessibilityLabel(node.contentDescription?.toString())
         if (node.isVisibleToUser &&
-            (node.text?.contains(expected, ignoreCase = true) == true ||
-                node.contentDescription?.contains(expected, ignoreCase = true) == true)
+            (normalizedText.contains(normalizedExpected, ignoreCase = true) ||
+                normalizedDescription.contains(normalizedExpected, ignoreCase = true))
         ) return true
         for (index in 0 until node.childCount) {
             val child = node.getChild(index) ?: continue
@@ -1023,6 +1034,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     private fun waitForVisibleText(expected: String, timeoutMillis: Long = 8_000L): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMillis
         do {
+            instrumentation.waitForIdleSync()
             val roots = accessibilityRoots()
             val found = try {
                 roots.any { containsLabel(it, expected) }
@@ -1183,10 +1195,10 @@ class FolioVaultUiAcceptanceInstrumentedTest {
         val pipes = instrumentation.uiAutomation.executeShellCommandRwe("cat > '$remotePath'")
         assertTrue("$name screenshot export did not provide all shell streams.", pipes.size == 3)
         try {
-            ParcelFileDescriptor.AutoCloseOutputStream(pipes[0]).use { sink ->
+            ParcelFileDescriptor.AutoCloseOutputStream(pipes[1]).use { sink ->
                 sink.write(png)
             }
-            val stdout = ParcelFileDescriptor.AutoCloseInputStream(pipes[1])
+            val stdout = ParcelFileDescriptor.AutoCloseInputStream(pipes[0])
                 .use { it.readBytes().decodeToString() }
             val stderr = ParcelFileDescriptor.AutoCloseInputStream(pipes[2])
                 .use { it.readBytes().decodeToString() }

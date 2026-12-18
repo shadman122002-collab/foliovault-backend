@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -82,6 +83,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -682,8 +684,23 @@ private fun LiquidGlassNavigationItem(
                 drawContent()
             }
         }
-        .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
-        .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected; role = Role.Tab }
+        .clickable(
+            interactionSource = interactionSource,
+            indication = LocalIndication.current,
+            role = Role.Tab,
+            onClickLabel = "Open $label",
+            onClick = onClick,
+        )
+        .focusable(interactionSource = interactionSource)
+        .semantics(mergeDescendants = true) {
+            contentDescription = label
+            this.selected = selected
+            role = Role.Tab
+            this.onClick(label = "Open $label") {
+                onClick()
+                true
+            }
+        }
         .heightIn(min = 48.dp)
         .padding(contentPadding)
         .then(

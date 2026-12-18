@@ -3,6 +3,7 @@ package com.example
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.content.Intent
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -93,33 +94,22 @@ class FolioVaultWelcomeInstrumentedTest {
         instrumentation: android.app.Instrumentation,
         activity: Activity,
     ) {
-        val bitmap = instrumentation.uiAutomation.takeScreenshot()
+        val screenshotDescriptor = instrumentation.uiAutomation.executeShellCommand("screencap -p")
+        val png = ParcelFileDescriptor.AutoCloseInputStream(screenshotDescriptor).use { it.readBytes() }
+        assertTrue(
+            "Welcome screencap returned an empty or invalid PNG.",
+            png.size >= 1_024 && png.copyOfRange(0, PNG_SIGNATURE.size).contentEquals(PNG_SIGNATURE),
+        )
         val screenshot = File(activity.filesDir, "ui-acceptance/welcome-api36.png")
         val parent = screenshot.parentFile
         assertTrue(
             "Could not create the private UI acceptance directory.",
             parent != null && (parent.mkdirs() || parent.isDirectory),
         )
-        try {
-            screenshot.outputStream().use { output ->
-                assertTrue(
-                    "Welcome screenshot could not be encoded as PNG.",
-                    bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output),
-                )
-            }
-        } finally {
-            bitmap.recycle()
-        }
+        screenshot.writeBytes(png)
         assertTrue(
             "Welcome screenshot is unexpectedly small.",
-            screenshot.isFile && screenshot.length() >= 1_024L,
-        )
-        assertTrue(
-            "Welcome screenshot does not have a PNG signature.",
-            screenshot.inputStream().use { input ->
-                val signature = ByteArray(PNG_SIGNATURE.size)
-                input.read(signature) == signature.size && signature.contentEquals(PNG_SIGNATURE)
-            },
+            screenshot.isFile && screenshot.length() == png.size.toLong(),
         )
 
         // The instrumented assertion validates that UiAutomation can capture
