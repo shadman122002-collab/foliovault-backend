@@ -80,6 +80,8 @@ data class PersistedPendingDeviceAttestation(
     // Present only in the separate encrypted replacement-intent slot. It identifies
     // the stale alias which may be deleted after the new challenge is durably saved.
     val replacementSourceKeyFingerprint: String? = null,
+    // Require the full SPKI as well as the shortened fingerprint before deleting the source alias.
+    val replacementSourcePublicKeySpkiB64: String? = null,
 )
 
 class LocalBindingKeyUnavailableException(
@@ -293,8 +295,11 @@ class SecureBindingStore(
      */
     suspend fun promotePendingDeviceAttestationReplacement(pending: PersistedPendingDeviceAttestation) {
         validateCompletePendingDeviceAttestation(pending)
-        require(pending.replacementSourceKeyFingerprint == null) {
-            "A promoted attestation record cannot retain a stale source-key fingerprint."
+        require(
+            pending.replacementSourceKeyFingerprint == null &&
+                pending.replacementSourcePublicKeySpkiB64 == null,
+        ) {
+            "A promoted attestation record cannot retain stale source-key identity metadata."
         }
         val encrypted = encryptPendingDeviceAttestationRecord(pending)
         dataStore.edit { prefs ->
@@ -377,6 +382,7 @@ class SecureBindingStore(
     private fun validateCompletePendingDeviceAttestation(
         pending: PersistedPendingDeviceAttestation,
     ) {
+        validatePendingDeviceAttestation(pending)
         require(!pending.publicKeySpkiB64.isNullOrBlank()) {
             "A promoted attestation record requires the saved public key."
         }
@@ -437,6 +443,18 @@ class SecureBindingStore(
                 pending.replacementSourceKeyFingerprint.matches(Regex("^[0-9A-Fa-f]{16}$")),
         ) {
             "Pending attestation replacement source fingerprint is invalid."
+        }
+        require(
+            (pending.replacementSourceKeyFingerprint == null) ==
+                (pending.replacementSourcePublicKeySpkiB64 == null),
+        ) {
+            "Pending attestation replacement fingerprint and public key must be stored together."
+        }
+        require(
+            pending.replacementSourcePublicKeySpkiB64 == null ||
+                pending.replacementSourcePublicKeySpkiB64.length in 40..2048,
+        ) {
+            "Pending attestation replacement source public key is invalid."
         }
     }
 

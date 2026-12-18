@@ -96,4 +96,47 @@ class AttestationRecoveryPolicyTest {
         assertFalse(serverAllowsFirstActivationKeyReplacement(challengeRequired = true, proofOnly = true))
         assertTrue(serverAllowsFirstActivationKeyReplacement(challengeRequired = true, proofOnly = false))
     }
+
+
+    @Test
+    fun deletingSourceKeyRequiresExactFingerprintAndFullSpkiMatch() {
+        val spki = Base64.getEncoder().encodeToString(ByteArray(65) { 7 })
+        val source = pending.copy(
+            replacementSourceKeyFingerprint = "A1B2C3D4E5F60708",
+            replacementSourcePublicKeySpkiB64 = spki,
+        )
+        assertTrue(
+            pendingAttestationSourceKeyMatches(
+                source,
+                "A1B2C3D4E5F60708",
+                spki,
+            ),
+        )
+    }
+
+    @Test
+    fun sourceKeyReplacementRejectsFingerprintOnlyOrSpkiOnlyMatches() {
+        val originalSpki = Base64.getEncoder().encodeToString(ByteArray(65) { 7 })
+        val differentSpki = Base64.getEncoder().encodeToString(ByteArray(65) { 8 })
+        val source = pending.copy(
+            replacementSourceKeyFingerprint = "A1B2C3D4E5F60708",
+            replacementSourcePublicKeySpkiB64 = originalSpki,
+        )
+        assertFalse(pendingAttestationSourceKeyMatches(source, "A1B2C3D4E5F60708", differentSpki))
+        assertFalse(pendingAttestationSourceKeyMatches(source, "0011223344556677", originalSpki))
+        assertFalse(
+            pendingAttestationSourceKeyMatches(
+                source.copy(replacementSourcePublicKeySpkiB64 = null),
+                "A1B2C3D4E5F60708",
+                originalSpki,
+            ),
+        )
+        assertFalse(
+            pendingAttestationSourceKeyMatches(
+                source.copy(replacementSourceKeyFingerprint = null),
+                "A1B2C3D4E5F60708",
+                originalSpki,
+            ),
+        )
+    }
 }

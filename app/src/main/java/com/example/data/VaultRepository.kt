@@ -589,25 +589,38 @@ class VaultRepository(
                     )
                 }
 
+                val serverAllowsNewFirstActivationKey = serverAllowsFirstActivationKeyReplacement(
+                    challengeRequired = freshChallenge.required,
+                    proofOnly = freshChallenge.proofOnly,
+                )
+                if (!freshChallenge.proofOnly && !serverAllowsNewFirstActivationKey) {
+                    return@withContext VaultResult.Failure(
+                        "ATTESTATION_RECOVERY_UNAVAILABLE",
+                        "The server did not authorize a new first-activation key. The original key remains intact.",
+                    )
+                }
                 val replacementRecord = PersistedPendingDeviceAttestation(
                     serverUrl = normalizedUrl,
                     activationCodeSha256 = activationDigest,
                     challengeId = freshChallengeId,
                     challengeB64 = freshChallengeB64,
                     expiresAtEpochSeconds = freshExpiry,
-                    publicKeySpkiB64 = existingForReplacement?.publicKeySpkiB64.takeIf {
-                        freshChallenge.proofOnly
+                    publicKeySpkiB64 = existingForReplacement?.publicKeySpkiB64.takeUnless {
+                        serverAllowsNewFirstActivationKey
                     },
-                    keyFingerprint = existingForReplacement?.fingerprint.takeIf {
-                        freshChallenge.proofOnly
+                    keyFingerprint = existingForReplacement?.fingerprint.takeUnless {
+                        serverAllowsNewFirstActivationKey
                     },
-                    keySecurityLevel = existingForReplacement?.securityLevel?.apiValue.takeIf {
-                        freshChallenge.proofOnly
+                    keySecurityLevel = existingForReplacement?.securityLevel?.apiValue.takeUnless {
+                        serverAllowsNewFirstActivationKey
                     },
                     certificateChainB64 = emptyList(),
-                    requiresCertificateAttestation = !freshChallenge.proofOnly,
+                    requiresCertificateAttestation = serverAllowsNewFirstActivationKey,
                     replacementSourceKeyFingerprint = existingForReplacement?.fingerprint.takeIf {
-                        !freshChallenge.proofOnly
+                        serverAllowsNewFirstActivationKey
+                    },
+                    replacementSourcePublicKeySpkiB64 = existingForReplacement?.publicKeySpkiB64.takeIf {
+                        serverAllowsNewFirstActivationKey
                     },
                 )
                 try {
@@ -706,15 +719,54 @@ class VaultRepository(
                     completedCertificateChain = emptyList()
                 } else {
                     val previousFingerprint = replacement.replacementSourceKeyFingerprint
-                    val attested = if (
-                        existingReplacementKey != null &&
-                        previousFingerprint != null &&
+                    val existingKeyHasSourceFingerprint = existingReplacementKey != null &&
+                        !previousFingerprint.isNullOrBlank() &&
                         existingReplacementKey.fingerprint.equals(previousFingerprint, ignoreCase = true)
-                    ) {
-                        // This is the exact unregistered key that the server challenge
-                        // classified as proof_only=false. The encrypted replacement intent
-                        // was committed before the only permitted alias deletion.
-                        keyManager.deleteDeviceKey(existingReplacementKey.alias)
+                    val attested = if (existingKeyHasSourceFingerprint) {
+                        val sourceKey = existingReplacementKey
+                            ?: return@withContext VaultResult.Failure(
+                                "PENDING_ATTESTATION_KEY_UNAVAILABLE",
+                                "The original source key is no longer available. No key was deleted.",
+                            )
+                        if (!pendingAttestationSourceKeyMatches(
+                                replacement,
+                                sourceKey.fingerprint,
+                                sourceKey.publicKeySpkiB64,
+                            )) {
+                            return@withContext VaultResult.Failure(
+                                "PENDING_ATTESTATION_KEY_MISMATCH",
+                                "The source fingerprint matches but the full public key does not. No key was deleted.",
+                            )
+                        }
+                        val latestBindings = try {
+                            bindingStore.loadBindings()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            return@withContext VaultResult.Failure(
+                                "PENDING_ATTESTATION_DATA_UNAVAILABLE",
+                                "Local binding state cannot be re-verified before key replacement. No key was deleted.",
+                            )
+                        }
+                        val latestBanMarker = try {
+                            bindingStore.loadGlobalDeviceBanMarker()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            return@withContext VaultResult.Failure(
+                                "GLOBAL_DEVICE_BAN_MARKER_UNAVAILABLE",
+                                "The installation restriction cannot be re-verified before key replacement. No key was deleted.",
+                            )
+                        }
+                        if (latestBindings.isNotEmpty() || latestBanMarker != null) {
+                            return@withContext VaultResult.Failure(
+                                "PENDING_ATTESTATION_IDENTITY_MISMATCH",
+                                "A local binding or global-ban marker exists. The original Android Keystore identity remains intact.",
+                            )
+                        }
+                        // The encrypted replacement authorization was committed before
+                        // deleting this exact, never-registered source alias.
+                        keyManager.deleteDeviceKey(sourceKey.alias)
                         if (keyManager.getExistingDeviceKeyIfPresent() != null) {
                             return@withContext VaultResult.Failure(
                                 "PENDING_ATTESTATION_KEY_REPLACEMENT_FAILED",
@@ -1011,6 +1063,8 @@ class VaultRepository(
                     "The encrypted pending attestation proof could not be recovered for the original Android Keystore key. No replacement key was created.",
                 )
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: DeviceKeyUnavailableException) {
             return@withContext VaultResult.Failure(
                 "LOCAL_DEVICE_KEY_UNAVAILABLE",

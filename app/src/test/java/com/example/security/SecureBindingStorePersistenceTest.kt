@@ -223,6 +223,7 @@ class SecureBindingStorePersistenceTest {
             challengeB64 = Base64.encodeToString(ByteArray(32) { 2 }, Base64.NO_WRAP),
             expiresAtEpochSeconds = 2_000L,
             replacementSourceKeyFingerprint = "A1B2C3D4E5F60708",
+            replacementSourcePublicKeySpkiB64 = Base64.encodeToString(ByteArray(65) { 4 }, Base64.NO_WRAP),
         )
         store.savePendingDeviceAttestation(original)
         store.savePendingDeviceAttestationReplacement(replacementIntent)
@@ -247,6 +248,7 @@ class SecureBindingStorePersistenceTest {
                 Base64.encodeToString("root-certificate".toByteArray(), Base64.NO_WRAP),
             ),
             replacementSourceKeyFingerprint = null,
+            replacementSourcePublicKeySpkiB64 = null,
         )
         restartedStore.savePendingDeviceAttestationReplacement(complete)
         restartedStore.promotePendingDeviceAttestationReplacement(complete)

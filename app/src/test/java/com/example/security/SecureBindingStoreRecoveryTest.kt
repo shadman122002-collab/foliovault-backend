@@ -519,9 +519,10 @@ class SecureBindingStoreRecoveryTest {
             challengeB64 = Base64.encodeToString(ByteArray(32) { 2 }, Base64.NO_WRAP),
             expiresAtEpochSeconds = 2_000L,
             replacementSourceKeyFingerprint = fingerprint,
+            replacementSourcePublicKeySpkiB64 = Base64.encodeToString(ByteArray(65) { 3 }, Base64.NO_WRAP),
         )
         val completed = replacementIntent.copy(
-            publicKeySpkiB64 = "AA==",
+            publicKeySpkiB64 = Base64.encodeToString(ByteArray(65) { 7 }, Base64.NO_WRAP),
             keyFingerprint = "1122334455667788",
             keySecurityLevel = "TEE",
             certificateChainB64 = listOf(
@@ -529,6 +530,7 @@ class SecureBindingStoreRecoveryTest {
                 Base64.encodeToString("root".toByteArray(), Base64.NO_WRAP),
             ),
             replacementSourceKeyFingerprint = null,
+            replacementSourcePublicKeySpkiB64 = null,
         )
 
         try {

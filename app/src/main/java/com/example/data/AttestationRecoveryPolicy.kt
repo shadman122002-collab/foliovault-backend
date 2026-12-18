@@ -28,3 +28,17 @@ internal fun serverAllowsFirstActivationKeyReplacement(
     challengeRequired: Boolean,
     proofOnly: Boolean,
 ): Boolean = challengeRequired && !proofOnly
+
+/**
+ * A source alias is deletable only when the entire SPKI and short fingerprint
+ * still identify the never-registered key recorded in encrypted recovery state.
+ */
+internal fun pendingAttestationSourceKeyMatches(
+    pending: PersistedPendingDeviceAttestation,
+    existingKeyFingerprint: String,
+    existingKeyPublicKeySpkiB64: String,
+): Boolean =
+    !pending.replacementSourceKeyFingerprint.isNullOrBlank() &&
+        pending.replacementSourceKeyFingerprint.equals(existingKeyFingerprint, ignoreCase = true) &&
+        !pending.replacementSourcePublicKeySpkiB64.isNullOrBlank() &&
+        pending.replacementSourcePublicKeySpkiB64 == existingKeyPublicKeySpkiB64
