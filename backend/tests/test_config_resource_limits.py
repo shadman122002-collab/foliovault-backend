@@ -264,3 +264,60 @@ def test_owner_bootstrap_configuration_accepts_a_valid_argon2_hash():
         OWNER_BOOTSTRAP_SECRET_HASH=hash_owner_secret("Owner-Bootstrap-Passphrase-2026!"),
     )
     validate_owner_bootstrap_configuration(settings)
+
+
+@pytest.mark.parametrize(
+    "package_name",
+    [
+        "single-segment",
+        "com..folio",
+        "com.1folio",
+        "com.folio-app",
+        "com.folio/app",
+    ],
+)
+def test_required_android_attestation_rejects_invalid_application_id_syntax(package_name):
+    settings = Settings(
+        _env_file=None,
+        ENV="production",
+        ANDROID_KEY_ATTESTATION_PACKAGE_NAME=package_name,
+        ANDROID_KEY_ATTESTATION_SIGNER_SHA256="11" * 32,
+    )
+    with pytest.raises(RuntimeError, match="ANDROID_KEY_ATTESTATION_PACKAGE_NAME"):
+        validate_android_key_attestation_configuration(settings)
+
+
+def test_owner_bootstrap_configuration_rejects_non_argon2id_hash():
+    from argon2.low_level import Type, hash_secret
+    from app.security import validate_owner_bootstrap_configuration
+
+    legacy_hash = hash_secret(
+        b"bootstrap-secret",
+        b"0123456789abcdef",
+        time_cost=1,
+        memory_cost=8,
+        parallelism=1,
+        hash_len=16,
+        type=Type.I,
+    ).decode("ascii")
+    settings = Settings(_env_file=None, OWNER_BOOTSTRAP_SECRET_HASH=legacy_hash)
+    with pytest.raises(RuntimeError, match="Argon2id v19"):
+        validate_owner_bootstrap_configuration(settings)
+
+
+def test_owner_bootstrap_configuration_rejects_weak_argon2id_parameters():
+    from argon2.low_level import Type, hash_secret
+    from app.security import validate_owner_bootstrap_configuration
+
+    weak_hash = hash_secret(
+        b"bootstrap-secret",
+        b"0123456789abcdef",
+        time_cost=1,
+        memory_cost=8,
+        parallelism=1,
+        hash_len=16,
+        type=Type.ID,
+    ).decode("ascii")
+    settings = Settings(_env_file=None, OWNER_BOOTSTRAP_SECRET_HASH=weak_hash)
+    with pytest.raises(RuntimeError, match="Argon2id v19"):
+        validate_owner_bootstrap_configuration(settings)

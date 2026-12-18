@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from argon2 import extract_parameters
+from argon2 import Type, extract_parameters
 from argon2.exceptions import InvalidHashError
 from fastapi import Depends, Header, HTTPException, Request, status
 import jwt
@@ -125,11 +125,24 @@ def validate_owner_bootstrap_configuration(settings: Settings) -> None:
 
     if env_hash:
         try:
-            extract_parameters(env_hash)
+            parameters = extract_parameters(env_hash)
         except (InvalidHashError, ValueError) as exc:
             raise RuntimeError(
-                "OWNER_BOOTSTRAP_SECRET_HASH must be a valid encoded Argon2 hash."
+                "OWNER_BOOTSTRAP_SECRET_HASH must be a valid encoded Argon2id hash."
             ) from exc
+        if (
+            parameters.type is not Type.ID
+            or parameters.version != 19
+            or parameters.time_cost < 3
+            or parameters.memory_cost < 65_536
+            or parameters.parallelism < 2
+            or parameters.salt_len < 16
+            or parameters.hash_len < 32
+        ):
+            raise RuntimeError(
+                "OWNER_BOOTSTRAP_SECRET_HASH must use Argon2id v19 with at least "
+                "time_cost=3, memory_cost=65536 KiB, parallelism=2, salt_len=16, and hash_len=32."
+            )
     elif env_plain and settings._is_production() and len(env_plain) < 12:
         raise RuntimeError("OWNER_BOOTSTRAP_SECRET must contain at least 12 characters in production.")
 

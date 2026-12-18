@@ -1,6 +1,7 @@
 import base64
 import binascii
 import os
+import re
 import secrets
 from functools import lru_cache
 from typing import Optional
@@ -115,7 +116,9 @@ class Settings(BaseSettings):
     @property
     def android_key_attestation_package_name(self) -> str | None:
         value = (self.ANDROID_KEY_ATTESTATION_PACKAGE_NAME or "").strip()
-        return value or None
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+", value):
+            return None
+        return value
 
     @property
     def android_key_attestation_signer_bytes(self) -> bytes | None:
