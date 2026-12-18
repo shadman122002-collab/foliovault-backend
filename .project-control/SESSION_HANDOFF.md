@@ -1258,3 +1258,17 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Main Validation #552 / 50373494429 is terminal pre-runner failure for all three required core jobs: runner_id=0, zero steps and no test/build/lint execution. Security-runtime was skipped. This provides no validation of the adapter or its tests.
 - WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED. Last full core pass is still Run #542 on source 0b73e0f057c82d1661ae929061836857e0f4abe1.
 - Continue WS1 only. Do not rerun the same hosted-runner path until runner allocation recovers or a genuinely different approved execution environment is available.
+
+
+## 19 December 2026 — current WS1 source checkpoint after mandatory MFA and Android attestation startup gates
+
+- Canonical account and repository remain shadman122008 / shadman122008/foliovault-backend; authorized branch work/folio-ui-source-completion-20261209; PR #8 stays Open / Draft / Unmerged.
+- Latest application/test source head: 998acc33a542bf834106da9c1a7e85984d6477e5.
+- Implemented mandatory Owner MFA startup readiness: production now fails startup if there is an active unenrolled Owner credential but no valid 32+ character OWNER_MFA_ENROLLMENT_SECRET, instead of remaining healthy while both Owner login and MFA enrollment are unavailable. Already enrolled Owners do not require the enrollment bootstrap secret. Tests added in backend/tests/test_config_resource_limits.py.
+- Implemented Android Key Attestation startup readiness: if attestation is required (always true in production), the configured release package name and 64-hex-character signer digest must be valid before app startup. No final production identity was guessed or provisioned. Tests added in backend/tests/test_config_resource_limits.py.
+- Commits: MFA gate 8a31a5281deb3da028e44d143d065dccf518d632; Android identity gate/current source head 998acc33a542bf834106da9c1a7e85984d6477e5.
+- Main Validation #553 / 50374021051 and #554 / 50374339056 both ended pre-runner. For each run, Android, backend SQLite/Docker and PostgreSQL18 each had runner_id=0, zero steps and no test/build/lint; Android security-runtime was skipped. This is not evidence of a source failure or pass. Four consecutive attempts (#551–#554) hit this infrastructure condition; do not retry unchanged workflows absent new runner evidence.
+- Last complete core pass remains #542 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. No later source is validated.
+- WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED. Keep UI redesign deferred and AI features disabled. Continue only independent WS1 review until exact-head CI or external acceptance gates become actionable.
+- External WS1 prerequisites and authorization boundaries remain as recorded in Task Ledger and Master Work Record: isolated 0015→0020 migration rehearsal; authorized staging source/configuration changes and live E2E; approved/provisioned secrets through the secret store; final package/signer identity; physical TEE/StrongBox and live revocation checks; independent security assessment/retest; final signing and physical acceptance. No corresponding external mutation or acceptance is claimed.
+- No PR merge, deployment, database migration/write, secret operation, storage mutation, release-key operation or signing occurred.
