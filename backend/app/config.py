@@ -116,7 +116,7 @@ class Settings(BaseSettings):
     @property
     def android_key_attestation_package_name(self) -> str | None:
         value = (self.ANDROID_KEY_ATTESTATION_PACKAGE_NAME or "").strip()
-        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+", value):
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+", value):
             return None
         return value
 

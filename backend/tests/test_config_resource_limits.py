@@ -321,3 +321,13 @@ def test_owner_bootstrap_configuration_rejects_weak_argon2id_parameters():
     settings = Settings(_env_file=None, OWNER_BOOTSTRAP_SECRET_HASH=weak_hash)
     with pytest.raises(RuntimeError, match="Argon2id v19"):
         validate_owner_bootstrap_configuration(settings)
+
+
+def test_required_android_attestation_accepts_valid_application_id_syntax():
+    settings = Settings(
+        _env_file=None,
+        ENV="production",
+        ANDROID_KEY_ATTESTATION_PACKAGE_NAME="com.foliovault.app",
+        ANDROID_KEY_ATTESTATION_SIGNER_SHA256="11" * 32,
+    )
+    validate_android_key_attestation_configuration(settings)
