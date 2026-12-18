@@ -693,3 +693,18 @@ No Render config, Firebase, Neon, S3 object, production secret, main branch or d
 
 ### Safety boundary
 No source code was changed in the 18 December audit. No merge, deployment, Render configuration change, Neon unarchive/migration/data write, production/staging secret mutation, storage operation, signing-key generation/rotation or destructive operation occurred. The audit and task-state corrections are recorded in the Master Work Record and Task Ledger. Continue WS1 only.
+
+
+---
+
+## Latest WS1 checkpoint — 18 December 2026
+
+- Canonical repository: `shadman122008/foliovault-backend`; PR #8 Open / Draft / Unmerged; branch `work/folio-ui-source-completion-20261209`; `main` unchanged.
+- Source commit: `7d28b65fb25fbc5eadc8faf26008be998b57be3f` — first-attestation expiry recovery state machine and encrypted two-slot recovery persistence.
+- Recovery gate: only a different valid Owner-issued activation after expiry, no local binding/global-ban marker, and server `proof_only=false` can authorize replacement of the never-registered key. Proof-only registered identities retain the same key. Replacement intent is encrypted and persisted before deletion; certificate/key metadata must be persisted before atomic promotion. See the dated entry at the end of `.project-control/TASK_LEDGER.md` and the Master Work Record.
+- New regression test source covers policy exclusions, separate encrypted replacement persistence, process/store recreation, incomplete promotion and failed atomic promotion. It has not yet been accepted by CI.
+- Main Validation Run #519 (`50228273461`) on source commit `7d28b65...` was in progress at checkpoint: backend compilation passed; SQLite/backend tests, PostgreSQL tests and Android lint/Robolectric/debug assembly still running. The android-security-runtime lane is skipped. Dedicated Android 16 process-death Run #39 (`50228273523`) was in progress. UI acceptance was skipped.
+- Historical Run #518 (`49849920620`) is evidence for earlier source `6fd3924f...` only; do not apply its pass status to this commit.
+- Remaining WS1 external gates: approved production app ID/signer digest; live revocation and physical TEE/StrongBox handset acceptance; correct Render/Neon staging lineage plus separately authorized staging E2E; separate Owner MFA bootstrap secret provisioning and live authentication/renewal/recovery acceptance; independent security assessment/remediation/retest; release-key custody/signing and final physical acceptance.
+- Do not modify production or main: no merge, deployment, staging/production migration/write, secret mutation, storage-object operation, signing-key generation/rotation or release operation without separate authorization.
+- Exact next task: inspect terminal #519/#39 evidence on the matching commit, repair any demonstrated source/test failures, then continue only the remaining WS1 gates. Do not start WS2 or UI/design.
