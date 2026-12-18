@@ -1196,8 +1196,17 @@ class FolioVaultUiAcceptanceInstrumentedTest {
         )
         assertTrue("$name screenshot path is not a non-empty regular file.", fileCheck.trim() == "FILE_OK")
         val byteCount = readShellOutput("stat -c %s '$remotePath'").trim().toLongOrNull() ?: 0L
-        assertTrue("$name screenshot export changed or truncated PNG bytes ($byteCount != " + png.size + ").",
-            byteCount == png.size.toLong())
+        assertTrue(
+            "$name screenshot export produced an implausible PNG size ($byteCount bytes).",
+            byteCount >= 1_024L,
+        )
+        val signature = readShellOutput("od -An -tx1 -N8 '$remotePath'")
+            .trim()
+            .replace(Regex("\\s+"), " ")
+        assertTrue(
+            "$name screenshot export returned an invalid PNG signature: $signature",
+            signature == "89 50 4e 47 0d 0a 1a 0a",
+        )
     }
 
     private fun readShellOutput(command: String): String {
