@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.config import Settings, validate_owner_mfa_enrollment_bootstrap
+from app.config import Settings, validate_android_key_attestation_configuration, validate_owner_mfa_enrollment_bootstrap
 
 
 @pytest.mark.parametrize(
@@ -111,3 +111,38 @@ def test_enrolled_owner_can_start_without_enrollment_bootstrap_secret():
 def test_optional_owner_mfa_does_not_require_enrollment_bootstrap_secret():
     settings = Settings(_env_file=None, ENV="development", OWNER_MFA_REQUIRED=False)
     validate_owner_mfa_enrollment_bootstrap(settings, mfa_enabled=False)
+
+
+@pytest.mark.parametrize(
+    ("package_name", "signer"),
+    [
+        (None, "11" * 32),
+        ("com.example.folio", None),
+        ("com.example.folio", "not-a-sha256-digest"),
+        ("", "11" * 32),
+    ],
+)
+def test_required_android_attestation_blocks_startup_without_release_identity(package_name, signer):
+    settings = Settings(
+        _env_file=None,
+        ENV="production",
+        ANDROID_KEY_ATTESTATION_PACKAGE_NAME=package_name,
+        ANDROID_KEY_ATTESTATION_SIGNER_SHA256=signer,
+    )
+    with pytest.raises(RuntimeError, match="ANDROID_KEY_ATTESTATION_PACKAGE_NAME"):
+        validate_android_key_attestation_configuration(settings)
+
+
+def test_required_android_attestation_accepts_configured_release_identity():
+    settings = Settings(
+        _env_file=None,
+        ENV="production",
+        ANDROID_KEY_ATTESTATION_PACKAGE_NAME="com.example.folio",
+        ANDROID_KEY_ATTESTATION_SIGNER_SHA256="11" * 32,
+    )
+    validate_android_key_attestation_configuration(settings)
+
+
+def test_optional_android_attestation_does_not_require_release_identity():
+    settings = Settings(_env_file=None, ENV="development", ANDROID_KEY_ATTESTATION_REQUIRED=False)
+    validate_android_key_attestation_configuration(settings)

@@ -175,6 +175,15 @@ def validate_owner_mfa_enrollment_bootstrap(settings: Settings, *, mfa_enabled: 
         )
 
 
+def validate_android_key_attestation_configuration(settings: Settings) -> None:
+    """Fail startup when device activation is required but release identity is unconfigured."""
+    if settings.android_key_attestation_required and not settings.android_key_attestation_ready:
+        raise RuntimeError(
+            "ANDROID_KEY_ATTESTATION_PACKAGE_NAME and ANDROID_KEY_ATTESTATION_SIGNER_SHA256 "
+            "must identify the approved release app before startup."
+        )
+
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

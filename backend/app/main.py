@@ -17,7 +17,7 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.config import Settings, get_settings, validate_owner_mfa_enrollment_bootstrap
+from app.config import Settings, get_settings, validate_android_key_attestation_configuration, validate_owner_mfa_enrollment_bootstrap
 from app.activation_policy import document_recovery_fingerprint_or_raise
 from app.crypto import (
     build_challenge_signing_payload,
@@ -484,6 +484,7 @@ def validate_production_configuration(settings: Settings) -> None:
 async def lifespan(_: FastAPI):
     settings = get_settings()
     validate_production_configuration(settings)
+    validate_android_key_attestation_configuration(settings)
     if settings.ENV.lower() in {"development", "test"}:
         Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
