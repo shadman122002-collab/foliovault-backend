@@ -17,6 +17,7 @@ on:
       - '**/*.md'
       - 'docs/**'
       - '.project-control/**'
+      - '.github/workflows/runner-allocation-probe.yml'
   workflow_dispatch:
     inputs:
       run_backend_tests:
