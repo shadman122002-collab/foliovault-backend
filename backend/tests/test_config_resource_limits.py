@@ -269,7 +269,7 @@ def test_owner_bootstrap_configuration_accepts_a_valid_argon2_hash():
 @pytest.mark.parametrize(
     "package_name",
     [
-        "single-segment",
+        "foliovault",
         "com..folio",
         "com.1folio",
         "com.folio-app",
