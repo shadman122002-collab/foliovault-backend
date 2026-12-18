@@ -117,3 +117,48 @@ def test_attestation_process_and_output_failures_never_accept(monkeypatch, compl
             challenge_b64=base64.b64encode(b"x" * 32).decode(),
             public_key_spki_b64=base64.b64encode(b"key").decode(),
             settings=configured())
+
+
+@pytest.mark.parametrize("stdout", [
+    "[]",
+    "null",
+    '"valid JSON but not an object"',
+    '{"accepted": "true", "unavailable": false}',
+    '{"accepted": true}',
+])
+def test_attestation_rejects_invalid_verifier_response_contract(monkeypatch, stdout):
+    monkeypatch.setattr("app.attestation_verifier.shutil.which", lambda _: "/usr/bin/java")
+    monkeypatch.setattr(
+        "app.attestation_verifier.subprocess.run",
+        lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout=stdout),
+    )
+    with pytest.raises(AndroidAttestationUnavailable):
+        verify_android_key_attestation(
+            certificate_chain_b64=["Y2VydA==", "cm9vdA=="],
+            challenge_b64=base64.b64encode(b"x" * 32).decode(),
+            public_key_spki_b64=base64.b64encode(b"key").decode(),
+            settings=configured(),
+        )
+
+
+def test_attestation_rejects_non_string_security_level(monkeypatch):
+    monkeypatch.setattr("app.attestation_verifier.shutil.which", lambda _: "/usr/bin/java")
+    monkeypatch.setattr(
+        "app.attestation_verifier.subprocess.run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({
+                "accepted": True,
+                "unavailable": False,
+                "key_attestation_status": [],
+                "public_key_spki_b64": base64.b64encode(b"key").decode(),
+            }),
+        ),
+    )
+    with pytest.raises(AndroidAttestationRejected):
+        verify_android_key_attestation(
+            certificate_chain_b64=["Y2VydA==", "cm9vdA=="],
+            challenge_b64=base64.b64encode(b"x" * 32).decode(),
+            public_key_spki_b64=base64.b64encode(b"key").decode(),
+            settings=configured(),
+        )
