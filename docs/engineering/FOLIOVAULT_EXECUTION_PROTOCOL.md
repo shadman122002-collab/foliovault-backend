@@ -1,7 +1,7 @@
 # FolioVault — Persistent Execution Protocol
 
 **Authority:** User-mandated project workflow.  
-**Canonical repository:** `shadman122007/foliovault-backend`  
+**Canonical repository:** `shadman122008/foliovault-backend`  
 **Active branch at creation:** `work/folio-ui-source-completion-20261209`  
 **Purpose:** Prevent source loss, repeated restarts, untracked work and UI implementation that diverges from the user's supplied materials.
 
@@ -54,12 +54,17 @@ If a source is inaccessible, record the exact unavailable path and continue with
 
 ## 5. Work order and verification gates
 
-1. Finish the complete replacement Owner + Recipient UI source implementation, including all screens, actions, states, responsive layouts, vault, Reader and Lamp.
-2. Keep Gradle build, lint, unit/Robolectric/UI/instrumentation tests, CI, APK assembly and device verification frozen until the complete UI source milestone is finished. This is the user's staged workflow.
-3. After the complete UI source milestone, run section-wise verification, fix failures, then run the final full CI/verification sequence.
-4. Only after a successful current-head verification, prepare the APK for the user to open/check. Physical-device acceptance is a later user-run stage.
-5. After UI completion, reconcile and repair backend/server issues: health/API 404s, slow response/preparation, PDF opening/rendering, Neon/S3-compatible storage, Render configuration, migrations, notification delivery, security and deployment. Record exact endpoint, status/error, timing, trace/log evidence and affected code; do not invent causes.
-6. Do not merge, deploy to production, run production migrations, change production secrets, delete data/objects or perform destructive storage operations without explicit user approval.
+The latest user-mandated execution order supersedes the earlier UI-first sequence recorded in historical sections below.
+
+1. Complete and accept WS1, then proceed to WS2, WS3, WS4, WS5, WS6, WS7, WS8, and WS9 in that exact order. A later workstream must not start before the preceding workstream's acceptance evidence is recorded.
+2. Reuse valid existing implementation and evidence. Inspect the live branch, exact source SHA, tracker and acceptance artifacts before changing anything. Do not redo completed tasks or treat source presence, historical CI, skipped jobs or a runnerless workflow as acceptance.
+3. For each workstream, define its evidence-backed scope and acceptance conditions from the authoritative task records and user requirements; implement concrete defects, add focused regression tests, run the required current-head build/tests, inspect logs/artifacts and update the Master Work Record, Task Ledger and Session Handoff.
+4. Keep the present state explicit: WS1 — Authentication and Account Security — is IN_PROGRESS / NOT COMPLETE; WS2–WS9 are NOT_STARTED in the current sequential pass. Do not begin WS2 until all WS1 code, test, staging, security and release prerequisites are accepted.
+5. UI/appearance redesign and UI acceptance are deferred until after the nine core workstreams have been completed and accepted. When that later phase begins, follow the fresh user-authorized design direction and the non-negotiable UI rules in Section 3; do not resume the superseded UI-first plan or reuse rejected appearance implementation.
+6. FolioVault AI Tutor and AI PDF Assistant remain separate, future, disabled features. Do not integrate providers, send protected content to external AI services, or treat AI work as part of these nine core workstreams without a separate authorization and completed privacy/provider/age/cost gates.
+7. A source edit is not a test pass. A historical test pass does not validate later source. A runnerless or skipped workflow did not execute. Never mark a task VERIFIED or a workstream ACCEPTED without the exact required current-source evidence and independent/external evidence where specified.
+8. If hosted CI cannot allocate runners, preserve the failure evidence, stop unchanged retries, and continue only independently executable work within the current workstream. Resume exact-head CI when a genuinely available runner or a different approved execution environment is evidenced.
+9. Do not merge the PR, deploy or mutate staging/production configuration, run database migrations or SQL writes, provision/change secrets, create/rotate release keys, sign a release, or delete/alter storage data/objects without the separately required explicit authorization. The broad WS1–WS9 request does not waive these controls.
 
 ## 6. Durable record requirements
 
