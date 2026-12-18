@@ -747,3 +747,16 @@ No source code was changed in the 18 December audit. No merge, deployment, Rende
 - The remaining WS1 external acceptance gates are seven categories: approved production App ID and real signer SHA-256; physical supported TEE/StrongBox attestation with that identity; live certificate revocation; corrected Render/Neon staging lineage + authorized current-source app/API/storage E2E; separately provisioned Owner MFA bootstrap secret plus live MFA/session/activation/expiry/renewal/recovery acceptance; independent security assessment/remediation/retest; release-key custody/signing and final physical acceptance.
 - No merge, `main` change, Render deploy/configuration mutation, Neon unarchive/migration/data write, secret mutation, storage-object action, or production signing-key generation/rotation was performed. `backend/.env.example` already contains `OWNER_MFA_REQUIRED` and `OWNER_MFA_ENROLLMENT_SECRET`; do not overwrite `MASTER_ENCRYPTION_KEY`.
 - Continue WS1 only. WS2 and UI/design remain suspended.
+
+
+---
+
+## 18 December 2026 — Main Validation #522 backend evidence (final source 2a533e6)
+
+- Main Validation Run #522: `50231227674`, source `2a533e6bf2a5d4e4ee50998f7c065efd74ee839e`.
+- Backend/SQLite job `154921618166`: **success**. SQLite tests: **153 passed, 7 skipped, 2 warnings**. Alembic temporary-SQLite migration chain succeeded through `0020_android_key_attestation`. Pinned upstream JVM verifier build: `compileKotlin` success; verifier `compileTestKotlin` success; verifier Gradle test/install build success. Production Docker image build and boot succeeded; API/database/storage-adapter health returned HTTP 200.
+- Backend/PostgreSQL job `154921618681`: **success**. PostgreSQL 18 API/security/concurrency tests: **160 passed, 2 warnings**. PostgreSQL migration chain succeeded through `0020_android_key_attestation`.
+- Android job `154921618570`: still in progress at checkpoint, in `Android lint, Robolectric tests and debug APK`; no terminal result or APK artifact recorded yet.
+- Android security-runtime job `154921619801`: **skipped**, not a pass. UI Acceptance `1365`: **skipped**, not a pass.
+- Android 16 Global Device Ban process-death Run #41 `50231227605`, job `154921539899`: still in progress at checkpoint, in emulator instrumentation; no terminal result yet.
+- The backend passes apply to final source commit `2a533e6...`; do not mark the full WS1 task verified until Android job and process-death job have terminal evidence. The current recovery-intent Android process-death slot is not yet explicitly exercised by Run #41's existing test; an additional test has been prepared but not pushed while these CI jobs are active.
