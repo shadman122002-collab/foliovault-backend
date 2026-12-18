@@ -1009,7 +1009,7 @@ class FolioVaultUiAcceptanceInstrumentedTest {
             .replace('\u00A0', ' ')
             .replace('\u200B', ' ')
             .replace('\uFEFF', ' ')
-            .replace(Regex("\\\\s+"), " ")
+            .replace(Regex("\\s+"), " ")
             .trim()
 
     private fun containsLabel(node: AccessibilityNodeInfo, expected: String): Boolean {
@@ -1182,31 +1182,14 @@ class FolioVaultUiAcceptanceInstrumentedTest {
         val remoteDirectory = "/data/local/tmp/foliovault-ui-acceptance"
         val remotePath = "$remoteDirectory/$name.png"
 
-        // screencap writes PNG bytes to stdout. Read the bytes from the shell
-        // pipe, then write them into the pre-created shared directory.
-        val screenshotDescriptor = instrumentation.uiAutomation.executeShellCommand("screencap -p")
-        val png = ParcelFileDescriptor.AutoCloseInputStream(screenshotDescriptor).use { it.readBytes() }
-        val signature = byteArrayOf(
-            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
-        )
-        assertTrue("$name screencap returned an empty or invalid PNG (" + png.size + " bytes).",
-            png.size >= 1_024 && png.copyOfRange(0, 8).contentEquals(signature))
-
-        val pipes = instrumentation.uiAutomation.executeShellCommandRwe("cat > '$remotePath'")
-        assertTrue("$name screenshot export did not provide all shell streams.", pipes.size == 3)
-        try {
-            ParcelFileDescriptor.AutoCloseOutputStream(pipes[1]).use { sink ->
-                sink.write(png)
-            }
-            val stdout = ParcelFileDescriptor.AutoCloseInputStream(pipes[0])
-                .use { it.readBytes().decodeToString() }
-            val stderr = ParcelFileDescriptor.AutoCloseInputStream(pipes[2])
-                .use { it.readBytes().decodeToString() }
-            assertTrue("$name screenshot export wrote unexpected stdout: $stdout", stdout.isBlank())
-            assertTrue("$name screenshot export failed: $stderr", stderr.isBlank())
-        } finally {
-            pipes.forEach { descriptor -> runCatching { descriptor.close() } }
-        }
+        // Write the PNG directly from the emulator shell. Sending multi-megabyte
+        // screenshot bytes back through executeShellCommandRwe and then into a
+        // second shell pipe intermittently produced EPIPE on the API 36 runner.
+        val exportStatus = readShellOutput(
+            "screencap -p > '$remotePath' 2>/dev/null; " +
+                "if [ -s '$remotePath' ]; then echo FILE_OK; else echo FILE_FAILED; fi",
+        ).trim()
+        assertTrue("$name screenshot export failed: $exportStatus", exportStatus == "FILE_OK")
 
         val fileCheck = readShellOutput(
             "[ -f '$remotePath' ] && [ -s '$remotePath' ] && echo FILE_OK || echo NOT_A_FILE",
