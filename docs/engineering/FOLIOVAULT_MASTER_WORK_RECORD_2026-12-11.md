@@ -4446,3 +4446,43 @@ No source code changed in this audit. No merge, deployment, Render configuration
 - Migration 0019 revokes active pre-MFA `owner_sessions` as part of upgrade. Do not run 0016–0020 against staging until the owner explicitly authorizes the target and migration window, the Owner MFA bootstrap secret is ready, backups/rollback posture are confirmed, and the source migration plan is reviewed. No SQL write or migration was performed.
 - Render read-only discovery returned one workspace, `My Workspace` (`tea-dc5v5uei0phs73f8njjg`), but session has no workspace selected and no user-confirmed Render workspace. No services were queried or changed. Continue without repeatedly asking about this workspace; keep Render service lineage unresolved pending an explicit workspace selection/authorization.
 - The staging E2E gate is therefore **partially unblocked** (active Neon staging identified) but not accepted: schema remains at 0015; Render lineage is not yet verifiable; source-to-staging auth/storage E2E has not been run.
+
+## 18 December 2026 — WS1 recovery implementation and live validation checkpoint
+
+### Current source and repository state
+- Canonical private repository: `shadman122008/foliovault-backend`.
+- PR #8 remains Open / Draft / Unmerged. Base `main` remains `0a725c339863fe0894871da14d546380b64aba87`.
+- Current code head: `8c876ba350628bdbf0ba73c5ecf923b732870d25`. The supplied final recovery commit `2a533e6bf2a5d4e4ee50998f7c065efd74ee839e` is an ancestor; 12 later commits advance the implementation and its process-death coverage.
+- UI/design and WS2–WS9 remain suspended. No merge or production action.
+
+### WS1 attestation-recovery source progression
+- `2a533e6...`: hardens expired first-attestation recovery, exact SPKI/fingerprint source identity check, encrypted replacement intent, guarded key deletion, metadata persistence, atomic promotion, challenge-byte zeroization, cancellation propagation in the principal storage operations, and verifier revocation regression tests.
+- `accb446...`: corrects Kotlin control-flow/scoping in `VaultRepository.kt` after Main Validation #522 revealed unresolved references during Android compilation.
+- `73d4a8b...`: extends the Android 16 process-death test to persist the separate encrypted replacement intent and verify it from a fresh instrumentation process.
+- `8c876ba...`: allows a fully persisted expired replacement intent to restart using its persisted source identity, while still requiring complete identity and the server-authorized first-activation path.
+
+### Validation evidence
+- Main Validation #522 (`50231227674`) on `2a533e6...`: SQLite 153 passed / 7 skipped; PostgreSQL 18 160 passed; SQLite and PostgreSQL migrations through `0020_android_key_attestation`; pinned JVM verifier compile/tests; production Docker build/boot; API health HTTP 200. Overall workflow was **not green**: Android compile failed on the then-current `VaultRepository.kt` control flow and the Android security-runtime lane was skipped. Do not report #522 as an all-lanes pass.
+- Main Validation #525 (`50234581092`) on exact source `8c876ba...`: backend SQLite and PostgreSQL 18 lanes passed; SQLite/PostgreSQL migration validation passed; Docker build/boot passed; Android lint, Robolectric, Android-test Kotlin compile and Debug APK assembly passed, with diagnostics and APK artifacts uploaded. At this checkpoint the ordinary Android 16 connected instrumentation step and dedicated Android 16 security-only process-death job remained in progress. Do not mark the full workflow complete until their terminal conclusions are inspected.
+- The ordinary connected instrumentation script includes the Owner/Recipient UI screenshot matrix. Its result is not visual/UI acceptance; the later UI phase remains deferred.
+- The dedicated process-death script installs APKs separately, seeds encrypted DataStore/Keystore records, force-stops the target and instrumentation packages without uninstall or clear-data, verifies package/data persistence, then reads the same records from a fresh instrumentation process. Latest test includes the separate replacement-intent slot beside the Global Device Ban marker. This proves encrypted-state survival across a process boundary, not actual physical handset attestation or a complete end-to-end Repository replacement/activation test.
+- Verifier fixture tests now include rejection of a revoked leaf serial and fail-closed unavailable status when the revocation provider fails. These do not constitute live production revocation acceptance with the final package/signer identity.
+
+### Narrow code-review follow-up
+The pre-delete lookup of the existing device key in `VaultRepository.kt` currently catches broad `Exception` without first rethrowing `CancellationException`. Although the failure branch leaves the key intact, cancellation should propagate rather than becoming an ordinary key-unavailable result. Fix this after #525 reaches terminal status; then rerun core Android lint/Robolectric validation and the dedicated Android 16 process-death lane. Do not push a new code commit while #525 remains active.
+
+### Hosting / external acceptance state
+- Read-only Render discovery in the one available `My Workspace` found three services, all wired to legacy `https://github.com/SH55052/foliovault-backend`: `foliovault-api` on `feature/multi-recipient-grants`; `foliovault-staging-api` and `foliovault-staging-test-api` on `feature/chat-ai-foundation`. No Render Postgres instance or Render project was present. No configuration or deployment changes were made.
+- Neon staging was previously identified as active on PostgreSQL 18 at `0015_capture_policy_state`; source migration head is `0020_android_key_attestation`. Render service lineage remains on the legacy repo/branches. Current-source app/API/storage E2E is not accepted; migration 0016–0020 needs explicit staging authorization, backup/rollback readiness and Owner MFA secret readiness before any write.
+- `backend/.env.example` has placeholders `OWNER_MFA_REQUIRED=false` and `OWNER_MFA_ENROLLMENT_SECRET=`; production forces MFA and Android attestation, but the actual enrollment secret, approved package ID and release signer SHA-256 are not provisioned. Preserve `MASTER_ENCRYPTION_KEY`.
+
+### Remaining WS1 gates
+1. Approved production package ID and actual release signer SHA-256.
+2. Physical supported Android TEE/StrongBox attestation with that final identity.
+3. Live Google certificate-revocation acceptance with the final identity.
+4. Authorized Render/Neon staging lineage reconciliation and current-source client/API/storage E2E at migration 0020.
+5. Provision separate Owner MFA enrollment secret and complete live MFA/session/activation/expiry/renewal/recovery acceptance.
+6. Independent scoped security assessment, remediation and retest.
+7. Release-key custody/signing and final physical acceptance.
+
+No main merge/change, Render service/configuration/deploy mutation, Neon unarchive/migration/data write, secret mutation, storage-object action, production signing-key generation/rotation, or release action occurred. Continue WS1 only.
