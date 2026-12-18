@@ -47,6 +47,58 @@ class AttestationRecoveryPolicyTest {
     }
 
     @Test
+    fun expiredReplacementIntentCanRestartUsingItsPersistedSourceIdentity() {
+        val replacementIntent = pending.copy(
+            publicKeySpkiB64 = null,
+            keyFingerprint = null,
+            replacementSourcePublicKeySpkiB64 = pending.publicKeySpkiB64,
+            replacementSourceKeyFingerprint = pending.keyFingerprint,
+            expiresAtEpochSeconds = 110L,
+        )
+        assertTrue(
+            canRestartExpiredFirstActivationAttestation(
+                replacementIntent,
+                "c".repeat(64),
+                serverUrl,
+                111L,
+                emptyList(),
+                null,
+            ),
+        )
+    }
+
+    @Test
+    fun expiredReplacementIntentCannotRestartWithoutCompleteSourceIdentity() {
+        val replacementIntent = pending.copy(
+            publicKeySpkiB64 = null,
+            keyFingerprint = null,
+            replacementSourcePublicKeySpkiB64 = pending.publicKeySpkiB64,
+            replacementSourceKeyFingerprint = pending.keyFingerprint,
+            expiresAtEpochSeconds = 110L,
+        )
+        assertFalse(
+            canRestartExpiredFirstActivationAttestation(
+                replacementIntent.copy(replacementSourcePublicKeySpkiB64 = null),
+                "c".repeat(64),
+                serverUrl,
+                111L,
+                emptyList(),
+                null,
+            ),
+        )
+        assertFalse(
+            canRestartExpiredFirstActivationAttestation(
+                replacementIntent.copy(replacementSourceKeyFingerprint = null),
+                "c".repeat(64),
+                serverUrl,
+                111L,
+                emptyList(),
+                null,
+            ),
+        )
+    }
+
+    @Test
     fun replacementIsRejectedWhenOriginalPendingKeyIdentityIsIncomplete() {
         assertFalse(
             canRestartExpiredFirstActivationAttestation(

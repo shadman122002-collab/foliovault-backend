@@ -20,8 +20,10 @@ internal fun canRestartExpiredFirstActivationAttestation(
     pending.serverUrl == serverUrl &&
         pending.activationCodeSha256 != newActivationCodeSha256 &&
         pending.requiresCertificateAttestation &&
-        !pending.publicKeySpkiB64.isNullOrBlank() &&
-        !pending.keyFingerprint.isNullOrBlank() &&
+        // Original pending records use active identity fields; replacement-intent
+        // records keep that identity in the dedicated encrypted source fields.
+        !(pending.replacementSourcePublicKeySpkiB64 ?: pending.publicKeySpkiB64).isNullOrBlank() &&
+        !(pending.replacementSourceKeyFingerprint ?: pending.keyFingerprint).isNullOrBlank() &&
         pending.expiresAtEpochSeconds <= nowEpochSeconds &&
         existingBindings.isEmpty() &&
         banMarker == null
