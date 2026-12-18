@@ -25,13 +25,13 @@ A task may move to `VERIFIED` only when its acceptance evidence is linked. A CI 
 | FV-STAGE-001 | Staging/backend integration | BLOCKED | Root cause verified: Render staging services deploy legacy feature/chat-ai-foundation; its 0015 revises 0014_folder_renewal, while canonical PR 0015 revises 0014_storage_quota_lock. Schema requires forward-only reconciliation. Existing Blueprint list returns exs-dc5v8g97lnhs73dfi3og, but get/update_blueprint return 404; create_blueprint with canonical branch/root render.yaml returns 400 private Git deployment access. No configuration change or deployment. External prerequisite: connect Render Git Deployment Credentials to the canonical private repository, then re-plan/adopt the two staging services and review before approval. |
 | FV-SEC-001 | Independent security assessment | NOT_STARTED | Scoped independent assessment and retest evidence. |
 | FV-REL-001 | Final release readiness | NOT_STARTED | Production App ID/signer, physical-device acceptance, release build, and all preceding gates accepted. |
-| FV-ATT-ADAPTER-001 | WS1 — attestation verifier subprocess response-contract validation | IMPLEMENTED_UNVERIFIED | Implementation commit 06590da2aa4482d691ecaf50870a11111c8c9810; test commit fd9d0fd794269087a35bfa071c3f8b6c067aa592. Main Validation #551 (50372645868) ended before runner allocation (runner_id=0, zero steps) for Android, SQLite and PostgreSQL 18; no test/build executed. Require exact-head execution before verification. |
+| FV-ATT-ADAPTER-001 | WS1 — attestation verifier subprocess response-contract validation | IMPLEMENTED_UNVERIFIED | Adapter implementation 06590da2aa4482d691ecaf50870a11111c8c9810; protocol regression tests fd9d0fd794269087a35bfa071c3f8b6c067aa592; fixture alignment 66581d33c2591c66576e661f4ad2be25c8575bc3. Main Validation #552 (50373494429) targeted exact head but all core jobs had runner_id=0 and zero steps; no test/build executed. |
 
 ## Known latest validation checkpoint
 - Canonical account/repository: shadman122008 / shadman122008/foliovault-backend.
 - PR: #8, Open / Draft / Unmerged; base main remains 0a725c339863fe0894871da14d546380b64aba87.
-- Working branch: work/folio-ui-source-completion-20261209; live head at this checkpoint: fd9d0fd794269087a35bfa071c3f8b6c067aa592.
-- Main Validation #551 / run 50372645868 targeted that exact head and ended before execution. Android, backend SQLite/Docker and PostgreSQL 18 jobs each had runner_id=0, no runner name and zero steps; no build or test ran. The Android security-runtime lane was skipped. This is runner-allocation failure, not a source-test result or pass.
+- Working branch: work/folio-ui-source-completion-20261209; latest source/test head at this checkpoint: 66581d33c2591c66576e661f4ad2be25c8575bc3.
+- Main Validation #552 / run 50373494429 targeted that exact head and ended before execution. Android, backend SQLite/Docker and PostgreSQL 18 jobs each had runner_id=0, no runner name and zero steps; no build or test ran. Android security-runtime was skipped. This is runner-allocation failure, not a source-test result or pass.
 - Last complete core validation remains Run #542 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1; it does not cover the subsequent attestation TTL, adapter, MFA-expiry, TOCTOU and verifier-response-contract changes.
 - Debug APK is not a release APK. No production merge/deployment, migration, secret change or release signing is authorized.
 - Current sequence: WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. UI/appearance work remains deferred until all nine core workstreams have been accepted.
@@ -1144,3 +1144,12 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Last complete core pass remains Run #542 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. Do not repeat unchanged hosted-runner retries without new runner evidence.
 - WS1 stays IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED. Outstanding WS1 acceptance remains current-head test execution; isolated Neon 0015→0020 migration rehearsal; separately authorized staging-source/configuration and live API/private-storage E2E; Owner MFA secret provisioning and live acceptance; approved production package ID and real signer digest; live Google revocation and physical TEE/StrongBox acceptance; independent security assessment/retest; release-key custody/signing and final physical acceptance.
 - No staging/production deployment or configuration mutation, database migration/write, secret provisioning/change, storage-object action, merge, production action or release-signing operation was performed.
+
+
+## 19 December 2026 — WS1 attestation verifier fixture correction and Run #552
+
+- A final read-through of the adapter suite after enforcing the complete Kotlin JSON response contract exposed stale fake responses in the pre-existing success, rejected-result, revocation-unavailable and malformed-SPKI fixtures. The production Kotlin Response model serializes both boolean fields, so test doubles must include accepted and unavailable consistently.
+- Corrected those fixture payloads; the deliberate malformed-response cases remain intentionally incomplete/wrong-typed so they continue to test rejection.
+- Fixture correction commit and latest source/test head: 66581d33c2591c66576e661f4ad2be25c8575bc3. No production/backend source changed in this fixture-only follow-up.
+- Main Validation #552 / run 50373494429 targeted that exact head and again ended before runner allocation: Android, SQLite/backend and PostgreSQL 18 jobs each had runner_id=0 and zero steps; no test/build/lint step ran. Android security-runtime was skipped. Treat the suite as IMPLEMENTED_UNVERIFIED, not passed.
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. Stop unchanged hosted-runner retries until new runner-allocation evidence is available. Continue only independent WS1 work.
