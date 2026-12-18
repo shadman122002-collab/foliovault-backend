@@ -77,6 +77,9 @@ data class PersistedPendingDeviceAttestation(
     // false means this registered key needs proof-of-possession only; its original
     // server-verified/legacy trust state is carried by the existing backend binding.
     val requiresCertificateAttestation: Boolean = true,
+    // Present only in the separate encrypted replacement-intent slot. It identifies
+    // the stale alias which may be deleted after the new challenge is durably saved.
+    val replacementSourceKeyFingerprint: String? = null,
 )
 
 class LocalBindingKeyUnavailableException(
@@ -244,42 +247,126 @@ class SecureBindingStore(
     private val localRecoveryPendingKey = stringPreferencesKey("recipient_local_recovery_pending_v1")
     private val globalDeviceBanMarkerKey = stringPreferencesKey("global_device_ban_marker_v1")
     private val pendingDeviceAttestationKey = stringPreferencesKey("pending_device_attestation_v1")
+    private val pendingDeviceAttestationReplacementKey =
+        stringPreferencesKey("pending_device_attestation_replacement_v1")
 
     suspend fun savePendingDeviceAttestation(pending: PersistedPendingDeviceAttestation) {
         validatePendingDeviceAttestation(pending)
-        val serialized = json.encodeToString(pending).toByteArray(StandardCharsets.UTF_8)
-        val encrypted = try {
-            cipher.encrypt(serialized)
-        } finally {
-            serialized.fill(0)
-        }
+        val encrypted = encryptPendingDeviceAttestationRecord(pending)
         dataStore.edit { prefs ->
             prefs[pendingDeviceAttestationKey] = encrypted
         }
     }
 
-    suspend fun loadPendingDeviceAttestation(): PersistedPendingDeviceAttestation? {
-        val encoded = dataStore.data.first()[pendingDeviceAttestationKey] ?: return null
+    suspend fun loadPendingDeviceAttestation(): PersistedPendingDeviceAttestation? =
+        loadPendingDeviceAttestationRecord(
+            pendingDeviceAttestationKey,
+            "The pending Android attestation record",
+        )
+
+    /**
+     * Save a replacement challenge separately. The previous pending record remains
+     * encrypted and recoverable until the replacement key and certificate metadata
+     * have been saved and atomically promoted.
+     */
+    suspend fun savePendingDeviceAttestationReplacement(pending: PersistedPendingDeviceAttestation) {
+        validatePendingDeviceAttestation(pending)
+        if (!pending.requiresCertificateAttestation) {
+            validateCompletePendingDeviceAttestation(pending)
+        }
+        val encrypted = encryptPendingDeviceAttestationRecord(pending)
+        dataStore.edit { prefs ->
+            prefs[pendingDeviceAttestationReplacementKey] = encrypted
+        }
+    }
+
+    suspend fun loadPendingDeviceAttestationReplacement(): PersistedPendingDeviceAttestation? =
+        loadPendingDeviceAttestationRecord(
+            pendingDeviceAttestationReplacementKey,
+            "The pending Android attestation replacement record",
+        )
+
+    /**
+     * Atomically make a fully persisted replacement the active pending challenge.
+     * If encryption or the DataStore transaction fails, the original record and
+     * replacement intent both remain available for process-death recovery.
+     */
+    suspend fun promotePendingDeviceAttestationReplacement(pending: PersistedPendingDeviceAttestation) {
+        validateCompletePendingDeviceAttestation(pending)
+        require(pending.replacementSourceKeyFingerprint == null) {
+            "A promoted attestation record cannot retain a stale source-key fingerprint."
+        }
+        val encrypted = encryptPendingDeviceAttestationRecord(pending)
+        dataStore.edit { prefs ->
+            val encodedReplacement = prefs[pendingDeviceAttestationReplacementKey]
+                ?: throw IllegalStateException("No encrypted attestation replacement intent exists.")
+            val storedReplacement = decodePendingDeviceAttestationRecord(
+                encodedReplacement,
+                "The pending Android attestation replacement record",
+            )
+            check(
+                storedReplacement.activationCodeSha256 == pending.activationCodeSha256 &&
+                    storedReplacement.challengeId == pending.challengeId,
+            ) {
+                "The attestation replacement intent changed before promotion."
+            }
+            prefs[pendingDeviceAttestationKey] = encrypted
+            prefs.remove(pendingDeviceAttestationReplacementKey)
+        }
+    }
+
+    suspend fun clearPendingDeviceAttestation() {
+        dataStore.edit { prefs ->
+            prefs.remove(pendingDeviceAttestationKey)
+            prefs.remove(pendingDeviceAttestationReplacementKey)
+        }
+    }
+
+    private fun encryptPendingDeviceAttestationRecord(
+        pending: PersistedPendingDeviceAttestation,
+    ): String {
+        val serialized = json.encodeToString(pending).toByteArray(StandardCharsets.UTF_8)
+        return try {
+            cipher.encrypt(serialized)
+        } finally {
+            serialized.fill(0)
+        }
+    }
+
+    private suspend fun loadPendingDeviceAttestationRecord(
+        recordKey: Preferences.Key<String>,
+        description: String,
+    ): PersistedPendingDeviceAttestation? {
+        val encoded = dataStore.data.first()[recordKey] ?: return null
+        return decodePendingDeviceAttestationRecord(encoded, description)
+    }
+
+    private fun decodePendingDeviceAttestationRecord(
+        encoded: String,
+        description: String,
+    ): PersistedPendingDeviceAttestation {
         val plaintext = try {
             cipher.decrypt(encoded)
         } catch (error: LocalBindingKeyUnavailableException) {
             throw error
         } catch (error: Exception) {
             throw LocalBindingDataUnavailableException(
-                "The pending Android attestation record could not be decrypted. The original device key must be preserved.",
+                "$description could not be decrypted. The original device key must be preserved.",
                 error,
             )
         }
         return try {
             val pending = try {
-                json.decodeFromString<PersistedPendingDeviceAttestation>(plaintext.toString(StandardCharsets.UTF_8))
+                json.decodeFromString<PersistedPendingDeviceAttestation>(
+                    plaintext.toString(StandardCharsets.UTF_8),
+                )
             } catch (error: Exception) {
-                throw LocalBindingDataUnavailableException("The pending Android attestation record is malformed.", error)
+                throw LocalBindingDataUnavailableException("$description is malformed.", error)
             }
             try {
                 validatePendingDeviceAttestation(pending)
             } catch (error: Exception) {
-                throw LocalBindingDataUnavailableException("The pending Android attestation record failed validation.", error)
+                throw LocalBindingDataUnavailableException("$description failed validation.", error)
             }
             pending
         } finally {
@@ -287,8 +374,27 @@ class SecureBindingStore(
         }
     }
 
-    suspend fun clearPendingDeviceAttestation() {
-        dataStore.edit { prefs -> prefs.remove(pendingDeviceAttestationKey) }
+    private fun validateCompletePendingDeviceAttestation(
+        pending: PersistedPendingDeviceAttestation,
+    ) {
+        require(!pending.publicKeySpkiB64.isNullOrBlank()) {
+            "A promoted attestation record requires the saved public key."
+        }
+        require(!pending.keyFingerprint.isNullOrBlank()) {
+            "A promoted attestation record requires the saved key fingerprint."
+        }
+        require(!pending.keySecurityLevel.isNullOrBlank()) {
+            "A promoted attestation record requires the saved key security level."
+        }
+        if (pending.requiresCertificateAttestation) {
+            require(pending.certificateChainB64.size in 2..8) {
+                "A first-activation replacement requires the complete attestation certificate chain."
+            }
+        } else {
+            require(pending.certificateChainB64.isEmpty()) {
+                "A proof-only activation record must not retain a replacement certificate chain."
+            }
+        }
     }
 
     private fun validatePendingDeviceAttestation(pending: PersistedPendingDeviceAttestation) {
@@ -325,6 +431,12 @@ class SecureBindingStore(
         }
         require(pending.keyFingerprint == null || pending.keyFingerprint.matches(Regex("^[0-9A-Fa-f]{16}$"))) {
             "Pending attestation key fingerprint is invalid."
+        }
+        require(
+            pending.replacementSourceKeyFingerprint == null ||
+                pending.replacementSourceKeyFingerprint.matches(Regex("^[0-9A-Fa-f]{16}$")),
+        ) {
+            "Pending attestation replacement source fingerprint is invalid."
         }
     }
 
@@ -570,6 +682,7 @@ class SecureBindingStore(
             // Pending attestation is encrypted with the same local cipher. Remove it
             // before rotating that key; never touch the separate global-ban marker.
             prefs.remove(pendingDeviceAttestationKey)
+            prefs.remove(pendingDeviceAttestationReplacementKey)
         }
         cipher.resetKey()
     }

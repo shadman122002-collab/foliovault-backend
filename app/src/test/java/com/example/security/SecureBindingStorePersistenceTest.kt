@@ -206,6 +206,56 @@ class SecureBindingStorePersistenceTest {
     }
 
     @Test
+    fun replacementIntentSurvivesStoreRecreationAndPromotesOnlyAfterCompleteMetadata() = runBlocking {
+        val cipher = JvmTestBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        val original = PersistedPendingDeviceAttestation(
+            serverUrl = "https://owner.example.com",
+            activationCodeSha256 = "a".repeat(64),
+            challengeId = "12345678-1234-1234-1234-123456789012",
+            challengeB64 = Base64.encodeToString(ByteArray(32) { 1 }, Base64.NO_WRAP),
+            expiresAtEpochSeconds = 1_000L,
+        )
+        val replacementIntent = PersistedPendingDeviceAttestation(
+            serverUrl = "https://owner.example.com",
+            activationCodeSha256 = "b".repeat(64),
+            challengeId = "22345678-1234-1234-1234-123456789012",
+            challengeB64 = Base64.encodeToString(ByteArray(32) { 2 }, Base64.NO_WRAP),
+            expiresAtEpochSeconds = 2_000L,
+            replacementSourceKeyFingerprint = "A1B2C3D4E5F60708",
+        )
+        store.savePendingDeviceAttestation(original)
+        store.savePendingDeviceAttestationReplacement(replacementIntent)
+
+        val restartedStore = SecureBindingStore(context, cipher)
+        assertEquals(original, restartedStore.loadPendingDeviceAttestation())
+        assertEquals(replacementIntent, restartedStore.loadPendingDeviceAttestationReplacement())
+
+        val incomplete = replacementIntent.copy(replacementSourceKeyFingerprint = null)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { restartedStore.promotePendingDeviceAttestationReplacement(incomplete) }
+        }
+        assertEquals(original, restartedStore.loadPendingDeviceAttestation())
+        assertEquals(replacementIntent, restartedStore.loadPendingDeviceAttestationReplacement())
+
+        val complete = replacementIntent.copy(
+            publicKeySpkiB64 = Base64.encodeToString(ByteArray(65) { 7 }, Base64.NO_WRAP),
+            keyFingerprint = "1122334455667788",
+            keySecurityLevel = "TEE",
+            certificateChainB64 = listOf(
+                Base64.encodeToString("leaf-certificate".toByteArray(), Base64.NO_WRAP),
+                Base64.encodeToString("root-certificate".toByteArray(), Base64.NO_WRAP),
+            ),
+            replacementSourceKeyFingerprint = null,
+        )
+        restartedStore.savePendingDeviceAttestationReplacement(complete)
+        restartedStore.promotePendingDeviceAttestationReplacement(complete)
+
+        assertEquals(complete, restartedStore.loadPendingDeviceAttestation())
+        assertNull(restartedStore.loadPendingDeviceAttestationReplacement())
+    }
+
+    @Test
     fun corruptedPendingAttestationFailsClosedAndCannotBeTreatedAsMissing() = runBlocking {
         val writer = SecureBindingStore(context, JvmTestBindingCipher())
         writer.savePendingDeviceAttestation(

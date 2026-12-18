@@ -501,6 +501,56 @@ class SecureBindingStoreRecoveryTest {
 
 
     @Test
+    fun failedReplacementPromotionPreservesOriginalPendingAuthorizationAndIntent() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val normalStore = SecureBindingStore(context, cipher)
+        normalStore.clearPendingDeviceAttestation()
+        val original = com.example.security.PersistedPendingDeviceAttestation(
+            serverUrl = serverUrl,
+            activationCodeSha256 = "a".repeat(64),
+            challengeId = "12345678-1234-1234-1234-123456789012",
+            challengeB64 = Base64.encodeToString(ByteArray(32) { 1 }, Base64.NO_WRAP),
+            expiresAtEpochSeconds = 1_000L,
+        )
+        val replacementIntent = original.copy(
+            activationCodeSha256 = "b".repeat(64),
+            challengeId = "22345678-1234-1234-1234-123456789012",
+            challengeB64 = Base64.encodeToString(ByteArray(32) { 2 }, Base64.NO_WRAP),
+            expiresAtEpochSeconds = 2_000L,
+            replacementSourceKeyFingerprint = fingerprint,
+        )
+        val completed = replacementIntent.copy(
+            publicKeySpkiB64 = "AA==",
+            keyFingerprint = "1122334455667788",
+            keySecurityLevel = "TEE",
+            certificateChainB64 = listOf(
+                Base64.encodeToString("leaf".toByteArray(), Base64.NO_WRAP),
+                Base64.encodeToString("root".toByteArray(), Base64.NO_WRAP),
+            ),
+            replacementSourceKeyFingerprint = null,
+        )
+
+        try {
+            normalStore.savePendingDeviceAttestation(original)
+            normalStore.savePendingDeviceAttestationReplacement(replacementIntent)
+            val failingStore = SecureBindingStore(
+                context,
+                cipher,
+                FaultInjectingPreferencesDataStore(context.folioVaultDataStore, failWrites = true),
+            )
+            assertThrows(Exception::class.java) {
+                runBlocking { failingStore.promotePendingDeviceAttestationReplacement(completed) }
+            }
+            assertEquals(original, normalStore.loadPendingDeviceAttestation())
+            assertEquals(replacementIntent, normalStore.loadPendingDeviceAttestationReplacement())
+        } finally {
+            normalStore.clearPendingDeviceAttestation()
+            normalStore.clearBinding()
+        }
+    }
+
+    @Test
     fun protectedRecipientBanResponsePersistsMarkerAndClearsEveryInMemoryToken() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         val cipher = ToggleBindingCipher()
