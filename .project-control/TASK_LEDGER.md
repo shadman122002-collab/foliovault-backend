@@ -26,16 +26,17 @@ A task may move to `VERIFIED` only when its acceptance evidence is linked. A CI 
 | FV-SEC-001 | Independent security assessment | NOT_STARTED | Scoped independent assessment and retest evidence. |
 | FV-REL-001 | Final release readiness | NOT_STARTED | Production App ID/signer, physical-device acceptance, release build, and all preceding gates accepted. |
 | FV-ATT-ADAPTER-001 | WS1 — attestation verifier subprocess response-contract validation | IMPLEMENTED_UNVERIFIED | Adapter implementation 06590da2aa4482d691ecaf50870a11111c8c9810; protocol regression tests fd9d0fd794269087a35bfa071c3f8b6c067aa592; fixture alignment 66581d33c2591c66576e661f4ad2be25c8575bc3. Main Validation #552 (50373494429) targeted exact head but all core jobs had runner_id=0 and zero steps; no test/build executed. |
+| FV-OWNER-MFA-BOOTSTRAP-001 | WS1 — fail startup when mandatory Owner MFA cannot be enrolled | IMPLEMENTED_UNVERIFIED | Config helper, lifespan invocation and tests committed in 8a31a5281deb3da028e44d143d065dccf518d632. Run #553 / 50374021051: Android, SQLite and PostgreSQL18 all runner_id=0, zero steps; no test/build executed. |
+| FV-ANDROID-ATTESTATION-IDENTITY-001 | WS1 — fail startup when required release app attestation identity is missing/invalid | IMPLEMENTED_UNVERIFIED | Config helper, lifespan invocation and tests committed in 998acc33a542bf834106da9c1a7e85984d6477e5. Run #554 / 50374339056: Android, SQLite and PostgreSQL18 all runner_id=0, zero steps; no test/build executed. |
 
 ## Known latest validation checkpoint
 - Canonical account/repository: shadman122008 / shadman122008/foliovault-backend.
 - PR: #8, Open / Draft / Unmerged; base main remains 0a725c339863fe0894871da14d546380b64aba87.
-- Working branch: work/folio-ui-source-completion-20261209; latest source/test head at this checkpoint: 66581d33c2591c66576e661f4ad2be25c8575bc3.
-- Main Validation #552 / run 50373494429 targeted that exact head and ended before execution. Android, backend SQLite/Docker and PostgreSQL 18 jobs each had runner_id=0, no runner name and zero steps; no build or test ran. Android security-runtime was skipped. This is runner-allocation failure, not a source-test result or pass.
-- Last complete core validation remains Run #542 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1; it does not cover the subsequent attestation TTL, adapter, MFA-expiry, TOCTOU and verifier-response-contract changes.
-- Debug APK is not a release APK. No production merge/deployment, migration, secret change or release signing is authorized.
-- Current sequence: WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. UI/appearance work remains deferred until all nine core workstreams have been accepted.
-
+- Working branch: work/folio-ui-source-completion-20261209; latest source head: 998acc33a542bf834106da9c1a7e85984d6477e5.
+- Main Validation #554 / run 50374339056 targeted that exact head and ended before runner allocation. Android, backend SQLite/Docker and PostgreSQL 18 jobs each had runner_id=0, no runner name and zero steps; no build, test or lint ran. Android security-runtime was skipped. This is runner-allocation failure, not a source result.
+- Immediately prior Main Validation #553 / run 50374021051 targeted 8a31a5281deb3da028e44d143d065dccf518d632 and failed with the same runner_id=0 / zero-step result across all three core jobs. #551 and #552 had the same outcome. Do not retry unchanged hosted-runner failures until new runner-allocation or a genuinely different approved execution environment is evidenced.
+- Last complete core validation remains Run #542 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1; it does not cover subsequent WS1 changes.
+- Current status: WS1 IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED. UI and AI remain deferred/disabled. No production merge/deployment, migration, secret change or release signing is authorized.
 ## Update protocol
 For each task update: record date, prior status, new status, exact commit SHA, file/test/workflow/screenshot evidence, and remaining action. Do not delete failed attempts; append corrections with evidence.
 
@@ -1153,3 +1154,18 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Fixture correction commit and latest source/test head: 66581d33c2591c66576e661f4ad2be25c8575bc3. No production/backend source changed in this fixture-only follow-up.
 - Main Validation #552 / run 50373494429 targeted that exact head and again ended before runner allocation: Android, SQLite/backend and PostgreSQL 18 jobs each had runner_id=0 and zero steps; no test/build/lint step ran. Android security-runtime was skipped. Treat the suite as IMPLEMENTED_UNVERIFIED, not passed.
 - WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. Stop unchanged hosted-runner retries until new runner-allocation evidence is available. Continue only independent WS1 work.
+
+
+## 19 December 2026 — WS1 mandatory MFA and Android attestation startup gates; Main Validation #553–#554
+
+- Reviewed production behavior after the adapter response-contract correction. Found two configuration-readiness gaps: mandatory Owner MFA could leave an existing, unenrolled Owner unable to sign in (403) and unable to enroll (503) while the API process still reported healthy; required Android Key Attestation could similarly leave production device activation unavailable when the approved release package/signing-certificate identity was not configured.
+- Added validate_owner_mfa_enrollment_bootstrap(settings, mfa_enabled=...) in backend/app/config.py and called it during the FastAPI lifespan after resolving the active Owner credential. Production cannot start with mandatory MFA disabled on that credential and a missing/too-short OWNER_MFA_ENROLLMENT_SECRET; an already-enrolled Owner does not need the one-time bootstrap secret. Development with optional MFA is unaffected.
+- Added validate_android_key_attestation_configuration(settings) in backend/app/config.py and called it early in lifespan. Whenever Android attestation is required (always in production), startup now requires both a nonblank package identity and a syntactically valid 32-byte SHA-256 signer digest. The code does not invent or set the final release identity; actual values remain an external approval/input.
+- Added pure configuration regression tests for missing/invalid MFA enrollment secret, already-enrolled Owner, optional development MFA, missing/invalid Android package/signer identity, valid configured identity and optional development attestation.
+- MFA startup gate commit: 8a31a5281deb3da028e44d143d065dccf518d632.
+- Android release identity startup gate commit and latest source head: 998acc33a542bf834106da9c1a7e85984d6477e5.
+- Main Validation #553 / run 50374021051 targeted the MFA startup-gate commit. Android job 155408093382, backend SQLite job 155408093742 and PostgreSQL 18 job 155408093829 all ended before runner allocation (runner_id=0, zero steps, no logs); security-runtime was skipped. No tests, build or lint executed.
+- Main Validation #554 / run 50374339056 targeted exact head 998acc33a542bf834106da9c1a7e85984d6477e5. Android job 155409184734, backend PostgreSQL 155409184923 and SQLite 155409184989 all ended before runner allocation (runner_id=0, zero steps); security-runtime was skipped. No tests, build or lint executed.
+- Four consecutive relevant current-head attempts #551–#554 show runner-allocation failure, not source execution. Pause identical hosted-runner retries until runner capacity recovers or an independently evidenced, approved alternative environment is available. No test is marked passed.
+- WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED. Still open are current-head executable CI, isolated Neon 0015→0020 migration rehearsal, separately authorized staging source/configuration + live API/private-storage E2E, actual MFA secret provisioning and live Owner checks, approved production package ID/signer digest, live Google revocation + physical TEE/StrongBox acceptance, independent security assessment/retest, release-key custody/signing and final physical acceptance.
+- No Neon migration or SQL write, Render change/deployment, secret provisioning/change, storage-object mutation, PR merge, production action, signing-key generation/rotation or release signing occurred.
