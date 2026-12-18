@@ -45,15 +45,23 @@ def verify_android_key_attestation(*, certificate_chain_b64: list[str], challeng
     if completed.returncode != 0:
         raise AndroidAttestationUnavailable("The trusted verifier exited unexpectedly.")
     try:
-        result: dict[str, Any] = json.loads(completed.stdout)
+        result: Any = json.loads(completed.stdout)
     except (TypeError, json.JSONDecodeError) as exc:
         raise AndroidAttestationUnavailable("The verifier returned malformed output.") from exc
+    # The verifier is a subprocess boundary. Valid JSON is not sufficient: its
+    # response must match the exact object/boolean protocol before fields are read.
+    if (
+        not isinstance(result, dict)
+        or type(result.get("accepted")) is not bool
+        or type(result.get("unavailable")) is not bool
+    ):
+        raise AndroidAttestationUnavailable("The verifier returned a malformed response contract.")
     if result.get("unavailable") is True:
         raise AndroidAttestationUnavailable("Current Google certificate revocation status is unavailable.")
     if result.get("accepted") is not True:
         raise AndroidAttestationRejected("Certificate, challenge, app identity or boot state was rejected.")
     level = result.get("key_attestation_status")
-    if level not in {"VERIFIED_TEE", "VERIFIED_STRONGBOX"}:
+    if not isinstance(level, str) or level not in {"VERIFIED_TEE", "VERIFIED_STRONGBOX"}:
         raise AndroidAttestationRejected("A supported hardware security level was not established.")
     try:
         attested_key = base64.b64decode(result["public_key_spki_b64"], validate=True)
