@@ -69,6 +69,21 @@ class FolioVaultGlobalBanProcessDeathInstrumentedTest {
             ),
         )
         store.savePendingDeviceAttestation(pendingAttestation)
+
+        // Persist a separate first-attestation replacement intent before the ban.
+        // The second instrumentation process must recover both encrypted records.
+        val replacementChallengeBytes = ByteArray(32) { (it + 41).toByte() }
+        val pendingReplacement = PersistedPendingDeviceAttestation(
+            serverUrl = SERVER_URL,
+            activationCodeSha256 = "b".repeat(64),
+            challengeId = "22345678-1234-1234-1234-123456789012",
+            challengeB64 = Base64.encodeToString(replacementChallengeBytes, Base64.NO_WRAP),
+            expiresAtEpochSeconds = System.currentTimeMillis() / 1000L + 86_400L,
+            replacementSourceKeyFingerprint = metadata.fingerprint,
+            replacementSourcePublicKeySpkiB64 = metadata.publicKeySpkiB64,
+        )
+        store.savePendingDeviceAttestationReplacement(pendingReplacement)
+        replacementChallengeBytes.fill(0)
         store.markGlobalDeviceBan(SERVER_URL, metadata.fingerprint)
 
         val persistedMarker = store.loadGlobalDeviceBanMarker()
@@ -115,6 +130,18 @@ class FolioVaultGlobalBanProcessDeathInstrumentedTest {
             originalKey.fingerprint,
         )
         assertEquals(DEVICE_KEY_ALIAS, originalKey.alias)
+
+        val replacementIntent = store.loadPendingDeviceAttestationReplacement()
+            ?: throw AssertionError("Encrypted attestation replacement intent did not survive process death.")
+        assertEquals(SERVER_URL, replacementIntent.serverUrl)
+        assertEquals("b".repeat(64), replacementIntent.activationCodeSha256)
+        assertEquals("22345678-1234-1234-1234-123456789012", replacementIntent.challengeId)
+        assertEquals(originalKey.fingerprint, replacementIntent.replacementSourceKeyFingerprint)
+        assertEquals(originalKey.publicKeySpkiB64, replacementIntent.replacementSourcePublicKeySpkiB64)
+        assertTrue(
+            "The Global Device Ban marker must remain authoritative beside the replacement intent.",
+            marker.keyFingerprint.equals(replacementIntent.replacementSourceKeyFingerprint, ignoreCase = true),
+        )
 
         val payload = "FolioVault global-ban process-death acceptance".toByteArray(StandardCharsets.UTF_8)
         val signature = Base64.decode(
