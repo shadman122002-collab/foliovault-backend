@@ -876,3 +876,13 @@ No PR merge, `main` change, Render service/configuration/deploy mutation, Neon m
 - Keep FV-CI-001 and FV-FUNC-007 IN_PROGRESS until #533 terminal results and, when instrumentation is enabled, test XML plus all route PNG files are inspected. #532 Android instrumentation did not run because its build step failed.
 - UI Acceptance workflow #1411 is intentionally skipped; no design work resumed.
 - PR #8 stays Open/Draft/Unmerged; main unchanged. No staging/production deploy, migration, secret/storage/key mutation or merge.
+
+
+
+## 18 December 2026 — Android 16 instrumentation explicitly enabled
+
+- Main Validation #533 was superseded/cancelled by the branch concurrency group before its Android Gradle unit/build step reached a terminal result; it does not establish pass or fail for the corrected focusGroup import.
+- The workflow's push trigger only enables Android 16 connected instrumentation when the head commit message contains [RUN-ANDROID-INSTRUMENTED]. Added that exact inert marker as a comment to the existing connected-test script in commit ac736d8793e0365ec6c49d9e11592b312d0365fe; no test behavior was changed by the marker.
+- Main Validation #534 / run 50295577576 was created on this commit. It enables both standard Android lint/Robolectric/debug APK validation and the Android 16 connected emulator suite. UI Acceptance #1415 remains skipped by design.
+- At checkpoint, Android SDK setup was in progress, backend SQLite tests were running, and PostgreSQL setup had started. Keep FV-CI-001 and FV-FUNC-007 IN_PROGRESS until this run is terminal and both base + connected results/artifacts are inspected.
+- The exact application code under #534 includes the corrected Compose Foundation focusGroup import from 105d5379c2a3a446607b653051842172387afecc. Main remains unchanged; PR #8 remains open/draft/unmerged. No staging/production mutations.
