@@ -25,14 +25,16 @@ A task may move to `VERIFIED` only when its acceptance evidence is linked. A CI 
 | FV-STAGE-001 | Staging/backend integration | BLOCKED | Root cause verified: Render staging services deploy legacy feature/chat-ai-foundation; its 0015 revises 0014_folder_renewal, while canonical PR 0015 revises 0014_storage_quota_lock. Schema requires forward-only reconciliation. Existing Blueprint list returns exs-dc5v8g97lnhs73dfi3og, but get/update_blueprint return 404; create_blueprint with canonical branch/root render.yaml returns 400 private Git deployment access. No configuration change or deployment. External prerequisite: connect Render Git Deployment Credentials to the canonical private repository, then re-plan/adopt the two staging services and review before approval. |
 | FV-SEC-001 | Independent security assessment | NOT_STARTED | Scoped independent assessment and retest evidence. |
 | FV-REL-001 | Final release readiness | NOT_STARTED | Production App ID/signer, physical-device acceptance, release build, and all preceding gates accepted. |
+| FV-ATT-ADAPTER-001 | WS1 — attestation verifier subprocess response-contract validation | IMPLEMENTED_UNVERIFIED | Implementation commit 06590da2aa4482d691ecaf50870a11111c8c9810; test commit fd9d0fd794269087a35bfa071c3f8b6c067aa592. Main Validation #551 (50372645868) ended before runner allocation (runner_id=0, zero steps) for Android, SQLite and PostgreSQL 18; no test/build executed. Require exact-head execution before verification. |
 
 ## Known latest validation checkpoint
-- PR: #8, open/draft/unmerged.
-- Branch: `work/folio-ui-source-completion-20261209`.
-- Head observed at ledger initialization: `3e41c062bc072f9fa57fbf8aa27dee542e135c45`.
-- Later user-context evidence reports CI Run #1010 failed Android instrumentation (9 passed, 5 failed); backend SQLite/PostgreSQL and Android lint/Robolectric/debug APK step passed. Reconfirm live workflow state before treating this as current.
-- Debug APK is not a release APK.
-- No production merge/deployment or migration is authorized.
+- Canonical account/repository: shadman122008 / shadman122008/foliovault-backend.
+- PR: #8, Open / Draft / Unmerged; base main remains 0a725c339863fe0894871da14d546380b64aba87.
+- Working branch: work/folio-ui-source-completion-20261209; live head at this checkpoint: fd9d0fd794269087a35bfa071c3f8b6c067aa592.
+- Main Validation #551 / run 50372645868 targeted that exact head and ended before execution. Android, backend SQLite/Docker and PostgreSQL 18 jobs each had runner_id=0, no runner name and zero steps; no build or test ran. The Android security-runtime lane was skipped. This is runner-allocation failure, not a source-test result or pass.
+- Last complete core validation remains Run #542 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1; it does not cover the subsequent attestation TTL, adapter, MFA-expiry, TOCTOU and verifier-response-contract changes.
+- Debug APK is not a release APK. No production merge/deployment, migration, secret change or release signing is authorized.
+- Current sequence: WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. UI/appearance work remains deferred until all nine core workstreams have been accepted.
 
 ## Update protocol
 For each task update: record date, prior status, new status, exact commit SHA, file/test/workflow/screenshot evidence, and remaining action. Do not delete failed attempts; append corrections with evidence.
@@ -1129,3 +1131,16 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - No PR merge, deployment, Neon migration/data write, secret provisioning/change, production action, release signing, object-storage mutation or physical-device/independent-security acceptance was performed.
 - Existing permissions and user-supplied release identity remain hard boundaries. Do not invent the final application ID or signer digest, request or expose secret material in chat, or claim physical/third-party acceptance without evidence.
 - Next action remains WS1-only until its current-source validation, migration rehearsal and separately gated staging/security/release acceptances are resolved; after WS1 acceptance, continue directly through WS2–WS9 in order.
+
+
+## 19 December 2026 — WS1 verifier-response contract hardening and Run #551
+
+- Read-only review covered backend/app/attestation_verifier.py, its Python regression suite, the pinned Kotlin Google verifier and integration fixtures, Docker packaging, Android KeyStore attestation generation/recovery, activation challenge issuance/consumption and the associated migration.
+- Found a malformed-subprocess-response handling gap: JSON values such as arrays, scalars or null were annotated as dictionaries but not runtime-validated before .get(); a non-string security-level value could also raise TypeError during set membership. Such replies did not create a valid attestation, but could escape the adapter's intended unavailable/rejected error classification.
+- Updated the Python adapter to require an actual object and exact boolean values for accepted and unavailable before examining the response; security level must be a string in the explicit TEE/StrongBox allowlist.
+- Added regression coverage for JSON arrays, null, strings, wrong/missing boolean fields and non-string security levels.
+- Implementation commit: 06590da2aa4482d691ecaf50870a11111c8c9810; regression-test commit and current head: fd9d0fd794269087a35bfa071c3f8b6c067aa592.
+- Main Validation #551 / run 50372645868 targeted the exact test commit but all three core jobs ended before runner allocation (runner_id=0, empty runner name, zero steps and no logs). Android security-runtime and UI/Gate 3 did not execute. No tests/build ran; keep the code and tests IMPLEMENTED_UNVERIFIED.
+- Last complete core pass remains Run #542 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. Do not repeat unchanged hosted-runner retries without new runner evidence.
+- WS1 stays IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED. Outstanding WS1 acceptance remains current-head test execution; isolated Neon 0015→0020 migration rehearsal; separately authorized staging-source/configuration and live API/private-storage E2E; Owner MFA secret provisioning and live acceptance; approved production package ID and real signer digest; live Google revocation and physical TEE/StrongBox acceptance; independent security assessment/retest; release-key custody/signing and final physical acceptance.
+- No staging/production deployment or configuration mutation, database migration/write, secret provisioning/change, storage-object action, merge, production action or release-signing operation was performed.
