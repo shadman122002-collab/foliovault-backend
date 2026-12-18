@@ -3,14 +3,14 @@ package com.example.data
 import com.example.security.PersistedDeviceBinding
 import com.example.security.PersistedGlobalDeviceBanMarker
 import com.example.security.PersistedPendingDeviceAttestation
-import android.util.Base64
+import java.util.Base64
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AttestationRecoveryPolicyTest {
     private val serverUrl = "https://owner.example.com"
-    private val challenge = Base64.encodeToString(ByteArray(32) { it.toByte() }, Base64.NO_WRAP)
+    private val challenge = Base64.getEncoder().encodeToString(ByteArray(32) { it.toByte() })
     private val pending = PersistedPendingDeviceAttestation(
         serverUrl = serverUrl,
         activationCodeSha256 = "a".repeat(64),
