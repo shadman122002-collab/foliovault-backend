@@ -146,3 +146,17 @@ def test_required_android_attestation_accepts_configured_release_identity():
 def test_optional_android_attestation_does_not_require_release_identity():
     settings = Settings(_env_file=None, ENV="development", ANDROID_KEY_ATTESTATION_REQUIRED=False)
     validate_android_key_attestation_configuration(settings)
+
+
+def test_environment_name_normalizes_whitespace_and_case_before_security_policy():
+    settings = Settings(_env_file=None, ENV=" Production ")
+    assert settings.normalized_environment == "production"
+    assert settings.owner_mfa_required is True
+    assert settings.android_key_attestation_required is True
+
+
+def test_development_environment_normalization_is_explicit():
+    settings = Settings(_env_file=None, ENV="  DeVeLoPmEnT  ")
+    assert settings.normalized_environment == "development"
+    assert settings.owner_mfa_required is False
+    assert settings.android_key_attestation_required is False

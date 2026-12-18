@@ -89,8 +89,13 @@ class Settings(BaseSettings):
             return url.replace("postgresql://", "postgresql+psycopg://", 1)
         return url
 
+    @property
+    def normalized_environment(self) -> str:
+        """Normalize the environment label before any security or deployment policy decision."""
+        return self.ENV.strip().lower()
+
     def _is_production(self) -> bool:
-        return self.ENV.strip().lower() == "production"
+        return self.normalized_environment == "production"
 
     @property
     def owner_mfa_required(self) -> bool:

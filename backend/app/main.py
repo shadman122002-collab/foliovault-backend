@@ -462,7 +462,7 @@ def _enforce_chat_language(
 
 def validate_production_configuration(settings: Settings) -> None:
     """Fail closed instead of silently running production on SQLite or local disk."""
-    if not settings.ENV.lower() == "production":
+    if settings.normalized_environment != "production":
         return
 
     if not settings.normalized_database_url.startswith("postgresql+psycopg://"):
@@ -485,11 +485,11 @@ async def lifespan(_: FastAPI):
     settings = get_settings()
     validate_production_configuration(settings)
     validate_android_key_attestation_configuration(settings)
-    if settings.ENV.lower() in {"development", "test"}:
+    if settings.normalized_environment in {"development", "test"}:
         Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         owner_credential = ensure_owner_bootstrap_if_empty(db, settings)
-        if settings.ENV.lower() == "production" and owner_credential is None:
+        if settings.normalized_environment == "production" and owner_credential is None:
             raise RuntimeError(
                 "No active Owner Console credential exists. Configure OWNER_BOOTSTRAP_SECRET "
                 "for first startup or verify the existing owner credential in PostgreSQL."
@@ -505,7 +505,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="FolioVault Cloud API",
     version="2.0.0",
-    docs_url="/docs" if settings_init.ENV.lower() != "production" else None,
+    docs_url="/docs" if settings_init.normalized_environment != "production" else None,
     redoc_url=None,
     lifespan=lifespan,
 )
