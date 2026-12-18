@@ -20,6 +20,8 @@ internal fun canRestartExpiredFirstActivationAttestation(
     pending.serverUrl == serverUrl &&
         pending.activationCodeSha256 != newActivationCodeSha256 &&
         pending.requiresCertificateAttestation &&
+        !pending.publicKeySpkiB64.isNullOrBlank() &&
+        !pending.keyFingerprint.isNullOrBlank() &&
         pending.expiresAtEpochSeconds <= nowEpochSeconds &&
         existingBindings.isEmpty() &&
         banMarker == null
@@ -42,3 +44,23 @@ internal fun pendingAttestationSourceKeyMatches(
         pending.replacementSourceKeyFingerprint.equals(existingKeyFingerprint, ignoreCase = true) &&
         !pending.replacementSourcePublicKeySpkiB64.isNullOrBlank() &&
         pending.replacementSourcePublicKeySpkiB64 == existingKeyPublicKeySpkiB64
+
+/**
+ * Build the promotable record only after the new identity and complete attestation
+ * chain have been recovered. Replacement-source identity metadata is authorization
+ * material and must not survive promotion.
+ */
+internal fun completePendingDeviceAttestationReplacement(
+    pending: PersistedPendingDeviceAttestation,
+    publicKeySpkiB64: String,
+    keyFingerprint: String,
+    keySecurityLevel: String,
+    certificateChainB64: List<String>,
+): PersistedPendingDeviceAttestation = pending.copy(
+    publicKeySpkiB64 = publicKeySpkiB64,
+    keyFingerprint = keyFingerprint,
+    keySecurityLevel = keySecurityLevel,
+    certificateChainB64 = certificateChainB64,
+    replacementSourceKeyFingerprint = null,
+    replacementSourcePublicKeySpkiB64 = null,
+)

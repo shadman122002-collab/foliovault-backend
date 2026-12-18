@@ -49,6 +49,32 @@ class VerifierIntegrationTest {
     }
 
     @Test
+    fun revokedLeafCertificateSerialIsRejected() {
+        val leaf = parseCertificates("caiman/sdk36/TEE_EC_RKP.pem").first()
+        val result = verifyCaiman(
+            revokedSerialsSource = { setOf(leaf.serialNumber.toString(16)) },
+        )
+        assertFalse("A certificate present in the Google revocation set must be rejected.", result.accepted)
+    }
+
+    @Test
+    fun revocationProviderFailureReturnsUnavailableAndNeverAccepts() {
+        val result = verifyCertificateChainSafely(
+            certificateChainB64 = readChain("caiman/sdk36/TEE_EC_RKP.pem"),
+            challenge = Base64.getDecoder().decode(
+                "ZDY4OGQ3NjMtNjExOC00Y2E2LTk0YjItZTZjZDllZDdlNGU0",
+            ),
+            expectedPackageName = "com.google.android.attestation",
+            expectedSignerSha256 = fixtureSignerDigest(),
+            minimumAppVersion = 0L,
+            revokedSerialsSource = { throw IllegalStateException("revocation endpoint unavailable") },
+            verificationInstant = { Instant.ofEpochMilli(1_758_900_680_964L) },
+        )
+        assertFalse(result.accepted)
+        assertTrue(result.unavailable)
+    }
+
+    @Test
     fun wrongChallengeIsRejectedByTheGoogleVerifier() {
         val challenge = Base64.getDecoder().decode(
             "ZDY4OGQ3NjMtNjExOC00Y2E2LTk0YjItZTZjZDllZDdlNGU0",
@@ -87,13 +113,14 @@ class VerifierIntegrationTest {
         ),
         packageName: String = "com.google.android.attestation",
         signerDigest: String = fixtureSignerDigest(),
+        revokedSerialsSource: () -> Set<String> = { emptySet() },
     ): Response = verifyCertificateChain(
         certificateChainB64 = readChain("caiman/sdk36/TEE_EC_RKP.pem"),
         challenge = challenge,
         expectedPackageName = packageName,
         expectedSignerSha256 = signerDigest,
         minimumAppVersion = 0L,
-        revokedSerialsSource = { emptySet() },
+        revokedSerialsSource = revokedSerialsSource,
         verificationInstant = { Instant.ofEpochMilli(1_758_900_680_964L) },
     )
 

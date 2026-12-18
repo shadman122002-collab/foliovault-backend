@@ -4,6 +4,7 @@ import com.example.security.PersistedDeviceBinding
 import com.example.security.PersistedGlobalDeviceBanMarker
 import com.example.security.PersistedPendingDeviceAttestation
 import java.util.Base64
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,6 +18,9 @@ class AttestationRecoveryPolicyTest {
         challengeId = "12345678-1234-1234-1234-123456789012",
         challengeB64 = challenge,
         expiresAtEpochSeconds = 100L,
+        publicKeySpkiB64 = Base64.getEncoder().encodeToString(ByteArray(65) { 3 }),
+        keyFingerprint = "A1B2C3D4E5F60708",
+        keySecurityLevel = "TEE",
     )
 
     private fun binding() = PersistedDeviceBinding(
@@ -38,6 +42,22 @@ class AttestationRecoveryPolicyTest {
         assertTrue(
             canRestartExpiredFirstActivationAttestation(
                 pending, "b".repeat(64), serverUrl, 101L, emptyList(), null,
+            ),
+        )
+    }
+
+    @Test
+    fun replacementIsRejectedWhenOriginalPendingKeyIdentityIsIncomplete() {
+        assertFalse(
+            canRestartExpiredFirstActivationAttestation(
+                pending.copy(publicKeySpkiB64 = null),
+                "b".repeat(64), serverUrl, 101L, emptyList(), null,
+            ),
+        )
+        assertFalse(
+            canRestartExpiredFirstActivationAttestation(
+                pending.copy(keyFingerprint = null),
+                "b".repeat(64), serverUrl, 101L, emptyList(), null,
             ),
         )
     }
@@ -97,6 +117,34 @@ class AttestationRecoveryPolicyTest {
         assertTrue(serverAllowsFirstActivationKeyReplacement(challengeRequired = true, proofOnly = false))
     }
 
+
+    @Test
+    fun promotedRecordCarriesNewIdentityAndClearsAllReplacementSourceAuthorization() {
+        val sourceSpki = Base64.getEncoder().encodeToString(ByteArray(65) { 6 })
+        val replacement = pending.copy(
+            replacementSourceKeyFingerprint = "A1B2C3D4E5F60708",
+            replacementSourcePublicKeySpkiB64 = sourceSpki,
+        )
+        val newSpki = Base64.getEncoder().encodeToString(ByteArray(65) { 9 })
+        val chain = listOf(
+            Base64.getEncoder().encodeToString("new-leaf".toByteArray()),
+            Base64.getEncoder().encodeToString("new-root".toByteArray()),
+        )
+        val completed = completePendingDeviceAttestationReplacement(
+            pending = replacement,
+            publicKeySpkiB64 = newSpki,
+            keyFingerprint = "1122334455667788",
+            keySecurityLevel = "TEE",
+            certificateChainB64 = chain,
+        )
+
+        assertEquals(newSpki, completed.publicKeySpkiB64)
+        assertEquals("1122334455667788", completed.keyFingerprint)
+        assertEquals("TEE", completed.keySecurityLevel)
+        assertEquals(chain, completed.certificateChainB64)
+        assertTrue(completed.replacementSourceKeyFingerprint == null)
+        assertTrue(completed.replacementSourcePublicKeySpkiB64 == null)
+    }
 
     @Test
     fun deletingSourceKeyRequiresExactFingerprintAndFullSpkiMatch() {

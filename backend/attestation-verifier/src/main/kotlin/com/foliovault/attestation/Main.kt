@@ -61,7 +61,7 @@ private fun verify(request: Request): Response {
     }
     if (challenge.size != 32) return Response(accepted = false)
 
-    return verifyCertificateChain(
+    return verifyCertificateChainSafely(
         certificateChainB64 = request.certificate_chain_b64,
         challenge = challenge,
         expectedPackageName = request.expected_package_name,
@@ -126,6 +126,40 @@ internal fun verifyCertificateChain(
         key_attestation_status = level,
         public_key_spki_b64 = Base64.getEncoder().encodeToString(result.publicKey.encoded),
     )
+}
+
+/** Converts only revocation-provider failures to an explicit unavailable result. */
+internal fun verifyCertificateChainSafely(
+    certificateChainB64: List<String>,
+    challenge: ByteArray,
+    expectedPackageName: String,
+    expectedSignerSha256: String,
+    minimumAppVersion: Long,
+    revokedSerialsSource: () -> Set<String>,
+    verificationInstant: () -> Instant,
+): Response {
+    var revocationSourceFailed = false
+    return try {
+        verifyCertificateChain(
+            certificateChainB64,
+            challenge,
+            expectedPackageName,
+            expectedSignerSha256,
+            minimumAppVersion,
+            revokedSerialsSource = {
+                try {
+                    revokedSerialsSource()
+                } catch (error: Exception) {
+                    revocationSourceFailed = true
+                    throw error
+                }
+            },
+            verificationInstant = verificationInstant,
+        )
+    } catch (_: Exception) {
+        // Never reinterpret an unavailable revocation source as an empty revocation list.
+        if (revocationSourceFailed) Response(unavailable = true) else Response(accepted = false)
+    }
 }
 
 private fun emit(response: Response) { println(gson.toJson(response)) }

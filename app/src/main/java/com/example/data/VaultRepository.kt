@@ -694,9 +694,10 @@ class VaultRepository(
                     )
                 }
 
-                val existingReplacementKey = keyManager.getExistingDeviceKeyIfPresent()
-                val completedDeviceKey: DeviceKeyMetadata
-                val completedCertificateChain: List<String>
+                val (completedDeviceKey, completedCertificateChain) = try {
+                    val existingReplacementKey = keyManager.getExistingDeviceKeyIfPresent()
+                    val completedDeviceKey: DeviceKeyMetadata
+                    val completedCertificateChain: List<String>
                 if (!replacement.requiresCertificateAttestation) {
                     val existing = existingReplacementKey
                         ?: return@withContext VaultResult.Failure(
@@ -818,15 +819,18 @@ class VaultRepository(
                     }
                     completedDeviceKey = attested.deviceKey
                     completedCertificateChain = attested.certificateChainB64
+                    completedDeviceKey to completedCertificateChain
+                } finally {
+                    // The one-use server challenge is sensitive transient material, including on early returns.
+                    replacementChallengeBytes.fill(0)
                 }
-                replacementChallengeBytes.fill(0)
 
-                val completedReplacement = replacement.copy(
+                val completedReplacement = completePendingDeviceAttestationReplacement(
+                    pending = replacement,
                     publicKeySpkiB64 = completedDeviceKey.publicKeySpkiB64,
                     keyFingerprint = completedDeviceKey.fingerprint,
                     keySecurityLevel = completedDeviceKey.securityLevel.apiValue,
                     certificateChainB64 = completedCertificateChain,
-                    replacementSourceKeyFingerprint = null,
                 )
                 try {
                     // Persist all new identity and certificate metadata before the

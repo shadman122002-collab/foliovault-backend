@@ -53,3 +53,17 @@ def test_attestation_rejects_key_mismatch_and_failed_result(monkeypatch):
         verify_android_key_attestation(certificate_chain_b64=["Y2VydA==","cm9vdA=="],
             challenge_b64=base64.b64encode(b"x"*32).decode(), public_key_spki_b64=base64.b64encode(b"key").decode(),
             settings=configured())
+
+def test_attestation_unavailable_when_google_revocation_provider_is_unavailable(monkeypatch):
+    monkeypatch.setattr("app.attestation_verifier.shutil.which", lambda _: "/usr/bin/java")
+    monkeypatch.setattr(
+        "app.attestation_verifier.subprocess.run",
+        lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout=json.dumps({"unavailable": True})),
+    )
+    with pytest.raises(AndroidAttestationUnavailable):
+        verify_android_key_attestation(
+            certificate_chain_b64=["Y2VydA==", "cm9vdA=="],
+            challenge_b64=base64.b64encode(b"x" * 32).decode(),
+            public_key_spki_b64=base64.b64encode(b"key").decode(),
+            settings=configured(),
+        )
