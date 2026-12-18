@@ -5063,3 +5063,57 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - WS1 external acceptance still requires: exact-head executable test/build/lint; controlled 0015→0020 rehearsal on the isolated Neon restore branch; separately authorized staging source/configuration migration and live API/private-storage E2E; actual Owner MFA enrollment secret from the approved secret store and live login/session/activation/renewal/recovery acceptance; approved final application package ID and release signer SHA-256; live Google revocation and supported physical TEE/StrongBox acceptance; independent security assessment/remediation/retest; release-key custody/signing and final physical-device acceptance.
 - No database migration or SQL write, Render service/configuration change or deployment, secret provisioning/change, storage-object mutation, PR merge, production action, signing-key generation/rotation or release signing occurred.
 - Exact current source checkpoint: 998acc33a542bf834106da9c1a7e85984d6477e5. PR #8 remains Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
+
+
+## 19 December 2026 — WS1 environment, cryptographic and Owner-bootstrap hardening; Main Validation #561–#565
+
+### Environment policy normalization
+
+- Read environment policy use across backend/app Python modules. Settings._is_production() already stripped whitespace and lowercased, but several main.py checks only lowercased the value. An ENV value with surrounding spaces could therefore activate some production settings while bypassing validate_production_configuration, production Owner startup checks, or production OpenAPI docs suppression.
+- Added Settings.normalized_environment and used it for production/development branching in main.py. Added regression coverage for mixed case, surrounding whitespace and a wrapped production label that must still reject SQLite.
+- Implementation commit: 3517dce2b521a5aa75fffecfb7c7b53d024f74d8. Test commit: 0feecb29c63e79499814497ddebcf34681a86f3e.
+
+### Key material and secret placeholders
+
+- MASTER_ENCRYPTION_KEY parsing now uses strict Base64 validation and requires exactly 32 decoded bytes for AES-256.
+- Production ACTIVATION_HMAC_PEPPER and TOKEN_SIGNING_SECRET each require at least 32 UTF-8 bytes for HMAC-SHA256 / HS256.
+- Generic secret normalization trims whitespace and rejects replace-with- placeholders case-insensitively. Production Owner bootstrap plaintext also rejects placeholders; the Owner MFA enrollment secret cannot be satisfied by a long placeholder string.
+- Relevant commits: 686bbd9f494f753767c68933c9b34044384f5bab, 75bd1261c0244afa7db5b79f78f0298d0aa051df, and 13950629f31b133a66ebfe22fdbdcbb2126cbe53. No actual production secret was generated, provisioned, rotated, or changed.
+
+### Owner bootstrap and Argon2 handling
+
+- Initial Owner bootstrap configuration now validates a supplied encoded hash before creating the first credential. It must be Argon2id v19 with minimum time cost 3, memory cost 65,536 KiB, parallelism 2, salt length 16 bytes and hash length 32 bytes. The production plaintext bootstrap passphrase must be at least 12 characters and cannot be a replace-with placeholder. Existing Owner credentials in the database are not rewritten.
+- Argon2-cffi is already a declared dependency. The validator uses extract_parameters and checks the Argon2 Type.ID identifier, version and resource parameters.
+- Commits: a3b0208670b835faeaa59bdb31e520b38a3e1895, c911cb905af37cd393c36e07bfb90db8b8eb453a, 4df79ef45d5f0512eb32b814f340195b774da025, and 13950629f31b133a66ebfe22fdbdcbb2126cbe53.
+- verify_owner_secret now catches VerificationError and InvalidHashError and returns false, preserving the invalid-credential path rather than allowing malformed hash verification failures to escape. A focused regression was added in backend/tests/test_api_and_crypto.py. Commit: da963b053d3d29b72fedfd853767430f94a5cb9f.
+
+### Android Key Attestation application identity
+
+- When Android Key Attestation is required, the package/application ID must consist of dot-separated ASCII identifier segments and the release signing-certificate SHA-256 must be a valid 32-byte digest. Malformed package identifiers now fail the startup readiness guard.
+- Added invalid/valid package-ID tests and corrected the regex escaping plus a one-segment negative fixture. Relevant commits: 998acc33a542bf834106da9c1a7e85984d6477e5, c911cb905af37cd393c36e07bfb90db8b8eb453a, 4df79ef45d5f0512eb32b814f340195b774da025, and ca56dafd75758172d054a54d436311e58d94d274.
+- The approved production package name and signer digest are still unknown and have not been invented or provisioned.
+
+### Exact current-head validation result
+
+- Main Validation #561 / run 50376058710 targeted c911cb905af37cd393c36e07bfb90db8b8eb453a.
+- #562 / 50376172296 targeted 4df79ef45d5f0512eb32b814f340195b774da025.
+- #563 / 50376273869 targeted da963b053d3d29b72fedfd853767430f94a5cb9f.
+- #564 / 50376511001 targeted 13950629f31b133a66ebfe22fdbdcbb2126cbe53.
+- #565 / 50376791118 targeted exact application/test source head ca56dafd75758172d054a54d436311e58d94d274.
+- All five runs ended before runner allocation. Android, backend SQLite/Docker and PostgreSQL 18 jobs each had runner_id=0, an empty runner name and zero executed steps; the Android security-runtime job was skipped. No Python compilation, pytest, Android build/lint/instrumentation, Docker smoke, or Alembic migration test ran on these changes. These are infrastructure failures, not source test results or passes. All listed changes remain IMPLEMENTED_UNVERIFIED.
+- Last complete core pass remains Main Validation #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. It does not validate any later source changes.
+
+### WS1 status, outstanding acceptance and boundaries
+
+- WS1 — Authentication and Account Security — remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED. Do not advance to WS2 without WS1 implementation and all acceptance evidence.
+- Still required: exact-head executable Android/backend/SQLite/PostgreSQL/Docker verification; controlled Neon 0015→0020 migration rehearsal on the isolated restore branch; separately authorized staging source/configuration and live API/private-storage end-to-end acceptance; real Owner MFA bootstrap secret provisioned through the approved secret store and live enrollment/login/session/recovery tests; approved final production package ID and signer SHA-256; live Google certificate revocation and physical TEE/StrongBox acceptance; independent security assessment/remediation/retest; release-key custody/signing and final physical-device acceptance.
+- The isolated Neon restore branch and Render staging investigation remain read-only preparation only. No migration/SQL write, Render setting/deployment change, secret provisioning/change, storage-object mutation, PR merge, production action, signing-key generation/rotation or release signing occurred.
+- UI/design remains deferred until all nine core workstreams are accepted. AI tutor and protected-PDF AI remain disabled and separately gated.
+
+### Current source/repository checkpoint
+
+- Canonical account/repository: shadman122008 / shadman122008/foliovault-backend.
+- Working branch: work/folio-ui-source-completion-20261209.
+- Latest application/test source head: ca56dafd75758172d054a54d436311e58d94d274.
+- PR #8 remains Open / Draft / Unmerged; base main remains 0a725c339863fe0894871da14d546380b64aba87.
+- The project-control documentation is being updated separately; its doc-only commits do not change the application/test source checkpoint.
