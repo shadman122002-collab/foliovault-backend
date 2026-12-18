@@ -193,3 +193,15 @@ def test_production_token_signing_key_requires_hs256_minimum(value):
 def test_production_token_signing_key_accepts_at_least_256_bits():
     settings = Settings(_env_file=None, ENV="production", TOKEN_SIGNING_SECRET="t" * 32)
     assert len(settings.token_signing_secret.encode("utf-8")) >= 32
+
+
+def test_production_configuration_treats_whitespace_wrapped_environment_as_production():
+    from app.main import validate_production_configuration
+
+    settings = Settings(
+        _env_file=None,
+        ENV=" Production ",
+        DATABASE_URL="sqlite:///./should-not-be-accepted.db",
+    )
+    with pytest.raises(ValueError, match="durable PostgreSQL"):
+        validate_production_configuration(settings)
