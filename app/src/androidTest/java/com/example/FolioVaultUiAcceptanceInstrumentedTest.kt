@@ -55,7 +55,6 @@ import com.example.ui.viewmodel.RecipientScreenState
 import com.example.ui.viewmodel.RecipientUiState
 import com.example.ui.viewmodel.RecipientViewModel
 import com.example.ui.viewmodel.ViewerState
-import java.io.ByteArrayOutputStream
 import java.io.FileInputStream
 import java.util.Collections
 import java.util.Locale
@@ -461,11 +460,17 @@ class FolioVaultUiAcceptanceInstrumentedTest {
             }
             injectKey(KeyEvent.KEYCODE_TAB)
             val firstFocus = focusedControlLabel()
-            assertTrue("First Tab did not focus a named interactive control.", !firstFocus.isNullOrBlank())
+            assertTrue(
+                "First Tab did not focus a named interactive control. focused=$firstFocus\nAccessibility tree:\n${accessibilitySummary()}",
+                !firstFocus.isNullOrBlank(),
+            )
 
             injectKey(KeyEvent.KEYCODE_TAB)
             val secondFocus = focusedControlLabel()
-            assertTrue("A second Tab did not advance to a different named control.", !secondFocus.isNullOrBlank() && secondFocus != firstFocus)
+            assertTrue(
+                "A second Tab did not advance to a different named control. first=$firstFocus second=$secondFocus\nAccessibility tree:\n${accessibilitySummary()}",
+                !secondFocus.isNullOrBlank() && secondFocus != firstFocus,
+            )
             captureDisplay("owner-keyboard-focus")
         } finally {
             scenario.close()
@@ -609,6 +614,9 @@ class FolioVaultUiAcceptanceInstrumentedTest {
             val provider = ViewModelProvider(activity, factory)
             val owner = provider[OwnerViewModel::class.java]
             val recipient = provider[RecipientViewModel::class.java]
+            // Dispose MainActivity's live production composition before injecting
+            // a synthetic route. This guarantees remember(initialRole/tab) is fresh.
+            activity.findViewById<android.view.ViewGroup>(android.R.id.content).removeAllViews()
             activity.setContent {
                 FolioVaultRoot(
                     owner = owner,
@@ -949,6 +957,45 @@ class FolioVaultUiAcceptanceInstrumentedTest {
         return roots
     }
 
+    private fun accessibilitySummary(limit: Int = 80): String {
+        val roots = accessibilityRoots()
+        val entries = mutableListOf<String>()
+
+        fun visit(node: AccessibilityNodeInfo, depth: Int) {
+            if (entries.size >= limit) return
+            val text = node.text?.toString()?.trim().orEmpty()
+            val description = node.contentDescription?.toString()?.trim().orEmpty()
+            val label = when {
+                text.isNotBlank() && description.isNotBlank() && text != description -> "$text | $description"
+                text.isNotBlank() -> text
+                else -> description
+            }
+            if (label.isNotBlank()) {
+                val bounds = Rect()
+                node.getBoundsInScreen(bounds)
+                entries += "depth=$depth label=\"${label.take(120)}\" visible=${node.isVisibleToUser} clickable=${node.isClickable} focusable=${node.isFocusable} focused=${node.isFocused} bounds=$bounds"
+            }
+            for (index in 0 until node.childCount) {
+                if (entries.size >= limit) break
+                val child = node.getChild(index) ?: continue
+                try {
+                    visit(child, depth + 1)
+                } finally {
+                    child.recycle()
+                }
+            }
+        }
+
+        return try {
+            roots.forEach { root ->
+                if (entries.size < limit) visit(root, 0)
+            }
+            entries.take(limit).joinToString(separator = "\n").ifBlank { "<no labeled accessibility nodes>" }
+        } finally {
+            roots.forEach(AccessibilityNodeInfo::recycle)
+        }
+    }
+
     private fun matchesLabel(node: AccessibilityNodeInfo, expected: String): Boolean {
         val text = node.text?.toString()?.trim()
         val description = node.contentDescription?.toString()?.trim()
@@ -1035,7 +1082,10 @@ class FolioVaultUiAcceptanceInstrumentedTest {
         } finally {
             roots.forEach(AccessibilityNodeInfo::recycle)
         }
-        assertTrue("No clickable accessibility target found for $expected", bounds != null)
+        assertTrue(
+            "No clickable accessibility target found for $expected\nAccessibility tree:\n${accessibilitySummary()}",
+            bounds != null,
+        )
         val density = instrumentation.targetContext.resources.displayMetrics.density
         val widthDp = bounds!!.width() / density
         val heightDp = bounds.height() / density
@@ -1050,9 +1100,10 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     }
 
     private fun assertVisibleText(expected: String, timeoutMillis: Long = 8_000L) {
+        val visible = waitForVisibleText(expected, timeoutMillis)
         assertTrue(
-            "Expected accessibility label was not rendered: $expected",
-            waitForVisibleText(expected, timeoutMillis),
+            "Expected accessibility label was not rendered: $expected\nAccessibility tree:\n${accessibilitySummary()}",
+            visible,
         )
     }
 
@@ -1092,57 +1143,32 @@ class FolioVaultUiAcceptanceInstrumentedTest {
 
     private fun captureDisplay(name: String) {
         require(name.matches(Regex("[a-z0-9-]+")))
-        val bitmap = instrumentation.uiAutomation.takeScreenshot()
-        val png = try {
-            val output = ByteArrayOutputStream()
-            assertTrue(
-                "Could not encode the $name emulator display screenshot.",
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output),
-            )
-            output.toByteArray().also { bytes ->
-                assertTrue("$name screenshot is unexpectedly small.", bytes.size >= 1_024)
-                val signature = byteArrayOf(
-                    0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
-                )
-                assertTrue(
-                    "$name screenshot has an invalid PNG signature.",
-                    bytes.copyOfRange(0, 8).contentEquals(signature),
-                )
-            }
-        } finally {
-            bitmap.recycle()
-        }
-
-        // Export the exact UiAutomation bitmap bytes through the shell identity.
-        // This avoids screencap filename handling creating directory entries
-        // that adb pull cannot treat as PNG files on Android 16.
         val remoteDirectory = "/data/local/tmp/foliovault-ui-acceptance"
         val remotePath = "$remoteDirectory/$name.png"
-        val prepared = readShellOutput(
-            "mkdir -p '$remoteDirectory' && rm -f '$remotePath' && test -d '$remoteDirectory' && echo READY",
+
+        // The runner prepares the shared directory before instrumentation starts.
+        // Capture the rendered display through Android's shell screencap command;
+        // this avoids nullable UiAutomation bitmap returns on API 36's headless GPU.
+        val commandOutput = readShellOutput(
+            "screencap -p '$remotePath' 2>&1; status=\$?; echo __FOLIO_SCREENSHOT_EXIT__:\$status",
         )
-        assertTrue("$name screenshot directory could not be prepared.", prepared.trim() == "READY")
+        val exitCode = Regex("__FOLIO_SCREENSHOT_EXIT__:(\\d+)")
+            .find(commandOutput)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.toIntOrNull()
+        assertTrue(
+            "$name screenshot capture failed (exit=$exitCode): ${commandOutput.take(2_000)}",
+            exitCode == 0,
+        )
 
-        val pipes = instrumentation.uiAutomation.executeShellCommandRwe("cat > '$remotePath'")
-        assertTrue("$name screenshot export did not provide all shell streams.", pipes.size == 3)
-        try {
-            android.os.ParcelFileDescriptor.AutoCloseOutputStream(pipes[0]).use { sink ->
-                sink.write(png)
-            }
-            val stdout = android.os.ParcelFileDescriptor.AutoCloseInputStream(pipes[1])
-                .use { it.readBytes().decodeToString() }
-            val stderr = android.os.ParcelFileDescriptor.AutoCloseInputStream(pipes[2])
-                .use { it.readBytes().decodeToString() }
-            assertTrue("$name screenshot export wrote unexpected stdout: $stdout", stdout.isBlank())
-            assertTrue("$name screenshot export failed: $stderr", stderr.isBlank())
-        } finally {
-            pipes.forEach { descriptor -> runCatching { descriptor.close() } }
-        }
+        val fileCheck = readShellOutput(
+            "[ -f '$remotePath' ] && [ -s '$remotePath' ] && echo FILE_OK || echo NOT_A_FILE",
+        )
+        assertTrue("$name screenshot path is not a non-empty regular file.", fileCheck.trim() == "FILE_OK")
 
-        val fileCheck = readShellOutput("[ -f '$remotePath' ] && echo FILE_OK || echo NOT_A_FILE")
-        assertTrue("$name screenshot path is not a regular file.", fileCheck.trim() == "FILE_OK")
         val byteCount = readShellOutput("stat -c %s '$remotePath'").trim().toLongOrNull() ?: 0L
-        assertTrue("$name screenshot export changed or truncated the PNG bytes.", byteCount == png.size.toLong())
+        assertTrue("$name screenshot is unexpectedly small ($byteCount bytes).", byteCount >= 1_024L)
     }
 
     private fun readShellOutput(command: String): String {

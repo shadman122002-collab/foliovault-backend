@@ -21,6 +21,11 @@ adb shell settings put global transition_animation_scale 0.0 || true
 # retrieves the shared-storage copy after Gradle tears down the test packages.
 adb shell rm -f "$DEVICE_SCREENSHOT" /sdcard/Download/foliovault-welcome-api36-export.err || true
 adb shell rm -rf "$DEVICE_ROUTE_SCREENSHOTS" || true
+if ! adb shell mkdir -p "$DEVICE_ROUTE_SCREENSHOTS" ||
+   ! adb shell test -d "$DEVICE_ROUTE_SCREENSHOTS"; then
+  echo "Could not prepare route-level screenshot directory on the Android 16 emulator."
+  exit 1
+fi
 
 TEST_STATUS=0
 # [RUN-ANDROID-INSTRUMENTED]
