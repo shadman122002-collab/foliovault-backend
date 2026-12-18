@@ -1081,3 +1081,12 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Current PR #8 code head is `b165309f832153094ae069acade25b0ea29e40b4` pending the documentation-only checkpoint commits that follow. PR remains Open / Draft / Unmerged; main is unchanged.
 - WS1 remains IN PROGRESS / NOT COMPLETE. The short-lived attestation challenge correction and the new attestation/MFA tests still require an executing exact-head SQLite, PostgreSQL 18 and Android lint/Robolectric run. No source pass is inferred from a queued or runnerless workflow.
 - Continue WS1-only. Keep staging/production migration, deployment, production secret provisioning, release signer identity and physical/security acceptance behind their documented approval and external-evidence gates.
+
+
+## 18 December 2026 — Main Validation #546 runner-allocation outcome
+
+- Main Validation #546 / run `50353105282` targeted source commit `b165309f832153094ae069acade25b0ea29e40b4`, containing the new Owner MFA setup-expiry recovery regression plus the attestation-adapter and challenge-boundary tests.
+- All three required jobs (Android, backend SQLite/Docker, PostgreSQL 18) failed before execution with `runner_id=0`, empty runner name and no steps. Android UI/Gate 3 was intentionally skipped. No tests or builds ran; this is a GitHub runner-allocation failure, not a source failure and not a pass.
+- This is the fourth consecutive observed runnerless Main Validation attempt in this continuation (#543–#546). Stop automatic repeat attempts on unchanged runner infrastructure. Resume exact-head CI only when runner allocation becomes available or new infrastructure evidence provides a different execution path.
+- PR #8 remains Open / Draft / Unmerged; `main` remains `0a725c339863fe0894871da14d546380b64aba87`. The current PR head after the subsequent documentation-only updates is recorded by the live PR metadata; application/test source head remains `b165309f832153094ae069acade25b0ea29e40b4`.
+- No production/staging migration, Render change, secret provisioning, release signing, merge, or destructive storage action was performed. WS1 remains IN PROGRESS / NOT COMPLETE; preserve all unexecuted test changes as unverified.
