@@ -876,3 +876,15 @@ No source code was changed in the 18 December audit. No merge, deployment, Rende
 - Downloaded artifact ZIP `foliovault-debug-apk` (artifact ID `17203227311`) and verified its archive SHA-256 matches GitHub's reported digest: `4597083f052d8eac720077aa636d069832338dc527904e1253f9af9516accaf1`.
 - The ZIP contains one file, `app-debug.apk`: **58,137,384 bytes**, SHA-256 `19fddb61a46f7383fc9a0780e983152b84e4b6a894e9fb366f7bf81ea39788d7`.
 - This is a reproducible binary checksum for the downloaded CI debug APK only. It is not a release certificate fingerprint, does not prove production signer identity, and must not be used to approve a production update. The workflow used an ephemeral CI debug signing key.
+
+
+## 18 December 2026 — WS1 staging configuration and schema recheck
+
+**Read-only recheck performed after the #526 / #44 source-validation checkpoint.** No service, environment variable, database schema/data, secret, deployment, or storage object was changed.
+
+- Neon staging project `foliovault-staging` (`calm-wind-67639945`), branch `staging` (`br-quiet-wave-bdrn6bir`) currently reports state **ready** (not archived). Read-only SQL still returns `alembic_version=0015_capture_policy_state`; canonical source migration head is `0020_android_key_attestation`.
+- Read-only `information_schema.columns` inspection of `owner_credentials`, `owner_mfa_recovery_codes`, and `device_attestation_challenges` returned only the legacy `owner_credentials` columns (`id`, `version`, `password_hash`, `is_active`, `created_at`, `revoked_at`). The 0019 recovery-code table and 0020 attestation-challenge table are not present in this staging schema. No migration or write was issued.
+- Render staging API (`srv-dc6h3ou1egvs73f4112g`) and staging-test API (`srv-dc6h42p7lnhs73f56ajg`) remain configured to `SH55052/foliovault-backend`, branch `feature/chat-ai-foundation`, with auto-deploy off and blank health-check paths. The production-named service was not changed.
+- Directly attached environment-variable key inventories for both staging services contain the existing bootstrap/database/storage keys but do not include `OWNER_MFA_REQUIRED`, `OWNER_MFA_ENROLLMENT_SECRET`, `ANDROID_KEY_ATTESTATION_REQUIRED`, `ANDROID_KEY_ATTESTATION_PACKAGE_NAME`, or `ANDROID_KEY_ATTESTATION_SIGNER_SHA256`. No values were read. Render's key-list API omits linked environment-group variables, so absence from the direct list does not prove absence from the complete effective environment.
+- This confirms that current-source staging authentication/attestation acceptance cannot be claimed from the deployed service configuration or database schema. The remaining blockers are the legacy Render source branch/health configuration, Neon `0015 → 0020` migration and reconciliation, authorized MFA/attestation environment provisioning, and explicit staging deployment/migration approval.
+- WS1 remains **IN_PROGRESS**. Do not start WS2–WS9 or UI/design. No merge, deployment, migration, secret change, or storage operation occurred.
