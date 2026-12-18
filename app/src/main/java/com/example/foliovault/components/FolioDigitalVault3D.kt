@@ -592,7 +592,7 @@ fun FolioVaultAuthorizedReveal(
                 ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(title, color = Color(0xFF17364B), fontSize = 23.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+            Text(title, color = Color(0xFF17364B), fontSize = 23.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.semantics { contentDescription = title; heading() })
             documentTitle?.let {
                 Spacer(Modifier.height(5.dp))
                 Text(it, color = Color(0xFF526D7B), fontSize = 13.sp, textAlign = TextAlign.Center)
