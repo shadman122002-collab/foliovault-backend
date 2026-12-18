@@ -4576,3 +4576,10 @@ Remaining: approved package/signer identity; physical TEE/StrongBox acceptance; 
 - Neon staging is at revision `0015`, while candidate source expects revision `0020`. The forward migration and reconciliation require a separately approved staging migration; this audit deliberately did not apply it.
 - Before staging acceptance: reconcile service Docker context/Dockerfile settings against the repository layout; approve and plan the intended staging source branch; set/verify the health endpoint; verify effective environment-group plus service variables (without disclosing secrets); review the `0015 → 0020` migration against live staging state; then obtain explicit approval before any deploy or migration. Run current-source app/API/storage E2E only after the staging target is made consistent.
 - The production-named Render service and archived Neon production branch remain untouched. PR #8 remains Open / Draft / Unmerged; `main` remains unchanged. Continue WS1 only; UI/design and WS2–WS9 remain suspended.
+
+
+### Debug APK binary identity — read-only artifact inspection
+
+- Downloaded artifact ZIP `foliovault-debug-apk` (artifact ID `17203227311`) and verified its archive SHA-256 matches GitHub's reported digest: `4597083f052d8eac720077aa636d069832338dc527904e1253f9af9516accaf1`.
+- The ZIP contains one file, `app-debug.apk`: **58,137,384 bytes**, SHA-256 `19fddb61a46f7383fc9a0780e983152b84e4b6a894e9fb366f7bf81ea39788d7`.
+- This is a reproducible binary checksum for the downloaded CI debug APK only. It is not a release certificate fingerprint, does not prove production signer identity, and must not be used to approve a production update. The workflow used an ephemeral CI debug signing key.
