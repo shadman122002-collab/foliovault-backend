@@ -665,3 +665,31 @@ No Render config, Firebase, Neon, S3 object, production secret, main branch or d
 - The pending first-attestation-expiry recovery gap remains open. Current Android code intentionally preserves the original Keystore alias and fails closed when its activation-scoped certificate challenge expires. A safe re-enrollment path must not silently overwrite a key or permit a banned identity to evade policy; no speculative alias-reset patch was applied.
 - WS1 remains **IN_PROGRESS**. WS2–WS9 remain unstarted; UI/design remains suspended. Remaining acceptance includes the safe pending-attestation expiry recovery, approved production App ID and app-signing SHA-256, supported physical-device TEE/StrongBox attestation with live revocation behavior, corrected staging repository/service/database lineage plus authorized staging E2E, Owner MFA bootstrap secret provisioning and live auth/renewal/recovery acceptance, independent security assessment/retest, and release-key custody/signing.
 - No merge, production deployment, staging migration, production secret change, signing-key generation/rotation, or destructive storage operation occurred. Continue WS1 only.
+
+
+---
+
+## 18 December 2026 — WS1-only resume checkpoint
+
+### Current source and workflow baseline
+- Continue only **Workstream 1 — Authentication & Account Security**. Do not start WS2–WS9. UI/design remains suspended.
+- Last validated app/backend source: `6fd3924f28bf29b6265d785ee3a30a0e8bee6083`, Main Validation Run #518 (`49849920620`). SQLite 152 passed / 7 skipped; PostgreSQL 18 159 passed; migrations through 0020; Docker/JVM verifier build and boot/API health HTTP 200; Android 37 unit/Robolectric tests passed; lint 0 errors / 44 warnings; debug APK artifact `17026950001`. Android security-runtime job was skipped. Debug APK is not release-signed.
+- Prior live PR head `430ceefaed599bd81e5a169af9a925d2d78f0d86` was documentation-only and had no associated PR workflow. This session appended current WS1 evidence to the Master Work Record and Task Ledger; re-query PR #8 after this handoff commit for the new exact head. Do not call docs-only commits code validation.
+
+### Exact next implementation task — FV-KEYATT-RECOVERY-EXPIRY-001
+- Source file: `app/src/main/java/com/example/data/VaultRepository.kt`; current reviewed source baseline `6fd3924f...`.
+- Current defect: an expired first-time certificate-attestation challenge plus a different activation-code digest returns `PENDING_ATTESTATION_IDENTITY_MISMATCH` before a new server challenge can be requested. Same-code expiry returns `PENDING_ATTESTATION_EXPIRED`.
+- Server contract inspected in `backend/app/main.py` `POST /api/v1/activate/challenge`: valid Owner-issued activation is checked; submitted key is checked against global-ban policy; previously registered key returns proof-only; unregistered/non-banned key returns a fresh certificate-attestation challenge.
+- Implement a durable, crash-safe two-phase path: only an expired first-attestation pending record + a different valid Owner-issued activation + no local binding/ban marker + server `proof_only=false` can authorize replacing the never-registered pending key. Persist replacement authorization before deleting the old unregistered alias. Resume safely after crashes before/after alias deletion, key creation and proof persistence. Clear replacement authorization only after the new key/certificate metadata is encrypted and saved. If server says proof-only, preserve and prove the original registered key. Fail closed on same code, unexpired record, registered/revoked/banned identity, local binding, mismatched alias/key metadata, malformed pending state, or server errors.
+- Add targeted tests for each crash boundary and all negative cases. Then trigger Main Validation and inspect Android tests plus backend tests on the exact resulting head. Do not claim completion from source edits alone.
+
+### Verified external blockers (read-only discovery)
+- Render workspace `My Workspace` is discoverable. Both staging services use legacy `SH55052/foliovault-backend`, branch `feature/chat-ai-foundation`, auto-deploy off, blank health-check paths; their Dockerfile/context settings differ. Production-named `foliovault-api` still uses legacy `feature/multi-recipient-grants`, auto-deploy off. Do not change configuration or deploy without explicit authorization and a reviewed plan.
+- Neon project `foliovault-staging`, branch `staging` (`br-quiet-wave-bdrn6bir`) is **ARCHIVED** (17 Dec 2026 19:13 UTC). Previously recorded revision was `0015_capture_policy_state`; source is at `0020_android_key_attestation`. Do not unarchive, migrate or write without explicit authorization.
+- Final production App ID and actual release signer SHA-256 are not approved/available. Do not invent an allowlist or create/rotate signing keys.
+- Physical supported-handset TEE/StrongBox and live Google revocation behavior with final identity remain unverified.
+- Separate `OWNER_MFA_ENROLLMENT_SECRET` must be provisioned only in an authorized secret store; preserve `MASTER_ENCRYPTION_KEY`.
+- Independent security assessment/remediation/retest and final release signing remain open.
+
+### Safety boundary
+No source code was changed in the 18 December audit. No merge, deployment, Render configuration change, Neon unarchive/migration/data write, production/staging secret mutation, storage operation, signing-key generation/rotation or destructive operation occurred. The audit and task-state corrections are recorded in the Master Work Record and Task Ledger. Continue WS1 only.
