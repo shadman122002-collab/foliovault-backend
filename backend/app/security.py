@@ -143,6 +143,8 @@ def validate_owner_bootstrap_configuration(settings: Settings) -> None:
                 "OWNER_BOOTSTRAP_SECRET_HASH must use Argon2id v19 with at least "
                 "time_cost=3, memory_cost=65536 KiB, parallelism=2, salt_len=16, and hash_len=32."
             )
+    elif env_plain and env_plain.casefold().startswith("replace-with-"):
+        raise RuntimeError("OWNER_BOOTSTRAP_SECRET must not use a placeholder value.")
     elif env_plain and settings._is_production() and len(env_plain) < 12:
         raise RuntimeError("OWNER_BOOTSTRAP_SECRET must contain at least 12 characters in production.")
 

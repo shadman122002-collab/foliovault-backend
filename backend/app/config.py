@@ -107,7 +107,9 @@ class Settings(BaseSettings):
     @property
     def owner_mfa_enrollment_secret(self) -> str | None:
         value = (self.OWNER_MFA_ENROLLMENT_SECRET or "").strip()
-        return value if len(value) >= 32 else None
+        if len(value) < 32 or value.casefold().startswith("replace-with-"):
+            return None
+        return value
 
     @property
     def android_key_attestation_required(self) -> bool:

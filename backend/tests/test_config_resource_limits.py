@@ -331,3 +331,34 @@ def test_required_android_attestation_accepts_valid_application_id_syntax():
         ANDROID_KEY_ATTESTATION_SIGNER_SHA256="11" * 32,
     )
     validate_android_key_attestation_configuration(settings)
+
+
+@pytest.mark.parametrize(
+    "placeholder",
+    [
+        "replace-with-owner-mfa-enrollment-secret",
+        "REPLACE-WITH-OWNER-MFA-ENROLLMENT-SECRET",
+        "  Replace-With-owner-mfa-enrollment-secret  ",
+    ],
+)
+def test_owner_mfa_enrollment_secret_rejects_placeholders(placeholder):
+    settings = Settings(_env_file=None, OWNER_MFA_ENROLLMENT_SECRET=placeholder)
+    assert settings.owner_mfa_enrollment_secret is None
+    with pytest.raises(RuntimeError, match="OWNER_MFA_ENROLLMENT_SECRET"):
+        validate_owner_mfa_enrollment_bootstrap(settings, mfa_enabled=False)
+
+
+@pytest.mark.parametrize(
+    "placeholder",
+    [
+        "replace-with-owner-bootstrap-passphrase",
+        "REPLACE-WITH-OWNER-BOOTSTRAP-PASSPHRASE",
+        "  Replace-With-owner-bootstrap-passphrase  ",
+    ],
+)
+def test_owner_bootstrap_configuration_rejects_plaintext_placeholders(placeholder):
+    from app.security import validate_owner_bootstrap_configuration
+
+    settings = Settings(_env_file=None, ENV="production", OWNER_BOOTSTRAP_SECRET=placeholder)
+    with pytest.raises(RuntimeError, match="must not use a placeholder"):
+        validate_owner_bootstrap_configuration(settings)
