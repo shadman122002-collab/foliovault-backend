@@ -13,7 +13,6 @@ import android.os.SystemClock
 import android.graphics.Rect
 import android.util.Log
 import android.view.FrameMetrics
-import android.view.KeyEvent
 import android.view.Window
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
@@ -639,12 +638,11 @@ class FolioVaultUiAcceptanceInstrumentedTest {
     private val horizontalHingeBounds = Rect()
 
     private fun injectKey(keyCode: Int) {
-        val downTime = SystemClock.uptimeMillis()
-        val down = KeyEvent(downTime, downTime, KeyEvent.ACTION_DOWN, keyCode, 0)
-        val up = KeyEvent(downTime, downTime + 1L, KeyEvent.ACTION_UP, keyCode, 0)
-        assertTrue("Could not inject key-down event $keyCode.", instrumentation.uiAutomation.injectInputEvent(down, true))
-        assertTrue("Could not inject key-up event $keyCode.", instrumentation.uiAutomation.injectInputEvent(up, true))
-        SystemClock.sleep(120L)
+        // Instrumentation dispatches a complete hardware-style key press to the
+        // focused Activity and waits for the main looper to process both events.
+        instrumentation.sendKeyDownUpSync(keyCode)
+        instrumentation.waitForIdleSync()
+        SystemClock.sleep(180L)
     }
 
     private fun findFocusedLabel(node: AccessibilityNodeInfo): String? {
@@ -973,7 +971,8 @@ class FolioVaultUiAcceptanceInstrumentedTest {
             if (label.isNotBlank()) {
                 val bounds = Rect()
                 node.getBoundsInScreen(bounds)
-                entries += "depth=$depth label=\"${label.take(120)}\" visible=${node.isVisibleToUser} clickable=${node.isClickable} focusable=${node.isFocusable} focused=${node.isFocused} bounds=$bounds"
+                val actions = node.actionList.joinToString(",") { it.id.toString() }
+                entries += "depth=$depth label=\"${label.take(120)}\" visible=${node.isVisibleToUser} clickable=${node.isClickable} focusable=${node.isFocusable} focused=${node.isFocused} actions=[$actions] bounds=$bounds"
             }
             for (index in 0 until node.childCount) {
                 if (entries.size >= limit) break
@@ -1045,12 +1044,17 @@ class FolioVaultUiAcceptanceInstrumentedTest {
         SystemClock.sleep(500L)
     }
 
+    private fun hasAccessibleClickAction(node: AccessibilityNodeInfo): Boolean =
+        node.isClickable || node.actionList.any { action ->
+            action.id == AccessibilityNodeInfo.ACTION_CLICK
+        }
+
     private fun clickableBounds(node: AccessibilityNodeInfo, expected: String): android.graphics.Rect? {
         if (matchesLabel(node, expected)) {
             var candidate = AccessibilityNodeInfo.obtain(node)
             var depth = 0
             while (depth < 8) {
-                if (candidate.isClickable) {
+                if (hasAccessibleClickAction(candidate)) {
                     val bounds = android.graphics.Rect()
                     candidate.getBoundsInScreen(bounds)
                     candidate.recycle()
@@ -1062,6 +1066,25 @@ class FolioVaultUiAcceptanceInstrumentedTest {
                 depth += 1
             }
             candidate.recycle()
+
+            // Some Compose merged-semantics trees retain the label on the parent
+            // while the click action is exposed by a virtual descendant.
+            fun findActionInDescendants(current: AccessibilityNodeInfo): android.graphics.Rect? {
+                if (hasAccessibleClickAction(current)) {
+                    return android.graphics.Rect().also(current::getBoundsInScreen)
+                }
+                for (index in 0 until current.childCount) {
+                    val child = current.getChild(index) ?: continue
+                    try {
+                        val bounds = findActionInDescendants(child)
+                        if (bounds != null) return bounds
+                    } finally {
+                        child.recycle()
+                    }
+                }
+                return null
+            }
+            findActionInDescendants(node)?.let { return it }
         }
         for (index in 0 until node.childCount) {
             val child = node.getChild(index) ?: continue
@@ -1146,29 +1169,39 @@ class FolioVaultUiAcceptanceInstrumentedTest {
         val remoteDirectory = "/data/local/tmp/foliovault-ui-acceptance"
         val remotePath = "$remoteDirectory/$name.png"
 
-        // The runner prepares the shared directory before instrumentation starts.
-        // Capture the rendered display through Android's shell screencap command;
-        // this avoids nullable UiAutomation bitmap returns on API 36's headless GPU.
-        val commandOutput = readShellOutput(
-            "screencap -p '$remotePath' 2>&1; status=\$?; echo __FOLIO_SCREENSHOT_EXIT__:\$status",
+        // screencap writes PNG bytes to stdout. Read the bytes from the shell
+        // pipe, then write them into the pre-created shared directory.
+        val screenshotDescriptor = instrumentation.uiAutomation.executeShellCommand("screencap -p")
+        val png = ParcelFileDescriptor.AutoCloseInputStream(screenshotDescriptor).use { it.readBytes() }
+        val signature = byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
         )
-        val exitCode = Regex("__FOLIO_SCREENSHOT_EXIT__:(\\d+)")
-            .find(commandOutput)
-            ?.groupValues
-            ?.getOrNull(1)
-            ?.toIntOrNull()
-        assertTrue(
-            "$name screenshot capture failed (exit=$exitCode): ${commandOutput.take(2_000)}",
-            exitCode == 0,
-        )
+        assertTrue("$name screencap returned an empty or invalid PNG (" + png.size + " bytes).",
+            png.size >= 1_024 && png.copyOfRange(0, 8).contentEquals(signature))
+
+        val pipes = instrumentation.uiAutomation.executeShellCommandRwe("cat > '$remotePath'")
+        assertTrue("$name screenshot export did not provide all shell streams.", pipes.size == 3)
+        try {
+            ParcelFileDescriptor.AutoCloseOutputStream(pipes[0]).use { sink ->
+                sink.write(png)
+            }
+            val stdout = ParcelFileDescriptor.AutoCloseInputStream(pipes[1])
+                .use { it.readBytes().decodeToString() }
+            val stderr = ParcelFileDescriptor.AutoCloseInputStream(pipes[2])
+                .use { it.readBytes().decodeToString() }
+            assertTrue("$name screenshot export wrote unexpected stdout: $stdout", stdout.isBlank())
+            assertTrue("$name screenshot export failed: $stderr", stderr.isBlank())
+        } finally {
+            pipes.forEach { descriptor -> runCatching { descriptor.close() } }
+        }
 
         val fileCheck = readShellOutput(
             "[ -f '$remotePath' ] && [ -s '$remotePath' ] && echo FILE_OK || echo NOT_A_FILE",
         )
         assertTrue("$name screenshot path is not a non-empty regular file.", fileCheck.trim() == "FILE_OK")
-
         val byteCount = readShellOutput("stat -c %s '$remotePath'").trim().toLongOrNull() ?: 0L
-        assertTrue("$name screenshot is unexpectedly small ($byteCount bytes).", byteCount >= 1_024L)
+        assertTrue("$name screenshot export changed or truncated PNG bytes ($byteCount != " + png.size + ").",
+            byteCount == png.size.toLong())
     }
 
     private fun readShellOutput(command: String): String {
