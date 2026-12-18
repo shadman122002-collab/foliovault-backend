@@ -583,3 +583,28 @@ This section supersedes older task-status snapshots above where they conflict. W
 - Last validated app/backend source: `6fd3924f28bf29b6265d785ee3a30a0e8bee6083`, Run #518. Debug APK artifact `17026950001` is debug-only, not release-signed.
 - Render and Neon findings, and the precise next recovery implementation, are appended to the Master Work Record dated 18 December 2026.
 - No merge, deployment, migration, secret mutation, storage operation or signing-key change occurred.
+
+
+---
+
+## 18 December 2026 — WS1 first-attestation expiry recovery implementation
+
+- Canonical repository: `shadman122008/foliovault-backend`.
+- PR #8 remains OPEN / DRAFT / UNMERGED; base `main` is unchanged.
+- Source implementation commit: `7d28b65fb25fbc5eadc8faf26008be998b57be3f`, parent `6e0bcc4f6459387e1f588e224d172069ac7af70d`, on `work/folio-ui-source-completion-20261209`.
+- Changed files:
+  - `app/src/main/java/com/example/data/VaultRepository.kt`
+  - `app/src/main/java/com/example/security/SecureBindingStore.kt`
+  - `app/src/main/java/com/example/data/AttestationRecoveryPolicy.kt` (new)
+  - `app/src/test/java/com/example/data/AttestationRecoveryPolicyTest.kt` (new)
+  - `app/src/test/java/com/example/security/SecureBindingStorePersistenceTest.kt`
+  - `app/src/test/java/com/example/security/SecureBindingStoreRecoveryTest.kt`
+- Recovery now requires a different Owner-issued activation digest, expired first-time certificate-attestation state, matching server origin, no local binding, and no persisted global-ban marker. The client then asks the server for a fresh challenge using the original public key; only the backend's `proof_only=false` classification permits a first-enrollment replacement. A proof-only response keeps the original key and continues same-key proof.
+- A separate encrypted DataStore replacement-intent record is written before the old never-registered alias can be deleted. The original pending authorization remains intact until the new key, fingerprint, security-level metadata and certificate chain are durably saved; promotion swaps the active record atomically. Recovery paths cover restart before deletion, after deletion, after key creation and before metadata promotion. Storage write failure retains the previous active pending record and replacement intent.
+- Regression source added for replacement policy gates (same code, unexpired, different server, proof-only, local binding, global ban), encrypted replacement persistence/recreation, incomplete promotion refusal and failed atomic promotion preserving both records.
+- These changes are **IMPLEMENTED_UNVERIFIED**, not accepted yet. No local Gradle execution was performed in this environment. Exact-source Main Validation Run #519 (`50228273461`) is in progress: backend compile passed; SQLite/API/PostgreSQL tests and Android lint/Robolectric/debug APK steps were still running at checkpoint. Its android-security-runtime lane was skipped. Dedicated Android 16 Global Device Ban process-death Run #39 (`50228273523`) was also in progress. UI Acceptance #1356 was skipped and is not a pass.
+- Previous Run #518 (`49849920620`) remains historical evidence for source `6fd3924f...`, not for this new recovery commit. Its Android security-runtime lane was skipped.
+- Remaining WS1 gates: approved production App ID + real app-signing SHA-256; live certificate-revocation acceptance and supported physical TEE/StrongBox handset verification; Render/Neon staging lineage restoration and separately authorized current-source staging/client E2E; authorized Owner MFA bootstrap secret provisioning and live MFA/auth/session/activation/renewal/recovery acceptance; independent security assessment with remediation/retest; release-key custody/signing and final physical acceptance.
+- `backend/.env.example` already contains `OWNER_MFA_REQUIRED` and the separate `OWNER_MFA_ENROLLMENT_SECRET` setting; no duplicate edit was needed. The actual secret has not been provisioned.
+- No merge, main-branch change, Render service change/deployment, Neon unarchive/migration/SQL write, secret mutation, production signing-key generation/rotation, storage-object operation or production action was performed.
+- Continue WS1 only. Next: inspect the terminal Run #519 and Run #39 job steps/logs on their exact heads; repair only evidence-backed failures, then close any remaining source-level crash-boundary gaps before proceeding to the external acceptance gates.
