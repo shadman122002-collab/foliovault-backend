@@ -67,3 +67,53 @@ def test_attestation_unavailable_when_google_revocation_provider_is_unavailable(
             public_key_spki_b64=base64.b64encode(b"key").decode(),
             settings=configured(),
         )
+
+
+def test_attestation_rejects_oversized_or_excessive_certificate_chains_before_java(monkeypatch):
+    monkeypatch.setattr("app.attestation_verifier.shutil.which", lambda _: "/usr/bin/java")
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("Untrusted certificate input must be bounded before starting Java.")
+    monkeypatch.setattr("app.attestation_verifier.subprocess.run", must_not_run)
+    valid_challenge = base64.b64encode(b"x" * 32).decode()
+    valid_key = base64.b64encode(b"key").decode()
+    with pytest.raises(AndroidAttestationRejected):
+        verify_android_key_attestation(
+            certificate_chain_b64=[], challenge_b64=valid_challenge,
+            public_key_spki_b64=valid_key, settings=configured())
+    with pytest.raises(AndroidAttestationRejected):
+        verify_android_key_attestation(
+            certificate_chain_b64=["Y2VydA=="] * 9, challenge_b64=valid_challenge,
+            public_key_spki_b64=valid_key, settings=configured())
+    with pytest.raises(AndroidAttestationRejected):
+        verify_android_key_attestation(
+            certificate_chain_b64=["A" * 20_001], challenge_b64=valid_challenge,
+            public_key_spki_b64=valid_key, settings=configured())
+
+
+def test_attestation_timeout_fails_closed_as_unavailable(monkeypatch):
+    monkeypatch.setattr("app.attestation_verifier.shutil.which", lambda _: "/usr/bin/java")
+    def timeout(*args, **kwargs):
+        raise __import__("subprocess").TimeoutExpired(cmd=args[0], timeout=kwargs["timeout"])
+    monkeypatch.setattr("app.attestation_verifier.subprocess.run", timeout)
+    with pytest.raises(AndroidAttestationUnavailable):
+        verify_android_key_attestation(
+            certificate_chain_b64=["Y2VydA==", "cm9vdA=="],
+            challenge_b64=base64.b64encode(b"x" * 32).decode(),
+            public_key_spki_b64=base64.b64encode(b"key").decode(),
+            settings=configured())
+
+
+@pytest.mark.parametrize("completed", [
+    SimpleNamespace(returncode=2, stdout='{"accepted":true}'),
+    SimpleNamespace(returncode=0, stdout="not-json"),
+    SimpleNamespace(returncode=0, stdout='{"accepted":true,"key_attestation_status":"VERIFIED_TEE","public_key_spki_b64":"%%%"}'),
+])
+def test_attestation_process_and_output_failures_never_accept(monkeypatch, completed):
+    monkeypatch.setattr("app.attestation_verifier.shutil.which", lambda _: "/usr/bin/java")
+    monkeypatch.setattr("app.attestation_verifier.subprocess.run", lambda *args, **kwargs: completed)
+    with pytest.raises((AndroidAttestationUnavailable, AndroidAttestationRejected)):
+        verify_android_key_attestation(
+            certificate_chain_b64=["Y2VydA==", "cm9vdA=="],
+            challenge_b64=base64.b64encode(b"x" * 32).decode(),
+            public_key_spki_b64=base64.b64encode(b"key").decode(),
+            settings=configured())
