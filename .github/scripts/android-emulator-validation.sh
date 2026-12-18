@@ -23,6 +23,7 @@ adb shell rm -f "$DEVICE_SCREENSHOT" /sdcard/Download/foliovault-welcome-api36-e
 adb shell rm -rf "$DEVICE_ROUTE_SCREENSHOTS" || true
 
 TEST_STATUS=0
+# [RUN-ANDROID-INSTRUMENTED]
 # Global-ban persistence is a two-process protocol. Its seed/verify methods
 # are executed only by the dedicated security workflow, which force-stops the
 # target and instrumentation packages between invocations. Exclude that class
