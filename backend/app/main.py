@@ -2955,11 +2955,14 @@ def activate_device(
                 raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail={"code": "DEVICE_ATTESTATION_UNAVAILABLE", "message": "The trusted verifier or Google's revocation service is unavailable; activation remains blocked."}) from exc
             verified_key_security_level = "STRONGBOX" if key_attestation_status == "VERIFIED_STRONGBOX" else "TEE"
 
+        # Re-check expiry at the atomic consume point. Verification may take
+        # long enough for the short-lived challenge to expire after the initial
+        # validation above; never accept it using the stale pre-verification time.
         consumed = db.execute(
             update(DeviceAttestationChallenge).where(
                 DeviceAttestationChallenge.id == challenge_record.id,
                 DeviceAttestationChallenge.is_consumed.is_(False),
-                DeviceAttestationChallenge.expires_at > now_for_challenge,
+                DeviceAttestationChallenge.expires_at > datetime.now(timezone.utc),
             ).values(is_consumed=True).execution_options(synchronize_session=False)
         )
         if consumed.rowcount != 1:
