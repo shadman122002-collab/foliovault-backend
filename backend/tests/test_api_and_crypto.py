@@ -3587,6 +3587,64 @@ def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(m
     get_settings.cache_clear()
 
 
+
+def test_owner_mfa_expired_setup_secret_requires_fresh_enrollment(monkeypatch):
+    monkeypatch.setenv("OWNER_MFA_REQUIRED", "true")
+    monkeypatch.setenv("OWNER_MFA_ENROLLMENT_SECRET", "test-owner-mfa-bootstrap-secret-32bytes-min")
+    get_settings.cache_clear()
+    passphrase = "Correct-Horse-Battery-Staple-2026!"
+    bootstrap_secret = "test-owner-mfa-bootstrap-secret-32bytes-min"
+
+    with TestClient(app) as client:
+        first = client.post(
+            "/api/v1/owner/auth/mfa/enroll",
+            json={"passphrase": passphrase, "bootstrap_secret": bootstrap_secret},
+        )
+        assert first.status_code == 200, first.text
+        first_encoded = first.json()["secret_base32"]
+        first_secret = mfa_module.base64.b32decode(
+            first_encoded + "=" * ((8 - len(first_encoded) % 8) % 8)
+        )
+
+        with SessionLocal() as db:
+            credential = db.scalar(select(OwnerCredential).where(OwnerCredential.is_active.is_(True)))
+            assert credential is not None
+            credential.mfa_setup_expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+            db.commit()
+
+        expired_code = mfa_module.generate_totp_code(first_secret)
+        rejected = client.post(
+            "/api/v1/owner/auth/mfa/confirm",
+            json={"passphrase": passphrase, "totp_code": expired_code},
+        )
+        assert rejected.status_code == 401
+        assert rejected.json()["detail"]["code"] == "OWNER_MFA_SETUP_INVALID"
+
+        with SessionLocal() as db:
+            credential = db.scalar(select(OwnerCredential).where(OwnerCredential.is_active.is_(True)))
+            assert credential is not None and credential.mfa_enabled is False
+
+        restarted = client.post(
+            "/api/v1/owner/auth/mfa/enroll",
+            json={"passphrase": passphrase, "bootstrap_secret": bootstrap_secret},
+        )
+        assert restarted.status_code == 200, restarted.text
+        second_encoded = restarted.json()["secret_base32"]
+        assert second_encoded != first_encoded
+        second_secret = mfa_module.base64.b32decode(
+            second_encoded + "=" * ((8 - len(second_encoded) % 8) % 8)
+        )
+        fresh_code = mfa_module.generate_totp_code(second_secret)
+        confirmed = client.post(
+            "/api/v1/owner/auth/mfa/confirm",
+            json={"passphrase": passphrase, "totp_code": fresh_code},
+        )
+        assert confirmed.status_code == 200, confirmed.text
+        assert len(confirmed.json()["recovery_codes"]) == 10
+
+    get_settings.cache_clear()
+
+
 def _configure_android_attestation_for_test(monkeypatch):
     monkeypatch.setenv("ANDROID_KEY_ATTESTATION_REQUIRED", "true")
     monkeypatch.setenv("ANDROID_KEY_ATTESTATION_PACKAGE_NAME", "com.example.folio")
