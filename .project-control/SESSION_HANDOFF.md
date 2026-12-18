@@ -1249,3 +1249,12 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - External WS1 gates remain open: execute current-head CI on a working runner; perform the isolated Neon 0015→0020 rehearsal (not the original staging branch); obtain required staging-mutation authorization and align Render source/Docker/health configuration before live app/API/private-storage E2E; provision Owner MFA enrollment secret through the approved secret store and complete live MFA/session/activation/renewal/recovery checks; obtain the approved production package ID and actual release signer SHA-256; complete live Google revocation and physical supported-device TEE/StrongBox tests; independent security assessment/remediation/retest; release-key custody/signing and final physical acceptance.
 - No PR merge, Render change/deployment, Neon migration/SQL write, secret change, storage-object operation, production action, signing-key generation/rotation, release signing or destructive operation was performed.
 - Exact next action: continue WS1-only with independent source review and regression hardening that can be completed without external credentials, deployment or physical-device evidence. Re-query Actions and retry exact-head CI only if a new executable runner path is evidenced. Do not start WS2 before WS1 acceptance.
+
+
+## 19 December 2026 — follow-up: exact verifier fixture contract and Run #552
+
+- Corrected the older Python verifier test doubles to include the exact two-boolean protocol emitted by the Kotlin Response model. The positive case now explicitly returns unavailable=false; expected rejection returns accepted=false/unavailable=false; revocation failure returns accepted=false/unavailable=true; malformed SPKI remains an otherwise valid-shaped response. Intentionally malformed-contract cases remain malformed.
+- Follow-up fixture commit and latest source/test head: 66581d33c2591c66576e661f4ad2be25c8575bc3.
+- Main Validation #552 / 50373494429 is terminal pre-runner failure for all three required core jobs: runner_id=0, zero steps and no test/build/lint execution. Security-runtime was skipped. This provides no validation of the adapter or its tests.
+- WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED. Last full core pass is still Run #542 on source 0b73e0f057c82d1661ae929061836857e0f4abe1.
+- Continue WS1 only. Do not rerun the same hosted-runner path until runner allocation recovers or a genuinely different approved execution environment is available.
