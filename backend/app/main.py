@@ -2581,9 +2581,12 @@ def create_activation_attestation_challenge(
             proof_only = True
 
     challenge_bytes = secrets.token_bytes(32)
+    # Attestation challenges are always short-lived, including first-key
+    # certificate challenges. The activation code has its own independent
+    # 24-hour lifetime; it must not extend the attestation challenge lifetime.
     challenge_expiry = min(
         ensure_utc(activation.expires_at),
-        now + timedelta(seconds=settings.CHALLENGE_TTL_SECONDS if proof_only else 86_400),
+        now + timedelta(seconds=settings.CHALLENGE_TTL_SECONDS),
     )
     challenge = DeviceAttestationChallenge(
         activation_code_id=activation.id,

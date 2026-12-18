@@ -3602,6 +3602,9 @@ def _attested_activation_request(client, owner_token, activation_code):
     assert challenge_response.status_code == 200, challenge_response.text
     challenge = challenge_response.json()
     assert challenge["required"] is True
+    challenge_expiry = datetime.fromisoformat(challenge["expires_at"].replace("Z", "+00:00"))
+    challenge_remaining = (challenge_expiry - datetime.now(timezone.utc)).total_seconds()
+    assert 0 < challenge_remaining <= get_settings().CHALLENGE_TTL_SECONDS
     challenge_bytes = base64.b64decode(challenge["challenge_b64"], validate=True)
     private_key, public_key = _generate_ec_keypair()
     signature = base64.b64encode(
