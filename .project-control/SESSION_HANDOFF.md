@@ -966,3 +966,16 @@ No PR merge, `main` change, Render service/configuration/deploy mutation, Neon m
 - Do not resume UI design. The explicit scope is only functional/accessibility regressions and the test harness.
 - Remaining external gates are not resolved by this code commit: Render staging still targets the legacy feature branch and lacks corrected source/health settings; Neon remains at the legacy 0015 stamp pending reviewed/explicitly authorized forward migration; current-source deployed API/private-object-storage E2E and effective MFA/attestation secret confirmation remain open; production package/signer identity, physical handset TEE/StrongBox and live revocation, independent assessment/retest, release-key custody/signing and final physical acceptance remain open.
 - No Render/Neon write, migration, deploy, secrets, storage objects, production, signer or main-branch mutation was performed. Continue WS1 only; preserve approvals and all external blockers.
+
+
+
+## 18 December 2026 — Main Validation #532 compile correction and #533 rerun
+
+- Main Validation #532 (run 50294503027) completed the SQLite backend, PostgreSQL 18 backend and production Docker validation successfully: SQLite 155 passed / 8 skipped; PostgreSQL 163 passed; migrations reached 0020 on isolated CI databases; production Docker startup and API health returned HTTP 200.
+- #532 Android base step failed before instrumentation: Kotlin compilation reported unresolved reference focusGroup at the import and two call sites. Root cause was the source import using androidx.compose.ui.focus.focusGroup instead of the Compose Foundation package.
+- Corrected exactly that import in commit 105d5379c2a3a446607b653051842172387afecc: androidx.compose.foundation.focusGroup. Verified branch file read-back contains the corrected import.
+- Main Validation #533, run 50295343138, was triggered on commit 105d5379c2a3a446607b653051842172387afecc. At checkpoint, Android had completed 3/20 steps; SQLite/backend job was running tests; PostgreSQL container setup had started. No result for corrected Android source is yet verified.
+- Earlier connected-Android corrections (explicit accessible navigation labels, focus grouping, Owner reveal heading semantics, actual Compose-host keyboard focus, binary regular-PNG export, and process-death class exclusion from generic test ordering) are awaiting successful exact-head Android compile + emulator run. Dedicated Global Device Ban seed/force-stop/fresh-process verify pass from #528 remains separate valid evidence.
+- Keep FV-CI-001 and FV-FUNC-007 IN_PROGRESS until #533 terminal results and, when instrumentation is enabled, test XML plus all route PNG files are inspected. #532 Android instrumentation did not run because its build step failed.
+- UI Acceptance workflow #1411 is intentionally skipped; no design work resumed.
+- PR #8 stays Open/Draft/Unmerged; main unchanged. No staging/production deploy, migration, secret/storage/key mutation or merge.
