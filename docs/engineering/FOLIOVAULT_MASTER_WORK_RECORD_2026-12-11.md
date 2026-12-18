@@ -4925,3 +4925,12 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Current code remains unverified after the 120-second challenge-TTL correction because the exact-head workflow has not executed. Last successful full core run is still #542 on the older source SHA; its success does not cover these later changes.
 - Read-only Neon evidence remains unchanged: original staging and isolated restore branch both at `0015_capture_policy_state`; migration 0016→0020 rehearsal has not executed. No SQL writes, migration, storage-object operation, Render configuration change, or deployment occurred.
 - Next independent step: continue the WS1 source/acceptance audit without repeating the same GitHub runner-allocation retry. External gates remain explicit: isolated migration rehearsal authorization, staging/API/storage acceptance, MFA secret provisioning, approved release identity, physical TEE/StrongBox + current revocation acceptance, independent security assessment, and release/physical acceptance.
+
+
+## 18 December 2026 — WS1 Owner MFA setup-expiry regression
+
+- Added `test_owner_mfa_expired_setup_secret_requires_fresh_enrollment` in `backend/tests/test_api_and_crypto.py`. It verifies an expired 15-minute setup is rejected, does not enable MFA, and a fresh enrollment issues a new TOTP secret that can be confirmed. Commit: `b165309f832153094ae069acade25b0ea29e40b4`.
+- This is a source/test addition only. No execution result is available yet for this commit; do not mark the new test as passed. The latest completed exact-head attempt remains Main Validation #545, which failed before runner allocation with `runner_id=0`, empty runner name and no steps in all three required jobs.
+- Current PR #8 code head is `b165309f832153094ae069acade25b0ea29e40b4` pending the documentation-only checkpoint commits that follow. PR remains Open / Draft / Unmerged; main is unchanged.
+- WS1 remains IN PROGRESS / NOT COMPLETE. The short-lived attestation challenge correction and the new attestation/MFA tests still require an executing exact-head SQLite, PostgreSQL 18 and Android lint/Robolectric run. No source pass is inferred from a queued or runnerless workflow.
+- Continue WS1-only. Keep staging/production migration, deployment, production secret provisioning, release signer identity and physical/security acceptance behind their documented approval and external-evidence gates.
