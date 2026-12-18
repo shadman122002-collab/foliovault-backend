@@ -824,3 +824,14 @@ No PR merge, `main` change, Render service/configuration/deploy mutation, Neon m
 - Read-only Neon staging preflight at revision `0015_capture_policy_state`: all core-table, legacy-data-empty, folder-casefold, access-history-column, Owner-session, and not-yet-applied-MFA/attestation checks passed. No database changes were made. Migrations 0016–0020 are forward-only and require an explicit backup/forward-repair plan before execution.
 - No Render, Neon, secret, signing-key, deployment, storage or main-branch mutation occurred.
 - **WS1 status: IN_PROGRESS / NOT COMPLETE.** Outstanding: terminal #528 result; authorized Render source/config and staging deploy/migration + current-source app/API/storage E2E; approved production package and signer identity; supported physical-device TEE/StrongBox + live revocation; independent security assessment/retest; release signing and final physical acceptance. WS2–WS9 and UI/design remain deferred.
+
+## 18 December 2026 — Main Validation #528 evidence update (supersedes prior in-progress CI checkpoint)
+
+- Exact application/backend source: `0ebb7d78f151e208ddd4f28ecf59e34e2f7b6d84`; latest PR branch head after documentation-only records: `362b6f0d2060d15c3263477ef284aef9b488462b`; PR #8 Open/Draft/Unmerged; main `0a725c339863fe0894871da14d546380b64aba87`.
+- Main #528 backend SQLite **155 passed / 8 skipped / 2 warnings** + SQLite Alembic through 0020 + Docker image/boot/health HTTP 200: **SUCCESS**.
+- Main #528 backend PostgreSQL 18 **163 passed / 2 warnings** + PostgreSQL Alembic through 0020: **SUCCESS**. The new test for migration 0019 revoking active pre-MFA Owner sessions is included.
+- Android lint **0 errors / 45 warnings**; JUnit **50 tests / 0 failures / 0 errors / 0 skipped**; Android-test Kotlin compilation and Debug APK assembly passed.
+- Android 16 Global Device Ban process-death job **SUCCESS**: seed and fresh-process verification each `OK (1 test)`; installed target/test package and DataStore survived force-stop. This verifies emulator process death, not physical TEE/StrongBox.
+- Main #528 Android connected UI/route screenshot instrumentation job `155087991469` remained **IN_PROGRESS** at record time. Await terminal result; do not mark current-head Android connected acceptance VERIFIED before its result/artifact is inspected. UI Acceptance workflow #1400 intentionally skipped.
+- Neon staging read-only 0015→0020 preflight checks all passed; no migration or data/object write. Render source/config is still legacy; live current-source E2E unavailable.
+- **WS1 = IN_PROGRESS / NOT COMPLETE.** Render/Neon staging migration+deployment authorization, current-source API/private-storage E2E, MFA/attestation secret provisioning, approved production package/signer, physical TEE/StrongBox/live revocation, independent security assessment/retest, release signing and final physical acceptance remain open. UI/design and WS2–WS9 remain deferred. No production/staging mutation or merge.
