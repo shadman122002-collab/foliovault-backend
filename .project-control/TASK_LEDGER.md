@@ -559,3 +559,27 @@ WS1 remains IN_PROGRESS. WS2–WS9 remain NOT_STARTED. UI/design remains deferre
 - The pending first-attestation-expiry recovery gap remains open. Current Android code intentionally preserves the original Keystore alias and fails closed when its activation-scoped certificate challenge expires. A safe re-enrollment path must not silently overwrite a key or permit a banned identity to evade policy; no speculative alias-reset patch was applied.
 - WS1 remains **IN_PROGRESS**. WS2–WS9 remain unstarted; UI/design remains suspended. Remaining acceptance includes the safe pending-attestation expiry recovery, approved production App ID and app-signing SHA-256, supported physical-device TEE/StrongBox attestation with live revocation behavior, corrected staging repository/service/database lineage plus authorized staging E2E, Owner MFA bootstrap secret provisioning and live auth/renewal/recovery acceptance, independent security assessment/retest, and release-key custody/signing.
 - No merge, production deployment, staging migration, production secret change, signing-key generation/rotation, or destructive storage operation occurred. Continue WS1 only.
+
+
+---
+
+## Authoritative WS1 sequential status — 18 December 2026
+
+This section supersedes older task-status snapshots above where they conflict. WS1 only; WS2–WS9 and UI/design remain deferred.
+
+| ID | Workstream | Current status | Acceptance evidence / next action |
+|---|---|---|---|
+| FV-KEYATT-001 | Server-verified Android Key Attestation | IMPLEMENTED_UNVERIFIED | Run #518 on source `6fd3924f28bf29b6265d785ee3a30a0e8bee6083` passed Google real-certificate fixture tests and verifier/Docker build. Still needs final production App ID/signer, live revocation-provider acceptance with that identity, and supported physical handset TEE/StrongBox acceptance. |
+| FV-KEYATT-RECOVERY-EXPIRY-001 | First-attestation challenge expiry + new Owner activation recovery | REVIEW_REQUIRED | Exact source gap confirmed: expired first-attestation + different activation code currently stops before new challenge request. Next: implement durable two-phase replacement authorization only after a different valid Owner-issued activation and server `proof_only=false`, with no local binding/ban marker; preserve proof-only registered keys; add crash-boundary and negative tests. No key deletion/rotation patch made yet. |
+| FV-AUTH-E2E-001 | Owner MFA, activation, 24-hour session, renewal and recovery acceptance | IMPLEMENTED_UNVERIFIED / BLOCKED ON ENVIRONMENT | Backend/Android source and Run #518 regression baseline exist. Needs current-source staging E2E and separately provisioned `OWNER_MFA_ENROLLMENT_SECRET` in an authorized secret store; preserve `MASTER_ENCRYPTION_KEY`. |
+| FV-STAGE-001 | Staging/backend integration | BLOCKED | Render staging services still target legacy SH55052 repo/branch, auto-deploy off, health paths blank; Neon `foliovault-staging/staging` branch is archived since 17 Dec. Prior recorded revision `0015_capture_policy_state` vs source `0020_android_key_attestation`. Restore/reconcile lineage, then obtain explicit staging deployment/migration authorization and complete client/API/storage E2E. |
+| FV-IDENTITY-001 | Production App ID and app-signing certificate digest | BLOCKED | Await approved final package ID and actual release signer SHA-256. Never use development package or ephemeral CI signer. |
+| FV-SEC-001 | Independent security assessment | NOT_STARTED | Independent scoped assessment, findings, remediation and retest evidence. |
+| FV-REL-001 | Release signing and final physical acceptance | NOT_STARTED | Requires accepted preceding WS1 gates, approved release identity/key custody, supported physical-device verification and release-signed artifact. |
+| FV-CI-WS1-001 | WS1 exact-source validation | VERIFIED at source baseline only | Run #518 passed on source `6fd3924f...`; live PR head is docs-only `430ceef...` with no associated PR workflow. Do not repeat the green source run without source change; trigger and inspect CI after the next code change. Android security-runtime job in #518 was skipped. |
+
+### Live evidence boundary (18 December)
+- PR #8: Open / Draft / Unmerged; live head `430ceefaed599bd81e5a169af9a925d2d78f0d86`; base `main` unchanged. Head commit is documentation-only. No PR workflow run is associated with this head.
+- Last validated app/backend source: `6fd3924f28bf29b6265d785ee3a30a0e8bee6083`, Run #518. Debug APK artifact `17026950001` is debug-only, not release-signed.
+- Render and Neon findings, and the precise next recovery implementation, are appended to the Master Work Record dated 18 December 2026.
+- No merge, deployment, migration, secret mutation, storage operation or signing-key change occurred.
