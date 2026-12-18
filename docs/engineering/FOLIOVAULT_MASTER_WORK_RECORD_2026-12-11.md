@@ -4825,3 +4825,10 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 8. On any failure, stop further promotion. Do not run Alembic downgrade: migrations are forward-only. Restore the verified snapshot into a new Neon branch for comparison/recovery, preserve failed logs and schema diff, then write and review a specific forward-repair migration before retrying. Never restore/finalize the original staging branch without explicit approval.
 
 **Current gate status:** plan and read-only preflight are recorded; backup/snapshot, restore rehearsal, Render reconfiguration/deploy, MFA secret provisioning and staging E2E are still NOT DONE. No staging database or Render service was mutated by this review.
+
+
+## 18 December 2026 — Neon staging pre-migration snapshot created
+
+- Created and re-listed manual Neon snapshot `snap-tiny-moon-bd2hs1kh`, name `foliovault-staging-pre-0015-to-0020-2026-12-18`, source branch `br-quiet-wave-bdrn6bir`, project `calm-wind-67639945`, snapshot timestamp `2026-12-18T14:30:50Z`, creation time `2026-12-18T14:49:52Z`, LSN `0/2085480`.
+- Re-read the original staging branch after snapshot creation: Alembic remains `0015_capture_policy_state`. The snapshot operation did not run any schema migration or alter the original staging branch.
+- This is the required pre-migration backup artifact. Restore rehearsal, Render source/config change, staging deploy/migration, MFA secret provision and staging E2E remain NOT DONE. Verify snapshot restore into a separate isolated branch and exercise migration there before any original staging deployment; do not finalize a restore onto the source branch without explicit approval.
