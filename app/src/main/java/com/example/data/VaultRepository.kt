@@ -696,130 +696,126 @@ class VaultRepository(
 
                 val (completedDeviceKey, completedCertificateChain) = try {
                     val existingReplacementKey = keyManager.getExistingDeviceKeyIfPresent()
-                    val completedDeviceKey: DeviceKeyMetadata
-                    val completedCertificateChain: List<String>
-                if (!replacement.requiresCertificateAttestation) {
-                    val existing = existingReplacementKey
-                        ?: return@withContext VaultResult.Failure(
-                            "PENDING_ATTESTATION_KEY_LOST",
-                            "The already registered Android Keystore key is unavailable. A replacement cannot be created.",
-                        )
-                    if (
-                        replacement.publicKeySpkiB64 != existing.publicKeySpkiB64 ||
-                        replacement.keyFingerprint.isNullOrBlank() ||
-                        !replacement.keyFingerprint.equals(existing.fingerprint, ignoreCase = true) ||
-                        (replacement.keySecurityLevel != null &&
-                            replacement.keySecurityLevel != existing.securityLevel.apiValue)
-                    ) {
-                        return@withContext VaultResult.Failure(
-                            "PENDING_DEVICE_PROOF_IDENTITY_MISMATCH",
-                            "The proof-only replacement does not match the original registered Android Keystore identity.",
-                        )
-                    }
-                    completedDeviceKey = existing
-                    completedCertificateChain = emptyList()
-                } else {
-                    val previousFingerprint = replacement.replacementSourceKeyFingerprint
-                    val existingKeyHasSourceFingerprint = existingReplacementKey != null &&
-                        !previousFingerprint.isNullOrBlank() &&
-                        existingReplacementKey.fingerprint.equals(previousFingerprint, ignoreCase = true)
-                    val attested = if (existingKeyHasSourceFingerprint) {
-                        val sourceKey = existingReplacementKey
+                    if (!replacement.requiresCertificateAttestation) {
+                        val existing = existingReplacementKey
                             ?: return@withContext VaultResult.Failure(
-                                "PENDING_ATTESTATION_KEY_UNAVAILABLE",
-                                "The original source key is no longer available. No key was deleted.",
+                                "PENDING_ATTESTATION_KEY_LOST",
+                                "The already registered Android Keystore key is unavailable. A replacement cannot be created.",
                             )
-                        if (!pendingAttestationSourceKeyMatches(
-                                replacement,
-                                sourceKey.fingerprint,
-                                sourceKey.publicKeySpkiB64,
-                            )) {
-                            return@withContext VaultResult.Failure(
-                                "PENDING_ATTESTATION_KEY_MISMATCH",
-                                "The source fingerprint matches but the full public key does not. No key was deleted.",
-                            )
-                        }
-                        val latestBindings = try {
-                            bindingStore.loadBindings()
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            return@withContext VaultResult.Failure(
-                                "PENDING_ATTESTATION_DATA_UNAVAILABLE",
-                                "Local binding state cannot be re-verified before key replacement. No key was deleted.",
-                            )
-                        }
-                        val latestBanMarker = try {
-                            bindingStore.loadGlobalDeviceBanMarker()
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            return@withContext VaultResult.Failure(
-                                "GLOBAL_DEVICE_BAN_MARKER_UNAVAILABLE",
-                                "The installation restriction cannot be re-verified before key replacement. No key was deleted.",
-                            )
-                        }
-                        if (latestBindings.isNotEmpty() || latestBanMarker != null) {
-                            return@withContext VaultResult.Failure(
-                                "PENDING_ATTESTATION_IDENTITY_MISMATCH",
-                                "A local binding or global-ban marker exists. The original Android Keystore identity remains intact.",
-                            )
-                        }
-                        // The encrypted replacement authorization was committed before
-                        // deleting this exact, never-registered source alias.
-                        keyManager.deleteDeviceKey(sourceKey.alias)
-                        if (keyManager.getExistingDeviceKeyIfPresent() != null) {
-                            return@withContext VaultResult.Failure(
-                                "PENDING_ATTESTATION_KEY_REPLACEMENT_FAILED",
-                                "The stale unregistered key alias could not be removed. The replacement challenge remains saved.",
-                            )
-                        }
-                        keyManager.getOrCreateAttestedDeviceKey(replacementChallengeBytes)
-                    } else if (existingReplacementKey != null) {
-                        // A process may have stopped after creating the new key but
-                        // before saving its certificate metadata. Recover only that
-                        // newly created alias; never delete an identity that differs
-                        // from the recorded source fingerprint.
-                        keyManager.getExistingAttestedDeviceKey()
-                    } else {
                         if (
-                            replacement.publicKeySpkiB64 != null ||
-                            replacement.keyFingerprint != null
+                            replacement.publicKeySpkiB64 != existing.publicKeySpkiB64 ||
+                            replacement.keyFingerprint.isNullOrBlank() ||
+                            !replacement.keyFingerprint.equals(existing.fingerprint, ignoreCase = true) ||
+                            (replacement.keySecurityLevel != null &&
+                                replacement.keySecurityLevel != existing.securityLevel.apiValue)
                         ) {
                             return@withContext VaultResult.Failure(
-                                "PENDING_ATTESTATION_KEY_LOST",
-                                "The replacement key metadata was saved, but its Android Keystore alias is missing. A second key will not be generated.",
+                                "PENDING_DEVICE_PROOF_IDENTITY_MISMATCH",
+                                "The proof-only replacement does not match the original registered Android Keystore identity.",
                             )
                         }
-                        keyManager.getOrCreateAttestedDeviceKey(replacementChallengeBytes)
+                        existing to emptyList()
+                    } else {
+                        val previousFingerprint = replacement.replacementSourceKeyFingerprint
+                        val existingKeyHasSourceFingerprint = existingReplacementKey != null &&
+                            !previousFingerprint.isNullOrBlank() &&
+                            existingReplacementKey.fingerprint.equals(previousFingerprint, ignoreCase = true)
+                        val attested = if (existingKeyHasSourceFingerprint) {
+                            val sourceKey = existingReplacementKey
+                                ?: return@withContext VaultResult.Failure(
+                                    "PENDING_ATTESTATION_KEY_UNAVAILABLE",
+                                    "The original source key is no longer available. No key was deleted.",
+                                )
+                            if (!pendingAttestationSourceKeyMatches(
+                                    replacement,
+                                    sourceKey.fingerprint,
+                                    sourceKey.publicKeySpkiB64,
+                                )) {
+                                return@withContext VaultResult.Failure(
+                                    "PENDING_ATTESTATION_KEY_MISMATCH",
+                                    "The source fingerprint matches but the full public key does not. No key was deleted.",
+                                )
+                            }
+                            val latestBindings = try {
+                                bindingStore.loadBindings()
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                return@withContext VaultResult.Failure(
+                                    "PENDING_ATTESTATION_DATA_UNAVAILABLE",
+                                    "Local binding state cannot be re-verified before key replacement. No key was deleted.",
+                                )
+                            }
+                            val latestBanMarker = try {
+                                bindingStore.loadGlobalDeviceBanMarker()
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                return@withContext VaultResult.Failure(
+                                    "GLOBAL_DEVICE_BAN_MARKER_UNAVAILABLE",
+                                    "The installation restriction cannot be re-verified before key replacement. No key was deleted.",
+                                )
+                            }
+                            if (latestBindings.isNotEmpty() || latestBanMarker != null) {
+                                return@withContext VaultResult.Failure(
+                                    "PENDING_ATTESTATION_IDENTITY_MISMATCH",
+                                    "A local binding or global-ban marker exists. The original Android Keystore identity remains intact.",
+                                )
+                            }
+                            // The encrypted replacement authorization was committed before
+                            // deleting this exact, never-registered source alias.
+                            keyManager.deleteDeviceKey(sourceKey.alias)
+                            if (keyManager.getExistingDeviceKeyIfPresent() != null) {
+                                return@withContext VaultResult.Failure(
+                                    "PENDING_ATTESTATION_KEY_REPLACEMENT_FAILED",
+                                    "The stale unregistered key alias could not be removed. The replacement challenge remains saved.",
+                                )
+                            }
+                            keyManager.getOrCreateAttestedDeviceKey(replacementChallengeBytes)
+                        } else if (existingReplacementKey != null) {
+                            // A process may have stopped after creating the new key but
+                            // before saving its certificate metadata. Recover only that
+                            // newly created alias; never delete an identity that differs
+                            // from the recorded source fingerprint.
+                            keyManager.getExistingAttestedDeviceKey()
+                        } else {
+                            if (
+                                replacement.publicKeySpkiB64 != null ||
+                                replacement.keyFingerprint != null
+                            ) {
+                                return@withContext VaultResult.Failure(
+                                    "PENDING_ATTESTATION_KEY_LOST",
+                                    "The replacement key metadata was saved, but its Android Keystore alias is missing. A second key will not be generated.",
+                                )
+                            }
+                            keyManager.getOrCreateAttestedDeviceKey(replacementChallengeBytes)
+                        }
+                        if (
+                            previousFingerprint != null &&
+                            attested.deviceKey.fingerprint.equals(previousFingerprint, ignoreCase = true)
+                        ) {
+                            return@withContext VaultResult.Failure(
+                                "PENDING_ATTESTATION_KEY_MISMATCH",
+                                "The replacement did not create a new first-activation key. The prior identity remains blocked.",
+                            )
+                        }
+                        if (
+                            replacement.publicKeySpkiB64 != null &&
+                            replacement.publicKeySpkiB64 != attested.deviceKey.publicKeySpkiB64 ||
+                            replacement.keyFingerprint != null &&
+                            !replacement.keyFingerprint.equals(attested.deviceKey.fingerprint, ignoreCase = true) ||
+                            replacement.keySecurityLevel != null &&
+                            replacement.keySecurityLevel != attested.deviceKey.securityLevel.apiValue ||
+                            (replacement.certificateChainB64.isNotEmpty() &&
+                                replacement.certificateChainB64 != attested.certificateChainB64)
+                        ) {
+                            return@withContext VaultResult.Failure(
+                                "PENDING_ATTESTATION_KEY_MISMATCH",
+                                "The recovered replacement key or certificate chain does not match the encrypted recovery state.",
+                            )
+                        }
+                        attested.deviceKey to attested.certificateChainB64
                     }
-                    if (
-                        previousFingerprint != null &&
-                        attested.deviceKey.fingerprint.equals(previousFingerprint, ignoreCase = true)
-                    ) {
-                        return@withContext VaultResult.Failure(
-                            "PENDING_ATTESTATION_KEY_MISMATCH",
-                            "The replacement did not create a new first-activation key. The prior identity remains blocked.",
-                        )
-                    }
-                    if (
-                        replacement.publicKeySpkiB64 != null &&
-                        replacement.publicKeySpkiB64 != attested.deviceKey.publicKeySpkiB64 ||
-                        replacement.keyFingerprint != null &&
-                        !replacement.keyFingerprint.equals(attested.deviceKey.fingerprint, ignoreCase = true) ||
-                        replacement.keySecurityLevel != null &&
-                        replacement.keySecurityLevel != attested.deviceKey.securityLevel.apiValue ||
-                        (replacement.certificateChainB64.isNotEmpty() &&
-                            replacement.certificateChainB64 != attested.certificateChainB64)
-                    ) {
-                        return@withContext VaultResult.Failure(
-                            "PENDING_ATTESTATION_KEY_MISMATCH",
-                            "The recovered replacement key or certificate chain does not match the encrypted recovery state.",
-                        )
-                    }
-                    completedDeviceKey = attested.deviceKey
-                    completedCertificateChain = attested.certificateChainB64
-                    completedDeviceKey to completedCertificateChain
                 } finally {
                     // The one-use server challenge is sensitive transient material, including on early returns.
                     replacementChallengeBytes.fill(0)
