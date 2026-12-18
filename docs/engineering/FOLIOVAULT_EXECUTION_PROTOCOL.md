@@ -147,18 +147,19 @@ No provider, API key, billing, backend route, AI UI, model adapter or runtime ma
 Until then status remains: specified/researched only, disabled, not live. This workstream is additional to all existing UI, Gate 3, APK, post-APK, backend, operations and final enterprise security work; it does not reorder or erase them.
 
 
-## 10. 12 December 2026 — user supersession of the historical Gate 3 freeze
+## 10. 12 December 2026 — historical supersession note
 
-The UI-first staging and verification-freeze sections above preserve the original project governance and remain useful as history. They are **superseded for the current continuation** by the user's explicit 12 December 2026 instruction to resume and finish all remaining work, including Gate 3 UI acceptance and Gate 5 software verification/CI/APK validation. The freeze is no longer active.
+This section preserves the 12 December record as history only. Its intermediate operating order and UI-first instructions are superseded by the user's explicit 19 December 2026 direction and the current ordered work plan in Section 5. In particular, do not use the historical instruction to resume UI implementation immediately or to let Gate 3 visual acceptance interrupt the nine core workstreams.
 
-Current operating order:
-1. Continue the live replacement UI and backend source corrections without reverting to the deleted `com.example.ui.experience` prototype. The active root is `MainActivity -> com.example.foliovault.presentation.FolioVaultRoot`.
-2. Run the tagged Gate 3/5 validation on the current branch head. Do not wait for or require a second approval to run authorised Android lint/unit/Robolectric/instrumentation/CI/debug-APK checks or SQLite/PostgreSQL18 backend tests/migrations.
-3. Fix only evidence-backed failures and re-run the complete suite on the combined head. A run for an older commit does not validate later changes. Inspect logs and artifacts, not only the job status.
-4. After software verification, proceed to staging integration and operational checks; then user-run physical-device acceptance; then production-readiness work and independent professional security assessment. APK handoff is a milestone, not project completion.
+Historical notes about the former app presentation, `MainActivity -> com.example.foliovault.presentation.FolioVaultRoot`, Haze, Liquid Glass or prior Gate 3 screenshots are not authority to reuse the old appearance. The user rejected the previous appearance and deferred UI/design until after core functionality. Keep that layer untouched during WS1–WS9 except for specific functional integration changes required by an independently evidenced defect.
 
-Still restricted: keep PR #8 open/draft/unmerged; no production deployment/merge, live database migrations, production secret edits, destructive storage operations, paid resource, signing-key generation/rotation or Render workspace selection without separate user approval. Render has one available workspace, `My Workspace`, but it is not selected. Neon SQL access previously returned HTTP 401; no staging/production migration has been attempted.
+## 11. 19 December 2026 — latest user scope and execution authority
 
-Theme authority: Liquid Glass is the Mother Theme. Do not describe Light Mode as the identity. Milky Opal vault shell, FAV Natural-Scene Gradient/photo layer and Blue System Core remain separate material systems. The active navigation uses Haze 2.2.0 source-backed `GlassStyle.regular` with `HazeInput.Sources`; fallback paths may simplify optical components. Build/render/performance/contrast evidence is still required. Protected document/chat content is excluded from Haze source capture.
+1. The user's explicit request is to complete WS1 through WS9, in numeric order, in one sequential execution pass. WS1 remains the only active workstream until implementation and every required acceptance gate are satisfied. Do not start WS2–WS9 early.
+2. Finish and verify one workstream against its own acceptance evidence before advancing. Current-head tests must actually execute; historical success, queued workflows, runnerless failures, skipped lanes and source inspection are not passes.
+3. The previous UI/presentation layer remains rejected. Do not design, reskin, rearrange, polish or reuse it during the nine core workstreams. Only after WS1–WS9 are accepted should the new UI be built from the user's supplied source materials, with a separate UI/accessibility/responsive/rendering/physical acceptance stage.
+4. The FolioVault AI features remain disabled and separately gated. They are not part of the nine core workstreams.
+5. Keep PR #8 open/draft/unmerged and do not merge. The WS1–WS9 request does not grant permission to deploy, alter staging/production, migrate databases, run SQL writes, change or provision secrets, create or rotate release keys, sign APKs, mutate storage objects, perform production actions, or waive required independent/physical-device acceptance.
+6. Preserve exact evidence and failure history in the Master Work Record, Task Ledger and Session Handoff after each meaningful change. Never report readiness until the complete ordered work and genuine functional acceptance are finished.
 
-Latest exact evidence is recorded in `docs/engineering/FOLIOVAULT_MASTER_WORK_RECORD_2026-12-11.md`. Always refresh PR/branch/workflow state before work, append every significant outcome to that record and never infer a test result from a plan, a historical run or an intermediate build task.
+Current source checkpoint is tracked in the project Task Ledger and the latest appended Master Work Record section. Re-read the live PR head and workflow status before every consequential repository action.
