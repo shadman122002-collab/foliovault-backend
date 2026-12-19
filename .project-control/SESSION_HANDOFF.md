@@ -1487,3 +1487,15 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Exact app/test head 4de7fc1b5314ec643a7291a3a62a2b520aab305d. Main Validation #595 / 50456302394 and #596 / 50456352869 both pre-runner: Android, SQLite/Docker, PostgreSQL18 runner_id=0 / zero steps; Android security-runtime skipped.
 - WS1 remains IN_PROGRESS / NOT COMPLETE.
 
+
+
+## 19 December 2026 — migration 0016 FK contract correction; CI #597–#599
+
+- Fixed migration 0016 _ensure_foreign_key: a matching referred table alone is no longer enough for early return; referred column must be id and ON DELETE action must match. Otherwise the existing FK is recreated.
+- Regression covers same-table wrong ON DELETE SET NULL, alternate referenced column alt_id, repeat/idempotence, compatible row preservation and actual CASCADE delete.
+- Source/test head 71bc4ce23a979af99ec9dd578206b3aa23b3ecd0; commits 7afce29619e60939fca9734704d693531297b275, b8c02bf675eb2085f15286f68f24d12d13361f85 and 71bc4ce23a979af99ec9dd578206b3aa23b3ecd0.
+- Copied-source Alembic/SQLite harness: 3 passed (Python 3.13.5 / SQLAlchemy 2.0.50). Not a full project migration suite or PostgreSQL test.
+- Main Validation #597 / 50456771859, #598 / 50456809668 and #599 / 50456934300 all failed pre-runner: Android, SQLite/Docker and PostgreSQL18 jobs runner_id=0 / zero steps; Android security-runtime skipped.
+- Runs #566–#599 are 34 consecutive runner allocation failures. Current source remains IMPLEMENTED_UNVERIFIED.
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. No migration/SQL write, deployment, staging/production mutation, merge, secret/storage operation or release signing occurred.
+
