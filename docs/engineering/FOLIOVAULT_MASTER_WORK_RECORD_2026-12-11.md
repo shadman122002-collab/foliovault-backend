@@ -1,7 +1,7 @@
 # FolioVault — Master Work Record and Cross-Chat Resume Handoff
 
 **Record date:** 11 December 2026 (Asia/Dhaka)  
-**Canonical repository:** `shadman122008/foliovault-backend`  
+**Canonical repository:** `shadman122009/foliovault-backend` (current verified owner/account; earlier record creation used legacy `shadman122008`)  
 **Working branch:** `work/folio-ui-source-completion-20261209`  
 **Pull request:** #8 — open, draft, unmerged  
 **Observed PR head at record creation:** `ac69285b7c1a3daeb7614d381a0d6af23ea84a9c`  
