@@ -37,26 +37,28 @@ class FolioVaultCryptographyInstrumentedTest {
                 model.contains("sdk_gphone") ||
                 hardware == "ranchu" ||
                 hardware == "goldfish"
-        org.junit.Assume.assumeFalse(
-            "Attestation certificate-chain acceptance requires a physical Android device.",
-            isEmulator,
-        )
-        org.junit.Assume.assumeTrue(
-            "Android Keystore key attestation requires API 24 or later.",
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.N,
-        )
-
         val alias = "foliovault_test_attested_${UUID.randomUUID().toString().replace("-", "")}"
         val manager = AndroidKeystoreDeviceKeyManager()
         val challenge = ByteArray(32).also { SecureRandom().nextBytes(it) }
 
         try {
-            val attested = manager.getOrCreateAttestedDeviceKey(challenge, alias)
+            val attested = try {
+                manager.getOrCreateAttestedDeviceKey(challenge, alias)
+            } catch (error: DeviceKeyUnavailableException) {
+                if (!isEmulator) throw error
+                assertFalse(
+                    "A device without attestation support must not retain an unusable key alias.",
+                    runCatching { manager.getExistingDeviceKey(alias) }.isSuccess,
+                )
+                return
+            }
             assertTrue("The attestation chain must contain a leaf and issuer.", attested.certificateChainB64.size in 2..8)
-            assertTrue(
-                "Production activation accepts only hardware-backed key security levels.",
-                attested.deviceKey.securityLevel.apiValue in setOf("TEE", "STRONGBOX"),
-            )
+            if (!isEmulator) {
+                assertTrue(
+                    "Production activation accepts only hardware-backed key security levels.",
+                    attested.deviceKey.securityLevel.apiValue in setOf("TEE", "STRONGBOX"),
+                )
+            }
 
             val leafBytes = Base64.decode(attested.certificateChainB64.first(), Base64.DEFAULT)
             val leaf = CertificateFactory.getInstance("X.509")
