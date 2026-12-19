@@ -101,9 +101,6 @@ def _validate_challenge_activation_references() -> None:
 
 
 def _ensure_unique_challenge_hash() -> None:
-    if _has_unique_challenge_hash():
-        return
-    _assert_unique_challenge_hash_data()
     table = "device_attestation_challenges"
     index_name = "uq_device_attestation_challenges_challenge_hash"
     current_indexes = sa.inspect(op.get_bind()).get_indexes(table)
@@ -111,10 +108,19 @@ def _ensure_unique_challenge_hash() -> None:
         (item for item in current_indexes if item.get("name") == index_name),
         None,
     )
-    if same_name is not None:
-        # The expected name alone is not evidence of the intended uniqueness
-        # contract. Remove a same-name index over other columns before creation.
+    if same_name is not None and not (
+        same_name.get("column_names") == ["challenge_hash"]
+        and same_name.get("unique", False)
+    ):
+        # Remove a wrong same-name index even when a separate valid unique
+        # constraint already enforces the challenge_hash invariant.
         op.drop_index(index_name, table_name=table)
+        current_indexes = [
+            item for item in current_indexes if item.get("name") != index_name
+        ]
+    if _has_unique_challenge_hash():
+        return
+    _assert_unique_challenge_hash_data()
     op.create_index(
         index_name,
         table,

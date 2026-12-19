@@ -371,3 +371,46 @@ def test_wrong_named_unique_hash_index_is_reconciled():
         engine.dispose()
 
 
+
+
+
+def test_wrong_named_hash_index_removed_when_unique_constraint_exists():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.exec_driver_sql(
+                "CREATE TABLE activation_codes (id VARCHAR(36) PRIMARY KEY)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO activation_codes(id) VALUES ('activation-1')"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE device_bindings ("
+                "id VARCHAR(36) PRIMARY KEY, key_attestation_status VARCHAR(24) NOT NULL)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE device_attestation_challenges ("
+                "id VARCHAR(36) PRIMARY KEY, activation_code_id VARCHAR(36) NOT NULL, "
+                "challenge_hash VARCHAR(64) NOT NULL UNIQUE, "
+                "is_consumed BOOLEAN NOT NULL DEFAULT 0, expires_at DATETIME NOT NULL, "
+                "created_at DATETIME NOT NULL, "
+                "FOREIGN KEY(activation_code_id) REFERENCES activation_codes(id) ON DELETE CASCADE)"
+            )
+            connection.exec_driver_sql(
+                "CREATE INDEX uq_device_attestation_challenges_challenge_hash "
+                "ON device_attestation_challenges(activation_code_id)"
+            )
+        _upgrade(engine)
+        inspector = sa.inspect(engine)
+        wrong_named = [
+            item for item in inspector.get_indexes("device_attestation_challenges")
+            if item.get("name") == "uq_device_attestation_challenges_challenge_hash"
+        ]
+        assert wrong_named == []
+        assert any(
+            item.get("column_names") == ["challenge_hash"]
+            for item in inspector.get_unique_constraints("device_attestation_challenges")
+        )
+    finally:
+        engine.dispose()
