@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.crypto import (
     build_canonical_request_payload,
+    normalized_device_fingerprint_aliases,
     ensure_utc,
     hash_owner_secret,
     hash_session_token,
@@ -62,28 +63,36 @@ def lock_device_key_policy(db: Session, key_fingerprint: str) -> None:
                 "message": "The registered device key fingerprint is unavailable; protected access is denied.",
             },
         )
+    # Older servers stored full 64-hex SHA-256 fingerprints while Android's
+    # persistent installation identity remains the first 16 hex characters.
+    # Use that shared lock key so both representations serialize with Owner policy.
+    lock_fingerprint = fingerprint[:16] if len(fingerprint) == 64 else fingerprint
     dialect_name = db.bind.dialect.name if db.bind is not None else ""
     if dialect_name == "postgresql":
         lock_digest = hashlib.sha256(
-            f"foliovault:device-key-policy:{fingerprint}".encode("ascii")
+            f"foliovault:device-key-policy:{lock_fingerprint}".encode("ascii")
         ).digest()
         advisory_lock_id = int.from_bytes(lock_digest[:8], byteorder="big", signed=True)
         db.execute(select(func.pg_advisory_xact_lock(advisory_lock_id)))
 
-def ensure_device_not_banned(db: Session, key_fingerprint: str) -> None:
-    fingerprint = (key_fingerprint or "").strip().upper()
-    if not fingerprint:
+def ensure_device_not_banned(
+    db: Session,
+    key_fingerprint: str,
+    public_key_spki_b64: str | None = None,
+) -> None:
+    aliases = normalized_device_fingerprint_aliases(key_fingerprint, public_key_spki_b64)
+    if not aliases:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
                 "code": "DEVICE_KEY_UNAVAILABLE",
-                "message": "The registered device key fingerprint is unavailable; protected access is denied.",
+                "message": "The registered device key fingerprint is unavailable or does not match its public key; protected access is denied.",
             },
         )
     owner_ban = db.scalar(
         select(GlobalDeviceBan.id)
         .where(
-            GlobalDeviceBan.key_fingerprint == fingerprint,
+            GlobalDeviceBan.key_fingerprint.in_(aliases),
             GlobalDeviceBan.unbanned_at.is_(None),
         )
         .limit(1)
@@ -392,7 +401,7 @@ def require_authorized_device_with_pop(
     # receive the app-wide DEVICE_POLICY_BANNED state rather than a single-grant
     # DEVICE_REVOKED response. The advisory lock orders this request against
     # ban/unban, then the row is refreshed under the acquired lock.
-    ensure_device_not_banned(db, device.key_fingerprint)
+    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64)
     if device.is_revoked:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
