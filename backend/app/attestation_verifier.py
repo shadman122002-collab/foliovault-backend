@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import hmac
 import json
+import os
 import shutil
 import subprocess
 from typing import Any
@@ -13,6 +14,21 @@ class AndroidAttestationRejected(Exception):
 
 class AndroidAttestationUnavailable(Exception):
     """The trusted verifier or its revocation source could not be used safely."""
+
+def _verifier_child_environment(java_bin: str) -> dict[str, str]:
+    """Expose only runtime variables required by Java; never inherit API secrets."""
+    env = {
+        "PATH": os.path.dirname(java_bin) or os.defpath,
+        "HOME": "/tmp",
+        "TMPDIR": "/tmp",
+        "LANG": "C.UTF-8",
+        "LC_ALL": "C.UTF-8",
+    }
+    java_home = os.environ.get("JAVA_HOME")
+    if java_home:
+        env["JAVA_HOME"] = java_home
+    return env
+
 
 def verify_android_key_attestation(*, certificate_chain_b64: list[str], challenge_b64: str,
                                    public_key_spki_b64: str, settings: Settings) -> str:
@@ -36,7 +52,7 @@ def verify_android_key_attestation(*, certificate_chain_b64: list[str], challeng
         completed = subprocess.run(
             [java_bin, "-cp", settings.ATTESTATION_VERIFIER_CLASSPATH, "com.foliovault.attestation.MainKt"],
             input=json.dumps(payload, separators=(",", ":")), capture_output=True, text=True,
-            timeout=20, check=False,
+            timeout=20, check=False, env=_verifier_child_environment(java_bin),
         )
     except subprocess.TimeoutExpired as exc:
         raise AndroidAttestationUnavailable("The Google revocation check or verifier timed out.") from exc

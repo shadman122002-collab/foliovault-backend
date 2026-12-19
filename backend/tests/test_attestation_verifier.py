@@ -178,3 +178,47 @@ def test_attestation_non_utf8_verifier_output_fails_closed(monkeypatch):
             public_key_spki_b64=base64.b64encode(b"key").decode(),
             settings=configured(),
         )
+
+
+def test_attestation_child_process_does_not_inherit_api_secrets(monkeypatch):
+    from app.attestation_verifier import verify_android_key_attestation
+
+    monkeypatch.setenv("JAVA_HOME", "/opt/java/openjdk")
+    monkeypatch.setenv("MASTER_ENCRYPTION_KEY", "do-not-forward-master-key")
+    monkeypatch.setenv("TOKEN_SIGNING_SECRET", "do-not-forward-token-secret")
+    monkeypatch.setenv("ACTIVATION_HMAC_PEPPER", "do-not-forward-hmac-pepper")
+    monkeypatch.setenv("OWNER_BOOTSTRAP_SECRET", "do-not-forward-owner-secret")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:password@example/db")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "do-not-forward-storage-secret")
+    monkeypatch.setattr("app.attestation_verifier.shutil.which", lambda _: "/usr/bin/java")
+
+    def inspect_child_environment(*_args, **kwargs):
+        child_env = kwargs["env"]
+        assert child_env == {
+            "PATH": "/usr/bin",
+            "HOME": "/tmp",
+            "TMPDIR": "/tmp",
+            "LANG": "C.UTF-8",
+            "LC_ALL": "C.UTF-8",
+            "JAVA_HOME": "/opt/java/openjdk",
+        }
+        return SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({
+                "accepted": True,
+                "unavailable": False,
+                "key_attestation_status": "VERIFIED_TEE",
+                "public_key_spki_b64": base64.b64encode(b"attested-key").decode(),
+            }),
+        )
+
+    monkeypatch.setattr(
+        "app.attestation_verifier.subprocess.run",
+        inspect_child_environment,
+    )
+    assert verify_android_key_attestation(
+        certificate_chain_b64=["Y2VydA==", "cm9vdA=="],
+        challenge_b64=base64.b64encode(b"x" * 32).decode(),
+        public_key_spki_b64=base64.b64encode(b"attested-key").decode(),
+        settings=configured(),
+    ) == "VERIFIED_TEE"
