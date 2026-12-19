@@ -5117,3 +5117,52 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Latest application/test source head: ca56dafd75758172d054a54d436311e58d94d274.
 - PR #8 remains Open / Draft / Unmerged; base main remains 0a725c339863fe0894871da14d546380b64aba87.
 - The project-control documentation is being updated separately; its doc-only commits do not change the application/test source checkpoint.
+
+
+## 19 December 2026 — WS1 environment allowlist, device-auth freshness and Unicode MFA hardening; Main Validation #566–#571
+
+### Environment policy
+
+- Settings.ENV now receives a Pydantic field validator that trims and lowercases the value and only accepts development, test or production. Previously an unknown value such as staging, prod or a typo could fall through to the development/non-production branch in parts of configuration policy. The canonicalized value continues to be consumed by normalized_environment.
+- Implementation commit c4426f03543a3a1e3806ea4d59c60ed6b6d697f8; the invalid-label fixture was corrected and finalized at e5d2c6fb9c7b7760bd64fbf97218da2927f5ac6a.
+
+### Device request freshness at authorization commit point
+
+- The device proof-of-possession dependency first validates the signed request timestamp, JWT expiry, device grant, ban state and ECDSA request signature. Device policy authorization can wait for a PostgreSQL advisory/row lock; signature verification also consumes time. The prior timestamp/token/grant checks therefore could be stale by the time the server atomically consumed the anti-replay nonce.
+- Added enforce_device_request_freshness in backend/app/security.py. After signature verification, and immediately before nonce consumption, it compares the signed timestamp to a fresh UTC clock reading, checks the JWT exp, and verifies the server-owned access_expires_at has not elapsed.
+- The nonce row's timestamps, DeviceBinding.last_seen_at, and bounded expired-nonce cleanup now use the same fresh authorization_time.
+- Added regression tests for an ordinary in-window request, a request that ages beyond the timestamp window, a token that expires during the lock/verification interval, and an Owner-approved grant that expires during that interval.
+- Source and test commit: f9a83226ed1fdf2640e054518342f9d7643c8dfe. These tests have not executed because the hosted runner did not allocate.
+
+### Unicode-safe Owner MFA enrollment bootstrap comparison
+
+- Settings.owner_mfa_enrollment_secret accepts a valid 32+ character configured secret; that can contain Unicode. Python hmac.compare_digest(str, str) raises for non-ASCII strings. The previous Owner MFA enrollment endpoint could therefore return an unhandled server error on a Unicode secret that passed the configuration checks.
+- Changed the equality comparison to hmac.compare_digest over UTF-8 encoded bytes.
+- Updated the Owner MFA enrollment / TOTP replay / recovery-code / rotation integration test to send a non-ASCII 32-character secret through the settings environment and JSON request.
+- Production source commit d897bcfd66b2f1cab6ba024a176d782412370379; exact finalized test commit and source/test head 784a90f1c57836ccd0611b2ce55719081e49e1ab.
+
+### Exact current-head CI evidence
+
+- Main Validation #566 / run 50445595741: environment allowlist implementation c4426f03543a3a1e3806ea4d59c60ed6b6d697f8.
+- #567 / 50445676117: invalid environment fixture intermediate commit de9d985ab007cead6ebfeaceeec14123e96016a3; it was superseded by the corrected test fixture and must not be treated as validation.
+- #568 / 50445717399: environment fixture finalization e5d2c6fb9c7b7760bd64fbf97218da2927f5ac6a.
+- #569 / 50445864078: device freshness fix f9a83226ed1fdf2640e054518342f9d7643c8dfe.
+- #570 / 50445976158: Unicode-safe MFA comparison d897bcfd66b2f1cab6ba024a176d782412370379.
+- #571 / 50446006461: exact source/test head 784a90f1c57836ccd0611b2ce55719081e49e1ab.
+- All six runs stopped before runner allocation. For #571 specifically, Android job 155653099576, backend SQLite/Docker job 155653099896 and PostgreSQL 18 job 155653099923 each had runner_id=0, no runner name and zero steps; Android security-runtime job 155653100756 was skipped. No compile, tests, lint, Android build, migration or Docker smoke ran. These are infrastructure failures, not test failures and not passes.
+- Last complete core validation remains Main Validation #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. None of the source changes after #542 are validated.
+
+### Current WS1 status and safety boundaries
+
+- WS1 — Authentication and Account Security — remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED in the user's strict order.
+- Still open: executable exact-head CI; isolated Neon 0015→0020 migration rehearsal; separately authorized staging source/configuration and current-source API/private-storage E2E; secure Owner MFA bootstrap secret provisioning and live MFA/session/recovery acceptance; the approved production package name and release signing digest; live Google revocation and physical supported-device TEE/StrongBox acceptance; independent security assessment/remediation/retest; release-key custody/signing and final physical-device acceptance.
+- No production/staging deployment or configuration mutation, DB migration/SQL write, secret provisioning/change, storage-object mutation, PR merge, production action, signing-key operation or release signing occurred.
+- UI/appearance remains deferred until all nine core workstreams pass. FolioVault AI remains separately gated and disabled.
+
+### Current repository checkpoint
+
+- Canonical account/repository: shadman122008 / shadman122008/foliovault-backend.
+- Working branch: work/folio-ui-source-completion-20261209.
+- Latest application/test head: 784a90f1c57836ccd0611b2ce55719081e49e1ab.
+- PR #8 remains Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
+
