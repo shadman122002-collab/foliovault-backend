@@ -1603,3 +1603,11 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Fix commit: `3baa70a435e2b1172f05ae464ce6184e8865b2c9`.
 - Main Validation #631 / `50476167713` is running on that source head. Check final SQLite, PostgreSQL 18, Android lint/Robolectric, debug APK and Android 16 instrumentation results before any verification claim.
 - WS1 remains incomplete; do not start WS2 until WS1 gates are accepted.
+
+
+## 19 December 2026 — Main Validation #631 backend results
+- Exact test head `3baa70a435e2b1172f05ae464ce6184e8865b2c9`, run `50476167713`.
+- PostgreSQL 18: compile, 300 backend API/security/concurrency tests and Alembic migration-chain validation all passed.
+- SQLite: compile, full backend suite and Alembic migration-chain validation passed; production Docker build/boot was still running at last check.
+- Android: SDK/toolchain setup passed; lint/Robolectric/debug APK step still running; Android 16 instrumentation not yet started.
+- android-security-runtime skipped by condition. Continue monitoring #631 and inspect terminal logs/artifacts. Do not claim overall CI or WS1 completion.
