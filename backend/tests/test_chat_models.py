@@ -1,5 +1,6 @@
 from app.database import Base
 from app import chat_models  # noqa: F401
+from app.chat_routes import _presence, _reject_chat_request_opening_message, _visible
 
 
 def test_chat_tables_are_registered_with_shared_metadata():
@@ -55,7 +56,7 @@ def test_chat_presence_response_exposes_online_and_last_active_fields():
 def test_chat_presence_uses_a_120_second_online_window():
     from datetime import datetime, timedelta, timezone
     from types import SimpleNamespace
-    from app.main import _chat_presence_response
+    from app.chat_routes import _presence
 
     now = datetime.now(timezone.utc)
     conversation = SimpleNamespace(
@@ -63,7 +64,7 @@ def test_chat_presence_uses_a_120_second_online_window():
         recipient_last_active_at=now - timedelta(seconds=180),
     )
 
-    result = _chat_presence_response(conversation, now)
+    result = _presence(conversation, now)
 
     assert result.owner_online is True
     assert result.recipient_online is False
@@ -88,14 +89,14 @@ def test_chat_presence_without_activity_is_offline():
 
 def test_pending_message_is_hidden_from_other_participants_timeline():
     from types import SimpleNamespace
-    from app.main import _chat_message_visible_in_timeline
+    from app.chat_routes import _visible
 
-    owner_pending = SimpleNamespace(sender_role="owner", moderation_status="pending_review")
-    recipient_pending = SimpleNamespace(sender_role="recipient", moderation_status="pending_review")
-    approved = SimpleNamespace(sender_role="owner", moderation_status="approved")
-    rejected = SimpleNamespace(sender_role="owner", moderation_status="rejected")
+    owner_pending = SimpleNamespace(sender_role="owner", moderation_status="pending_review", message_request_id=None)
+    recipient_pending = SimpleNamespace(sender_role="recipient", moderation_status="pending_review", message_request_id="request-1")
+    approved = SimpleNamespace(sender_role="owner", moderation_status="approved", message_request_id=None)
+    rejected = SimpleNamespace(sender_role="owner", moderation_status="rejected", message_request_id=None)
 
-    assert _chat_message_visible_in_timeline(owner_pending, "owner") is True
+    assert _visible(owner_pending, "owner") is True
     assert _chat_message_visible_in_timeline(owner_pending, "recipient") is False
     assert _chat_message_visible_in_timeline(recipient_pending, "recipient") is True
     assert _chat_message_visible_in_timeline(recipient_pending, "owner") is False
@@ -109,7 +110,7 @@ def test_pending_message_is_hidden_from_other_participants_timeline():
 def test_rejected_chat_request_marks_its_opening_message_rejected():
     from datetime import datetime, timezone
     from types import SimpleNamespace
-    from app.main import _reject_chat_request_opening_message
+    from app.chat_routes import _reject_chat_request_opening_message
 
     opening_message = SimpleNamespace(
         read_at=None,
