@@ -5586,3 +5586,37 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Main Validation #595 / run 50456302394 targeted implementation commit 1673f64c250e7c4ec8bf0c3fffc1684bc127d5ba; #596 / run 50456352869 targeted exact source/test head. Both had Android, backend SQLite/Docker and PostgreSQL18 jobs runner_id=0 / zero steps; Android security-runtime was skipped. No project compile/test/lint/Docker/migration ran.
 - WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
 
+
+
+## 19 December 2026 — migration 0016 foreign-key reconciliation precision; Main Validation #597–#599
+
+### Finding
+
+- Migration 0016 helper _ensure_foreign_key treated any single FK to the requested table as correct. It did not compare the referenced column or the ON DELETE action. An existing FK with the same table name but a different referenced column or delete action could therefore bypass the migration's intended constraint contract.
+- This matters for the bridge's legacy schema mapping, especially renewal document/session ownership and the canonical device-binding references.
+
+### Correction and regression
+
+- The no-op condition now requires all of the following to match: one constrained source column, expected referred table, referred column exactly [id], and normalized ondelete action. If any part differs, existing FKs on that source column are dropped and the expected FK is recreated.
+- Added parameterized SQLite regression for same-table reference to the correct primary column with wrong ON DELETE SET NULL, and same-table reference to wrong alternate column alt_id with CASCADE. After reconciliation, the test checks the exact FK definition. It repeats reconciliation to verify no duplicate constraint is created; it also confirms a compatible child row survives and that deleting its parent cascades to the child.
+- Source commit 7afce29619e60939fca9734704d693531297b275; fixture correction b8c02bf675eb2085f15286f68f24d12d13361f85; cascade action verification and exact test head 71bc4ce23a979af99ec9dd578206b3aa23b3ecd0.
+
+### Isolated evidence
+
+- Executed a standalone copy of the exact helper using Alembic Operations and SQLAlchemy 2.0.50 against an in-memory SQLite database on Python 3.13.5.
+- Result: **3 passed**. The harness verified wrong delete-action correction, wrong referenced-column correction, idempotent repeat, preservation of a compatible child row, and actual ON DELETE CASCADE behavior.
+- This is not execution of the project's complete migration test module, not the pinned Python 3.11 workflow, and not PostgreSQL 18 migration evidence. It does not promote migration acceptance to VERIFIED.
+
+### Exact-head CI
+
+- Main Validation #597 / run 50456771859 targeted implementation source 7afce29619e60939fca9734704d693531297b275.
+- #598 / 50456809668 targeted corrected test fixture b8c02bf675eb2085f15286f68f24d12d13361f85.
+- #599 / 50456934300 targeted exact source/test head 71bc4ce23a979af99ec9dd578206b3aa23b3ecd0.
+- All three ended pre-runner. Android, backend SQLite/Docker and PostgreSQL18 jobs had runner_id=0 and zero steps; Android security-runtime was skipped. No project migration test, compile, lint, Docker or database command ran.
+- Runs #566–#599 are 34 consecutive pre-runner allocation failures. These results are infrastructure failure, not source/migration test failure or pass. Latest migration changes remain IMPLEMENTED_UNVERIFIED.
+
+### Gate status and safety
+
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
+- The source-level correction does not authorize migration execution. Production 0005_device_access_expiry lineage, legacy RecipientGrant identity/data mapping and staging 0015 reconciliation remain blocked. No staging/production SQL write, migration, deployment, configuration change, secret/storage mutation, PR merge or release signing occurred.
+
