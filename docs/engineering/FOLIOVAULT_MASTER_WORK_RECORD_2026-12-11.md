@@ -5905,3 +5905,11 @@ WS1 remains IN_PROGRESS / NOT COMPLETE. CI is now executing rather than failing 
 - Android job ID `155808069217` is still **IN_PROGRESS** at `:app:lintDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug`; subsequent diagnostics and APK upload have not yet been confirmed. Dedicated `android-security-runtime` job was **SKIPPED** due its commit-message trigger; no fresh process-death evidence exists in #634. Therefore Main Validation #634 is not yet terminal and there is no full workflow pass.
 - Exact run: https://github.com/shadman122009/foliovault-backend/actions/runs/50495763628
 - Status remains WS1 **IN_PROGRESS / NOT COMPLETE**. WS2–WS9 remain NOT_STARTED. No later workstream or UI task has started.
+
+
+## 19 December 2026 — WS1 backend task verification recorded from Main Validation #634
+
+- On exact source/test head `c446da7210889827e89951eba3b2dc999c62d233`, Main Validation #634 passed the complete backend suite on SQLite (**292 passed, 8 skipped**) and PostgreSQL 18 (**300 passed**), passed each fresh Alembic chain, and passed the production Docker build/startup/health smoke (HTTP 200). The Docker build also compiled and tested the pinned Kotlin Android Key Attestation verifier distribution.
+- Updated Task Ledger status to VERIFIED, strictly within their backend automated-test scope, for these task IDs: `FV-ATT-ADAPTER-001`, `FV-ATTESTATION-CHALLENGE-RATE-001`, `FV-ATTESTATION-BODY-001`, `FV-OWNER-AUTH-BODY-001`, `FV-REQUEST-BODY-CL-001`, `FV-OWNER-AUTH-BUSY-001`, `FV-MIGRATION-GUARD-TEST-001`, `FV-MIGRATION-FK-001`, `FV-MIGRATION-0020-ATTESTATION`, `FV-MIGRATION-0017-FOLDER-CASEFOLD`, `FV-MIGRATION-0018-ACCESS-HISTORY`, `FV-MIGRATION-0019-OWNER-MFA`, `FV-OWNER-MFA-LEGACY-SESSION-001`, `FV-OWNER-MFA-RECOVERY-FORMAT-001`, `FV-CI-REGRESSIONS-002`, and `FV-CI-REGRESSIONS-003`.
+- These per-task statuses verify the related test/source contracts in the exact-head backend CI only. They do not claim live database migration, staging or production API integration, Android runtime acceptance, physical-device TEE/StrongBox, independent security assessment, or release signing.
+- Overall WS1 remains IN_PROGRESS / NOT COMPLETE pending the remaining Android CI/instrumentation and all recorded external acceptance gates. WS2–WS9 remain NOT_STARTED. UI work remains off.
