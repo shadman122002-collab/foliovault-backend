@@ -174,6 +174,26 @@ def _validate_challenge_table() -> None:
             )
 
 
+def _ensure_named_index(name: str, columns: list[str]) -> None:
+    table = "device_attestation_challenges"
+    indexes = sa.inspect(op.get_bind()).get_indexes(table)
+    named = next((item for item in indexes if item.get("name") == name), None)
+    if (
+        named is not None
+        and named.get("column_names") == columns
+        and not named.get("unique", False)
+    ):
+        return
+
+    # A matching name is not proof of a matching index definition. Remove any
+    # same-name or duplicate-column index whose definition differs, then
+    # recreate the canonical non-unique index used by the ORM.
+    for item in indexes:
+        if item.get("name") == name or item.get("column_names") == columns:
+            op.drop_index(item["name"], table_name=table)
+    op.create_index(name, table, columns, unique=False)
+
+
 def upgrade() -> None:
     bind = op.get_bind()
     inspector = sa.inspect(bind)
@@ -255,22 +275,14 @@ def upgrade() -> None:
     _ensure_challenge_activation_foreign_key()
     _ensure_unique_challenge_hash()
 
-    indexes = {
-        item["name"]
-        for item in sa.inspect(bind).get_indexes("device_attestation_challenges")
-    }
-    if "ix_device_attestation_challenges_activation_code_id" not in indexes:
-        op.create_index(
-            "ix_device_attestation_challenges_activation_code_id",
-            "device_attestation_challenges",
-            ["activation_code_id"],
-        )
-    if "ix_device_attestation_challenge_activation_expiry" not in indexes:
-        op.create_index(
-            "ix_device_attestation_challenge_activation_expiry",
-            "device_attestation_challenges",
-            ["activation_code_id", "expires_at"],
-        )
+    _ensure_named_index(
+        "ix_device_attestation_challenges_activation_code_id",
+        ["activation_code_id"],
+    )
+    _ensure_named_index(
+        "ix_device_attestation_challenge_activation_expiry",
+        ["activation_code_id", "expires_at"],
+    )
 
 
 def downgrade() -> None:

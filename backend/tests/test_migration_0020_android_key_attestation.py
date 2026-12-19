@@ -256,3 +256,64 @@ def test_existing_challenge_wrong_foreign_key_action_is_reconciled():
         engine.dispose()
 
 
+
+
+
+def test_existing_challenge_indexes_with_wrong_columns_are_reconciled():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.exec_driver_sql(
+                "CREATE TABLE activation_codes (id VARCHAR(36) PRIMARY KEY)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO activation_codes(id) VALUES ('activation-1')"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE device_bindings ("
+                "id VARCHAR(36) PRIMARY KEY, key_attestation_status VARCHAR(24) NOT NULL)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE device_attestation_challenges ("
+                "id VARCHAR(36) PRIMARY KEY, activation_code_id VARCHAR(36) NOT NULL, "
+                "challenge_hash VARCHAR(64) NOT NULL UNIQUE, "
+                "is_consumed BOOLEAN NOT NULL DEFAULT 0, expires_at DATETIME NOT NULL, "
+                "created_at DATETIME NOT NULL, "
+                "FOREIGN KEY(activation_code_id) REFERENCES activation_codes(id) ON DELETE CASCADE)"
+            )
+            connection.execute(
+                sa.text(
+                    "INSERT INTO device_attestation_challenges "
+                    "(id, activation_code_id, challenge_hash, is_consumed, expires_at, created_at) "
+                    "VALUES ('challenge-1', 'activation-1', :challenge_hash, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+                ),
+                {"challenge_hash": "d" * 64},
+            )
+            connection.exec_driver_sql(
+                "CREATE INDEX ix_device_attestation_challenges_activation_code_id "
+                "ON device_attestation_challenges(challenge_hash)"
+            )
+            connection.exec_driver_sql(
+                "CREATE INDEX ix_device_attestation_challenge_activation_expiry "
+                "ON device_attestation_challenges(created_at, challenge_hash)"
+            )
+
+        _upgrade(engine)
+        inspector = sa.inspect(engine)
+        indexes = {item["name"]: item for item in inspector.get_indexes("device_attestation_challenges")}
+        assert indexes["ix_device_attestation_challenges_activation_code_id"]["column_names"] == [
+            "activation_code_id"
+        ]
+        assert indexes["ix_device_attestation_challenge_activation_expiry"]["column_names"] == [
+            "activation_code_id",
+            "expires_at",
+        ]
+        assert indexes["ix_device_attestation_challenges_activation_code_id"]["unique"] is False
+        assert indexes["ix_device_attestation_challenge_activation_expiry"]["unique"] is False
+        with engine.connect() as connection:
+            assert connection.execute(
+                sa.text("SELECT challenge_hash FROM device_attestation_challenges WHERE id='challenge-1'")
+            ).scalar_one() == "d" * 64
+    finally:
+        engine.dispose()
