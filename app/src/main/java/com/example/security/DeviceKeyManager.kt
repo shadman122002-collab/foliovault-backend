@@ -93,7 +93,7 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
     }
 
     override fun getOrCreateAttestedDeviceKey(challenge: ByteArray, alias: String): AttestedDeviceKeyMetadata {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || challenge.size != 32) {
+        if (challenge.size != 32) {
             throw DeviceKeyUnavailableException("A fresh 32-byte Android Key Attestation challenge is required.")
         }
         val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
