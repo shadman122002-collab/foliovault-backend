@@ -17,6 +17,7 @@ import java.security.spec.X509EncodedKeySpec
 import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,7 +46,7 @@ class FolioVaultCryptographyInstrumentedTest {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.N,
         )
 
-        val alias = "foliovault_test_attested_\${UUID.randomUUID().toString().replace("-", "")}"
+        val alias = "foliovault_test_attested_${UUID.randomUUID().toString().replace("-", "")}"
         val manager = AndroidKeystoreDeviceKeyManager()
         val challenge = ByteArray(32).also { SecureRandom().nextBytes(it) }
 
