@@ -5213,3 +5213,39 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - These checks are limited to the copied pure helper/source files. They are not execution of the complete repository test suite, not the pinned Python 3.11 workflow environment, not the FastAPI route/database integration tests, not PostgreSQL concurrency tests, and not Android build/runtime, Docker, migration, staging or production evidence.
 - Main Validation #573 / run 50446437738 still failed before runner allocation on exact source/test head 02c0df72df87eaeb0ad02e013358195faac5ad4c. All three required core jobs had runner_id=0 and zero steps; Android security-runtime was skipped. Full current-head verification remains outstanding and no task is promoted to VERIFIED.
 - WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
+
+## 19 December 2026 — WS1 attestation verifier malformed-output hardening and bot-protection acceptance blocker; Main Validation #574
+
+### Attestation subprocess error boundary
+
+- A source-level audit found that subprocess.run with text=True and capture_output=True decodes stdout and stderr before returning. If the verifier process produced invalid UTF-8, UnicodeDecodeError could escape from subprocess.run. Prior handling mapped timeout and OSError to AndroidAttestationUnavailable but did not cover Unicode decoding.
+- Added except UnicodeError to map malformed child-process text output to the fail-closed unavailable-verifier result. Added regression test test_attestation_non_utf8_verifier_output_fails_closed.
+- Source/test commit: 1f6c3cabfb2228d2fe4fc4c4de787c4c820502f7.
+- Independently executed exact-readback copies of backend/app/attestation_verifier.py and backend/tests/test_attestation_verifier.py inside an isolated harness with a minimal test-only Settings stub. Result: 17 tests passed on Python 3.13.5 / pytest 9.0.2. This confirms mocked adapter behavior, not the real Kotlin child process or the pinned Python 3.11 build.
+
+### Main Validation #574 exact result
+
+- Run 50447299837 / Main Validation #574 targeted exact source/test head 1f6c3cabfb2228d2fe4fc4c4de787c4c820502f7.
+- Android job 155657201412, backend SQLite/Docker job 155657201167, and PostgreSQL 18 job 155657201382 ended before runner allocation, each with runner_id=0, empty runner name and zero executed steps. Android security-runtime job 155657202809 was skipped.
+- No project compile, lint, pytest, Android build/instrumentation, migration or Docker smoke ran. This is runner-allocation failure, not a source test failure or pass. Runs #566–#574 are nine consecutive pre-runner failures. Do not repeat unchanged hosted-runner retries until a runner or genuinely different approved execution environment is evidenced.
+- Last complete project CI pass remains #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. All subsequent source remains IMPLEMENTED_UNVERIFIED.
+
+### WS1 security acceptance blocker — managed bot protection
+
+- Reviewed the approved docs/security/FolioVault_Security_Requirements_Addendum_2026-12-09.md and SECURITY.md. Addendum Section 4 calls for layered risk-based anti-automation controls: credential-stuffing signals, suspicious automation detection, progressive challenges and managed bot-management/CAPTCHA where warranted. Its remaining-work section says managed server-verified bot/challenge integration for Owner login and Recipient activation, including Android client integration, is outstanding; client-only CAPTCHA or a bare server nonce is not accepted.
+- Current implementation has route-level SlowAPI IP rate limits, but no managed provider-backed server verification or corresponding Android user flow. SECURITY.md also documents that in-memory SlowAPI counters reset on Render cold starts. This does not satisfy managed bot/risk-control acceptance.
+- Provider selection is not authorized or recorded, and privacy, retention, regional processing, user-audience eligibility and cost terms have not been approved. No provider, key or external data flow was invented or provisioned.
+- Added FV-BOT-001 to the Task Ledger as BLOCKED. It requires an explicit provider and data-handling decision before server verification, Android challenge integration, abuse tests and live staging acceptance. Do not silently choose a provider or reclassify rate limits as full bot protection.
+
+### Current gate state
+
+- WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED.
+- Other open WS1 gates remain: executable exact-head backend/Android/SQLite/PostgreSQL/Docker validation; isolated Neon 0015→0020 migration rehearsal; separately authorized staging source/configuration and current-source API/private-storage E2E; actual Owner MFA secret via approved secret store and live account acceptance; approved production package/signer identity; live Google revocation and physical TEE/StrongBox acceptance; independent security assessment/retest; release-key custody/signing and final physical acceptance.
+- No Render/Neon changes, deployment, migration/SQL write, secret operation, storage action, merge, production change, key generation or release signing occurred.
+
+### Current checkpoint
+
+- Canonical repository: shadman122008/foliovault-backend.
+- Branch: work/folio-ui-source-completion-20261209.
+- Latest application/test source head: 1f6c3cabfb2228d2fe4fc4c4de787c4c820502f7.
+- PR #8 remains Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
