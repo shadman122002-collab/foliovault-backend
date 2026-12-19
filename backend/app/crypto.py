@@ -178,6 +178,18 @@ def device_key_fingerprint_aliases(spki_b64: str) -> tuple[str, str]:
     return full_fingerprint[:16], full_fingerprint
 
 
+def canonical_device_fingerprint_for_spki(
+    key_fingerprint: str,
+    public_key_spki_b64: str,
+) -> str:
+    """Validate a persisted key alias and return the canonical 16-hex lock key."""
+    aliases = normalized_device_fingerprint_aliases(key_fingerprint, public_key_spki_b64)
+    if not aliases:
+        raise ValueError("Stored device fingerprint does not match its canonical SPKI.")
+    current_alias, _legacy_alias = device_key_fingerprint_aliases(public_key_spki_b64)
+    return current_alias
+
+
 def normalized_device_fingerprint_aliases(
     key_fingerprint: str,
     public_key_spki_b64: str | None = None,
