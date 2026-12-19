@@ -1376,3 +1376,18 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - No Render/Neon mutation, migration/SQL write, secret operation, storage action, deployment, merge, production action or release signing occurred.
 - Continue WS1 only; keep UI/AI deferred and disabled.
 
+
+
+## 19 December 2026 — current WS1 handoff after Owner MFA session migration and attestation raw-body limits
+
+- Canonical repository: shadman122008/foliovault-backend; branch work/folio-ui-source-completion-20261209; PR #8 remains Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
+- Latest application/test head: c0e57a9c5307b6c51d41d8ad19091e065283a0bf.
+- Owner security: legacy Owner sessions now fail closed while mandatory MFA is enabled but the credential remains unenrolled; successful MFA confirmation revokes all prior sessions transactionally and audits the count; blocked login attempts are audited.
+- Device activation security: raw request body limits apply before FastAPI parsing: activation 256 KiB, challenge 8 KiB, max eight concurrent attestation body buffers and bounded deadlines; certificate chain max eight elements and 20,000 characters each. Existing 20 MiB PDF upload limits remain unchanged. ASGI and API tests added; request-limit responses also set no-store and nosniff.
+- Source commits: MFA session migration 906b6d3866357d214d051af89c0a39853b6ac2ef, audit/test follow-ups 999ddd22fc083e8381cbdf86c73ccb9cd614ef8c and e42ef85aba45eb5150aa0cb98d5c663a076a82f7; attestation raw-body limits 6bdfc80c90bca2b7442c3fe1d64df4d81ec0ec7c; latest error-header source head c0e57a9c5307b6c51d41d8ad19091e065283a0bf.
+- Main Validation #582 / 50448992999 and #583 / 50449174153 targeted these source commits. Both ended pre-runner: Android, backend SQLite/Docker and PostgreSQL18 had runner_id=0 / zero steps; Android security-runtime skipped. No compile, lint, tests, migration or Docker smoke ran.
+- Runs #566–#583 are eighteen consecutive runner-allocation failures. The last complete project pass remains #542 on older source. Current additions are IMPLEMENTED_UNVERIFIED.
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. FV-BOT-001 remains BLOCKED pending explicit managed provider/privacy/terms/audience/cost approval. Remaining external acceptance gates are fully listed in Task Ledger/Master Record.
+- No migration/write, deployment, provider setup, secret operation, storage action, merge, production action or release signing occurred.
+- Continue WS1 only; UI/appearance and AI remain deferred/disabled.
+
