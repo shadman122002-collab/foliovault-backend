@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from app.rate_limit import limiter
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -23,6 +23,7 @@ from app.crypto import (
     build_challenge_signing_payload,
     decrypt_pdf_envelope,
     decrypt_prepared_page_png,
+    device_key_fingerprint_aliases,
     encrypt_pdf_envelope,
     ensure_utc,
     generate_activation_code,
@@ -2494,10 +2495,10 @@ def owner_unban_global_device_key(
     db: Session = Depends(get_db),
 ):
     fingerprint = key_fingerprint.strip().upper()
-    if len(fingerprint) != 16 or any(char not in "0123456789ABCDEF" for char in fingerprint):
+    if len(fingerprint) not in {16, 64} or any(char not in "0123456789ABCDEF" for char in fingerprint):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={"code": "INVALID_DEVICE_FINGERPRINT", "message": "A 16-character hexadecimal device-key fingerprint is required."},
+            detail={"code": "INVALID_DEVICE_FINGERPRINT", "message": "A 16- or 64-character hexadecimal device-key fingerprint is required."},
         )
     lock_device_key_policy(db, fingerprint)
     ban = db.scalar(
@@ -2555,7 +2556,7 @@ def create_activation_attestation_challenge(
             # Compare canonical SPKI bytes, not the parsed cryptography key object.
             supplied_public_key = base64.b64decode(body.public_key_spki_b64, validate=True)
             lock_device_key_policy(db, key_fingerprint)
-            ensure_device_not_banned(db, key_fingerprint)
+            ensure_device_not_banned(db, key_fingerprint, body.public_key_spki_b64)
         except (ValueError, TypeError) as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "INVALID_PUBLIC_KEY", "message": str(exc)}) from exc
 
@@ -2591,7 +2592,6 @@ def create_activation_attestation_challenge(
             select(DeviceBinding)
             .where(
                 DeviceBinding.activation_code_id == activation.id,
-                DeviceBinding.key_fingerprint == key_fingerprint,
             )
             .with_for_update()
             .execution_options(populate_existing=True)
@@ -2627,10 +2627,12 @@ def create_activation_attestation_challenge(
         if recovery_pending:
             recovery_fingerprint = (doc.global_ban_recovery_fingerprint or "").strip().upper()
             required_fingerprint = (activation.required_key_fingerprint or "").strip().upper()
+            identity_fingerprints = set(device_key_fingerprint_aliases(body.public_key_spki_b64))
             if (
                 not device.is_revoked
-                or recovery_fingerprint != key_fingerprint.strip().upper()
+                or recovery_fingerprint not in identity_fingerprints
                 or required_fingerprint != recovery_fingerprint
+                or required_fingerprint not in identity_fingerprints
             ):
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
@@ -2640,12 +2642,26 @@ def create_activation_attestation_challenge(
     elif supplied_public_key is not None and key_fingerprint is not None:
         # If this key was enrolled before, preserve its original trust classification
         # and request only a fresh proof-of-possession challenge, never re-attestation.
-        prior_binding = db.scalar(
+        identity_fingerprints = device_key_fingerprint_aliases(body.public_key_spki_b64)
+        prior_candidates = db.scalars(
             select(DeviceBinding)
-            .where(DeviceBinding.key_fingerprint == key_fingerprint)
+            .where(
+                or_(
+                    DeviceBinding.public_key_spki_b64 == body.public_key_spki_b64,
+                    DeviceBinding.key_fingerprint.in_(identity_fingerprints),
+                )
+            )
             .order_by(DeviceBinding.created_at.asc())
-            .limit(1)
-        )
+        ).all()
+        prior_binding = None
+        for candidate in prior_candidates:
+            try:
+                candidate_spki = base64.b64decode(candidate.public_key_spki_b64, validate=True)
+            except (TypeError, ValueError):
+                continue
+            if hmac.compare_digest(candidate_spki, supplied_public_key):
+                prior_binding = candidate
+                break
         if prior_binding is not None:
             try:
                 registered_spki = base64.b64decode(prior_binding.public_key_spki_b64, validate=True)
@@ -2760,7 +2776,6 @@ def _recover_committed_attested_activation(
         select(DeviceBinding)
         .where(
             DeviceBinding.activation_code_id == activation.id,
-            DeviceBinding.key_fingerprint == key_fingerprint,
         )
         .with_for_update()
         .execution_options(populate_existing=True)
@@ -2788,11 +2803,13 @@ def _recover_committed_attested_activation(
     if recovery_pending:
         recovery_fingerprint = (doc.global_ban_recovery_fingerprint or "").strip().upper()
         required_fingerprint = (activation.required_key_fingerprint or "").strip().upper()
+        identity_fingerprints = set(device_key_fingerprint_aliases(body.public_key_spki_b64))
         if (
             not device.is_revoked
             or not recovery_fingerprint
-            or recovery_fingerprint != device.key_fingerprint.strip().upper()
+            or recovery_fingerprint not in identity_fingerprints
             or required_fingerprint != recovery_fingerprint
+            or required_fingerprint not in identity_fingerprints
         ):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -2911,7 +2928,7 @@ def _recover_committed_attested_activation(
         event_type="ACTIVATION_RESPONSE_RECOVERED",
         subject_type="device_binding",
         subject_id=device.id,
-        key_fingerprint=device.key_fingerprint,
+        key_fingerprint=key_fingerprint,
         reason=(
             "The original device-key proof recovered a lost global-ban recovery response; "
             "the grant remains revoked pending local save and signed confirmation."
@@ -2965,8 +2982,9 @@ def activate_device(
 
     try:
         _, key_fingerprint = parse_and_validate_ec_p256_public_key(body.public_key_spki_b64)
+        identity_fingerprints = device_key_fingerprint_aliases(body.public_key_spki_b64)
         lock_device_key_policy(db, key_fingerprint)
-        ensure_device_not_banned(db, key_fingerprint)
+        ensure_device_not_banned(db, key_fingerprint, body.public_key_spki_b64)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "INVALID_PUBLIC_KEY", "message": str(exc)}) from exc
 
@@ -2981,10 +2999,26 @@ def activate_device(
     if recovered_response is not None:
         return recovered_response
 
-    prior_key_binding = db.scalar(
-        select(DeviceBinding).where(DeviceBinding.key_fingerprint == key_fingerprint)
-        .order_by(DeviceBinding.created_at.asc()).limit(1)
-    )
+    prior_candidates = db.scalars(
+        select(DeviceBinding)
+        .where(
+            or_(
+                DeviceBinding.public_key_spki_b64 == body.public_key_spki_b64,
+                DeviceBinding.key_fingerprint.in_(identity_fingerprints),
+            )
+        )
+        .order_by(DeviceBinding.created_at.asc())
+    ).all()
+    submitted_public_key = base64.b64decode(body.public_key_spki_b64, validate=True)
+    prior_key_binding = None
+    for candidate in prior_candidates:
+        try:
+            candidate_spki = base64.b64decode(candidate.public_key_spki_b64, validate=True)
+        except (TypeError, ValueError):
+            continue
+        if hmac.compare_digest(candidate_spki, submitted_public_key):
+            prior_key_binding = candidate
+            break
     key_attestation_status = "LEGACY_TRUSTED"
     verified_key_security_level = "UNKNOWN"
     if prior_key_binding is not None:
@@ -3120,10 +3154,19 @@ def activate_device(
         committed_same_key = db.scalar(
             select(DeviceBinding.id).where(
                 DeviceBinding.activation_code_id == activation.id,
-                DeviceBinding.key_fingerprint == key_fingerprint,
             ).limit(1)
         )
-        if settings.android_key_attestation_required and committed_same_key is not None:
+        committed_same_key_identity = None
+        if committed_same_key is not None:
+            committed_binding = db.get(DeviceBinding, committed_same_key)
+            if committed_binding is not None:
+                try:
+                    committed_spki = base64.b64decode(committed_binding.public_key_spki_b64, validate=True)
+                except (TypeError, ValueError):
+                    committed_spki = b""
+                if hmac.compare_digest(committed_spki, submitted_public_key):
+                    committed_same_key_identity = committed_binding
+        if settings.android_key_attestation_required and committed_same_key_identity is not None:
             # Another concurrent request committed this exact key while this
             # request was waiting on the document/activation lock. The challenge
             # update above is rolled back; the client can now obtain a fresh
@@ -3178,7 +3221,8 @@ def activate_device(
     if document_recovery_fingerprint:
         if (
             required_fingerprint != document_recovery_fingerprint
-            or key_fingerprint.strip().upper() != document_recovery_fingerprint
+            or required_fingerprint not in set(identity_fingerprints)
+            or document_recovery_fingerprint not in set(identity_fingerprints)
         ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -3389,7 +3433,7 @@ def create_auth_challenge(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
         )
-    ensure_device_not_banned(db, device.key_fingerprint)
+    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -3472,7 +3516,7 @@ def exchange_signed_challenge_for_token(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
         )
-    ensure_device_not_banned(db, device.key_fingerprint)
+    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
