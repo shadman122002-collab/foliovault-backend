@@ -3804,7 +3804,10 @@ def test_attestation_challenge_issuance_is_bounded_per_activation_code(monkeypat
             activation = db.scalar(
                 select(ActivationCode).where(
                     ActivationCode.code_hash
-                    == hash_activation_code(activation_code, get_settings().activation_pepper_bytes)
+                    == main_module.hash_activation_code(
+                        activation_code,
+                        get_settings().activation_pepper_bytes,
+                    )
                 )
             )
             assert activation is not None
