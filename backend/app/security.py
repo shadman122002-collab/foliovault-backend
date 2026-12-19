@@ -5,8 +5,6 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from argon2 import Type, extract_parameters
-from argon2.exceptions import InvalidHashError
 from fastapi import Depends, Header, HTTPException, Request, status
 import jwt
 from sqlalchemy import delete, func, select
@@ -20,6 +18,7 @@ from app.crypto import (
     ensure_utc,
     hash_owner_secret,
     hash_session_token,
+    owner_secret_hash_meets_policy,
     verify_access_token,
     verify_ecdsa_p256_signature,
 )
@@ -123,26 +122,11 @@ def validate_owner_bootstrap_configuration(settings: Settings) -> None:
     env_hash = (settings.OWNER_BOOTSTRAP_SECRET_HASH or "").strip()
     env_plain = (settings.OWNER_BOOTSTRAP_SECRET or "").strip()
 
-    if env_hash:
-        try:
-            parameters = extract_parameters(env_hash)
-        except (InvalidHashError, ValueError) as exc:
-            raise RuntimeError(
-                "OWNER_BOOTSTRAP_SECRET_HASH must be a valid encoded Argon2id hash."
-            ) from exc
-        if (
-            parameters.type is not Type.ID
-            or parameters.version != 19
-            or parameters.time_cost < 3
-            or parameters.memory_cost < 65_536
-            or parameters.parallelism < 2
-            or parameters.salt_len < 16
-            or parameters.hash_len < 32
-        ):
-            raise RuntimeError(
-                "OWNER_BOOTSTRAP_SECRET_HASH must use Argon2id v19 with at least "
-                "time_cost=3, memory_cost=65536 KiB, parallelism=2, salt_len=16, and hash_len=32."
-            )
+    if env_hash and not owner_secret_hash_meets_policy(env_hash):
+        raise RuntimeError(
+            "OWNER_BOOTSTRAP_SECRET_HASH must use bounded Argon2id v19 parameters "
+            "(time_cost 3-4, memory_cost 65536 KiB, parallelism 2, salt_len 16-32, hash_len 32-64)."
+        )
     elif env_plain and env_plain.casefold().startswith("replace-with-"):
         raise RuntimeError("OWNER_BOOTSTRAP_SECRET must not use a placeholder value.")
     elif env_plain and settings._is_production() and len(env_plain) < 12:

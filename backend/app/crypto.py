@@ -8,7 +8,7 @@ import secrets
 from urllib.parse import quote
 import uuid
 
-from argon2 import PasswordHasher
+from argon2 import PasswordHasher, Type, extract_parameters
 from argon2.exceptions import InvalidHashError, VerificationError
 from cryptography.exceptions import InvalidSignature, InvalidTag
 from cryptography.hazmat.primitives import hashes
@@ -114,7 +114,28 @@ def hash_owner_secret(secret: str) -> str:
     return _ARGON2.hash(secret)
 
 
+def owner_secret_hash_meets_policy(stored_hash: str) -> bool:
+    """Bound stored Argon2 parameters before verification can allocate attacker-chosen resources."""
+    if not isinstance(stored_hash, str) or not stored_hash or len(stored_hash) > 256:
+        return False
+    try:
+        parameters = extract_parameters(stored_hash)
+    except (InvalidHashError, ValueError, TypeError):
+        return False
+    return (
+        parameters.type is Type.ID
+        and parameters.version == 19
+        and 3 <= parameters.time_cost <= 4
+        and parameters.memory_cost == 65_536
+        and parameters.parallelism == 2
+        and 16 <= parameters.salt_len <= 32
+        and 32 <= parameters.hash_len <= 64
+    )
+
+
 def verify_owner_secret(secret: str, stored_hash: str) -> bool:
+    if not owner_secret_hash_meets_policy(stored_hash):
+        return False
     try:
         return _ARGON2.verify(stored_hash, secret)
     except (VerificationError, InvalidHashError):

@@ -305,6 +305,20 @@ def test_owner_bootstrap_configuration_rejects_non_argon2id_hash():
         validate_owner_bootstrap_configuration(settings)
 
 
+def test_owner_bootstrap_configuration_rejects_argon2id_hash_over_resource_budget():
+    from argon2 import PasswordHasher
+
+    from app.security import validate_owner_bootstrap_configuration
+
+    generated = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=2).hash(
+        "bootstrap-secret"
+    )
+    oversized = generated.replace("m=65536", "m=262144", 1)
+    settings = Settings(_env_file=None, OWNER_BOOTSTRAP_SECRET_HASH=oversized)
+    with pytest.raises(RuntimeError, match="bounded Argon2id v19"):
+        validate_owner_bootstrap_configuration(settings)
+
+
 def test_owner_bootstrap_configuration_rejects_weak_argon2id_parameters():
     from argon2.low_level import Type, hash_secret
     from app.security import validate_owner_bootstrap_configuration

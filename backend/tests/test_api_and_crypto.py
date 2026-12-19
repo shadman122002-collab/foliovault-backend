@@ -4314,11 +4314,47 @@ def test_activation_challenge_rejects_active_global_device_ban(monkeypatch):
 def test_verify_owner_secret_fails_closed_on_argon2_verification_error(monkeypatch):
     from argon2.exceptions import VerificationError
 
-    def reject_corrupt_hash(*_args, **_kwargs):
+    stored_hash = hash_owner_secret("owner-passphrase-for-verification-test")
+
+    def reject_verification(*_args, **_kwargs):
         raise VerificationError("argon2 verification failed")
 
-    monkeypatch.setattr("app.crypto._ARGON2.verify", reject_corrupt_hash)
-    assert verify_owner_secret("candidate", "$argon2id$v=19$corrupt") is False
+    monkeypatch.setattr("app.crypto._ARGON2.verify", reject_verification)
+    assert verify_owner_secret("candidate", stored_hash) is False
+
+
+def test_owner_secret_hash_policy_accepts_the_application_argon2id_parameters():
+    from app.crypto import owner_secret_hash_meets_policy
+
+    assert owner_secret_hash_meets_policy(hash_owner_secret("owner-passphrase-for-verification-test"))
+
+
+def test_owner_secret_hash_policy_rejects_memory_cost_above_application_budget():
+    from app.crypto import owner_secret_hash_meets_policy
+
+    stored_hash = hash_owner_secret("owner-passphrase-for-verification-test")
+    oversized_hash = stored_hash.replace("m=65536", "m=262144", 1)
+    assert oversized_hash != stored_hash
+    assert owner_secret_hash_meets_policy(oversized_hash) is False
+
+
+def test_owner_secret_hash_policy_rejects_excessive_encoded_hash_length():
+    from app.crypto import owner_secret_hash_meets_policy
+
+    assert owner_secret_hash_meets_policy("x" * 257) is False
+
+
+def test_owner_secret_verification_does_not_run_argon2_for_out_of_policy_hash(monkeypatch):
+    called = {"value": False}
+
+    def must_not_verify(*_args, **_kwargs):
+        called["value"] = True
+        raise AssertionError("Argon2 verification must not run for out-of-policy parameters.")
+
+    monkeypatch.setattr("app.crypto._ARGON2.verify", must_not_verify)
+    oversized_hash = "$argon2id$v=19$m=262144,t=3,p=2$c2FsdA$aGFzaA"
+    assert verify_owner_secret("candidate", oversized_hash) is False
+    assert called["value"] is False
 
 
 def test_device_request_freshness_is_rechecked_after_policy_lock_wait():
