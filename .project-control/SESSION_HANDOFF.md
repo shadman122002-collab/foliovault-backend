@@ -1411,3 +1411,16 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Last complete project pass remains #542 on older code. Current source remains IMPLEMENTED_UNVERIFIED. WS1 is IN_PROGRESS / NOT COMPLETE; WS2–WS9 are NOT_STARTED.
 - PR #8 remains Open / Draft / Unmerged. No migration/write, deployment, secret/storage mutation, merge or signing occurred.
 
+
+
+## 19 December 2026 — latest production migration lineage read-only checkpoint
+
+- Canonical repo shadman122008/foliovault-backend; branch work/folio-ui-source-completion-20261209; PR #8 remains Open / Draft / Unmerged.
+- Application/test head f2e49a0bb28c49c2eeabc1514bdcad11971a0143; documentation head on PR 86cc7721a6b1f052d0d51dd3abada3b2fb724405.
+- CI #585 / 50451218269 on exact app/test head: Android, SQLite/Docker and PostgreSQL18 jobs all runner_id=0 and zero steps; Android security runtime skipped. No tests/build ran. Last full project pass #542 is older source.
+- Production Neon neondb is stamped 0005_device_access_expiry; current WS1 tree instead uses 0005_document_preparation, and does not include the production revision or its 0004_access_events parent. Production holds 9 recipient grants, 6 documents, 8 activation codes, 6 device bindings, 8 challenges, 47 request nonces, 1 Owner credential and 25 Owner sessions. Current 0016_schema_bridge refuses any non-empty legacy identity/security-state tables. Docker boot automatically executes Alembic upgrade; production migration is BLOCKED.
+- Staging Neon foliovault and restore rehearsal branch both at 0015_capture_policy_state, but that revision ID is a reused identifier with different parents/content in the old staging and current WS1 graphs. Staging + restore-branch guarded tables currently have zero rows; this is only a candidate for an authorized isolated rehearsal, not success evidence.
+- Render production still on feature/multi-recipient-grants; Dec18 build of ed097aba... failed before build because logs attempted a legacy SH55052 private repo clone and authentication failed. Render service detail reports canonical repo, so credential/source mapping needs reconciliation. Staging services still on feature/chat-ai-foundation, manual deploy off. Service-local env key lists do not show Owner MFA/Android attestation keys; linked env groups not included.
+- Read-only only: no migrations/DDL/writes, deploys, service updates, secret values, storage actions or merges were performed.
+- New BLOCKED gates: FV-PROD-MIGRATION-001, FV-STAGING-MIGRATION-001, FV-RENDER-REPO-001, FV-RENDER-STAGING-001. Do not attempt deploy/migration or weaken data guards. WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
+
