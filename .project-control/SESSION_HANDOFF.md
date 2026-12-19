@@ -1556,3 +1556,12 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Exact source/test head 7f4ab2f676ff7d21265bd8a3d3fe2cfa0a5242fe. Main Validation #623 / 50465029385 overall queued at last read; backend SQLite/PostgreSQL/Android jobs runner_id=0 / zero steps; Android runtime skipped.
 - #566–#622 remain 57 consecutive terminal pre-runner failures; #623 is not yet terminal. WS1 IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED.
 
+
+## 19 December 2026 - Android Global Device Ban marker generation and token publication race
+- Added a Repository Mutex gate around marker writes/checks, protected Recipient response acceptance, page decoding and token publication. Late token publication and stale in-flight success are discarded after a server ban. Any existing marker blocks every server/document origin.
+- Added UUID markerId generations so stale recovery cannot clear a later same-identity re-ban. Backward-compatible legacy marker reads remain supported; malformed IDs fail closed.
+- Added regression for late token publication, stale response, re-ban generation, old marker compatibility, malformed generation and cross-server pre-dispatch blocking. SecureBindingStoreRecoveryTest now has 21 test methods; they remain unexecuted by Gradle.
+- Source c937fafac1dfc6553c0390251a684921e1aaedba; test commits cb0ed3cdd8c5c0bfa74b141df8a4869537f97e21 and fadcf7bba5283a941a14a9ba96718ca34cf9cc9e; current app/test head fadcf7bba5283a941a14a9ba96718ca34cf9cc9e.
+- Main Validation #624-#626 and dedicated process-death workflow #624 ended pre-runner; each relevant job runner_id=0 / zero steps; Android security runtime skipped. Runs #566-#626 are 61 consecutive terminal runner-allocation failures.
+- WS1 IN_PROGRESS / NOT COMPLETE; WS2-WS9 NOT_STARTED. No production/staging database write, deployment, secrets/storage mutation, merge or release signing.
+
