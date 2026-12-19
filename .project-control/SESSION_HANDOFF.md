@@ -1533,3 +1533,11 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Runs #566–#619 are 54 consecutive runner-allocation failures. All new source remains IMPLEMENTED_UNVERIFIED; last complete project pass #542 is older source.
 - PR #8 remains Open / Draft / Unmerged. WS1 IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED. No live database migration/write, deployment, secrets/storage change, merge or release signing occurred.
 
+
+## 19 December 2026 — Folder casefold migration 0017 index-definition audit
+- Migration 0017 now validates folders.name non-null string width (>=80), checks duplicate lower(name) data before DDL, and inspects the actual same-name index definition instead of trusting its name. SQLite uses sqlite_master, PostgreSQL uses pg_indexes; wrong same-name index is rebuilt as UNIQUE lower(name). Conflicting table constraint fails closed.
+- Regression covers wrong index repair/case-variant rejection, correct-index idempotence, duplicate-data preflight, invalid name width and missing-table no-op.
+- Exact source/test head 85345efa779cf4b36fa7261fdef14cdcf85d1a6f; copied-source SQLite/Alembic harness 5 passed.
+- Main Validation #620 / 50464220225 pre-runner: backend SQLite, PostgreSQL18 and Android runner_id=0 / zero steps; Android security-runtime skipped. Runs #566–#620 are 55 consecutive runnerless failures.
+- PR #8 remains Open/Draft/Unmerged; WS1 IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED. No live migration/DB write/deploy/merge or release signing occurred.
+
