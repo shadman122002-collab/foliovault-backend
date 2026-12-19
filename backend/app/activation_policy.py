@@ -15,33 +15,35 @@ def document_recovery_fingerprint_or_raise(
     bindings = db.scalars(
         select(DeviceBinding).where(DeviceBinding.document_id == document.id)
     ).all()
-    active_bans = db.scalars(
-        select(GlobalDeviceBan).where(GlobalDeviceBan.unbanned_at.is_(None))
-    ).all()
+    bans = db.scalars(select(GlobalDeviceBan)).all()
+    all_ban_fingerprints = {ban.key_fingerprint.strip().upper() for ban in bans}
     active_ban_fingerprints = {
-        ban.key_fingerprint.strip().upper() for ban in active_bans
+        ban.key_fingerprint.strip().upper()
+        for ban in bans
+        if ban.unbanned_at is None
     }
-    matched_active_ban: str | None = None
-    for binding in bindings:
-        try:
-            aliases = set(device_key_fingerprint_aliases(binding.public_key_spki_b64))
-        except (TypeError, ValueError):
-            # A malformed persisted identity must fail closed when a document is
-            # about to receive a new activation code.
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail={
-                    "code": "GLOBAL_BAN_RECOVERY_STATE_INVALID",
-                    "message": "A registered device identity is malformed. Contact the Owner before issuing another code.",
-                },
-            )
-        ban_match = active_ban_fingerprints.intersection(aliases)
-        if ban_match:
-            matched_active_ban = sorted(ban_match)[0]
-            break
 
+    binding_aliases: dict[str, set[str]] = {}
+    try:
+        for binding in bindings:
+            binding_aliases[binding.id] = set(
+                device_key_fingerprint_aliases(binding.public_key_spki_b64)
+            )
+    except (TypeError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "GLOBAL_BAN_RECOVERY_STATE_INVALID",
+                "message": "A registered device identity is malformed. Contact the Owner before issuing another code.",
+            },
+        )
+
+    active_bound_ban = any(
+        aliases.intersection(active_ban_fingerprints)
+        for aliases in binding_aliases.values()
+    )
     if fingerprint is None:
-        if matched_active_ban is not None:
+        if active_bound_ban:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
@@ -54,18 +56,13 @@ def document_recovery_fingerprint_or_raise(
             )
         return None
 
-    try:
-        fingerprint_aliases = set(
-            # A persisted recovery fingerprint may be the 16-character Android
-            # alias or the legacy full SHA-256 value. Verify it against the exact
-            # SPKI of at least one binding for this document.
-            alias
-            for binding in bindings
-            for alias in device_key_fingerprint_aliases(binding.public_key_spki_b64)
-        )
-    except (TypeError, ValueError):
-        fingerprint_aliases = set()
-    if fingerprint not in fingerprint_aliases:
+    locked_binding_aliases = {
+        alias
+        for aliases in binding_aliases.values()
+        if fingerprint in aliases
+        for alias in aliases
+    }
+    if not locked_binding_aliases:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
@@ -73,7 +70,8 @@ def document_recovery_fingerprint_or_raise(
                 "message": "This document's recovery identity does not match a registered device key.",
             },
         )
-    if fingerprint not in active_ban_fingerprints and matched_active_ban is None:
+    matching_bans = all_ban_fingerprints.intersection(locked_binding_aliases)
+    if not matching_bans:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
@@ -84,7 +82,7 @@ def document_recovery_fingerprint_or_raise(
                 ),
             },
         )
-    if matched_active_ban is not None or fingerprint in active_ban_fingerprints:
+    if active_bound_ban or matching_bans.intersection(active_ban_fingerprints):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
