@@ -246,7 +246,7 @@ def _cancel_pending_renewals_for_device(
 
 
 class _OwnerUploadBodyLimitMiddleware:
-    """Bound multipart request buffering before FastAPI parses UploadFile bodies."""
+    """Bound request buffering before FastAPI parses upload or attestation JSON bodies."""
 
     def __init__(
         self,
@@ -254,12 +254,20 @@ class _OwnerUploadBodyLimitMiddleware:
         *,
         max_body_bytes: int,
         max_concurrent_uploads: int = 1,
+        max_activation_body_bytes: int = 256 * 1024,
+        max_challenge_body_bytes: int = 8 * 1024,
+        max_concurrent_attestation_requests: int = 8,
         request_body_timeout_seconds: float = 300.0,
+        attestation_body_timeout_seconds: float = 10.0,
     ) -> None:
         self.app = app
         self.max_body_bytes = max_body_bytes
+        self.max_activation_body_bytes = max_activation_body_bytes
+        self.max_challenge_body_bytes = max_challenge_body_bytes
         self.request_body_timeout_seconds = request_body_timeout_seconds
+        self.attestation_body_timeout_seconds = attestation_body_timeout_seconds
         self.upload_slots = asyncio.Semaphore(max_concurrent_uploads)
+        self.attestation_slots = asyncio.Semaphore(max_concurrent_attestation_requests)
 
     async def _reject(self, scope, receive, send, *, status_code: int, code: str, message: str) -> None:
         response = JSONResponse(
@@ -269,11 +277,42 @@ class _OwnerUploadBodyLimitMiddleware:
         await response(scope, receive, send)
 
     async def __call__(self, scope, receive, send):
-        if not (
-            scope.get("type") == "http"
-            and scope.get("method", "").upper() == "POST"
-            and scope.get("path") == "/api/v1/owner/documents"
-        ):
+        if scope.get("type") != "http" or scope.get("method", "").upper() != "POST":
+            await self.app(scope, receive, send)
+            return
+
+        path = scope.get("path")
+        if path == "/api/v1/owner/documents":
+            max_body_bytes = self.max_body_bytes
+            code = "FILE_TOO_LARGE"
+            message = "PDF upload request exceeds the maximum allowed size."
+            timeout_code = "UPLOAD_BODY_TIMEOUT"
+            timeout_message = "PDF upload body was not received within the allowed time."
+            slots = self.upload_slots
+            slot_timeout = 5.0
+            body_timeout = self.request_body_timeout_seconds
+            receive_interval = 60.0
+        elif path == "/api/v1/activate":
+            max_body_bytes = self.max_activation_body_bytes
+            code = "ATTESTATION_REQUEST_TOO_LARGE"
+            message = "Device activation request exceeds the maximum allowed size."
+            timeout_code = "ATTESTATION_REQUEST_TIMEOUT"
+            timeout_message = "Device activation request body was not received within the allowed time."
+            slots = self.attestation_slots
+            slot_timeout = 1.0
+            body_timeout = self.attestation_body_timeout_seconds
+            receive_interval = 5.0
+        elif path == "/api/v1/activate/challenge":
+            max_body_bytes = self.max_challenge_body_bytes
+            code = "ATTESTATION_CHALLENGE_REQUEST_TOO_LARGE"
+            message = "Activation challenge request exceeds the maximum allowed size."
+            timeout_code = "ATTESTATION_REQUEST_TIMEOUT"
+            timeout_message = "Activation challenge request body was not received within the allowed time."
+            slots = self.attestation_slots
+            slot_timeout = 1.0
+            body_timeout = self.attestation_body_timeout_seconds
+            receive_interval = 5.0
+        else:
             await self.app(scope, receive, send)
             return
 
@@ -284,57 +323,61 @@ class _OwnerUploadBodyLimitMiddleware:
                 declared_length = int(raw_length)
             except (TypeError, ValueError):
                 declared_length = -1
-            if declared_length < 0 or declared_length > self.max_body_bytes:
+            if declared_length < 0 or declared_length > max_body_bytes:
                 await self._reject(
                     scope,
                     receive,
                     send,
                     status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                    code="FILE_TOO_LARGE",
-                    message="PDF upload request exceeds the maximum allowed size.",
+                    code=code,
+                    message=message,
                 )
                 return
 
         try:
-            await asyncio.wait_for(self.upload_slots.acquire(), timeout=5.0)
+            await asyncio.wait_for(slots.acquire(), timeout=slot_timeout)
         except asyncio.TimeoutError:
             await self._reject(
                 scope,
                 receive,
                 send,
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                code="UPLOAD_BUSY",
-                message="Another PDF upload is being processed. Retry shortly.",
+                code="UPLOAD_BUSY" if path == "/api/v1/owner/documents" else "ATTESTATION_BUSY",
+                message="The request processor is busy. Retry shortly.",
             )
             return
 
         try:
             buffered = bytearray()
             disconnected = False
-            body_deadline = asyncio.get_running_loop().time() + self.request_body_timeout_seconds
+            body_deadline = asyncio.get_running_loop().time() + body_timeout
             try:
                 while True:
                     remaining = body_deadline - asyncio.get_running_loop().time()
                     if remaining <= 0:
                         raise asyncio.TimeoutError
-                    message = await asyncio.wait_for(receive(), timeout=min(60.0, remaining))
-                    if message.get("type") == "http.disconnect":
+                    incoming_message = await asyncio.wait_for(
+                        receive(),
+                        timeout=min(receive_interval, remaining),
+                    )
+                    if incoming_message.get("type") == "http.disconnect":
                         disconnected = True
                         break
-                    if message.get("type") != "http.request":
+                    if incoming_message.get("type") != "http.request":
                         continue
-                    buffered.extend(message.get("body", b""))
-                    if len(buffered) > self.max_body_bytes:
+                    incoming_body = incoming_message.get("body", b"")
+                    if len(buffered) + len(incoming_body) > max_body_bytes:
                         await self._reject(
                             scope,
                             receive,
                             send,
                             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                            code="FILE_TOO_LARGE",
-                            message="PDF upload request exceeds the maximum allowed size.",
+                            code=code,
+                            message=message,
                         )
                         return
-                    if not message.get("more_body", False):
+                    buffered.extend(incoming_body)
+                    if not incoming_message.get("more_body", False):
                         break
             except asyncio.TimeoutError:
                 await self._reject(
@@ -342,8 +385,8 @@ class _OwnerUploadBodyLimitMiddleware:
                     receive,
                     send,
                     status_code=status.HTTP_408_REQUEST_TIMEOUT,
-                    code="UPLOAD_BODY_TIMEOUT",
-                    message="PDF upload body was not received within the allowed time.",
+                    code=timeout_code,
+                    message=timeout_message,
                 )
                 return
 
@@ -362,153 +405,7 @@ class _OwnerUploadBodyLimitMiddleware:
 
             await self.app(scope, replay_receive, send)
         finally:
-            self.upload_slots.release()
-
-
-settings_init = get_settings()
-
-def _chat_presence_response(conversation: ChatConversation, now: datetime) -> ChatPresenceResponse:
-    current = ensure_utc(now)
-    owner_active = ensure_utc(conversation.owner_last_active_at) if conversation.owner_last_active_at else None
-    recipient_active = ensure_utc(conversation.recipient_last_active_at) if conversation.recipient_last_active_at else None
-    window = 120
-    return ChatPresenceResponse(
-        owner_online=bool(owner_active and current - owner_active <= timedelta(seconds=window)),
-        recipient_online=bool(recipient_active and current - recipient_active <= timedelta(seconds=window)),
-        owner_last_active_at=owner_active,
-        recipient_last_active_at=recipient_active,
-        online_window_seconds=window,
-    )
-
-
-def _chat_message_visible_in_timeline(message: ChatMessage, viewer_role: str) -> bool:
-    if message.moderation_status in {"pending_review", "rejected"}:
-        return message.sender_role == viewer_role
-    return message.moderation_status == "approved"
-
-
-def _reject_chat_request_opening_message(db: Session, request_record: ChatMessageRequest, now: datetime) -> None:
-    opening_message = db.scalar(
-        select(ChatMessage).where(ChatMessage.message_request_id == request_record.id)
-    )
-    if opening_message is not None:
-        opening_message.read_at = now
-        opening_message.moderation_status = "rejected"
-        opening_message.moderation_reason = "request_declined"
-
-
-def _enforce_chat_language(
-    db: Session,
-    grant_id: str,
-    sender_role: str,
-    body: str,
-    device_key_fingerprint: str | None = None,
-) -> ChatModerationState | None:
-    if sender_role not in {"owner", "recipient"}:
-        raise ValueError("sender_role must be owner or recipient")
-    if not has_prohibited_language(body):
-        return None
-
-    state = db.scalar(
-        select(ChatModerationState).where(
-            ChatModerationState.grant_id == grant_id,
-            ChatModerationState.sender_role == sender_role,
-        )
-    )
-    now = datetime.now(timezone.utc)
-    if state is None:
-        state = ChatModerationState(
-            grant_id=grant_id,
-            sender_role=sender_role,
-            violation_count=0,
-            permanently_banned=False,
-            device_key_fingerprint=None,
-            created_at=now,
-            updated_at=now,
-        )
-        db.add(state)
-        db.flush()
-
-    if state.permanently_banned:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "CHAT_POLICY_BANNED", "message": "Messaging access is blocked by the Owner policy."},
-        )
-
-    state.violation_count = (state.violation_count or 0) + 1
-    state.updated_at = now
-    if sender_role == "recipient" and device_key_fingerprint:
-        state.device_key_fingerprint = device_key_fingerprint[:32]
-
-    if state.violation_count >= 3:
-        state.permanently_banned = True
-        db.commit()
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "CHAT_POLICY_BANNED", "message": "Messaging access is blocked after repeated language-policy violations."},
-        )
-
-    db.commit()
-    raise HTTPException(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        detail={
-            "code": "CHAT_LANGUAGE_WARNING",
-            "message": f"CHAT_LANGUAGE_WARNING:{state.violation_count}: Please keep messages respectful. Warning {state.violation_count} of 3.",
-        },
-    )
-
-
-
-
-def validate_production_configuration(settings: Settings) -> None:
-    """Fail closed instead of silently running production on SQLite or local disk."""
-    if settings.normalized_environment != "production":
-        return
-
-    if not settings.normalized_database_url.startswith("postgresql+psycopg://"):
-        raise RuntimeError("Production DATABASE_URL must point to PostgreSQL via psycopg.")
-
-    storage_backend = settings.STORAGE_BACKEND.lower()
-    if storage_backend not in {"neon", "neon_object_storage", "object-storage", "r2"}:
-        raise RuntimeError("Production STORAGE_BACKEND must be 'neon' or 'r2'; local storage is not persistent.")
-
-    # Accessing these properties validates presence, format, and minimum key material.
-    _ = settings.master_key_bytes
-    _ = settings.activation_pepper_bytes
-    _ = settings.token_signing_secret
-    # Constructing the adapter validates the required provider credentials without uploading data.
-    get_blob_store(settings)
-
-
-@asynccontextmanager
-async def lifespan(_: FastAPI):
-    settings = get_settings()
-    validate_production_configuration(settings)
-    validate_android_key_attestation_configuration(settings)
-    if settings.normalized_environment in {"development", "test"}:
-        Base.metadata.create_all(bind=engine)
-    with SessionLocal() as db:
-        owner_credential = ensure_owner_bootstrap_if_empty(db, settings)
-        if settings.normalized_environment == "production" and owner_credential is None:
-            raise RuntimeError(
-                "No active Owner Console credential exists. Configure OWNER_BOOTSTRAP_SECRET "
-                "for first startup or verify the existing owner credential in PostgreSQL."
-            )
-        if owner_credential is not None:
-            validate_owner_mfa_enrollment_bootstrap(
-                settings,
-                mfa_enabled=owner_credential.mfa_enabled,
-            )
-    yield
-
-
-app = FastAPI(
-    title="FolioVault Cloud API",
-    version="2.0.0",
-    docs_url="/docs" if settings_init.normalized_environment != "production" else None,
-    redoc_url=None,
-    lifespan=lifespan,
-)
+            slots.release()
 app.add_middleware(
     _OwnerUploadBodyLimitMiddleware,
     max_body_bytes=settings_init.MAX_PDF_UPLOAD_BYTES + 128 * 1024,

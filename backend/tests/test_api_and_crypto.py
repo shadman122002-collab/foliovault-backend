@@ -4590,3 +4590,23 @@ def test_owner_mfa_corrupt_ciphertext_fails_closed_and_pending_setup_recovers(mo
             assert blocked_login.json()["detail"]["code"] == "OWNER_MFA_CONFIGURATION_INVALID"
     finally:
         get_settings.cache_clear()
+
+
+def test_activation_and_challenge_body_limits_apply_before_json_parsing():
+    with TestClient(app) as client:
+        oversized_activation = client.post(
+            "/api/v1/activate",
+            content=b"x" * (256 * 1024 + 1),
+            headers={"Content-Type": "application/json"},
+        )
+        assert oversized_activation.status_code == 413
+        assert oversized_activation.json()["detail"]["code"] == "ATTESTATION_REQUEST_TOO_LARGE"
+
+        oversized_challenge = client.post(
+            "/api/v1/activate/challenge",
+            content=b"x" * (8 * 1024 + 1),
+            headers={"Content-Type": "application/json"},
+        )
+        assert oversized_challenge.status_code == 413
+        assert oversized_challenge.json()["detail"]["code"] == "ATTESTATION_CHALLENGE_REQUEST_TOO_LARGE"
+

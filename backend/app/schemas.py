@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 
 
@@ -188,7 +188,7 @@ class ActivateRequest(BaseModel):
     device_label: str = Field(..., min_length=2, max_length=120)
     attestation_challenge_id: str | None = Field(default=None, min_length=36, max_length=36)
     attestation_challenge_b64: str | None = Field(default=None, min_length=40, max_length=64)
-    attestation_certificate_chain_b64: list[str] = Field(default_factory=list, max_length=8)
+    attestation_certificate_chain_b64: list[Annotated[str, Field(min_length=1, max_length=20_000)]] = Field(default_factory=list, max_length=8)
     attestation_proof_signature_b64: str | None = Field(default=None, min_length=40, max_length=256)
 
 

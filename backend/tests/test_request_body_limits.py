@@ -1,0 +1,76 @@
+"""ASGI request-body bounds for unauthenticated activation endpoints."""
+from __future__ import annotations
+
+import asyncio
+
+from app.main import _OwnerUploadBodyLimitMiddleware
+
+
+def run_middleware(path: str, messages: list[dict], headers: list[tuple[bytes, bytes]] | None = None):
+    delivered: list[dict] = []
+    downstream_called = {"value": False}
+    iterator = iter(messages)
+
+    async def receive():
+        try:
+            return next(iterator)
+        except StopIteration:
+            return {"type": "http.disconnect"}
+
+    async def send(message):
+        delivered.append(message)
+
+    async def downstream(scope, replay_receive, replay_send):
+        downstream_called["value"] = True
+        message = await replay_receive()
+        delivered.append({"type": "test.downstream_body", "body": message.get("body", b"")})
+
+    middleware = _OwnerUploadBodyLimitMiddleware(
+        downstream,
+        max_body_bytes=20 * 1024 * 1024,
+    )
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": path,
+        "headers": headers or [],
+    }
+    asyncio.run(middleware(scope, receive, send))
+    return delivered, downstream_called["value"]
+
+
+def test_activation_body_stream_limit_rejects_chunked_payload_before_downstream():
+    first = b"a" * (200 * 1024)
+    second = b"b" * (60 * 1024)
+    sent, downstream_called = run_middleware(
+        "/api/v1/activate",
+        [
+            {"type": "http.request", "body": first, "more_body": True},
+            {"type": "http.request", "body": second, "more_body": False},
+        ],
+    )
+    start = next(x for x in sent if x["type"] == "http.response.start")
+    assert start["status"] == 413
+    assert downstream_called is False
+
+
+def test_challenge_content_length_limit_rejects_before_reading_body():
+    sent, downstream_called = run_middleware(
+        "/api/v1/activate/challenge",
+        [],
+        headers=[(b"content-length", str(8 * 1024 + 1).encode("ascii"))],
+    )
+    start = next(x for x in sent if x["type"] == "http.response.start")
+    assert start["status"] == 413
+    assert downstream_called is False
+
+
+def test_activation_body_within_limit_is_replayed_to_fastapi():
+    payload = b'{"activation_code":"12345678"}'
+    sent, downstream_called = run_middleware(
+        "/api/v1/activate",
+        [{"type": "http.request", "body": payload, "more_body": False}],
+    )
+    assert downstream_called is True
+    body = next(x["body"] for x in sent if x["type"] == "test.downstream_body")
+    assert body == payload
