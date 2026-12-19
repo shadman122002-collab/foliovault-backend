@@ -1673,7 +1673,7 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
                         is_document_banned=(doc.is_recipient_banned or d.is_document_banned),
                         is_global_device_banned=db.scalar(
                             select(GlobalDeviceBan.id).where(
-                                GlobalDeviceBan.key_fingerprint == d.key_fingerprint.upper(),
+                                GlobalDeviceBan.key_fingerprint.in_(device_key_fingerprint_aliases(d.public_key_spki_b64)),
                                 GlobalDeviceBan.unbanned_at.is_(None),
                             ).limit(1)
                         ) is not None,
@@ -2317,7 +2317,7 @@ def owner_ban_device_globally(
             and existing_recovery_fingerprint not in identity_fingerprints
         )
         should_recover_this_key = (
-            existing_recovery_fingerprint == fingerprint
+            existing_recovery_fingerprint in identity_fingerprints
             or has_live_key_binding
             or has_pending_key_recovery
         )
@@ -2654,6 +2654,7 @@ def create_activation_attestation_challenge(
             identity_fingerprints = set(device_key_fingerprint_aliases(body.public_key_spki_b64))
             if (
                 not device.is_revoked
+                or device.key_fingerprint.strip().upper() not in identity_fingerprints
                 or recovery_fingerprint not in identity_fingerprints
                 or required_fingerprint != recovery_fingerprint
                 or required_fingerprint not in identity_fingerprints
@@ -2687,6 +2688,11 @@ def create_activation_attestation_challenge(
                 prior_binding = candidate
                 break
         if prior_binding is not None:
+            if prior_binding.key_fingerprint.strip().upper() not in set(identity_fingerprints):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={"code": "DEVICE_IDENTITY_KEY_MISMATCH", "message": "The stored device fingerprint does not match its original SPKI."},
+                )
             try:
                 registered_spki = base64.b64decode(prior_binding.public_key_spki_b64, validate=True)
             except (TypeError, ValueError) as exc:
@@ -2830,6 +2836,7 @@ def _recover_committed_attested_activation(
         identity_fingerprints = set(device_key_fingerprint_aliases(body.public_key_spki_b64))
         if (
             not device.is_revoked
+            or device.key_fingerprint.strip().upper() not in identity_fingerprints
             or not recovery_fingerprint
             or recovery_fingerprint not in identity_fingerprints
             or required_fingerprint != recovery_fingerprint
@@ -3046,6 +3053,11 @@ def activate_device(
     key_attestation_status = "LEGACY_TRUSTED"
     verified_key_security_level = "UNKNOWN"
     if prior_key_binding is not None:
+        if prior_key_binding.key_fingerprint.strip().upper() not in set(identity_fingerprints):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "DEVICE_IDENTITY_KEY_MISMATCH", "message": "The stored device fingerprint does not match its original SPKI."},
+            )
         key_attestation_status = prior_key_binding.key_attestation_status
         if key_attestation_status == "VERIFIED_TEE":
             verified_key_security_level = "TEE"
