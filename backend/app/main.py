@@ -452,6 +452,60 @@ class _OwnerUploadBodyLimitMiddleware:
             await self.app(scope, replay_receive, send)
         finally:
             slots.release()
+
+
+settings_init = get_settings()
+
+
+def validate_production_configuration(settings: Settings) -> None:
+    """Fail closed instead of silently running production on SQLite or local disk."""
+    if settings.normalized_environment != "production":
+        return
+
+    if not settings.normalized_database_url.startswith("postgresql+psycopg://"):
+        raise RuntimeError("Production DATABASE_URL must point to PostgreSQL via psycopg.")
+
+    storage_backend = settings.STORAGE_BACKEND.lower()
+    if storage_backend not in {"neon", "neon_object_storage", "object-storage", "r2"}:
+        raise RuntimeError("Production STORAGE_BACKEND must be 'neon' or 'r2'; local storage is not persistent.")
+
+    # Accessing these properties validates presence, format, and minimum key material.
+    _ = settings.master_key_bytes
+    _ = settings.activation_pepper_bytes
+    _ = settings.token_signing_secret
+    # Constructing the adapter validates the required provider credentials without uploading data.
+    get_blob_store(settings)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    settings = get_settings()
+    validate_production_configuration(settings)
+    validate_android_key_attestation_configuration(settings)
+    if settings.normalized_environment in {"development", "test"}:
+        Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        owner_credential = ensure_owner_bootstrap_if_empty(db, settings)
+        if settings.normalized_environment == "production" and owner_credential is None:
+            raise RuntimeError(
+                "No active Owner Console credential exists. Configure OWNER_BOOTSTRAP_SECRET "
+                "for first startup or verify the existing owner credential in PostgreSQL."
+            )
+        if owner_credential is not None:
+            validate_owner_mfa_enrollment_bootstrap(
+                settings,
+                mfa_enabled=owner_credential.mfa_enabled,
+            )
+    yield
+
+
+app = FastAPI(
+    title="FolioVault Cloud API",
+    version="2.0.0",
+    docs_url="/docs" if settings_init.normalized_environment != "production" else None,
+    redoc_url=None,
+    lifespan=lifespan,
+)
 app.add_middleware(
     _OwnerUploadBodyLimitMiddleware,
     max_body_bytes=settings_init.MAX_PDF_UPLOAD_BYTES + 128 * 1024,
