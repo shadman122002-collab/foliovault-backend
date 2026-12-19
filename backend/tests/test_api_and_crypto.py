@@ -3462,6 +3462,71 @@ def test_folder_activation_batch_rejects_different_locked_device_identities():
         assert denied.json()["detail"]["code"] == "FOLDER_RECOVERY_IDENTITY_MISMATCH"
 
 
+
+def test_pre_mfa_owner_sessions_are_blocked_and_revoked_when_mfa_is_enabled(monkeypatch):
+    monkeypatch.setenv("OWNER_MFA_REQUIRED", "false")
+    monkeypatch.delenv("OWNER_MFA_ENROLLMENT_SECRET", raising=False)
+    get_settings.cache_clear()
+    passphrase = "Correct-Horse-Battery-Staple-2026!"
+    bootstrap_secret = "Owner-MFA-bootstrap-secret-32bytes-minimum"
+
+    try:
+        with TestClient(app) as client:
+            # Simulate a still-live Owner session created before deployment of
+            # mandatory MFA. It must lose access as soon as the policy is active.
+            legacy_token = _owner_login(client, passphrase=passphrase)
+            legacy_headers = {"Authorization": f"Bearer {legacy_token}"}
+            before_policy = client.get("/api/v1/owner/audit-events", headers=legacy_headers)
+            assert before_policy.status_code == 200, before_policy.text
+
+            monkeypatch.setenv("OWNER_MFA_REQUIRED", "true")
+            monkeypatch.setenv("OWNER_MFA_ENROLLMENT_SECRET", bootstrap_secret)
+            get_settings.cache_clear()
+
+            blocked_legacy_session = client.get(
+                "/api/v1/owner/audit-events",
+                headers=legacy_headers,
+            )
+            assert blocked_legacy_session.status_code == 403
+            assert blocked_legacy_session.json()["detail"]["code"] == "OWNER_MFA_SETUP_REQUIRED"
+
+            enrollment = client.post(
+                "/api/v1/owner/auth/mfa/enroll",
+                json={"passphrase": passphrase, "bootstrap_secret": bootstrap_secret},
+            )
+            assert enrollment.status_code == 200, enrollment.text
+            encoded_secret = enrollment.json()["secret_base32"]
+            secret = mfa_module.base64.b32decode(
+                encoded_secret + "=" * ((8 - len(encoded_secret) % 8) % 8)
+            )
+            totp_code = mfa_module.generate_totp_code(secret)
+
+            confirmed = client.post(
+                "/api/v1/owner/auth/mfa/confirm",
+                json={"passphrase": passphrase, "totp_code": totp_code},
+            )
+            assert confirmed.status_code == 200, confirmed.text
+
+            # Enabling MFA revokes every session that existed before confirmation.
+            after_confirmation = client.get(
+                "/api/v1/owner/audit-events",
+                headers=legacy_headers,
+            )
+            assert after_confirmation.status_code == 401
+            assert after_confirmation.json()["detail"]["code"] == "OWNER_SESSION_REVOKED"
+
+            with SessionLocal() as db:
+                legacy_session = db.scalar(
+                    select(OwnerSession).where(
+                        OwnerSession.token_hash == hash_session_token(legacy_token)
+                    )
+                )
+                assert legacy_session is not None
+                assert legacy_session.is_revoked is True
+    finally:
+        get_settings.cache_clear()
+
+
 def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(monkeypatch):
     bootstrap_secret = "🔐" * 32
     monkeypatch.setenv("OWNER_MFA_REQUIRED", "true")

@@ -176,6 +176,7 @@ def ensure_owner_bootstrap_if_empty(db: Session, settings: Settings) -> OwnerCre
 def require_owner_session(
     authorization: str | None = Header(default=None),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> AuthorizedOwnerContext:
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(
@@ -210,6 +211,13 @@ def require_owner_session(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"code": "OWNER_CREDENTIAL_REVOKED", "message": "Owner credential has been rotated or revoked."},
+        )
+    # A session created before mandatory MFA was enabled must not remain a
+    # passphrase-only path into the Owner Console.
+    if settings.owner_mfa_required and not credential.mfa_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "OWNER_MFA_SETUP_REQUIRED", "message": "Owner MFA enrollment is required before using the Owner Console."},
         )
 
     return AuthorizedOwnerContext(credential=credential, session=session)

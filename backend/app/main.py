@@ -985,6 +985,21 @@ def owner_mfa_confirm(
     credential.mfa_enabled_at = now
     credential.mfa_setup_expires_at = None
     credential.mfa_last_totp_counter = accepted_counter
+    revoked_sessions = db.execute(
+        update(OwnerSession)
+        .where(
+            OwnerSession.credential_id == credential.id,
+            OwnerSession.is_revoked.is_(False),
+        )
+        .values(is_revoked=True)
+    )
+    db.add(SecurityAuditEvent(
+        event_type="OWNER_MFA_ENABLED_SESSIONS_REVOKED",
+        subject_type="owner_credential",
+        subject_id=credential.id,
+        reason=f"Owner MFA was enabled and {revoked_sessions.rowcount or 0} pre-existing session(s) were revoked.",
+        created_at=now,
+    ))
     db.execute(delete(OwnerMfaRecoveryCode).where(
         OwnerMfaRecoveryCode.owner_credential_id == credential.id
     ))
