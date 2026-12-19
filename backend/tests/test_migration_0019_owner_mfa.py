@@ -157,3 +157,184 @@ def test_owner_mfa_migration_revokes_existing_sessions_on_postgresql():
             connection.commit()
             connection.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
             connection.commit()
+
+
+
+def test_existing_recovery_table_constraints_and_indexes_are_reconciled():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_credentials ("
+                "id VARCHAR(36) PRIMARY KEY, version INTEGER NOT NULL UNIQUE, "
+                "password_hash TEXT NOT NULL, is_active BOOLEAN NOT NULL DEFAULT 1, "
+                "created_at DATETIME NOT NULL, revoked_at DATETIME NULL)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO owner_credentials (id, version, password_hash, created_at) "
+                "VALUES ('owner-1', 1, 'hash', CURRENT_TIMESTAMP)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_mfa_recovery_codes ("
+                "id VARCHAR(36) PRIMARY KEY, owner_credential_id VARCHAR(36) NOT NULL, "
+                "code_hash VARCHAR(64) NOT NULL, used_at DATETIME NULL, created_at DATETIME NOT NULL)"
+            )
+            connection.execute(
+                sa.text(
+                    "INSERT INTO owner_mfa_recovery_codes "
+                    "(id, owner_credential_id, code_hash, used_at, created_at) "
+                    "VALUES ('recovery-1', 'owner-1', :code_hash, NULL, CURRENT_TIMESTAMP)"
+                ),
+                {"code_hash": "a" * 64},
+            )
+            connection.exec_driver_sql(
+                "CREATE INDEX ix_owner_mfa_recovery_codes_owner_credential_id "
+                "ON owner_mfa_recovery_codes(code_hash)"
+            )
+            connection.exec_driver_sql(
+                "CREATE INDEX ix_owner_mfa_recovery_credential_unused "
+                "ON owner_mfa_recovery_codes(used_at, owner_credential_id)"
+            )
+
+        _upgrade(engine)
+        inspector = sa.inspect(engine)
+        foreign_keys = inspector.get_foreign_keys("owner_mfa_recovery_codes")
+        assert len(foreign_keys) == 1
+        assert foreign_keys[0]["constrained_columns"] == ["owner_credential_id"]
+        assert foreign_keys[0]["referred_table"] == "owner_credentials"
+        assert foreign_keys[0]["referred_columns"] == ["id"]
+        assert (foreign_keys[0].get("options") or {}).get("ondelete") == "CASCADE"
+        indexes = {item["name"]: item for item in inspector.get_indexes("owner_mfa_recovery_codes")}
+        assert indexes["ix_owner_mfa_recovery_codes_owner_credential_id"]["column_names"] == [
+            "owner_credential_id"
+        ]
+        assert indexes["ix_owner_mfa_recovery_credential_unused"]["column_names"] == [
+            "owner_credential_id",
+            "used_at",
+        ]
+        with engine.connect() as connection:
+            preserved = connection.execute(
+                sa.text("SELECT id, owner_credential_id, code_hash FROM owner_mfa_recovery_codes")
+            ).one()
+            assert preserved == ("recovery-1", "owner-1", "a" * 64)
+        with engine.begin() as connection:
+            connection.execute(sa.text("DELETE FROM owner_credentials WHERE id='owner-1'"))
+            assert connection.execute(
+                sa.text("SELECT COUNT(*) FROM owner_mfa_recovery_codes")
+            ).scalar_one() == 0
+    finally:
+        engine.dispose()
+
+
+def test_owner_mfa_duplicate_recovery_hashes_abort_before_owner_ddl():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_credentials ("
+                "id VARCHAR(36) PRIMARY KEY, version INTEGER NOT NULL UNIQUE, "
+                "password_hash TEXT NOT NULL, is_active BOOLEAN NOT NULL DEFAULT 1, "
+                "created_at DATETIME NOT NULL, revoked_at DATETIME NULL)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_mfa_recovery_codes ("
+                "id VARCHAR(36) PRIMARY KEY, owner_credential_id VARCHAR(36) NOT NULL, "
+                "code_hash VARCHAR(64) NOT NULL, used_at DATETIME NULL, created_at DATETIME NOT NULL)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO owner_credentials (id, version, password_hash, created_at) "
+                "VALUES ('owner-1', 1, 'hash', CURRENT_TIMESTAMP)"
+            )
+            connection.execute(
+                sa.text(
+                    "INSERT INTO owner_mfa_recovery_codes "
+                    "(id, owner_credential_id, code_hash, created_at) VALUES "
+                    "('r1', 'owner-1', :hash, CURRENT_TIMESTAMP), "
+                    "('r2', 'owner-1', :hash, CURRENT_TIMESTAMP)"
+                ),
+                {"hash": "b" * 64},
+            )
+        with pytest.raises(RuntimeError, match="duplicate code hashes"):
+            _upgrade(engine)
+        assert "mfa_enabled" not in {
+            item["name"] for item in sa.inspect(engine).get_columns("owner_credentials")
+        }
+    finally:
+        engine.dispose()
+
+
+def test_owner_mfa_orphan_recovery_codes_abort_before_owner_ddl():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_credentials ("
+                "id VARCHAR(36) PRIMARY KEY, version INTEGER NOT NULL UNIQUE, "
+                "password_hash TEXT NOT NULL, is_active BOOLEAN NOT NULL DEFAULT 1, "
+                "created_at DATETIME NOT NULL, revoked_at DATETIME NULL)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_mfa_recovery_codes ("
+                "id VARCHAR(36) PRIMARY KEY, owner_credential_id VARCHAR(36) NOT NULL, "
+                "code_hash VARCHAR(64) NOT NULL UNIQUE, used_at DATETIME NULL, created_at DATETIME NOT NULL)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO owner_mfa_recovery_codes "
+                "(id, owner_credential_id, code_hash, created_at) "
+                "VALUES ('orphan', 'missing-owner', :hash, CURRENT_TIMESTAMP)",
+                {"hash": "c" * 64},
+            )
+        with pytest.raises(RuntimeError, match="missing Owner credentials"):
+            _upgrade(engine)
+        assert "mfa_enabled" not in {
+            item["name"] for item in sa.inspect(engine).get_columns("owner_credentials")
+        }
+    finally:
+        engine.dispose()
+
+
+def test_owner_mfa_incomplete_recovery_table_aborts_before_owner_ddl():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_credentials ("
+                "id VARCHAR(36) PRIMARY KEY, version INTEGER NOT NULL UNIQUE, "
+                "password_hash TEXT NOT NULL, is_active BOOLEAN NOT NULL DEFAULT 1, "
+                "created_at DATETIME NOT NULL, revoked_at DATETIME NULL)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_mfa_recovery_codes ("
+                "id VARCHAR(36) PRIMARY KEY, owner_credential_id VARCHAR(36) NOT NULL)"
+            )
+        with pytest.raises(RuntimeError, match="missing columns"):
+            _upgrade(engine)
+        assert "mfa_enabled" not in {
+            item["name"] for item in sa.inspect(engine).get_columns("owner_credentials")
+        }
+    finally:
+        engine.dispose()
+
+
+def test_owner_mfa_migration_rejects_invalid_session_revocation_column_before_ddl():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_credentials ("
+                "id VARCHAR(36) PRIMARY KEY, version INTEGER NOT NULL UNIQUE, "
+                "password_hash TEXT NOT NULL, is_active BOOLEAN NOT NULL DEFAULT 1, "
+                "created_at DATETIME NOT NULL, revoked_at DATETIME NULL)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_sessions ("
+                "id VARCHAR(36) PRIMARY KEY, is_revoked VARCHAR(8) NOT NULL)"
+            )
+        with pytest.raises(RuntimeError, match="non-null Boolean"):
+            _upgrade(engine)
+        assert "mfa_enabled" not in {
+            item["name"] for item in sa.inspect(engine).get_columns("owner_credentials")
+        }
+    finally:
+        engine.dispose()
