@@ -3465,7 +3465,7 @@ def test_folder_activation_batch_rejects_different_locked_device_identities():
 def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(monkeypatch):
     bootstrap_secret = "🔐" * 32
     monkeypatch.setenv("OWNER_MFA_REQUIRED", "true")
-    monkeypatch.setenv("OWNER_MFA_ENROLLMENT_SECRET", "bootstrap_secret")
+    monkeypatch.setenv("OWNER_MFA_ENROLLMENT_SECRET", bootstrap_secret)
     get_settings.cache_clear()
     original_time = mfa_module.time.time
     frozen_time = int(original_time())
@@ -3486,7 +3486,7 @@ def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(m
             "/api/v1/owner/auth/mfa/enroll",
             json={
                 "passphrase": passphrase,
-                "bootstrap_secret": "bootstrap_secret",
+                "bootstrap_secret": bootstrap_secret,
             },
         )
         assert enrollment.status_code == 200, enrollment.text
@@ -3497,7 +3497,7 @@ def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(m
             "/api/v1/owner/auth/mfa/enroll",
             json={
                 "passphrase": passphrase,
-                "bootstrap_secret": "bootstrap_secret",
+                "bootstrap_secret": bootstrap_secret,
             },
         )
         assert repeated.json()["secret_base32"] == data["secret_base32"]
