@@ -1579,3 +1579,12 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Source/test commit and current branch head: `167f665412ca949423c61d2ce3dcc99f8003cde0`. Main Validation #628 / run `50475497052` is queued on this exact head; its backend SQLite, PostgreSQL 18 and Android jobs are queued, so no test result is claimed. UI acceptance #1664 is skipped by the current workstream policy.
 - Continue sequentially WS1→WS9. WS1 is still NOT COMPLETE; do not start WS2 until WS1 acceptance is evidenced. Do not repeat pre-runner attempts without new evidence.
 - Existing hard boundaries remain: no PR merge, no production deployment, no production DB write/migration, no secret/storage mutation, no paid infrastructure, no signing-key operation or release signing without the required explicit approval. Live production legacy RecipientGrant identity mapping, staging migration rehearsal, Render Git credential/source lineage, Owner MFA secret provisioning, production App ID/signer, Google revocation and physical TEE/StrongBox, independent security assessment and final release acceptance remain unresolved.
+
+
+## 19 December 2026 — current continuation after CI found app initialization regression
+- Main Validation #628 / `50475497052` allocated runners under the new `shadman122009` account. Backend Python module compilation passed; SQLite pytest collection failed with `NameError: app is not defined` in three modules.
+- Root cause: commit `6bdfc80` unintentionally removed `settings_init`, production configuration validation, FastAPI lifespan and app construction while changing middleware. Restored the startup/app block with current production, attestation and MFA guards in commit `b293338381e14863aa6889bf8a2100fa98976ce0`.
+- Exact-head Main Validation run `50475662184` was pending at the last read. Inspect its backend SQLite, PostgreSQL 18 and Android results; fix only evidenced failures. Do not count pending/older results as passes.
+- The complete Recipient global-ban route test expansion is in commit `167f665412ca949423c61d2ce3dcc99f8003cde0`; it remains unverified until executable tests pass.
+- Current branch head has since advanced with documentation commits; source/test head to validate is `b293338381e14863aa6889bf8a2100fa98976ce0`.
+- Keep WS1 first; WS2–WS9 must not start until WS1 acceptance is proven. Existing staging/production data, secret, deployment, signer, physical device and independent-security approval boundaries remain unchanged.
