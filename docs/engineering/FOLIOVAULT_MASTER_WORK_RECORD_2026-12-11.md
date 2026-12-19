@@ -5620,3 +5620,45 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
 - The source-level correction does not authorize migration execution. Production 0005_device_access_expiry lineage, legacy RecipientGrant identity/data mapping and staging 0015 reconciliation remain blocked. No staging/production SQL write, migration, deployment, configuration change, secret/storage mutation, PR merge or release signing occurred.
 
+
+
+## 19 December 2026 — Android attestation migration 0020 schema/data hardening; Main Validation #600–#605
+
+### Finding
+
+- Migration 0020 previously created a correct challenge table when absent, but if device_attestation_challenges already existed, it proceeded mostly by adding missing indexes. It did not establish that the existing table had the required primary key, non-null fields, exact activation-code FK target/delete behavior, or unique challenge hashes.
+- Existing device_bindings.key_attestation_status values could also be outside the intended state machine, even though the migration's default new legacy status is LEGACY_TRUSTED.
+- A partial or drifted table must not be silently accepted, and a migration should detect malformed existing state before earlier DDL changes begin.
+
+### Correction
+
+- _validate_challenge_table now requires all six challenge fields, id as the sole PK, identifier/hash string widths, Boolean is_consumed, DateTime expiry/creation fields, and NOT NULL on all non-PK required fields. For SQLite, it does not rely on inspector.nullable for a non-integer PK: SQLite's reflection reports nullable=True for some VARCHAR PRIMARY KEY definitions although PK uniqueness/NOT-NULL behavior is enforced by SQLite.
+- _ensure_challenge_activation_foreign_key allows an existing FK to remain only when it points from activation_code_id to activation_codes.id with ON DELETE CASCADE. Missing or wrong FK policy is reconciled through Alembic batch operations.
+- Existing rows are preflighted for orphan activation references. _ensure_unique_challenge_hash checks for existing unique constraint/index; if missing, duplicate hashes are detected and cause a fail-fast RuntimeError before unique-index DDL.
+- Existing key_attestation_status values are limited to LEGACY_TRUSTED / VERIFIED_TEE / VERIFIED_STRONGBOX; null or unsupported status values fail closed. Missing column is still added with LEGACY_TRUSTED default.
+- Crucially, when an existing challenge table is present, required structure, orphan activation references, and duplicate hash data are checked before adding the DeviceBinding status column or any attestation indexes/constraints. This avoids continuing through schema drift and prevents partial schema changes before the migration's data guards.
+- Added/extended tests for: fresh creation; existing missing FK/unique repair while preserving challenge data; wrong ON DELETE SET NULL upgraded to CASCADE and actual parent-delete cascade; unknown status rejection; idempotent repeat; incomplete schema refusal; duplicate hash refusal; orphan activation reference refusal; wrong is_consumed type refusal. Hash fixture inputs now bind an actual 64-character value.
+
+### Isolated validation
+
+- Executed a standalone copy of the migration logic and schema fixtures in a temporary in-memory SQLite database through Alembic Operations, SQLAlchemy 2.0.50, Python 3.13.5, Alembic 1.18.4 and pytest 9.0.2.
+- Result: **10 passed**. The checks cover fresh/idempotent setup, missing and incorrect FK reconciliation, challenge row preservation and cascade behavior, wrong status refusal, incomplete schema, duplicate challenge hash, orphan activation reference, SQLite PK inspector behavior, and incompatible consumed-flag type.
+- This evidence is limited to an isolated copied-source harness. It is not direct execution of the repository migration module/test file, not the pinned Python 3.11 project workflow, and not PostgreSQL 18 or Neon rehearsal evidence. The migration task remains IMPLEMENTED_UNVERIFIED.
+
+### Exact-head CI evidence
+
+- Main Validation #600 / run 50457394589: initial migration schema hardening 695a3698d2a2b40c1fddb240d47d4fbb2774f640.
+- #601 / 50457559337: SQLite primary-key metadata correction and test fixture b0d078f02aeb8ae97417281d0232eb6d47f22ea7.
+- #602 / 50457715478: pre-DDL integrity/schema checks d6f8c369ce2f68dd4ebc76f2fbf3de32e637ad9b.
+- #603 / 50457795120: allowlisted trust-status handling plus wrong-FK-action regression fdb012f1d02d4ffdb6cbe38d3a7ba65c36a6de26.
+- #604 / 50457936977: final FK test fixture hash correction 40b4582735d5a0fb1e3add01049a2cdc596c9eda.
+- #605 / 50458102036: exact current source/test head 29167c3033b0538b81aa69ab311f4b112d2a2293.
+- All #600–#605 runs ended before runner allocation. Exact-head #605 had Android, backend SQLite/Docker and PostgreSQL18 jobs with runner_id=0, empty runner name and zero steps; Android security-runtime was skipped. No project build, lint, test, Docker, migration or database command ran.
+- Runs #566–#605 are 40 consecutive runner-allocation failures. These are infrastructure failures, not source failures or passes. Last complete project validation remains #542 on older source.
+
+### Gate state and safety
+
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
+- This is source-level migration hardening and in-memory test evidence only. It does not authorize running Alembic against Neon. Production migration lineage mismatch, non-empty legacy RecipientGrant state, staging 0015 parent mismatch and Render source lineage remain blockers.
+- No production/staging DB writes or migrations, deployment, secret/storage operations, PR merge, signing-key operation or release signing occurred.
+
