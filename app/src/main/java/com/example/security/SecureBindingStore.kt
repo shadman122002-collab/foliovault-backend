@@ -14,6 +14,7 @@ import java.security.KeyStore
 import java.security.GeneralSecurityException
 import java.security.InvalidKeyException
 import java.security.UnrecoverableKeyException
+import java.util.UUID
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import javax.crypto.BadPaddingException
 import javax.crypto.Cipher
@@ -56,6 +57,9 @@ data class PersistedDeviceBinding(
 data class PersistedGlobalDeviceBanMarker(
     val serverUrl: String,
     val keyFingerprint: String,
+    // Distinguishes a newer re-ban event from an older recovery attempt that
+    // already captured the same server/key identity.
+    val markerId: String = "",
 )
 
 /**
@@ -466,6 +470,7 @@ class SecureBindingStore(
         val marker = PersistedGlobalDeviceBanMarker(
             serverUrl = serverUrl.trim().trimEnd('/'),
             keyFingerprint = normalizedFingerprint,
+            markerId = UUID.randomUUID().toString(),
         )
         // Commit the installation-wide marker first. Even if encrypted grant
         // metadata is unreadable or a later re-encryption fails, startup remains
@@ -511,15 +516,22 @@ class SecureBindingStore(
             val raw = dataStore.data.first()[globalDeviceBanMarkerKey] ?: return null
             val marker = json.decodeFromString<PersistedGlobalDeviceBanMarker>(raw)
             val fingerprint = marker.keyFingerprint.trim().uppercase()
+            val markerId = marker.markerId.trim()
             if (
                 marker.serverUrl.isBlank() ||
-                !fingerprint.matches(Regex("^[0-9A-F]{16}$"))
+                !fingerprint.matches(Regex("^[0-9A-F]{16}$")) ||
+                (
+                    markerId.isNotEmpty() &&
+                        runCatching { UUID.fromString(markerId).toString() }
+                            .getOrNull() != markerId.lowercase()
+                )
             ) {
                 throw IllegalArgumentException("Malformed global device ban marker.")
             }
             marker.copy(
                 serverUrl = marker.serverUrl.trim().trimEnd('/'),
                 keyFingerprint = fingerprint,
+                markerId = markerId,
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -551,6 +563,7 @@ class SecureBindingStore(
             if (
                 savedMarker.serverUrl.trim().trimEnd('/') != expectedMarker.serverUrl.trim().trimEnd('/') ||
                 fingerprint != expectedMarker.keyFingerprint.trim().uppercase() ||
+                savedMarker.markerId.trim() != expectedMarker.markerId.trim() ||
                 binding.serverUrl.trim().trimEnd('/') != savedMarker.serverUrl.trim().trimEnd('/') ||
                 !binding.keyFingerprint.equals(fingerprint, ignoreCase = true)
             ) {

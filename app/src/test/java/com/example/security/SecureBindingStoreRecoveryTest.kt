@@ -580,10 +580,11 @@ class SecureBindingStoreRecoveryTest {
             )
 
             assertEquals("DEVICE_POLICY_BANNED", result.code)
-            assertEquals(
-                PersistedGlobalDeviceBanMarker(serverUrl, fingerprint),
-                store.loadGlobalDeviceBanMarker(),
-            )
+            val marker = store.loadGlobalDeviceBanMarker()
+                ?: throw AssertionError("Global-ban marker was not persisted.")
+            assertEquals(serverUrl, marker.serverUrl)
+            assertEquals(fingerprint, marker.keyFingerprint)
+            assertTrue(marker.markerId.isNotBlank())
             assertTrue(store.loadBindings().all { it.isGlobalBanRevoked })
             assertNull(tokenVault.recipientToken(firstGrant.deviceId))
             assertNull(tokenVault.recipientToken(secondGrant.deviceId))
@@ -632,3 +633,91 @@ class SecureBindingStoreRecoveryTest {
         }
     }
 }
+
+
+    @Test
+    fun lateTokenPublicationCannotReopenRecipientAccessAfterGlobalBan() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        clearPreviousState(store, cipher)
+        val tokenVault = InMemoryTokenVault()
+        val repository = VaultRepository(store, RecordingDeviceSigningBackend(), tokenVault)
+        val grant = binding("document-late-token")
+        val expiry = System.currentTimeMillis() / 1000L + 3_600L
+        try {
+            store.saveBinding(grant)
+            tokenVault.setRecipientToken(grant.deviceId, "old-token", expiry)
+            assertTrue(repository.persistGlobalDeviceBan(grant) is VaultResult.Success)
+
+            val late = repository.publishRecipientTokenIfAllowed(
+                grant,
+                "late-renewal-token",
+                expiry + 600L,
+            )
+            assertTrue(late is VaultResult.Failure)
+            assertEquals("DEVICE_POLICY_BANNED", (late as VaultResult.Failure).code)
+            assertNull(tokenVault.recipientToken(grant.deviceId))
+            assertEquals(grant.keyFingerprint, store.loadGlobalDeviceBanMarker()?.keyFingerprint)
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }
+
+    @Test
+    fun staleSuccessfulRecipientResponseIsDiscardedWhenBanArrivesInFlight() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        clearPreviousState(store, cipher)
+        val tokenVault = InMemoryTokenVault()
+        val repository = VaultRepository(store, RecordingDeviceSigningBackend(), tokenVault)
+        val grant = binding("document-stale-response")
+        try {
+            store.saveBinding(grant)
+            val result = repository.safeRecipientApiCall(grant) {
+                // Deterministically model another concurrent Recipient request
+                // receiving DEVICE_POLICY_BANNED while this request is in flight.
+                assertTrue(repository.persistGlobalDeviceBan(grant) is VaultResult.Success)
+                retrofit2.Response.success("stale-protected-response")
+            }
+            assertTrue(result is VaultResult.Failure)
+            assertEquals("DEVICE_POLICY_BANNED", (result as VaultResult.Failure).code)
+            assertNull(tokenVault.recipientToken(grant.deviceId))
+            assertNotNull(store.loadGlobalDeviceBanMarker())
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }
+
+    @Test
+    fun newerRebanGenerationCannotBeClearedByOlderRecoveryAttempt() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        clearPreviousState(store, cipher)
+        val oldGrant = binding("document-old-ban")
+        try {
+            store.saveBinding(oldGrant)
+            store.markGlobalDeviceBan(serverUrl, fingerprint)
+            val firstMarker = store.loadGlobalDeviceBanMarker()
+                ?: throw AssertionError("Initial marker missing.")
+            store.markGlobalDeviceBan(serverUrl, fingerprint)
+            val newerMarker = store.loadGlobalDeviceBanMarker()
+                ?: throw AssertionError("Replacement marker missing.")
+            assertFalse(firstMarker.markerId == newerMarker.markerId)
+
+            assertThrows(GlobalDeviceBanMarkerMismatchException::class.java) {
+                runBlocking {
+                    store.saveBindingAfterGlobalBanRecovery(
+                        binding("document-stale-recovery"),
+                        firstMarker,
+                    )
+                }
+            }
+            assertEquals(newerMarker, store.loadGlobalDeviceBanMarker())
+            assertTrue(store.loadBindings().single().isGlobalBanRevoked)
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }

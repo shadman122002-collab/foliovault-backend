@@ -27,6 +27,8 @@ import java.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
@@ -93,6 +95,7 @@ class VaultRepository(
     private val keyManager: DeviceSigningBackend,
     private val tokenVault: InMemoryTokenVault,
 ) {
+    private val globalDeviceBanMutex = Mutex()
     private val moshi = Moshi.Builder()
         .addLast(KotlinJsonAdapterFactory())
         .build()
@@ -264,22 +267,86 @@ class VaultRepository(
 
     private suspend fun persistGlobalDeviceBan(serverUrl: String, keyFingerprint: String): VaultResult<Unit> =
         withContext(Dispatchers.IO) {
-            // Revoke every in-memory Recipient token before persistence. Even if
-            // DataStore fails, this process must not continue using a token after
-            // the server has confirmed an installation-wide ban.
-            tokenVault.clearRecipientTokens()
-            try {
-                bindingStore.markGlobalDeviceBan(serverUrl, keyFingerprint)
-                VaultResult.Success(Unit)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                VaultResult.Failure(
-                    "GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED",
-                    error.message ?: "The installation-wide restriction could not be persisted. Access remains blocked in this process; retry local storage.",
-                )
+            globalDeviceBanMutex.withLock {
+                // Revoke every in-memory Recipient token before persistence. Token
+                // publication uses this same mutex, so an older successful renewal
+                // cannot reinsert a token after the durable ban transaction commits.
+                tokenVault.clearRecipientTokens()
+                try {
+                    val normalizedUrl = serverUrl.trim().trimEnd('/')
+                    val normalizedFingerprint = keyFingerprint.trim().uppercase()
+                    val existing = bindingStore.loadGlobalDeviceBanMarker()
+                    if (
+                        existing != null &&
+                        (
+                            existing.serverUrl != normalizedUrl ||
+                                existing.keyFingerprint != normalizedFingerprint
+                        )
+                    ) {
+                        return@withLock VaultResult.Failure(
+                            "GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED",
+                            "A different installation-wide server/key restriction is already persisted. It will not be overwritten; restore the original server and signing identity.",
+                        )
+                    }
+                    bindingStore.markGlobalDeviceBan(normalizedUrl, normalizedFingerprint)
+                    VaultResult.Success(Unit)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    VaultResult.Failure(
+                        "GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED",
+                        error.message ?: "The installation-wide restriction could not be persisted. Access remains blocked in this process; retry local storage.",
+                    )
+                }
             }
         }
+
+    /**
+     * All operations that can expose Recipient data or publish an access token
+     * pass through this gate. Marker writes take the same mutex. If a ban is
+     * already durable, every grant on this installation is blocked regardless
+     * of the binding's document or server origin.
+     */
+    private suspend fun <T> withRecipientAccessGate(
+        binding: PersistedDeviceBinding,
+        action: () -> VaultResult<T>,
+    ): VaultResult<T> = globalDeviceBanMutex.withLock {
+        val marker = try {
+            bindingStore.loadGlobalDeviceBanMarker()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            tokenVault.clearRecipientTokens()
+            return@withLock VaultResult.Failure(
+                "GLOBAL_DEVICE_BAN_MARKER_UNAVAILABLE",
+                error.message ?: "The installation-wide restriction marker cannot be verified. Access remains blocked.",
+            )
+        }
+        if (marker != null) {
+            tokenVault.clearRecipientTokens()
+            val identityMatches =
+                marker.serverUrl == binding.serverUrl.trim().trimEnd('/') &&
+                    marker.keyFingerprint.equals(binding.keyFingerprint, ignoreCase = true)
+            return@withLock VaultResult.Failure(
+                "DEVICE_POLICY_BANNED",
+                if (identityMatches) {
+                    "The installation-wide device restriction is active for this signing identity."
+                } else {
+                    "An installation-wide device restriction is active for a different server or signing identity. No Recipient access is allowed."
+                },
+            )
+        }
+        action()
+    }
+
+    internal suspend fun publishRecipientTokenIfAllowed(
+        binding: PersistedDeviceBinding,
+        accessToken: String,
+        expiresAtEpochSeconds: Long,
+    ): VaultResult<Unit> = withRecipientAccessGate(binding) {
+        tokenVault.setRecipientToken(binding.deviceId, accessToken, expiresAtEpochSeconds)
+        VaultResult.Success(Unit)
+    }
 
     /**
      * Every authenticated Recipient endpoint can surface a server-side Global
@@ -297,13 +364,18 @@ class VaultRepository(
         }
     }
 
-    private suspend fun <T> safeRecipientApiCall(
+    internal suspend fun <T> safeRecipientApiCall(
         binding: PersistedDeviceBinding,
         block: suspend () -> Response<T>,
     ): VaultResult<T> {
+        val preflight = withRecipientAccessGate(binding) {
+            VaultResult.Success(Unit)
+        }
+        if (preflight is VaultResult.Failure) return preflight
+
         return when (val result = safeApiCall(block)) {
             is VaultResult.Failure -> persistGlobalBanOnRecipientFailure(binding, result)
-            is VaultResult.Success -> result
+            is VaultResult.Success -> withRecipientAccessGate(binding) { result }
         }
     }
 
@@ -1240,7 +1312,8 @@ class VaultRepository(
                     if (body.globalBanRecoveryPending) {
                         // Make the restriction durable before saving the pending
                         // grant. No token from the activation response is retained.
-                        bindingStore.markGlobalDeviceBan(normalizedUrl, body.keyFingerprint)
+                        val markerResult = persistGlobalDeviceBan(normalizedUrl, body.keyFingerprint)
+                        if (markerResult is VaultResult.Failure) return@withContext markerResult
                         bindingStore.saveBinding(binding)
                         if (pendingAttestation != null) bindingStore.clearPendingDeviceAttestation()
                         return@withContext completeGlobalBanRecovery(binding)
@@ -1257,7 +1330,12 @@ class VaultRepository(
                         bindingStore.saveBinding(binding)
                     }
                     if (pendingAttestation != null) bindingStore.clearPendingDeviceAttestation()
-                    tokenVault.setRecipientToken(body.deviceId, body.accessToken, expEpoch)
+                    val tokenPublication = publishRecipientTokenIfAllowed(
+                        binding,
+                        body.accessToken,
+                        expEpoch,
+                    )
+                    if (tokenPublication is VaultResult.Failure) return@withContext tokenPublication
                     VaultResult.Success(binding)
                 } catch (cancelled: CancellationException) {
                     tokenVault.clearRecipientToken(body.deviceId)
@@ -1294,6 +1372,12 @@ class VaultRepository(
         binding: PersistedDeviceBinding,
         completeGlobalBanRecovery: Boolean = false,
     ): VaultResult<PersistedDeviceBinding> = withContext(Dispatchers.IO) {
+        if (!completeGlobalBanRecovery) {
+            val preflight = withRecipientAccessGate(binding) {
+                VaultResult.Success(Unit)
+            }
+            if (preflight is VaultResult.Failure) return@withContext preflight
+        }
         val api = buildApi(binding.serverUrl)
         val challengeResult = safeApiCall {
             api.createChallenge(
@@ -1396,11 +1480,12 @@ class VaultRepository(
 
                     // Never publish the returned token to RAM before the encrypted
                     // binding is safely saved (and, during recovery, the marker cleared).
-                    tokenVault.setRecipientToken(
-                        binding.deviceId,
+                    val tokenPublication = publishRecipientTokenIfAllowed(
+                        binding,
                         data.accessToken,
                         parseIsoEpochSeconds(data.tokenExpiresAt),
                     )
+                    if (tokenPublication is VaultResult.Failure) return@withContext tokenPublication
                     VaultResult.Success(updated)
                 } catch (cancelled: CancellationException) {
                     tokenVault.clearRecipientToken(binding.deviceId)
@@ -1551,6 +1636,10 @@ class VaultRepository(
         pageNumber: Int,
         retriedAfterRefresh: Boolean = false,
     ): VaultResult<Bitmap> = withContext(Dispatchers.IO) {
+        val preflight = withRecipientAccessGate(binding) {
+            VaultResult.Success(Unit)
+        }
+        if (preflight is VaultResult.Failure) return@withContext preflight
         val tokenRes = ensureValidRecipientToken(binding)
         if (tokenRes is VaultResult.Failure) return@withContext tokenRes
 
@@ -1615,14 +1704,16 @@ class VaultRepository(
                     }
                     err
                 } else {
-                    val rawBytes = resp.body?.bytes()
-                        ?: return@use VaultResult.Failure("EMPTY_IMAGE", "Page image response was empty.")
-                    try {
-                        val bitmap = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size)
-                            ?: return@use VaultResult.Failure("DECODE_ERROR", "Unable to render protected page image.")
-                        VaultResult.Success(bitmap)
-                    } finally {
-                        rawBytes.fill(0)
+                    withRecipientAccessGate(binding) {
+                        val rawBytes = resp.body?.bytes()
+                            ?: return@withRecipientAccessGate VaultResult.Failure("EMPTY_IMAGE", "Page image response was empty.")
+                        try {
+                            val bitmap = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size)
+                                ?: return@withRecipientAccessGate VaultResult.Failure("DECODE_ERROR", "Unable to render protected page image.")
+                            VaultResult.Success(bitmap)
+                        } finally {
+                            rawBytes.fill(0)
+                        }
                     }
                 }
             }
