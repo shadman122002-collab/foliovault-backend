@@ -1424,3 +1424,13 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Read-only only: no migrations/DDL/writes, deploys, service updates, secret values, storage actions or merges were performed.
 - New BLOCKED gates: FV-PROD-MIGRATION-001, FV-STAGING-MIGRATION-001, FV-RENDER-REPO-001, FV-RENDER-STAGING-001. Do not attempt deploy/migration or weaken data guards. WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
 
+
+
+## 19 December 2026 — legacy RecipientGrant preservation analysis
+
+- Read-only schema/aggregate comparison found old production RecipientGrant is a distinct per-recipient identity. Current WS1 ORM omits it and uses one recipient_label per Document plus one active DeviceBinding per document.
+- Production aggregate: 9 active grant rows across 6 documents, maximum 2 grants/document; 6 grant rows are on documents with multiple grants. Six device bindings across six documents (4 active, 2 revoked). There are 8 activation codes (6 consumed, 2 invalidated), 8 used/expired challenges, 47 nonces and 25 expired Owner sessions (10 revoked).
+- A naïve migration would collapse recipient identities. Current 0016 guard must remain; add a reviewed lossless grant/archive and chat/activation ownership map before any schema conversion.
+- New blocker FV-LEGACY-GRANT-MAP-001 recorded. Only aggregate counts and schema metadata used; no row payloads/PII/secret values queried, no writes or migration.
+- Current PR docs head before this update was 465113e21bdd198fa371c85d7359930765be88bd; application/test source remains f2e49a0bb28c49c2eeabc1514bdcad11971a0143. WS1 IN_PROGRESS / NOT COMPLETE.
+
