@@ -1525,3 +1525,11 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Runs #566–#610 are 45 consecutive runner-allocation failures. Current source remains IMPLEMENTED_UNVERIFIED. Last full project pass #542 is older source.
 - PR #8 remains Open / Draft / Unmerged. WS1 IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED. No DB write/migration, deploy, merge, secret/storage change or release signing occurred.
 
+
+## 19 December 2026 — Owner MFA 0019 and access-history 0018 migration hardening
+- Migration 0019 validates OwnerCredential base/MFA schema, OwnerSession revocation type and recovery-code schema/data before DDL. It rejects orphan/duplicate recovery state, reconciles FK to owner_credentials.id CASCADE and exact unique/supporting indexes, preserves rows and revokes pre-MFA sessions. Regression tests cover repair, cascade, schema/type/nullability and integrity failures. Exact 0019 source/test head: 8dc74927747d3cfb5d2120782117d79e1ca099f7; #617 / 50460236236 pre-runner.
+- Migration 0018 validates access_events PK/types/sizes/nullability before ALTER and reconciles created_at index by exact name/columns/uniqueness. Added regression for malformed schema, wrong PK, wrong optional type, row preservation and wrong index repair. Copied-source SQLite/Alembic harness: 8 passed. Exact overall source/test head: 0675724f38cffbb48dd8de6f06c9cd979ce27dbc.
+- Main Validation #618 / 50463467547 and #619 / 50463644868 ended before runner allocation; exact-head #619 had Android/backend/PostgreSQL18 runner_id=0 / zero steps; Android security-runtime skipped. No project test executed.
+- Runs #566–#619 are 54 consecutive runner-allocation failures. All new source remains IMPLEMENTED_UNVERIFIED; last complete project pass #542 is older source.
+- PR #8 remains Open / Draft / Unmerged. WS1 IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED. No live database migration/write, deployment, secrets/storage change, merge or release signing occurred.
+
