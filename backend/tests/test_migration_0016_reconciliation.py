@@ -397,7 +397,7 @@ def test_legacy_lineage_bridge_executes_on_postgresql():
             connection.execute(
                 sa.text(
                     "INSERT INTO activation_codes (id, document_id, grant_id, required_key_fingerprint) "
-                    "VALUES ('activation-1', 'document-1', NULL, '0123456789ABCDEF')
+                    "VALUES ('activation-1', 'document-1', NULL, '0123456789ABCDEF')"
                 )
             )
             connection.execute(
