@@ -539,7 +539,7 @@ def test_ensure_foreign_key_reconciles_referred_column_and_ondelete(
         assert foreign_keys[0]["referred_table"] == "parent"
         assert foreign_keys[0]["referred_columns"] == ["id"]
         assert (foreign_keys[0].get("options") or {}).get("ondelete", "").upper() == "CASCADE"
-        with engine.connect() as connection:
+        with engine.begin() as connection:
             child_count = connection.execute(
                 sa.text("SELECT COUNT(*) FROM child")
             ).scalar_one()
@@ -548,6 +548,10 @@ def test_ensure_foreign_key_reconciles_referred_column_and_ondelete(
                 assert connection.execute(
                     sa.text("SELECT parent_ref FROM child WHERE id='child-id'")
                 ).scalar_one() == "parent-id"
+                connection.execute(sa.text("DELETE FROM parent WHERE id='parent-id'"))
+                assert connection.execute(
+                    sa.text("SELECT COUNT(*) FROM child")
+                ).scalar_one() == 0
     finally:
         engine.dispose()
 
