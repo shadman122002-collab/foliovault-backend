@@ -98,7 +98,7 @@ class Document(Base):
     recipient_banned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     recipient_ban_reason: Mapped[str | None] = mapped_column(String(240), nullable=True)
     # Keeps a globally banned document bound to the exact key that must recover it.
-    global_ban_recovery_fingerprint: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    global_ban_recovery_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     activation_codes: Mapped[list["ActivationCode"]] = relationship(
@@ -120,7 +120,7 @@ class ActivationCode(Base):
     code_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     activation_ref: Mapped[str] = mapped_column(String(24), nullable=False, unique=True)
     # Recovery codes are single-use and tied to the pre-ban signing-key identity.
-    required_key_fingerprint: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    required_key_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
     is_consumed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_invalidated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -172,7 +172,7 @@ class DeviceBinding(Base):
     )
     activation_ref: Mapped[str] = mapped_column(String(24), nullable=False)
     public_key_spki_b64: Mapped[str] = mapped_column(Text, nullable=False)
-    key_fingerprint: Mapped[str] = mapped_column(String(32), nullable=False)
+    key_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
     key_algorithm: Mapped[str] = mapped_column(String(48), nullable=False)
     key_security_level: Mapped[str] = mapped_column(String(24), nullable=False, default="UNKNOWN")
     device_label: Mapped[str] = mapped_column(String(120), nullable=False)
@@ -376,7 +376,7 @@ class GlobalDeviceBan(Base):
     __tablename__ = "global_device_bans"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    key_fingerprint: Mapped[str] = mapped_column(String(32), nullable=False, unique=True, index=True)
+    key_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
     reason: Mapped[str] = mapped_column(String(240), nullable=False, default="Owner security policy")
     banned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     unbanned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -415,7 +415,7 @@ class SecurityAuditEvent(Base):
     event_type: Mapped[str] = mapped_column(String(48), nullable=False)
     subject_type: Mapped[str] = mapped_column(String(24), nullable=False)
     subject_id: Mapped[str] = mapped_column(String(36), nullable=False)
-    key_fingerprint: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    key_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
     reason: Mapped[str] = mapped_column(String(240), nullable=False)
     owner_session_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("owner_sessions.id", ondelete="SET NULL"), nullable=True
