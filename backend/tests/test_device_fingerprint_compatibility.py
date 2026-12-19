@@ -72,3 +72,33 @@ def test_global_ban_lookup_includes_exact_legacy_and_current_aliases():
 
     assert error.value.status_code == 403
     assert error.value.detail["code"] == "DEVICE_POLICY_BANNED"
+
+from types import SimpleNamespace
+
+from app.main import _is_pending_global_ban_recovery
+
+
+def test_pending_global_ban_recovery_requires_binding_document_and_activation_to_match_spki():
+    key = ec.generate_private_key(ec.SECP256R1())
+    spki = key.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
+    spki_b64 = base64.b64encode(spki).decode("ascii")
+    current, legacy = device_key_fingerprint_aliases(spki_b64)
+
+    device = SimpleNamespace(
+        public_key_spki_b64=spki_b64,
+        key_fingerprint=legacy,
+        is_revoked=True,
+        is_global_ban_recovery_pending=True,
+    )
+    document = SimpleNamespace(id="document-1", global_ban_recovery_fingerprint=current)
+    activation = SimpleNamespace(
+        document_id="document-1",
+        required_key_fingerprint=legacy,
+        is_consumed=True,
+        is_invalidated=False,
+    )
+
+    assert _is_pending_global_ban_recovery(device, document, activation) is True
+
+    device.key_fingerprint = "F" * 16
+    assert _is_pending_global_ban_recovery(device, document, activation) is False
