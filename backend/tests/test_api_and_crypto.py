@@ -47,6 +47,7 @@ from app.source_blob_cleanup import (  # noqa: E402
     process_source_blob_cleanup,
     record_managed_storage_write,
 )
+from app.security import enforce_device_request_freshness  # noqa: E402
 from app.models import (  # noqa: E402
     AccessEvent,
     ActivationCode,
@@ -4311,3 +4312,53 @@ def test_verify_owner_secret_fails_closed_on_argon2_verification_error(monkeypat
 
     monkeypatch.setattr("app.crypto._ARGON2.verify", reject_corrupt_hash)
     assert verify_owner_secret("candidate", "$argon2id$v=19$corrupt") is False
+
+
+def test_device_request_freshness_is_rechecked_after_policy_lock_wait():
+    from fastapi import HTTPException
+
+    now = datetime(2026, 12, 19, 10, 0, tzinfo=timezone.utc)
+    approved_until = now + timedelta(hours=24)
+    expires_at = int((now + timedelta(minutes=5)).timestamp())
+
+    # A normal request remains valid at the point the nonce would be consumed.
+    enforce_device_request_freshness(
+        request_timestamp=int(now.timestamp()),
+        token_expires_at=expires_at,
+        approved_until=approved_until,
+        now=now + timedelta(seconds=10),
+        request_window_seconds=60,
+    )
+
+    # A request that waited on a database lock beyond its signed timestamp window is denied.
+    with pytest.raises(HTTPException) as stale_timestamp:
+        enforce_device_request_freshness(
+            request_timestamp=int(now.timestamp()),
+            token_expires_at=expires_at,
+            approved_until=approved_until,
+            now=now + timedelta(seconds=61),
+            request_window_seconds=60,
+        )
+    assert stale_timestamp.value.detail["code"] == "REQUEST_TIMESTAMP_EXPIRED"
+
+    # Token expiry during a lock wait is checked again, even with a wide request window.
+    with pytest.raises(HTTPException) as stale_token:
+        enforce_device_request_freshness(
+            request_timestamp=int(now.timestamp()),
+            token_expires_at=int((now + timedelta(seconds=30)).timestamp()),
+            approved_until=approved_until,
+            now=now + timedelta(seconds=31),
+            request_window_seconds=120,
+        )
+    assert stale_token.value.detail["code"] == "TOKEN_EXPIRED"
+
+    # The Owner-approved access window is also rechecked at nonce-consumption time.
+    with pytest.raises(HTTPException) as stale_grant:
+        enforce_device_request_freshness(
+            request_timestamp=int(now.timestamp()),
+            token_expires_at=expires_at,
+            approved_until=now + timedelta(seconds=20),
+            now=now + timedelta(seconds=21),
+            request_window_seconds=120,
+        )
+    assert stale_grant.value.detail["code"] == "TOKEN_EXPIRED"

@@ -283,6 +283,29 @@ def _cleanup_expired_nonces_bounded(db: Session, now: datetime) -> None:
         db.execute(delete(UsedRequestNonce).where(UsedRequestNonce.id.in_(stale_ids)))
 
 
+def enforce_device_request_freshness(
+    *,
+    request_timestamp: int,
+    token_expires_at: int,
+    approved_until: datetime,
+    now: datetime,
+    request_window_seconds: int,
+) -> None:
+    """Recheck request, token, and grant expiry immediately before nonce consumption."""
+    current = ensure_utc(now)
+    current_timestamp = int(current.timestamp())
+    if abs(current_timestamp - request_timestamp) > request_window_seconds:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "REQUEST_TIMESTAMP_EXPIRED", "message": "Request timestamp is outside the allowed window."},
+        )
+    if token_expires_at <= current_timestamp or current >= ensure_utc(approved_until):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "TOKEN_EXPIRED", "message": "Access token or Owner-approved access window has expired."},
+        )
+
+
 def require_authorized_device_with_pop(
     request: Request,
     authorization: str | None = Header(default=None),
@@ -404,15 +427,6 @@ def require_authorized_device_with_pop(
         if device.access_expires_at is not None
         else ensure_utc(device.created_at) + timedelta(seconds=settings.TOKEN_TTL_SECONDS)
     )
-    if now >= approved_until:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={
-                "code": "TOKEN_EXPIRED",
-                "message": "The approved 24-hour access window has ended. Renew via device key and obtain Owner approval if required.",
-            },
-        )
-
     canonical_payload = build_canonical_request_payload(
         method=request.method,
         path=request.url.path,
@@ -428,11 +442,22 @@ def require_authorized_device_with_pop(
             detail={"code": "INVALID_REQUEST_PROOF", "message": "Device cryptographic request proof failed."},
         )
 
+    # Database policy locks and signature verification can consume time. Recheck
+    # all time-bounded authorization immediately before atomically consuming the
+    # nonce so a request cannot wait out its timestamp/token/grant expiry.
+    authorization_time = datetime.now(timezone.utc)
+    enforce_device_request_freshness(
+        request_timestamp=req_ts,
+        token_expires_at=int(claims["exp"]),
+        approved_until=approved_until,
+        now=authorization_time,
+        request_window_seconds=settings.REQUEST_POP_WINDOW_SECONDS,
+    )
     consumed = _consume_request_nonce_atomically(
         db=db,
         device_id=device.id,
         nonce=x_request_nonce,
-        now=now,
+        now=authorization_time,
         ttl_seconds=settings.REQUEST_NONCE_TTL_SECONDS,
     )
     if not consumed:
@@ -442,9 +467,9 @@ def require_authorized_device_with_pop(
             detail={"code": "REQUEST_REPLAY_DETECTED", "message": "Request nonce was already consumed."},
         )
 
-    device.last_seen_at = now
+    device.last_seen_at = authorization_time
     if secrets.randbelow(16) == 0:
-        _cleanup_expired_nonces_bounded(db, now)
+        _cleanup_expired_nonces_bounded(db, authorization_time)
     db.commit()
 
     return AuthorizedDeviceContext(
