@@ -1499,3 +1499,17 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Runs #566–#599 are 34 consecutive runner allocation failures. Current source remains IMPLEMENTED_UNVERIFIED.
 - WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. No migration/SQL write, deployment, staging/production mutation, merge, secret/storage operation or release signing occurred.
 
+
+
+## 19 December 2026 — Android attestation migration 0020 hardened; CI #600–#605
+
+- Migration 0020 validates existing device_attestation_challenges schema (required columns, id-only PK, identifier/hash string widths, Boolean consumed flag, DateTime fields and non-PK NOT NULL), verifies activation-code FK target plus ON DELETE CASCADE, repairs missing/wrong FK and unique challenge-hash constraints, rejects duplicate hashes/orphan references, and validates existing attestation status values against LEGACY_TRUSTED / VERIFIED_TEE / VERIFIED_STRONGBOX.
+- Existing challenge schema and integrity checks now run before adding the DeviceBinding status column or other attestation DDL. This is fail-fast; no challenge rows are rewritten or discarded.
+- Regression tests cover fresh and pre-existing/idempotent schema, missing or incorrect FK/unique constraints, challenge-row preservation and cascade, invalid statuses, incomplete table, duplicate hashes, orphan references and incompatible column types.
+- Exact application/test head: 29167c3033b0538b81aa69ab311f4b112d2a2293.
+- Isolated copied-source in-memory SQLite/Alembic harness: 10 passed (Python 3.13.5 / pytest 9.0.2 / Alembic 1.18.4 / SQLAlchemy 2.0.50). Not the repository test module, Python 3.11 project CI or PostgreSQL/Neon rehearsal.
+- Main Validation #600 / 50457394589 through #605 / 50458102036 all ended pre-runner. Exact-head #605: Android, backend and PostgreSQL18 jobs runner_id=0 / zero steps; Android security runtime skipped. No compile, tests, Docker or migration command ran.
+- Runs #566–#605 are 40 consecutive runner-allocation failures. Latest migration source/test remains IMPLEMENTED_UNVERIFIED. Last full project pass #542 is older source.
+- PR #8 remains Open / Draft / Unmerged. WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. Live Neon migration/legacy grant mapping, staging 0015 rehearsal/Render lineage and other WS1 blockers remain open.
+- No DB migration/write, deploy, configuration/secret/storage mutation, merge, production action or release signing occurred.
+
