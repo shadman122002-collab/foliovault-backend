@@ -55,30 +55,31 @@ class FolioVaultCryptographyInstrumentedTest {
                 return
             }
             assertTrue("The attestation chain must contain a leaf and issuer.", attested.certificateChainB64.size in 2..8)
-            val attestationSecurityLevel = extractAndroidAttestationSecurityLevel(extension!!)
-            val expectedAttestationLevel = when (attested.deviceKey.securityLevel.apiValue) {
-                "SOFTWARE" -> 0
-                "TEE" -> 1
-                "STRONGBOX" -> 2
-                else -> error("Unknown Android Keystore security level cannot establish attestation provenance.")
-            }
-            assertEquals(
-                "The certificate's attestationSecurityLevel must agree with Android Keystore KeyInfo.",
-                expectedAttestationLevel,
-                attestationSecurityLevel,
-            )
-            if (!isEmulator) {
-                assertTrue(
-                    "Production activation accepts only hardware-backed key security levels.",
-                    attested.deviceKey.securityLevel.apiValue in setOf("TEE", "STRONGBOX"),
-                )
-            }
-
             val leafBytes = Base64.decode(attested.certificateChainB64.first(), Base64.DEFAULT)
             val leaf = CertificateFactory.getInstance("X.509")
                 .generateCertificate(ByteArrayInputStream(leafBytes)) as X509Certificate
             val extension = leaf.getExtensionValue(ANDROID_KEY_ATTESTATION_EXTENSION_OID)
             assertNotNull("Leaf certificate must contain the Android Key Attestation extension.", extension)
+            val attestationSecurityLevel = extractAndroidAttestationSecurityLevel(extension!!)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val expectedAttestationLevel = when (attested.deviceKey.securityLevel.apiValue) {
+                    "SOFTWARE" -> 0
+                    "TEE" -> 1
+                    "STRONGBOX" -> 2
+                    else -> error("Unknown Android Keystore security level cannot establish attestation provenance.")
+                }
+                assertEquals(
+                    "The certificate's attestationSecurityLevel must agree with Android Keystore KeyInfo.",
+                    expectedAttestationLevel,
+                    attestationSecurityLevel,
+                )
+            }
+            if (!isEmulator) {
+                assertTrue(
+                    "Production attestation must be rooted in hardware security.",
+                    attestationSecurityLevel in setOf(1, 2),
+                )
+            }
             assertArrayEquals(
                 "The attestationChallenge field must exactly equal the server challenge.",
                 challenge,
