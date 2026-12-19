@@ -106,6 +106,8 @@ def _active_device_count(db: Session, document_id: str) -> int:
             # The dashboard must not count a malformed identity as an
             # authorized device. Protected API routes independently fail closed.
             continue
+        if (device.key_fingerprint or "").strip().upper() not in aliases:
+            continue
         if not aliases.intersection(active_bans):
             count += 1
     return count
@@ -222,6 +224,8 @@ def list_owner_folders(
         try:
             aliases = set(device_key_fingerprint_aliases(device.public_key_spki_b64))
         except (TypeError, ValueError):
+            continue
+        if (device.key_fingerprint or "").strip().upper() not in aliases:
             continue
         if not aliases.intersection(active_bans):
             active_devices.append(device)
