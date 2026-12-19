@@ -151,7 +151,7 @@ def test_device_policy_ban_dependency_rejects_banned_fingerprint():
             return "ban-row"
 
     try:
-        ensure_device_not_banned(FakeDb(), "A1B2C3D4E5F60718293A4B5C6D7E8F90")
+        ensure_device_not_banned(FakeDb(), "A1B2C3D4E5F60718")
     except HTTPException as exc:
         assert exc.status_code == 403
         assert exc.detail["code"] == "DEVICE_POLICY_BANNED"
