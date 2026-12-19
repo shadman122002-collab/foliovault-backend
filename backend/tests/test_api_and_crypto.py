@@ -2132,11 +2132,11 @@ def test_global_device_ban_blocks_other_document_grants_and_activation_until_unb
     with TestClient(app) as client:
         owner_token = _owner_login(client)
         private_key, public_key = _generate_ec_keypair()
-        first_doc, first_device, _ = _activate_document_with_key(
-            client, owner_token, public_key, "Shared handset — primary"
+        first_doc, first_device, first_token = _activate_document_with_key(
+            client, owner_token, public_key, "Shared handset - primary"
         )
-        second_doc, second_device, _ = _activate_document_with_key(
-            client, owner_token, public_key, "Shared handset — secondary"
+        second_doc, second_device, second_token = _activate_document_with_key(
+            client, owner_token, public_key, "Shared handset - secondary"
         )
         owner_headers = {"Authorization": f"Bearer {owner_token}"}
 
@@ -2146,6 +2146,29 @@ def test_global_device_ban_blocks_other_document_grants_and_activation_until_unb
         )
         assert banned.status_code == 200, banned.text
         assert banned.json()["status"] == "global_device_banned"
+
+        # An already-issued token for another document on the same physical key
+        # must receive the installation-wide policy response on every protected
+        # Recipient route, including PDF, chat and preparation surfaces.
+        protected_requests = [
+            ("GET", f"/api/v1/documents/{second_doc}", None),
+            ("GET", f"/api/v1/documents/{second_doc}/pages/1", None),
+            ("GET", f"/api/v1/documents/{second_doc}/chat", None),
+            ("POST", f"/api/v1/documents/{second_doc}/chat/requests", {"initial_message": "Hello"}),
+            ("GET", f"/api/v1/documents/{second_doc}/preparation", None),
+            ("POST", f"/api/v1/documents/{second_doc}/preparation/retry", None),
+        ]
+        for method, path, body in protected_requests:
+            headers = _sign_pop_headers(
+                private_key,
+                second_device,
+                second_token,
+                method,
+                path,
+            )
+            response = client.request(method, path, headers=headers, json=body)
+            assert response.status_code == 403, (method, path, response.text)
+            assert response.json()["detail"]["code"] == "DEVICE_POLICY_BANNED", (method, path, response.text)
 
         challenge = client.post(
             "/api/v1/auth/challenge",
