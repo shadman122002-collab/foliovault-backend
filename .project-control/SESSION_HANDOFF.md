@@ -1453,3 +1453,16 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Clarified in-memory SlowAPI cold-start reset and that managed bot/challenge provider integration remains unconfigured.
 - SECURITY.md commit: f3bec2c2e3ded339da260bd51c2165fe09dc7a3f. This is documentation only; no runtime validation was run. WS1 remains IN_PROGRESS / NOT COMPLETE.
 
+
+
+## 19 December 2026 — Android attestation DER-field and leaf-key binding; CI #592–#594
+
+- Android attestation instrumentation no longer scans raw extension bytes for the challenge. A strict DER parser reads the fifth KeyDescription attestationChallenge OCTET STRING (32-byte exact match) and the second attestationSecurityLevel ENUMERATED. A decoy test places the same bytes in uniqueId to prove raw substring matching is unsafe.
+- Added leaf certificate SPKI-to-Keystore SPKI identity equality, API31+ KeyInfo/certificate security-level consistency, physical TEE/StrongBox cert-level checks and malformed DER/wrong-order negative tests; prior recovery, signing and alias replacement tests remain.
+- Exact app/test head: 8c460ff2a752c3bcb0c0917715ab90444256e669.
+- Local copied-source Kotlin DER harness: 6 passed using kotlinc 1.9.0 / JRE 21.0.12. This is not an Android module compile/instrumentation pass.
+- Main Validation #592 / 50455500271, #593 / 50455658190 and #594 / 50455767570 each failed before runner allocation: Android, SQLite/Docker and PostgreSQL18 jobs all runner_id=0 / zero steps; Android security-runtime skipped. No tests/build/lint ran. Runs #566–#594 are 29 consecutive runnerless attempts.
+- PR #8 remains Open / Draft / Unmerged against unchanged main. WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
+- Actual Android applicationId remains com.aistudio.foliovault.x7m4k9; production package ownership and release signer identity remain BLOCKED. FV-BOT-001 and database/Render migration blockers remain open.
+- No production/staging mutation, DB write/migration, secret/storage operation, key generation/signing, deploy or merge occurred.
+
