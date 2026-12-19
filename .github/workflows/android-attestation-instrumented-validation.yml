@@ -87,8 +87,7 @@ jobs:
             mkdir -p app/build
             adb devices -l | tee app/build/android-attestation-adb-devices.txt
             adb shell getprop ro.build.version.sdk | tee app/build/android-attestation-api-level.txt
-            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class=com.example.FolioVaultCryptographyInstrumentedTest
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.FolioVaultCryptographyInstrumentedTest
 
       - name: Print focused instrumented test report
         if: always()
