@@ -5446,3 +5446,30 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Keep the current PR Open / Draft / Unmerged. Do not deploy against the current production DB, bypass legacy-data guards, perform DDL/SQL writes, modify Render source settings, or read/change/provision secrets without explicit authorization.
 - WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. No release claim is made.
 
+
+
+## 19 December 2026 — legacy RecipientGrant data-preservation mapping assessment (read-only)
+
+### Old and current data model comparison
+
+- Old production schema contains RecipientGrant as a first-class entity: id, document_id, recipient_label, is_revoked, revoked_at and created_at. ActivationCode and DeviceBinding each hold a required grant_id foreign key. The old partial unique index permits one active DeviceBinding per grant.
+- Current WS1 source does not define an ORM RecipientGrant. Document instead contains one recipient_label. Current DeviceBinding no longer contains grant_id and has a unique partial index on document_id, enforcing at most one active DeviceBinding per document. This is an intentional semantic/schema change, not a column-only upgrade.
+- Read-only production aggregates: 9 grant rows across 6 documents; maximum 2 grants on one document; 6 grant rows belong to multi-grant documents; all 9 grant rows currently show is_revoked=false. Six DeviceBinding rows across six documents (4 active, 2 revoked), maximum one per document. Eight activation-code rows (6 consumed and 2 invalidated; all expired at query time); eight authentication challenges (all used and expired); 47 used request nonces. Twenty-five Owner session rows, 10 revoked and all expired at query time.
+- The existing current Document.recipient_label field cannot encode all nine active RecipientGrant identities/labels, especially where a document has two live grants. A naïve backfill to one recipient label per document would collapse authorization identities and lose recipient audit/access semantics.
+- Current 0016_schema_bridge intentionally refuses non-empty legacy tables and does not itself supply a grant-identity conversion. Its guard is correct to retain unless a separate, reviewed compatibility/data migration exists.
+
+### Required migration design before touching production
+
+- Preserve each legacy grant ID, document association, recipient label, revoked state and timestamps, either in a compatibility model/table or a documented lossless archive with stable links from the modern model.
+- Define which existing binding/code belongs to each grant and preserve that association. Current production shows 6 bindings for 9 grants, so do not assume one binding/code per grant.
+- Resolve documents with multiple active grants without silently merging recipients: explicitly decide whether multiple grants remain supported, whether a staged migration requires a deliberate Owner-reviewed choice, or whether a compatibility path preserves access while moving the live product to one-recipient semantics.
+- Remap chat conversation and moderation references, whose old grant_id points to RecipientGrant but whose new model uses grant_id as a DeviceBinding ID. Validate all foreign-key targets and retain message/request history.
+- Map renewal-request state, session expiry/revocation, consumed/invalidated activation codes, used/expired challenges and replay nonces. Preserve non-authorizing history and ensure no expired/old grant becomes live again.
+- Run an isolated full migration rehearsal on an authorized restored branch; compare before/after identity and authorization invariants; prove data counts/references; test rollback/recovery via snapshot; only then prepare a reviewed production maintenance plan.
+
+### Read-only boundaries and result
+
+- Only column/index/FK metadata and aggregate counts were inspected. No RecipientGrant labels, grant IDs, activation code hashes, public-key values, nonce values, session token hashes, plaintext or secret values were queried.
+- No SQL write, DDL, migration, deployment, Render configuration change or storage action was performed.
+- Added FV-LEGACY-GRANT-MAP-001 as BLOCKED. Current production upgrade remains BLOCKED by both divergent Alembic history and the non-empty legacy identity/security-state mapping requirement.
+
