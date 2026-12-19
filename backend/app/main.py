@@ -273,6 +273,12 @@ class _OwnerUploadBodyLimitMiddleware:
         response = JSONResponse(
             status_code=status_code,
             content={"detail": {"code": code, "message": message}},
+            headers={
+                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                "Pragma": "no-cache",
+                "Expires": "0",
+                "X-Content-Type-Options": "nosniff",
+            },
         )
         await response(scope, receive, send)
 

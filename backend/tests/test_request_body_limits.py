@@ -51,6 +51,9 @@ def test_activation_body_stream_limit_rejects_chunked_payload_before_downstream(
     )
     start = next(x for x in sent if x["type"] == "http.response.start")
     assert start["status"] == 413
+    response_headers = dict(start["headers"])
+    assert response_headers[b"cache-control"].startswith(b"no-store")
+    assert response_headers[b"x-content-type-options"] == b"nosniff"
     assert downstream_called is False
 
 
@@ -62,6 +65,9 @@ def test_challenge_content_length_limit_rejects_before_reading_body():
     )
     start = next(x for x in sent if x["type"] == "http.response.start")
     assert start["status"] == 413
+    response_headers = dict(start["headers"])
+    assert response_headers[b"cache-control"].startswith(b"no-store")
+    assert response_headers[b"x-content-type-options"] == b"nosniff"
     assert downstream_called is False
 
 

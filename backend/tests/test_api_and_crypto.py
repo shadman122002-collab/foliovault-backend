@@ -4601,6 +4601,7 @@ def test_activation_and_challenge_body_limits_apply_before_json_parsing():
         )
         assert oversized_activation.status_code == 413
         assert oversized_activation.json()["detail"]["code"] == "ATTESTATION_REQUEST_TOO_LARGE"
+        assert "no-store" in oversized_activation.headers["cache-control"].lower()
 
         oversized_challenge = client.post(
             "/api/v1/activate/challenge",
