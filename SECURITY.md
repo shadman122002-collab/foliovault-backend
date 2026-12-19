@@ -42,6 +42,15 @@ When deploying the stateless FastAPI backend to Render Free or Fly.io Free:
 - **Hardware Backing**: `StrongBox` is attempted on Android 9+ (`API 28+`), falling back to `TEE` or `SOFTWARE` Keystore. FolioVault inspects `KeyInfo` and reports the exact observed `key_security_level` (`STRONGBOX`, `TEE`, `SOFTWARE`, `UNKNOWN`) rather than claiming hardware protection unconditionally.
 - **24-Hour Tokens & Revocation**: Every protected page-image request checks `device.is_revoked` and `document.is_enabled` in real time. However, neither 24-hour token expiry nor instant device revocation can retrieve or delete page images, screenshots, or camera photos already captured from a compromised device prior to revocation.
 
+### 3A. Device-key fingerprint format compatibility
+
+- The current Android client keeps a compact 16-character uppercase hexadecimal fingerprint derived from the leading bytes of SHA-256 over the canonical DER SubjectPublicKeyInfo (SPKI). Earlier server records may contain the full 64-character SHA-256 hexadecimal digest for the same SPKI.
+- The backend derives both representations from the exact submitted or stored SPKI and accepts a stored value only when it matches one of those cryptographically derived aliases. It does not trust an arbitrary common prefix: malformed or mismatched stored fingerprint/SPKI pairs fail closed.
+- Global Device Ban checks and the PostgreSQL advisory lock normalize both representations to the same 16-character lock key. This prevents old full-length records and new compact client values from racing through separate policy locks.
+- Migration `0021_device_fingerprint_compatibility` widens the six affected fingerprint columns to 64 characters without rewriting or truncating existing values: `device_bindings.key_fingerprint`, `global_device_bans.key_fingerprint`, `security_audit_events.key_fingerprint`, `documents.global_ban_recovery_fingerprint`, `activation_codes.required_key_fingerprint`, and `chat_moderation_states.device_key_fingerprint`. It is forward-only because narrowing these columns could destroy historical identity evidence.
+- Compatibility logic covers activation/recovery, global-ban application and removal, protected API authorization, chat moderation, and Owner device inventory. It does not require automatic key rotation and does not claim a permanent physical-handset identity.
+- The migration and alias behavior have automated SQLite/PostgreSQL CI coverage. This is not evidence of a live Neon migration: staging and production databases remain untouched pending their separate lineage review and authorization.
+
 ## 4. Owner Authentication and API Response Handling
 
 - Owner sessions are capped at 24 hours. The API stores only a one-way session-token hash; session expiry, credential status and explicit revocation are checked server-side.
