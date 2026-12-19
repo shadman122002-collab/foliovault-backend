@@ -221,10 +221,13 @@ def test_existing_challenge_wrong_foreign_key_action_is_reconciled():
                 "CONSTRAINT fk_challenge_activation FOREIGN KEY(activation_code_id) "
                 "REFERENCES activation_codes(id) ON DELETE SET NULL)"
             )
-            connection.exec_driver_sql(
-                "INSERT INTO device_attestation_challenges "
-                "(id, activation_code_id, challenge_hash, is_consumed, expires_at, created_at) "
-                "VALUES ('challenge-1', 'activation-1', 'c' * 64, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+            connection.execute(
+                sa.text(
+                    "INSERT INTO device_attestation_challenges "
+                    "(id, activation_code_id, challenge_hash, is_consumed, expires_at, created_at) "
+                    "VALUES ('challenge-1', 'activation-1', :challenge_hash, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+                ),
+                {"challenge_hash": "c" * 64},
             )
         _upgrade(engine)
         foreign_key = sa.inspect(engine).get_foreign_keys(
