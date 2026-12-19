@@ -1361,3 +1361,18 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - No Render/Neon change, migration/SQL write, secret or storage operation, deployment, merge, production action or release signing occurred.
 - Continue WS1 only; do not start WS2 or UI redesign. AI remains disabled.
 
+
+
+## 19 December 2026 — current WS1 handoff after Main Validation #577
+
+- Canonical repo: shadman122008/foliovault-backend. Branch: work/folio-ui-source-completion-20261209. PR #8 Open / Draft / Unmerged; base main remains 0a725c339863fe0894871da14d546380b64aba87.
+- Latest application/test source head: 9a3e2344da947a35eb9cf7937055ba218d8da60b.
+- New Owner password-hash hardening: one shared policy now validates database/bootstrap hashes before KDF execution. Argon2id v19 only; time_cost 3–4; memory_cost exactly 65536 KiB; parallelism 2; salt 16–32 bytes; hash 32–64 bytes; encoded length <=256. Out-of-policy hashes fail closed before Argon2 verification.
+- Implementation commit bfb1eb246767d362dc6a62b52d0f639697af9c20; parameter regression tests/current head 9a3e2344da947a35eb9cf7937055ba218d8da60b.
+- Isolated exact-readback Argon2 helper harness: 7 passed (Python 3.13.5 / pytest 9.0.2). This is not full project CI or full Owner API integration.
+- Main Validation #576 / 50448005866 targeted implementation and #577 / 50448072439 targeted exact source/test head. Both failed pre-runner: Android, backend SQLite/Docker and PostgreSQL 18 all runner_id=0, zero steps; security-runtime skipped. Runs #566–#577 are twelve consecutive runnerless failures. Do not repeat unchanged retries.
+- Last full project pass remains #542 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. Later source remains IMPLEMENTED_UNVERIFIED.
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. FV-BOT-001 remains BLOCKED pending explicit provider/privacy/audience/cost approval. Other WS1 external gates are in Task Ledger/Master Work Record.
+- No Render/Neon mutation, migration/SQL write, secret operation, storage action, deployment, merge, production action or release signing occurred.
+- Continue WS1 only; keep UI/AI deferred and disabled.
+
