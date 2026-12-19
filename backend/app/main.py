@@ -21,6 +21,7 @@ from app.config import Settings, get_settings, validate_android_key_attestation_
 from app.activation_policy import document_recovery_fingerprint_or_raise
 from app.crypto import (
     build_challenge_signing_payload,
+    canonical_device_fingerprint_for_spki,
     decrypt_pdf_envelope,
     decrypt_prepared_page_png,
     device_key_fingerprint_aliases,
@@ -2224,11 +2225,18 @@ def owner_ban_device_globally(
     if initial_device is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
     fingerprint = initial_device.key_fingerprint.strip().upper()
+    try:
+        lock_fingerprint = canonical_device_fingerprint_for_spki(
+            fingerprint, initial_device.public_key_spki_b64
+        )
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "DEVICE_IDENTITY_INTEGRITY_ERROR", "message": "The stored device fingerprint does not match its signing public key."},
+        ) from exc
     # Every activation and protected request for this identity takes the same
-    # transaction-scoped lock. This ensures the ban query sees activations that
-    # completed immediately before the ban, and prevents new same-key grants
-    # from slipping through while the policy change is being committed.
-    lock_device_key_policy(db, fingerprint)
+    # canonical 16-hex advisory lock, regardless of the stored 16/64-hex format.
+    lock_device_key_policy(db, lock_fingerprint)
     device = db.scalar(
         select(DeviceBinding)
         .where(DeviceBinding.id == device_id)
@@ -2237,7 +2245,17 @@ def owner_ban_device_globally(
     if device is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
     fingerprint = device.key_fingerprint.strip().upper()
-    identity_fingerprints = device_key_fingerprint_aliases(device.public_key_spki_b64)
+    if device.public_key_spki_b64 != initial_device.public_key_spki_b64:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "DEVICE_IDENTITY_CHANGED", "message": "The device signing identity changed while the Owner ban was being applied."},
+        )
+    identity_fingerprints = set(device_key_fingerprint_aliases(device.public_key_spki_b64))
+    if fingerprint not in identity_fingerprints:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "DEVICE_IDENTITY_INTEGRITY_ERROR", "message": "The stored device fingerprint does not match its signing public key."},
+        )
     matching_bans = db.scalars(
         select(GlobalDeviceBan)
         .where(GlobalDeviceBan.key_fingerprint.in_(identity_fingerprints))
@@ -2438,8 +2456,17 @@ def owner_unban_device_globally(
     if initial_device is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
     fingerprint = initial_device.key_fingerprint.strip().upper()
-    lock_device_key_policy(db, fingerprint)
-    # The fingerprint advisory lock serializes this policy change. Do not
+    try:
+        lock_fingerprint = canonical_device_fingerprint_for_spki(
+            fingerprint, initial_device.public_key_spki_b64
+        )
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "DEVICE_IDENTITY_INTEGRITY_ERROR", "message": "The stored device fingerprint does not match its signing public key."},
+        ) from exc
+    lock_device_key_policy(db, lock_fingerprint)
+    # The canonical advisory lock serializes 16- and 64-hex aliases. Do not
     # lock DeviceBinding here: document deletion/preparation use Document ->
     # DeviceBinding ordering, and an unban does not mutate the binding row.
     device = db.scalar(
@@ -2449,7 +2476,17 @@ def owner_unban_device_globally(
     )
     if device is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
-    identity_fingerprints = device_key_fingerprint_aliases(device.public_key_spki_b64)
+    if device.public_key_spki_b64 != initial_device.public_key_spki_b64:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "DEVICE_IDENTITY_CHANGED", "message": "The device signing identity changed while the Owner unban was being applied."},
+        )
+    identity_fingerprints = set(device_key_fingerprint_aliases(device.public_key_spki_b64))
+    if device.key_fingerprint.strip().upper() not in identity_fingerprints:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "DEVICE_IDENTITY_INTEGRITY_ERROR", "message": "The stored device fingerprint does not match its signing public key."},
+        )
     bans = db.scalars(
         select(GlobalDeviceBan)
         .where(GlobalDeviceBan.key_fingerprint.in_(identity_fingerprints))
