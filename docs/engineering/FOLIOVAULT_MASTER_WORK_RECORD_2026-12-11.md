@@ -5507,3 +5507,39 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - SECURITY.md source update commit: f3bec2c2e3ded339da260bd51c2165fe09dc7a3f. Runtime application/test source head remains 17e7f928d93fc9bd6ef11b32f5a16dc9f85d8ac6.
 - This update improves documentation fidelity only; it is not runtime verification. Main Validation #586 / 50452543883 on the app/test head did not allocate runners and executed no steps. WS1 remains IN_PROGRESS / NOT COMPLETE.
 
+
+
+## 19 December 2026 — Android attestation DER-field and leaf-key binding regression hardening; Main Validation #591–#594
+
+### Source-level test gap
+
+- The initial Android Key Attestation instrumentation test looked for the server challenge as a raw byte substring anywhere in the X.509 extension. Android KeyDescription includes several other OCTET STRING fields, notably uniqueId; substring matching could therefore produce a false positive if challenge bytes occurred in another field.
+- Replaced this with an explicit strict DER parser that unwraps the extension's outer OCTET STRING and parses the KeyDescription SEQUENCE. It checks the expected four leading fields and extracts the fifth field by ASN.1 position/tag as the 32-byte attestationChallenge.
+- Added a negative fixture with the expected challenge bytes inside the uniqueId field but a different value in the actual challenge field. This proves that raw-substring detection would be insufficient.
+- Added extraction of the second KeyDescription ENUMERATED field, attestationSecurityLevel: physical devices must be TEE=1 or StrongBox=2. On Android 12/API 31 and newer, this must also agree with KeyInfo.securityLevel; older platform releases expose only hardware-vs-software through KeyInfo, so the signed certificate's exact security level remains the precise TEE/StrongBox distinction.
+- Added direct comparison of the leaf certificate SubjectPublicKeyInfo against the Android Keystore SPKI returned by the key manager. Existing instrumentation also verifies the same chain/fingerprint survives recovery, the key signs successfully, and an already-existing alias cannot be overwritten.
+- Parser negative cases include truncation, non-canonical lengths and wrong field ordering/tags.
+
+### Isolated Kotlin evidence
+
+- Recreated the exact read-back DER helper in a standalone Kotlin harness and compiled it with kotlinc-jvm 1.9.0, OpenJDK 21.0.12.
+- Result: **6 isolated checks passed**: exact challenge field extraction; decoy challenge bytes in uniqueId do not pass; software/TEE/StrongBox enum parsing; truncated DER length rejection; wrong field tag rejection; and non-canonical DER length rejection.
+- This harness is intentionally limited. It is not an Android project compile, an Android instrumentation run, an Android Keystore operation, physical-device TEE/StrongBox acceptance or full project CI. The instrumented test remains IMPLEMENTED_UNVERIFIED.
+
+### Commits and current-head CI
+
+- Parser/test commit 964a8f392756d38c5e53faa9a072319bbd8be5cf.
+- Security-level/decoy fixture commit 715a0bd2de14dddc170f7146d3504779885522e0.
+- Certificate-extension ordering correction bcd13c5094240e394e0f81bab7e22ba6fda37d8a.
+- Leaf-SPKI binding and exact application/test head 8c460ff2a752c3bcb0c0917715ab90444256e669.
+- Main Validation #592 / run 50455500271 targeted 715a0bd2de14dddc170f7146d3504779885522e0; #593 / 50455658190 targeted bcd13c5094240e394e0f81bab7e22ba6fda37d8a; #594 / 50455767570 targeted exact head 8c460ff2a752c3bcb0c0917715ab90444256e669.
+- All three runs ended before runner allocation. Android, SQLite/Docker and PostgreSQL18 each had runner_id=0 and zero steps; Android security-runtime was skipped. No Gradle compile, lint, unit/Robolectric or instrumentation test executed. Runs #566–#594 are 29 consecutive pre-runner failures.
+- Last full project CI pass remains Main Validation #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. Newly added Android instrumentation remains unverified.
+
+### Workstream status and safety boundary
+
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
+- Production App ID/release signer remains BLOCKED: current Gradle applicationId is com.aistudio.foliovault.x7m4k9; no approved product-owned Play package, Play Console identity, release keystore custody or 32-byte signer certificate digest is established. com.foliovault.app remains only a syntax-test fixture. Do not invent a production identity or create/rotate/sign with release keys.
+- Managed bot protection and data-handling/provider approval remain BLOCKED. Production Alembic lineage and legacy RecipientGrant data preservation remain BLOCKED. Staging/Render source and migration alignment remain unresolved.
+- No production/staging deployment, database write/migration, secret provisioning/change, storage operation, release key operation, PR merge or production signing occurred.
+
