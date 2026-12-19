@@ -5760,3 +5760,31 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Runs #566-#626 are 61 consecutive pre-runner failures. New changes remain IMPLEMENTED_UNVERIFIED; last complete project pass #542 validates an older source head.
 - No deployment, production/staging migration, secret/storage mutation, merge or release signing occurred. WS1 IN_PROGRESS / NOT COMPLETE; WS2-WS9 NOT_STARTED.
 
+## 19 December 2026 — GitHub Actions runner-allocation root-cause narrowing
+
+### Verified account and repository identity
+- Authenticated GitHub profile lookup returns nickname `shadman122008`, account ID `369685605`.
+- Read-only repository lookup returns `shadman122008/foliovault-backend`, repository owner `shadman122008` with the same account ID `369685605`; the linked account has Admin/Maintain/Push permissions. PR #8 remains Open / Draft / Unmerged.
+- Current Main Validation #627 / run `50467283653` was triggered by actor `shadman122008` on head `0573962aed6d0d16a68bbf0a41bdfd025202856f`. The account mismatch / stale `shadman122007` identity is therefore not the cause of these current runs.
+
+### Timeline proves that this account previously allocated hosted runners
+- Main Validation #542 / run `50339206222`, created 18 December 2026 16:32:56 UTC, was a full SUCCESS under actor `shadman122008`, on source `0b73e0f057c82d1661ae929061836857e0f4abe1`.
+- Its four required jobs were assigned GitHub-hosted runner IDs `1000000472` through `1000000475`, used `ubuntu-latest`, executed 11–21 steps per job, and completed successfully. This verifies that the same connected account, same repository and standard Ubuntu hosted-runner path worked shortly before the failure sequence.
+- Main Validation #543 / run `50344165271` (18 December 16:59 UTC), #544 / `50352521746` (17:43 UTC), and #547 / `50361454982` (18:31 UTC) failed before runner allocation. Relevant jobs show `runner_id=0` or null, empty runner names, zero steps and no runner logs.
+- Minimal Runner allocation probe #3 / run `50361455108` using `ubuntu-24.04` and probe #4 / `50361556355` using `ubuntu-22.04` also failed before execution. The probe is a one-step shell-only workflow with `permissions: {}`; it does not checkout source, use secrets or invoke marketplace actions. This narrows the issue away from the application source, reusable-workflow job matrix and a single Ubuntu label.
+- Latest Main Validation #627 / run `50467283653` has three required jobs on `ubuntu-latest`; each reports `runner_id=0`, empty `runner_name`, `steps=[]`, and completion within seconds. No Kotlin/Gradle/Python test, compile, lint, Docker or migration command executed. The Gate 3 UI workflow #1660 was skipped by its configured workstream policy.
+
+### Root-cause assessment — not yet exact
+- Confirmed failure class: GitHub-hosted runner assignment fails before the first job step. This is not evidence of a source-code test failure.
+- The successful #542 run under the same account means the connection is not simply authenticated as the old account, and the current workflow/Ubuntu label were previously valid. The transition to runnerless failures happened after the successful run.
+- Read-only GitHub Status lookup showed GitHub Actions operational and no incident reported on 19 December 2026. Similar independent private-repository reports with `runner_id=0` / no steps appeared in GitHub Community discussions #214765 (4 December), #215246 and #215295 (10 December); these discussions were unanswered and do not establish the cause for this repository.
+- GitHub's current billing documentation says private-repository hosted-runner compute is charged to the repository owner; the Free plan has a monthly included compute allowance, and use is blocked after the included allowance is consumed when no valid payment method is present. This makes owner-side included-usage / budget state one plausible hypothesis, but it is NOT confirmed here.
+- The connected GitHub tool does not expose this account's Billing & licensing usage/budget/payment-method view or the failed job's run-summary annotations. The API endpoints needed for those account-level/annotation details are not available through the current connection. Therefore do not assert that billing is the cause and do not change source code to work around an unverified billing hypothesis.
+
+### Required discriminating evidence and execution rule
+- Account owner must inspect `Settings → Billing and licensing → Usage` for GitHub Actions included compute usage, any overage, spending/budget stop condition and payment-method state. Also inspect the failed run Summary → Annotations for the exact job-start rejection reason.
+- If billing usage and budget are healthy and annotations do not explain the rejection, send GitHub Support the successful control run `50339206222`, failures `50344165271`, `50352521746`, `50361454982`, `50467283653`, and minimal probes `50361455108` / `50361556355`, with their UTC timestamps and job IDs, requesting runner-provisioning/account-policy investigation.
+- Do not repeat unchanged hosted-runner attempts, change runner labels again, or make speculative application-code fixes. Resume exact-head CI only after account-side evidence identifies a remediable setting or runner allocation is observably restored.
+- WS1 remains IN PROGRESS / NOT COMPLETE. Existing source changes and tests added after #542 remain IMPLEMENTED_UNVERIFIED until they execute on the exact head. No production merge, deployment, staging/production migration, secret change, storage mutation or release signing was performed.
+- Evidence references: https://docs.github.com/en/billing/concepts/product-billing/github-actions ; https://www.githubstatus.com/ ; https://github.com/orgs/community/discussions/214765 ; https://github.com/orgs/community/discussions/215246 ; https://github.com/orgs/community/discussions/215295 .
+
