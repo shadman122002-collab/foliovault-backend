@@ -5730,3 +5730,14 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Runs #566–#620 are 55 consecutive runnerless failures. Migration 0017 source/test remains IMPLEMENTED_UNVERIFIED; last complete project pass remains #542 on older source.
 - WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED. No database migration/write, Render/Neon mutation, deployment, secret/storage change, merge or release signing occurred.
 
+
+## 19 December 2026 — Owner recovery-code canonical format guard; Main Validation #621–#622
+- FolioVault recovery codes are generated as 16 uppercase hexadecimal characters formatted in four groups. Previously hash_recovery_code returned a fixed 64-zero sentinel when input did not meet its shape; Owner login queried the recovery-code table by this sentinel for any non-empty non-TOTP string. A corrupted/stale row bearing that sentinel could therefore create an authentication bypass.
+- Added normalize_recovery_code. It accepts exactly 16 ASCII hexadecimal characters after preserving the existing optional hyphen/space formatting, returning the uppercase canonical value; malformed/short/long/non-hex/non-ASCII values return None. Owner login now skips hashing and DB lookup unless normalisation succeeds. The helper keeps a fixed output hash for non-auth compatibility, but auth no longer uses that invalid sentinel.
+- Unit tests cover hyphenated, spaced and unseparated valid codes and malformed/empty/length/character/non-ASCII inputs. Standalone copied-source normalizer checks: 12 passed.
+- Added API integration regression that seeds a corrupt zero-hash recovery row, submits malformed recovery input, and verifies 401, no row consumption and no Owner session creation.
+- Source commit a0587a8299d7111998a04abc79e3a9445ea0df1b; integration-test and exact current code/test head 272bf487d8a3498e7d7feeda609f2624e641ba8e.
+- Main Validation #621 / run 50464725521 and #622 / 50464812240 both ended before runner allocation. Exact-head #622 had Android, backend SQLite/Docker and PostgreSQL18 jobs runner_id=0 / zero steps; Android security runtime skipped. No pytest, build, lint, Docker or migration step ran.
+- Runs #566–#622 are 57 consecutive pre-runner failures. The helper's 12 copied-source checks are not the full API integration or the pinned Python 3.11 project suite. This work remains IMPLEMENTED_UNVERIFIED.
+- No database migration/write, deployment, secret/storage change, PR merge or release signing occurred. WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED.
+
