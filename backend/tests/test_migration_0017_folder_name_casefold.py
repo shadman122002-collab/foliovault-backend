@@ -118,3 +118,71 @@ def test_postgresql_casefold_index_rejects_racing_case_variant_names():
             connection.commit()
             connection.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
             connection.commit()
+
+
+
+def _sqlite_casefold_index_sql(engine):
+    with engine.connect() as connection:
+        return connection.execute(
+            sa.text(
+                "SELECT sql FROM sqlite_master "
+                "WHERE type='index' AND name='uq_folders_name_lower'"
+            )
+        ).scalar_one_or_none()
+
+
+def test_wrong_named_folder_index_is_reconciled_to_casefold_expression():
+    engine = _folders_engine()
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE INDEX uq_folders_name_lower ON folders(name)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO folders(id,name,created_at,updated_at) "
+                "VALUES ('one','Legal',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"
+            )
+        _upgrade(engine)
+        definition = _sqlite_casefold_index_sql(engine)
+        assert definition is not None
+        normalized = "".join(definition.lower().replace('"', "").split())
+        assert normalized == "createuniqueindexuq_folders_name_loweronfolders(lower(name))"
+        with engine.begin() as connection:
+            with pytest.raises(IntegrityError):
+                with connection.begin_nested():
+                    connection.exec_driver_sql(
+                        "INSERT INTO folders(id,name,created_at,updated_at) "
+                        "VALUES ('two','legal',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"
+                    )
+    finally:
+        engine.dispose()
+
+
+def test_existing_correct_casefold_index_is_idempotent():
+    engine = _folders_engine()
+    try:
+        _upgrade(engine)
+        first = _sqlite_casefold_index_sql(engine)
+        _upgrade(engine)
+        second = _sqlite_casefold_index_sql(engine)
+        assert first == second
+    finally:
+        engine.dispose()
+
+
+def test_invalid_folder_name_column_aborts_before_index_ddl():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE folders ("
+                "id VARCHAR(36) PRIMARY KEY, name VARCHAR(32) NOT NULL, "
+                "created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL)"
+            )
+        with pytest.raises(RuntimeError, match="80 characters"):
+            _upgrade(engine)
+        assert _sqlite_casefold_index_sql(engine) is None
+    finally:
+        engine.dispose()
+
+
