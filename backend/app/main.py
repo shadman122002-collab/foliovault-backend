@@ -2072,7 +2072,7 @@ def revoke_device(
         is_document_banned=device.is_document_banned,
         is_global_device_banned=db.scalar(
             select(GlobalDeviceBan.id).where(
-                GlobalDeviceBan.key_fingerprint == device.key_fingerprint.upper(),
+                GlobalDeviceBan.key_fingerprint.in_(device_key_fingerprint_aliases(device.public_key_spki_b64)),
                 GlobalDeviceBan.unbanned_at.is_(None),
             ).limit(1)
         ) is not None,
@@ -2236,14 +2236,15 @@ def owner_ban_device_globally(
     if device is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
     fingerprint = device.key_fingerprint.strip().upper()
-    ban = db.scalar(
+    identity_fingerprints = device_key_fingerprint_aliases(device.public_key_spki_b64)
+    matching_bans = db.scalars(
         select(GlobalDeviceBan)
-        .where(GlobalDeviceBan.key_fingerprint == fingerprint)
+        .where(GlobalDeviceBan.key_fingerprint.in_(identity_fingerprints))
         .with_for_update()
         .execution_options(populate_existing=True)
-    )
+    ).all()
     now = datetime.now(timezone.utc)
-    if ban is None:
+    if not matching_bans:
         ban = GlobalDeviceBan(
             key_fingerprint=fingerprint,
             reason="Owner security policy",
@@ -2252,19 +2253,30 @@ def owner_ban_device_globally(
         )
         db.add(ban)
     else:
-        ban.reason = "Owner security policy"
-        ban.banned_at = now
-        ban.unbanned_at = None
-        ban.banned_by_owner_session_id = owner.session.id
+        ban = matching_bans[0]
+        for existing_ban in matching_bans:
+            existing_ban.reason = "Owner security policy"
+            existing_ban.banned_at = now
+            existing_ban.unbanned_at = None
+            existing_ban.banned_by_owner_session_id = owner.session.id
 
     # A global device ban revokes every credential bound to this key, not merely
     # the binding used to open this Owner action. Unbanning the fingerprint must
     # never resurrect old grants or their previously issued access tokens.
-    matching_devices = db.scalars(
+    target_public_key = base64.b64decode(device.public_key_spki_b64, validate=True)
+    matching_candidates = db.scalars(
         select(DeviceBinding)
-        .where(DeviceBinding.key_fingerprint == fingerprint)
+        .where(DeviceBinding.key_fingerprint.in_(identity_fingerprints))
         .order_by(DeviceBinding.document_id, DeviceBinding.id)
     ).all()
+    matching_devices = []
+    for candidate in matching_candidates:
+        try:
+            candidate_public_key = base64.b64decode(candidate.public_key_spki_b64, validate=True)
+        except (TypeError, ValueError):
+            continue
+        if hmac.compare_digest(candidate_public_key, target_public_key):
+            matching_devices.append(candidate)
     affected_document_ids = sorted({binding.document_id for binding in matching_devices})
     revoked_count = 0
     for affected_document_id in affected_document_ids:
@@ -2288,7 +2300,7 @@ def owner_ban_device_globally(
         ).all()
         matching_key_bindings = [
             bound for bound in document_devices
-            if bound.key_fingerprint.strip().upper() == fingerprint
+            if any(bound.id == candidate.id for candidate in matching_devices)
         ]
         existing_recovery_fingerprint = (
             (document.global_ban_recovery_fingerprint or "").strip().upper() or None
@@ -2302,7 +2314,7 @@ def owner_ban_device_globally(
         # different recovery lock intact; never overwrite it with this ban.
         recovery_lock_belongs_to_other_key = (
             existing_recovery_fingerprint is not None
-            and existing_recovery_fingerprint != fingerprint
+            and existing_recovery_fingerprint not in identity_fingerprints
         )
         should_recover_this_key = (
             existing_recovery_fingerprint == fingerprint
@@ -2321,12 +2333,12 @@ def owner_ban_device_globally(
             if recovery_lock_belongs_to_other_key
             else [
                 bound for bound in document_devices
-                if bound.key_fingerprint.strip().upper() == fingerprint or not bound.is_revoked
+                if any(bound.id == candidate.id for candidate in matching_devices) or not bound.is_revoked
             ]
         )
         affected_device_ids = [bound.id for bound in affected_bindings]
         for bound_device in affected_bindings:
-            is_banned_identity = bound_device.key_fingerprint.strip().upper() == fingerprint
+            is_banned_identity = any(bound_device.id == candidate.id for candidate in matching_devices)
             if is_banned_identity:
                 bound_device.is_global_ban_recovery_pending = False
                 bound_device.global_ban_recovery_confirmed_at = None
@@ -2389,7 +2401,7 @@ def owner_ban_device_globally(
         # Record any different-key grant that was revoked only to preserve the
         # document's original-key recovery lock; this is not a global ban for it.
         for bound_device in affected_bindings:
-            if bound_device.key_fingerprint.strip().upper() != fingerprint and bound_device.is_revoked:
+            if not any(bound_device.id == candidate.id for candidate in matching_devices) and bound_device.is_revoked:
                 db.add(SecurityAuditEvent(
                     event_type="DOCUMENT_GRANT_REVOKED_DURING_GLOBAL_BAN",
                     subject_type="device_binding",
@@ -2436,15 +2448,18 @@ def owner_unban_device_globally(
     )
     if device is None:
         raise HTTPException(status_code=404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device grant was not found."})
-    ban = db.scalar(
+    identity_fingerprints = device_key_fingerprint_aliases(device.public_key_spki_b64)
+    bans = db.scalars(
         select(GlobalDeviceBan)
-        .where(GlobalDeviceBan.key_fingerprint == fingerprint)
+        .where(GlobalDeviceBan.key_fingerprint.in_(identity_fingerprints))
         .with_for_update()
         .execution_options(populate_existing=True)
-    )
-    if ban is not None and ban.unbanned_at is None:
+    ).all()
+    active_bans = [ban for ban in bans if ban.unbanned_at is None]
+    if active_bans:
         now = datetime.now(timezone.utc)
-        ban.unbanned_at = now
+        for ban in active_bans:
+            ban.unbanned_at = now
         db.add(SecurityAuditEvent(
             event_type="GLOBAL_DEVICE_UNBANNED",
             subject_type="device_key",
@@ -2473,10 +2488,15 @@ def owner_list_global_device_bans(
     ).all()
     items: list[GlobalDeviceBanItem] = []
     for ban in bans:
+        recovery_aliases = (
+            (ban.key_fingerprint.strip().upper(), ban.key_fingerprint.strip().upper()[:16])
+            if len(ban.key_fingerprint.strip()) == 64
+            else (ban.key_fingerprint.strip().upper(),)
+        )
         recovery_count = db.scalar(
             select(func.count())
             .select_from(Document)
-            .where(Document.global_ban_recovery_fingerprint == ban.key_fingerprint)
+            .where(Document.global_ban_recovery_fingerprint.in_(recovery_aliases))
         ) or 0
         items.append(GlobalDeviceBanItem(
             key_fingerprint=ban.key_fingerprint,
@@ -3637,6 +3657,7 @@ def exchange_signed_challenge_for_token(
     # exchange. Activate it only after the original private key proves possession.
     if recovery_pending:
         fingerprint = device.key_fingerprint.strip().upper()
+        recovery_fingerprints = device_key_fingerprint_aliases(device.public_key_spki_b64)
         device.is_revoked = False
         device.revoked_at = None
         device.is_global_ban_recovery_pending = False
@@ -3648,7 +3669,7 @@ def exchange_signed_challenge_for_token(
             update(ActivationCode)
             .where(
                 ActivationCode.document_id == doc.id,
-                ActivationCode.required_key_fingerprint == fingerprint,
+                ActivationCode.required_key_fingerprint.in_(recovery_fingerprints),
                 ActivationCode.is_consumed.is_(False),
                 ActivationCode.is_invalidated.is_(False),
             )
