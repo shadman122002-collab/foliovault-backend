@@ -1548,3 +1548,11 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Main Validation #624 / 50466231330, #625 / 50466639727 and #626 / 50466811562 each ended before runner allocation. On #626, Android, backend SQLite/Docker and PostgreSQL18 jobs all runner_id=0 / zero steps; Android security-runtime skipped. The dedicated Android Global Device Ban process-death workflow #624 / 50466231315 also had runner_id=0 / zero steps. No Kotlin compile, Gradle test, emulator or instrumentation step executed.
 - Runs #566-#626 are 61 consecutive pre-runner failures. Changes remain IMPLEMENTED_UNVERIFIED. Main Validation #542 remains last full pass on older code.
 
+## 19 December 2026 — GitHub Actions runner-allocation diagnosis
+- Verified authenticated account `shadman122008` / account ID `369685605` and repository owner `shadman122008` / same ID. Current failures are not using the stale `shadman122007` account.
+- Main Validation #542 / run `50339206222` succeeded under `shadman122008` on 18 December 16:32 UTC. All four Ubuntu jobs had real runner IDs and executed steps.
+- From #543 onward, required Main Validation jobs began failing before runner assignment. Minimal one-step probes #3 (`ubuntu-24.04`) and #4 (`ubuntu-22.04`) also failed with runner_id=0, empty runner name and no steps. Latest #627 behaves the same.
+- Classification: hosted-runner assignment failure, not a demonstrated source-test failure. Exact cause remains unverified. Owner-side Actions included-usage/budget/payment configuration is plausible but not confirmed; failed-run annotations and billing usage are not visible through the connected GitHub tool.
+- Required owner-side evidence: GitHub Settings → Billing and licensing → Usage (Actions included compute, budget/stop condition and payment-method state), plus failed run Summary → Annotations. If these do not explain it, contact GitHub Support with successful control run 50339206222, failures 50344165271, 50352521746, 50361454982, 50467283653 and probes 50361455108 / 50361556355.
+- Do not create speculative code changes or repeat the same runner probes. Keep exact-head CI pending until runner allocation is restored or a proven account-side fix is applied. All application/security source after #542 remains IMPLEMENTED_UNVERIFIED.
+
