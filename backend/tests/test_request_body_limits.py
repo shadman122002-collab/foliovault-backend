@@ -149,3 +149,40 @@ def test_owner_auth_slot_saturation_returns_owner_auth_busy():
     body = next(x["body"] for x in sent if x["type"] == "http.response.body")
     assert start["status"] == 503
     assert b"OWNER_AUTH_BUSY" in body
+
+
+def test_duplicate_content_length_headers_are_rejected_before_body_read():
+    for values in ((b"16", b"16"), (b"16", b"32")):
+        received = {"count": 0}
+        sent = []
+        async def receive():
+            received["count"] += 1
+            return {"type": "http.request", "body": b"{}", "more_body": False}
+        async def send(message):
+            sent.append(message)
+        async def downstream(_scope, _receive, _send):
+            raise AssertionError("Ambiguous Content-Length must never reach FastAPI.")
+        middleware = _OwnerUploadBodyLimitMiddleware(
+            downstream,
+            max_body_bytes=20 * 1024 * 1024,
+        )
+        scope = {
+            "type": "http",
+            "method": "POST",
+            "path": "/api/v1/owner/auth/login",
+            "headers": [
+                (b"content-length", values[0]),
+                (b"content-length", values[1]),
+            ],
+        }
+        asyncio.run(middleware(scope, receive, send))
+        start = next(item for item in sent if item["type"] == "http.response.start")
+        body = next(item["body"] for item in sent if item["type"] == "http.response.body")
+        response_headers = dict(start["headers"])
+        assert start["status"] == 400
+        assert b"INVALID_CONTENT_LENGTH" in body
+        assert response_headers[b"cache-control"].startswith(b"no-store")
+        assert response_headers[b"x-content-type-options"] == b"nosniff"
+        assert received["count"] == 0
+
+

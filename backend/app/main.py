@@ -348,8 +348,22 @@ class _OwnerUploadBodyLimitMiddleware:
             await self.app(scope, receive, send)
             return
 
-        raw_headers = dict(scope.get("headers", []))
-        raw_length = raw_headers.get(b"content-length")
+        content_length_values = [
+            value
+            for name, value in scope.get("headers", [])
+            if name.lower() == b"content-length"
+        ]
+        if len(content_length_values) > 1:
+            await self._reject(
+                scope,
+                receive,
+                send,
+                status_code=status.HTTP_400_BAD_REQUEST,
+                code="INVALID_CONTENT_LENGTH",
+                message="Request contains ambiguous duplicate Content-Length headers.",
+            )
+            return
+        raw_length = content_length_values[0] if content_length_values else None
         if raw_length is not None:
             try:
                 declared_length = int(raw_length)
