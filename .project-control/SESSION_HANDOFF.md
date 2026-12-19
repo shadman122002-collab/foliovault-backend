@@ -1466,3 +1466,15 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Actual Android applicationId remains com.aistudio.foliovault.x7m4k9; production package ownership and release signer identity remain BLOCKED. FV-BOT-001 and database/Render migration blockers remain open.
 - No production/staging mutation, DB write/migration, secret/storage operation, key generation/signing, deploy or merge occurred.
 
+
+
+## 19 December 2026 — durable activation-code challenge quota; CI #595–#596
+
+- Added durable per-activation-code challenge issuance cap: maximum 10 challenge rows in a rolling 10-minute window, checked after the activation row is locked. 11th request returns 429 ATTESTATION_CHALLENGE_RATE_LIMITED and Retry-After. This supplements IP-based SlowAPI rate limiting, not a replacement.
+- Added integration regression issuing 10 challenges for one valid activation code from distinct client IPs and verifying the 11th is rejected and no 11th row is stored.
+- Implementation commit 1673f64c250e7c4ec8bf0c3fffc1684bc127d5ba; test/source head 4de7fc1b5314ec643a7291a3a62a2b520aab305d.
+- Main Validation #595 / 50456302394 and #596 / 50456352869 failed before runner allocation. For exact-head #596, backend, Android and PostgreSQL18 each runner_id=0 / zero steps; Android security-runtime skipped. No test/build/lint/migration ran. Runs #566–#596 are 31 consecutive runnerless failures.
+- Latest source is IMPLEMENTED_UNVERIFIED. Last full project pass remains #542 on older source.
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. FV-BOT-001, App ID/signer, legacy migration/staging/Render, physical TEE/StrongBox, Google revocation, assessment and release signing gates remain open.
+- No DB write/migration, deployment, secret/storage operation, merge, release signing or production change occurred.
+
