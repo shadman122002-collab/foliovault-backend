@@ -1434,3 +1434,12 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - New blocker FV-LEGACY-GRANT-MAP-001 recorded. Only aggregate counts and schema metadata used; no row payloads/PII/secret values queried, no writes or migration.
 - Current PR docs head before this update was 465113e21bdd198fa371c85d7359930765be88bd; application/test source remains f2e49a0bb28c49c2eeabc1514bdcad11971a0143. WS1 IN_PROGRESS / NOT COMPLETE.
 
+
+
+## 19 December 2026 — Main Validation #586 migration guard regression
+
+- Added parameterized 0016_schema_bridge SQLite tests: one populated row in recipient_grants, documents, activation_codes, device_bindings, auth_challenges or used_request_nonces must abort before DDL. Test commit/current app-test head: 17e7f928d93fc9bd6ef11b32f5a16dc9f85d8ac6.
+- CI #586 / 50452543883 on exact head failed before runner allocation: Android 155673743046, PostgreSQL 155673743391 and SQLite/Docker 155673743524 each runner_id=0 / zero steps; Android security-runtime skipped. No tests/build/lint ran. Runs #566–#586 are twenty-one consecutive runnerless failures.
+- Production migration remains BLOCKED: live stamp 0005_device_access_expiry is absent from current source graph; non-empty RecipientGrant state is not represented in the current single-recipient model. Current 0016 refusal guard remains intact.
+- Current docs checkpoint before this update was 7969d792960abb7a325d257cdcc6fa3590a34c44; app/test head 17e7f928d93fc9bd6ef11b32f5a16dc9f85d8ac6. WS1 IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED.
+
