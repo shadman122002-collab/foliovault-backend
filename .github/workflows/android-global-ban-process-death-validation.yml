@@ -4,6 +4,7 @@ concurrency:
   group: global-ban-process-death-${{ github.ref }}
   cancel-in-progress: true
 on:
+  workflow_dispatch:
   push:
     branches:
       - work/folio-ui-source-completion-20261209
