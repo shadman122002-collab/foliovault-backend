@@ -5810,3 +5810,19 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - User has asked for WS1→WS9 in order and no premature completion statement. WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 must not begin before WS1's acceptance criteria and required evidence are satisfied.
 - WS1 blockers remain: exact-head executable CI; safe isolated Neon 0015→0020 rehearsal; reviewed legacy production RecipientGrant identity-preservation mapping; staging Render source/credential alignment and live API/private-storage E2E; Owner MFA secret provisioning and live auth acceptance; final production package/signer identity; Google attestation revocation and physical TEE/StrongBox acceptance; independent security assessment/retest; final release signing and physical acceptance.
 - No database migration/write, deployment, secret/storage mutation, PR merge, production action or release signing was performed. No paid infrastructure was enabled.
+
+
+## 19 December 2026 — first executable CI on new account; FastAPI startup regression found and corrected
+
+### Runner allocation restored on the new account
+- Main Validation #628 / run `50475497052` on source/test head `167f665412ca949423c61d2ce3dcc99f8003cde0` was allocated GitHub-hosted runners. Backend SQLite, PostgreSQL 18 and Android jobs started and executed steps. This is the first observed runner allocation after the account switch to `shadman122009`; it proves the previous pre-runner block no longer prevents all job execution in this run.
+- Backend module compilation passed. The SQLite pytest step failed during test collection in three modules because `backend/app/main.py` raised `NameError: name 'app' is not defined` at its middleware registration. PostgreSQL and Android jobs were still in progress when this diagnostic was captured.
+
+### Root cause and correction
+- Exact source comparison located the regression in commit `6bdfc80c90bca2b7442c3fe1d64df4d81ec0ec7c`: while expanding the request-body middleware, the edit accidentally removed `settings_init = get_settings()`, `validate_production_configuration`, the lifespan startup routine, and the `app = FastAPI(...)` construction. Later source still referenced `settings_init` and `app`, so every import of `app.main` failed before tests could collect.
+- Restored the missing initialization/startup block from the last intact source version, retaining the expanded middleware and current normalized-environment, Android attestation and Owner MFA startup guards.
+- Fix commit: `b293338381e14863aa6889bf8a2100fa98976ce0`.
+- Exact-head Main Validation run `50475662184` was observed pending after the fix; no passing result is claimed until its backend SQLite/PostgreSQL and Android jobs finish and their logs are inspected.
+
+### Status
+- This was a confirmed source defect, not a runner-allocation failure. WS1 remains IN_PROGRESS / NOT COMPLETE; all post-#542 source still requires current-head validation. No migration, deployment, secret/storage mutation, PR merge or release signing occurred.
