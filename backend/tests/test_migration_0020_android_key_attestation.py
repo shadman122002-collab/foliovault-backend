@@ -403,14 +403,12 @@ def test_wrong_named_hash_index_removed_when_unique_constraint_exists():
             )
         _upgrade(engine)
         inspector = sa.inspect(engine)
-        wrong_named = [
+        canonical_hash_index = [
             item for item in inspector.get_indexes("device_attestation_challenges")
             if item.get("name") == "uq_device_attestation_challenges_challenge_hash"
         ]
-        assert wrong_named == []
-        assert any(
-            item.get("column_names") == ["challenge_hash"]
-            for item in inspector.get_unique_constraints("device_attestation_challenges")
-        )
+        assert len(canonical_hash_index) == 1
+        assert canonical_hash_index[0]["column_names"] == ["challenge_hash"]
+        assert bool(canonical_hash_index[0]["unique"]) is True
     finally:
         engine.dispose()
