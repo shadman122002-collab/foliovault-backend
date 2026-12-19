@@ -64,14 +64,24 @@ def upgrade() -> None:
     # Validate every target before applying the first DDL statement. This keeps
     # a partially reconciled schema from being mistaken for a complete migration.
     changes = _preflight()
+    dialect = op.get_bind().dialect.name
     for (table, name), column in changes.items():
-        op.alter_column(
-            table,
-            name,
-            existing_type=column["type"],
-            existing_nullable=column["nullable"],
-            type_=sa.String(length=64),
-        )
+        if dialect == "sqlite":
+            with op.batch_alter_table(table) as batch:
+                batch.alter_column(
+                    name,
+                    existing_type=column["type"],
+                    existing_nullable=column["nullable"],
+                    type_=sa.String(length=64),
+                )
+        else:
+            op.alter_column(
+                table,
+                name,
+                existing_type=column["type"],
+                existing_nullable=column["nullable"],
+                type_=sa.String(length=64),
+            )
 
 
 def downgrade() -> None:
