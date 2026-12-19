@@ -5330,3 +5330,44 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Latest application/test source head: 9a3e2344da947a35eb9cf7937055ba218d8da60b.
 - PR #8 remains Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
 
+
+
+## 19 December 2026 — Owner MFA session migration and bounded unauthenticated attestation bodies; Main Validation #579–#583
+
+### Prevent old Owner sessions from bypassing new mandatory MFA
+
+- Found a migration issue where turning OWNER_MFA_REQUIRED on blocked fresh passphrase-only login but an Owner session issued before the policy change remained authorized until its original expiry.
+- require_owner_session now reads the current settings and denies an unenrolled credential with 403 OWNER_MFA_SETUP_REQUIRED, so a legacy session cannot access Owner endpoints around the MFA enrollment gate.
+- On successful MFA confirmation, every still-active session associated with that Owner credential is revoked transactionally alongside the state change enabling MFA and the generated recovery-code records. OWNER_MFA_ENABLED_SESSIONS_REVOKED records the count. Correct-password login blocked because setup is outstanding now emits OWNER_MFA_SETUP_REQUIRED.
+- Added test_pre_mfa_owner_sessions_are_blocked_and_revoked_when_mfa_is_enabled: proves the pre-policy token works before the upgrade, is denied while the credential is unenrolled under mandatory MFA, then remains revoked after successful setup/confirmation. Related source/test commits: 906b6d3866357d214d051af89c0a39853b6ac2ef, 999ddd22fc083e8381cbdf86c73ccb9cd614ef8c, e42ef85aba45eb5150aa0cb98d5c663a076a82f7.
+
+### Bound activation and challenge bodies before JSON parsing
+
+- Source inspection found that attestation certificate-chain constraints were applied by Pydantic only after Starlette/FastAPI had already buffered and parsed the request body. An unauthenticated oversized JSON request could therefore allocate memory before the certificate list/individual string limits applied.
+- Extended OwnerUploadBodyLimitMiddleware to bound raw POST bodies for /api/v1/activate (256 KiB) and /api/v1/activate/challenge (8 KiB), in addition to preserving the existing Owner PDF upload ceiling and single-concurrent-upload policy. It rejects declared Content-Length above the endpoint cap before reading; incrementally bounds chunked/streamed bodies before extending the buffer; permits only eight concurrent attestation/challenge body buffers; applies a 10-second total attestation body deadline and bounded receive intervals; and releases the semaphore in a finally block. Normal bounded bodies are replayed to FastAPI.
+- Tightened ActivateRequest.attestation_certificate_chain_b64: maximum eight chain elements and each encoded certificate string must be 1–20,000 characters.
+- Added route-level oversized-activation/challenge integration coverage plus standalone ASGI body-limit tests for chunked overflow, Content-Length overflow and below-limit body replay.
+- Body middleware rejection errors are emitted directly from the ASGI layer, outside FastAPI middleware. Added no-store/no-cache, pragma, expires and X-Content-Type-Options nosniff headers to these 413/408/503 error responses, as well as explicit assertions.
+
+### Exact source checkpoint and CI
+
+- Body limits commit: 6bdfc80c90bca2b7442c3fe1d64df4d81ec0ec7c.
+- Final rejection-response security header commit and exact source/test head: c0e57a9c5307b6c51d41d8ad19091e065283a0bf.
+- Main Validation #582 / run 50448992999 targeted 6bdfc80c90bca2b7442c3fe1d64df4d81ec0ec7c; #583 / run 50449174153 targeted exact head c0e57a9c5307b6c51d41d8ad19091e065283a0bf.
+- Both runs ended before runner allocation. Android, backend SQLite/Docker and PostgreSQL18 each had runner_id=0, zero steps; Android security-runtime was skipped. No build, lint, test, Docker or migration command ran. Runs #566–#583 are eighteen consecutive pre-runner failures. These are infrastructure failures, not source validation.
+- Last complete project CI remains Main Validation #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. Newly added body-limit tests have not executed in the project workflow. Keep changes IMPLEMENTED_UNVERIFIED.
+
+### Current WS1 status and external gates
+
+- WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED.
+- FV-BOT-001 remains BLOCKED: managed server-verified bot/challenge integration for Owner login and Recipient activation is required by the security addendum; provider/privacy/retention/region/audience/cost approval has not been made.
+- Other open gates remain: exact-head runnable Android/backend/SQLite/PostgreSQL/Docker validation; isolated Neon 0015→0020 migration rehearsal; authorized staging source/config and live API/private-storage E2E; approved Owner MFA enrollment secret and live end-to-end acceptance; final production package/signer identity; Google revocation and physical TEE/StrongBox; independent security assessment/retest; release-key custody/signing and final physical-device acceptance.
+- No Render/Neon mutation, database migration/SQL write, secret provisioning/change, storage action, deployment, merge, production action or release signing occurred.
+
+### Current repository checkpoint
+
+- Canonical repository: shadman122008/foliovault-backend.
+- Working branch: work/folio-ui-source-completion-20261209.
+- Latest application/test head: c0e57a9c5307b6c51d41d8ad19091e065283a0bf.
+- PR #8 remains Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
+
