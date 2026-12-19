@@ -31,13 +31,83 @@ def test_attestation_migration_adds_legacy_status_and_challenge_table():
     finally:
         engine.dispose()
 
+def test_existing_challenge_table_missing_constraints_gets_reconciled():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE activation_codes (id VARCHAR(36) PRIMARY KEY)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO activation_codes(id) VALUES ('activation-1')"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE device_bindings ("
+                "id VARCHAR(36) PRIMARY KEY, "
+                "key_attestation_status VARCHAR(24) NOT NULL)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE device_attestation_challenges ("
+                "id VARCHAR(36) PRIMARY KEY, "
+                "activation_code_id VARCHAR(36) NOT NULL, "
+                "challenge_hash VARCHAR(64) NOT NULL, "
+                "is_consumed BOOLEAN NOT NULL DEFAULT 0, "
+                "expires_at DATETIME NOT NULL, created_at DATETIME NOT NULL)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO device_attestation_challenges "
+                "(id, activation_code_id, challenge_hash, is_consumed, expires_at, created_at) "
+                "VALUES ('challenge-1', 'activation-1', 'a' * 64, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+            )
+        _upgrade(engine)
+        inspector = sa.inspect(engine)
+        foreign_keys = inspector.get_foreign_keys("device_attestation_challenges")
+        assert len(foreign_keys) == 1
+        assert foreign_keys[0]["constrained_columns"] == ["activation_code_id"]
+        assert foreign_keys[0]["referred_table"] == "activation_codes"
+        assert foreign_keys[0]["referred_columns"] == ["id"]
+        assert (foreign_keys[0].get("options") or {}).get("ondelete") == "CASCADE"
+        assert any(
+            item.get("unique") and item.get("column_names") == ["challenge_hash"]
+            for item in inspector.get_indexes("device_attestation_challenges")
+        )
+        with engine.connect() as connection:
+            preserved = connection.execute(
+                sa.text("SELECT id, activation_code_id FROM device_attestation_challenges")
+            ).one()
+            assert preserved == ("challenge-1", "activation-1")
+    finally:
+        engine.dispose()
+
+
+def test_attestation_migration_rejects_unknown_existing_status():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("CREATE TABLE activation_codes (id VARCHAR(36) PRIMARY KEY)")
+            connection.exec_driver_sql(
+                "CREATE TABLE device_bindings ("
+                "id VARCHAR(36) PRIMARY KEY, key_attestation_status VARCHAR(24) NOT NULL)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO device_bindings(id, key_attestation_status) "
+                "VALUES ('device-1', 'UNVERIFIED_TRUSTED')"
+            )
+        import pytest
+        with pytest.raises(RuntimeError, match="unknown or null key-attestation statuses"):
+            _upgrade(engine)
+        assert not sa.inspect(engine).has_table("device_attestation_challenges")
+    finally:
+        engine.dispose()
+
+
 def test_attestation_migration_handles_preexisting_additions():
     engine = sa.create_engine("sqlite:///:memory:")
     try:
         with engine.begin() as connection:
             connection.exec_driver_sql("CREATE TABLE activation_codes (id VARCHAR(36) PRIMARY KEY)")
             connection.exec_driver_sql("CREATE TABLE device_bindings (id VARCHAR(36) PRIMARY KEY, key_attestation_status VARCHAR(24) NOT NULL)")
-            connection.exec_driver_sql("CREATE TABLE device_attestation_challenges (id VARCHAR(36) PRIMARY KEY, activation_code_id VARCHAR(36) NOT NULL, challenge_hash VARCHAR(64) NOT NULL UNIQUE, is_consumed BOOLEAN NOT NULL DEFAULT 0, expires_at DATETIME NOT NULL, created_at DATETIME NOT NULL)")
+            connection.exec_driver_sql("CREATE TABLE device_attestation_challenges (id VARCHAR(36) PRIMARY KEY, activation_code_id VARCHAR(36) NOT NULL, challenge_hash VARCHAR(64) NOT NULL UNIQUE, is_consumed BOOLEAN NOT NULL DEFAULT 0, expires_at DATETIME NOT NULL, created_at DATETIME NOT NULL, CONSTRAINT fk_existing_challenge_activation FOREIGN KEY(activation_code_id) REFERENCES activation_codes(id) ON DELETE CASCADE)")
         _upgrade(engine)
         assert "key_attestation_status" in {c["name"] for c in sa.inspect(engine).get_columns("device_bindings")}
     finally:

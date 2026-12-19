@@ -1,5 +1,6 @@
 """Add server-verified Android key-attestation state and one-time challenges."""
 from __future__ import annotations
+
 from alembic import op
 import sqlalchemy as sa
 
@@ -8,34 +9,201 @@ down_revision = "0019_owner_mfa"
 branch_labels = None
 depends_on = None
 
+
+_ALLOWED_ATTESTATION_STATUSES = {
+    "LEGACY_TRUSTED",
+    "VERIFIED_TEE",
+    "VERIFIED_STRONGBOX",
+}
+
+
+def _ensure_challenge_activation_foreign_key() -> None:
+    table = "device_attestation_challenges"
+    column = "activation_code_id"
+    referred_table = "activation_codes"
+    current = [
+        item
+        for item in sa.inspect(op.get_bind()).get_foreign_keys(table)
+        if item.get("constrained_columns") == [column]
+    ]
+    if len(current) == 1:
+        existing = current[0]
+        options = existing.get("options") or {}
+        ondelete = (options.get("ondelete") or "").strip().upper().replace("_", " ")
+        if (
+            existing.get("referred_table") == referred_table
+            and existing.get("referred_columns") == ["id"]
+            and ondelete == "CASCADE"
+        ):
+            return
+
+    naming_convention = {
+        "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s"
+    }
+    with op.batch_alter_table(table, naming_convention=naming_convention) as batch:
+        for item in current:
+            constraint_name = item.get("name") or (
+                f"fk_{table}_{column}_{item['referred_table']}"
+            )
+            batch.drop_constraint(constraint_name, type_="foreignkey")
+        batch.create_foreign_key(
+            "fk_device_attestation_challenges_activation_code_id_activation_codes",
+            referred_table,
+            [column],
+            ["id"],
+            ondelete="CASCADE",
+        )
+
+
+def _ensure_unique_challenge_hash() -> None:
+    bind = op.get_bind()
+    inspector = sa.inspect(bind)
+    has_unique_constraint = any(
+        item.get("column_names") == ["challenge_hash"]
+        for item in inspector.get_unique_constraints("device_attestation_challenges")
+    )
+    has_unique_index = any(
+        item.get("unique")
+        and item.get("column_names") == ["challenge_hash"]
+        for item in inspector.get_indexes("device_attestation_challenges")
+    )
+    if has_unique_constraint or has_unique_index:
+        return
+
+    duplicate = bind.execute(
+        sa.text(
+            "SELECT challenge_hash, COUNT(*) FROM device_attestation_challenges "
+            "GROUP BY challenge_hash HAVING COUNT(*) > 1 LIMIT 1"
+        )
+    ).first()
+    if duplicate is not None:
+        raise RuntimeError(
+            "Refusing to add challenge-hash uniqueness: duplicate challenge hashes already exist."
+        )
+    op.create_index(
+        "uq_device_attestation_challenges_challenge_hash",
+        "device_attestation_challenges",
+        ["challenge_hash"],
+        unique=True,
+    )
+
+
+def _validate_challenge_table() -> None:
+    inspector = sa.inspect(op.get_bind())
+    columns = {
+        item["name"]: item
+        for item in inspector.get_columns("device_attestation_challenges")
+    }
+    required = {
+        "id",
+        "activation_code_id",
+        "challenge_hash",
+        "is_consumed",
+        "expires_at",
+        "created_at",
+    }
+    missing = sorted(required - set(columns))
+    if missing:
+        raise RuntimeError(
+            "Refusing to reuse an incomplete device_attestation_challenges table; "
+            "required columns are missing: " + ", ".join(missing)
+        )
+    nullable = sorted(name for name in required if columns[name]["nullable"])
+    if nullable:
+        raise RuntimeError(
+            "Refusing to reuse device_attestation_challenges with nullable required columns: "
+            + ", ".join(nullable)
+        )
+    challenge_hash_type = columns["challenge_hash"]["type"]
+    if not isinstance(challenge_hash_type, sa.String) or (
+        challenge_hash_type.length is not None and challenge_hash_type.length < 64
+    ):
+        raise RuntimeError(
+            "Refusing to reuse device_attestation_challenges with an incompatible challenge_hash column."
+        )
+
+
 def upgrade() -> None:
     bind = op.get_bind()
     inspector = sa.inspect(bind)
     if not inspector.has_table("device_bindings"):
         raise RuntimeError("Cannot add Android key-attestation state: device_bindings is missing.")
-    columns = {column["name"] for column in inspector.get_columns("device_bindings")}
+    if not inspector.has_table("activation_codes"):
+        raise RuntimeError("Cannot add Android key-attestation challenges: activation_codes is missing.")
+
+    columns = {column["name"]: column for column in inspector.get_columns("device_bindings")}
     if "key_attestation_status" not in columns:
-        op.add_column("device_bindings", sa.Column("key_attestation_status", sa.String(24),
-                                                  nullable=False, server_default="LEGACY_TRUSTED"))
+        op.add_column(
+            "device_bindings",
+            sa.Column(
+                "key_attestation_status",
+                sa.String(24),
+                nullable=False,
+                server_default="LEGACY_TRUSTED",
+            ),
+        )
+    else:
+        status_column = columns["key_attestation_status"]
+        status_type = status_column["type"]
+        if (
+            status_column["nullable"]
+            or not isinstance(status_type, sa.String)
+            or (status_type.length is not None and status_type.length < 24)
+        ):
+            raise RuntimeError(
+                "Refusing to reuse an incompatible device_bindings.key_attestation_status column."
+            )
+        invalid_statuses = bind.execute(
+            sa.text(
+                "SELECT COUNT(*) FROM device_bindings "
+                "WHERE key_attestation_status IS NULL "
+                "OR key_attestation_status NOT IN "
+                "('LEGACY_TRUSTED', 'VERIFIED_TEE', 'VERIFIED_STRONGBOX')"
+            )
+        ).scalar_one()
+        if int(invalid_statuses):
+            raise RuntimeError(
+                "Refusing to reuse device_bindings with unknown or null key-attestation statuses."
+            )
+
     inspector = sa.inspect(bind)
     if not inspector.has_table("device_attestation_challenges"):
         op.create_table(
             "device_attestation_challenges",
             sa.Column("id", sa.String(36), primary_key=True),
-            sa.Column("activation_code_id", sa.String(36),
-                      sa.ForeignKey("activation_codes.id", ondelete="CASCADE"), nullable=False),
+            sa.Column(
+                "activation_code_id",
+                sa.String(36),
+                sa.ForeignKey("activation_codes.id", ondelete="CASCADE"),
+                nullable=False,
+            ),
             sa.Column("challenge_hash", sa.String(64), nullable=False, unique=True),
             sa.Column("is_consumed", sa.Boolean(), nullable=False, server_default=sa.false()),
             sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
             sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         )
-    indexes = {item["name"] for item in sa.inspect(bind).get_indexes("device_attestation_challenges")}
+
+    _validate_challenge_table()
+    _ensure_challenge_activation_foreign_key()
+    _ensure_unique_challenge_hash()
+
+    indexes = {
+        item["name"]
+        for item in sa.inspect(bind).get_indexes("device_attestation_challenges")
+    }
     if "ix_device_attestation_challenges_activation_code_id" not in indexes:
-        op.create_index("ix_device_attestation_challenges_activation_code_id",
-                        "device_attestation_challenges", ["activation_code_id"])
+        op.create_index(
+            "ix_device_attestation_challenges_activation_code_id",
+            "device_attestation_challenges",
+            ["activation_code_id"],
+        )
     if "ix_device_attestation_challenge_activation_expiry" not in indexes:
-        op.create_index("ix_device_attestation_challenge_activation_expiry",
-                        "device_attestation_challenges", ["activation_code_id", "expires_at"])
+        op.create_index(
+            "ix_device_attestation_challenge_activation_expiry",
+            "device_attestation_challenges",
+            ["activation_code_id", "expires_at"],
+        )
+
 
 def downgrade() -> None:
     raise RuntimeError("FolioVault migration 0020 is forward-only; automatic downgrade is refused.")
