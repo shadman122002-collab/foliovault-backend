@@ -16,10 +16,12 @@ import java.security.interfaces.ECPublicKey
 import java.security.spec.X509EncodedKeySpec
 import java.util.UUID
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -65,9 +67,10 @@ class FolioVaultCryptographyInstrumentedTest {
                 .generateCertificate(ByteArrayInputStream(leafBytes)) as X509Certificate
             val extension = leaf.getExtensionValue(ANDROID_KEY_ATTESTATION_EXTENSION_OID)
             assertNotNull("Leaf certificate must contain the Android Key Attestation extension.", extension)
-            assertTrue(
-                "The exact server challenge must be embedded in the Android Key Attestation extension.",
-                containsSequence(extension!!, challenge),
+            assertArrayEquals(
+                "The attestationChallenge field must exactly equal the server challenge.",
+                challenge,
+                extractAndroidAttestationChallenge(extension!!),
             )
 
             val recovered = manager.getExistingAttestedDeviceKey(alias)
@@ -97,6 +100,145 @@ class FolioVaultCryptographyInstrumentedTest {
         } finally {
             challenge.fill(0)
             manager.deleteDeviceKey(alias)
+        }
+    }
+
+    private data class DerElement(
+        val tag: Int,
+        val value: ByteArray,
+        val nextOffset: Int,
+    )
+
+    /**
+     * Reads one canonical, definite-length DER element and rejects truncation,
+     * indefinite lengths, non-minimal encodings and trailing/overflowing lengths.
+     */
+    private fun readDerElement(input: ByteArray, offset: Int): DerElement {
+        require(offset >= 0 && offset + 2 <= input.size) { "Truncated DER element." }
+        val tag = input[offset].toInt() and 0xff
+        require((tag and 0x1f) != 0x1f) { "High-tag-number DER form is not accepted here." }
+        val firstLength = input[offset + 1].toInt() and 0xff
+        var cursor = offset + 2
+        val length = if (firstLength < 0x80) {
+            firstLength
+        } else {
+            val lengthBytes = firstLength and 0x7f
+            require(lengthBytes in 1..4 && cursor + lengthBytes <= input.size) {
+                "Invalid or truncated DER length."
+            }
+            require(input[cursor].toInt() != 0) { "Non-minimal DER length." }
+            var decoded = 0L
+            repeat(lengthBytes) {
+                decoded = (decoded shl 8) or (input[cursor++].toInt() and 0xff).toLong()
+            }
+            require(decoded >= 0x80 && decoded <= Int.MAX_VALUE) { "Non-canonical or excessive DER length." }
+            decoded.toInt()
+        }
+        val end = cursor + length
+        require(end >= cursor && end <= input.size) { "DER value exceeds its enclosing buffer." }
+        return DerElement(tag, input.copyOfRange(cursor, end), end)
+    }
+
+    /**
+     * X509Certificate.getExtensionValue returns an outer DER OCTET STRING.
+     * Its contents are the Android KeyDescription SEQUENCE:
+     * INTEGER, ENUMERATED, INTEGER, ENUMERATED, OCTET STRING(attestationChallenge), ...
+     */
+    private fun extractAndroidAttestationChallenge(extensionValue: ByteArray): ByteArray {
+        val outer = readDerElement(extensionValue, 0)
+        require(outer.tag == 0x04 && outer.nextOffset == extensionValue.size) {
+            "Invalid Android attestation extension wrapper."
+        }
+        val description = readDerElement(outer.value, 0)
+        require(description.tag == 0x30 && description.nextOffset == outer.value.size) {
+            "Invalid Android KeyDescription sequence."
+        }
+        var cursor = 0
+        val expectedPrefixTags = intArrayOf(0x02, 0x0a, 0x02, 0x0a)
+        expectedPrefixTags.forEach { expectedTag ->
+            val field = readDerElement(description.value, cursor)
+            require(field.tag == expectedTag && field.value.isNotEmpty()) {
+                "Unexpected Android KeyDescription field ordering."
+            }
+            cursor = field.nextOffset
+        }
+        val challenge = readDerElement(description.value, cursor)
+        require(challenge.tag == 0x04 && challenge.value.size == 32) {
+            "Android attestation challenge must be a 32-byte OCTET STRING."
+        }
+        return challenge.value
+    }
+
+    private fun der(tag: Int, value: ByteArray): ByteArray {
+        val length = value.size
+        val encodedLength = when {
+            length < 0x80 -> byteArrayOf(length.toByte())
+            length <= 0xff -> byteArrayOf(0x81.toByte(), length.toByte())
+            length <= 0xffff -> byteArrayOf(
+                0x82.toByte(),
+                (length ushr 8).toByte(),
+                length.toByte(),
+            )
+            else -> error("Test DER fixture is unexpectedly large.")
+        }
+        return byteArrayOf(tag.toByte()) + encodedLength + value
+    }
+
+    private fun keyDescriptionExtension(challenge: ByteArray): ByteArray {
+        val fields = listOf(
+            der(0x02, byteArrayOf(4)),
+            der(0x0a, byteArrayOf(2)),
+            der(0x02, byteArrayOf(4)),
+            der(0x0a, byteArrayOf(2)),
+            der(0x04, challenge),
+            der(0x04, byteArrayOf()),
+            der(0x30, byteArrayOf()),
+            der(0x30, byteArrayOf()),
+        ).fold(ByteArray(0)) { acc, field -> acc + field }
+        return der(0x04, der(0x30, fields))
+    }
+
+    @Test
+    fun androidAttestationChallengeParserReadsTheExactKeyDescriptionField() {
+        val expected = ByteArray(32) { (it * 7 + 3).toByte() }
+        assertArrayEquals(expected, extractAndroidAttestationChallenge(keyDescriptionExtension(expected)))
+
+        val otherFieldOnly = der(
+            0x04,
+            der(
+                0x30,
+                listOf(
+                    der(0x02, byteArrayOf(4)),
+                    der(0x0a, byteArrayOf(2)),
+                    der(0x02, byteArrayOf(4)),
+                    der(0x0a, byteArrayOf(2)),
+                    der(0x04, ByteArray(32) { 0x55 }),
+                ).fold(ByteArray(0)) { acc, field -> acc + field },
+            ),
+        )
+        assertFalse(extractAndroidAttestationChallenge(otherFieldOnly).contentEquals(expected))
+    }
+
+    @Test
+    fun androidAttestationChallengeParserRejectsMalformedDerAndWrongFieldOrder() {
+        assertThrows(IllegalArgumentException::class.java) {
+            extractAndroidAttestationChallenge(byteArrayOf(0x04, 0x82.toByte(), 0x01))
+        }
+        val wrongOrder = der(
+            0x04,
+            der(
+                0x30,
+                listOf(
+                    der(0x02, byteArrayOf(4)),
+                    der(0x02, byteArrayOf(2)),
+                    der(0x02, byteArrayOf(4)),
+                    der(0x0a, byteArrayOf(2)),
+                    der(0x04, ByteArray(32)),
+                ).fold(ByteArray(0)) { acc, field -> acc + field },
+            ),
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            extractAndroidAttestationChallenge(wrongOrder)
         }
     }
 
