@@ -141,5 +141,5 @@ def test_chat_moderation_state_is_scoped_to_grant_and_role():
 def test_chat_moderation_state_has_device_key_fingerprint_for_global_ban():
     table = Base.metadata.tables["chat_moderation_states"]
     assert "device_key_fingerprint" in table.columns
-    assert table.c.device_key_fingerprint.type.length == 32
+    assert table.c.device_key_fingerprint.type.length == 64
     assert table.c.device_key_fingerprint.nullable is True
