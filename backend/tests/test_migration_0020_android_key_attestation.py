@@ -317,3 +317,57 @@ def test_existing_challenge_indexes_with_wrong_columns_are_reconciled():
             ).scalar_one() == "d" * 64
     finally:
         engine.dispose()
+
+
+def test_wrong_named_unique_hash_index_is_reconciled():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.exec_driver_sql(
+                "CREATE TABLE activation_codes (id VARCHAR(36) PRIMARY KEY)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO activation_codes(id) VALUES ('activation-1')"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE device_bindings ("
+                "id VARCHAR(36) PRIMARY KEY, key_attestation_status VARCHAR(24) NOT NULL)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE device_attestation_challenges ("
+                "id VARCHAR(36) PRIMARY KEY, activation_code_id VARCHAR(36) NOT NULL, "
+                "challenge_hash VARCHAR(64) NOT NULL, is_consumed BOOLEAN NOT NULL DEFAULT 0, "
+                "expires_at DATETIME NOT NULL, created_at DATETIME NOT NULL, "
+                "FOREIGN KEY(activation_code_id) REFERENCES activation_codes(id) ON DELETE CASCADE)"
+            )
+            connection.execute(
+                sa.text(
+                    "INSERT INTO device_attestation_challenges "
+                    "(id, activation_code_id, challenge_hash, is_consumed, expires_at, created_at) "
+                    "VALUES ('challenge-1', 'activation-1', :challenge_hash, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+                ),
+                {"challenge_hash": "e" * 64},
+            )
+            connection.exec_driver_sql(
+                "CREATE INDEX uq_device_attestation_challenges_challenge_hash "
+                "ON device_attestation_challenges(activation_code_id)"
+            )
+        _upgrade(engine)
+        indexes = sa.inspect(engine).get_indexes("device_attestation_challenges")
+        unique_hash_indexes = [
+            item
+            for item in indexes
+            if item.get("name") == "uq_device_attestation_challenges_challenge_hash"
+        ]
+        assert len(unique_hash_indexes) == 1
+        assert unique_hash_indexes[0]["unique"] is True
+        assert unique_hash_indexes[0]["column_names"] == ["challenge_hash"]
+        with engine.connect() as connection:
+            assert connection.execute(
+                sa.text("SELECT COUNT(*) FROM device_attestation_challenges")
+            ).scalar_one() == 1
+    finally:
+        engine.dispose()
+
+

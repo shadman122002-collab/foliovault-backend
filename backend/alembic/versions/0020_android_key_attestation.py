@@ -104,9 +104,20 @@ def _ensure_unique_challenge_hash() -> None:
     if _has_unique_challenge_hash():
         return
     _assert_unique_challenge_hash_data()
+    table = "device_attestation_challenges"
+    index_name = "uq_device_attestation_challenges_challenge_hash"
+    current_indexes = sa.inspect(op.get_bind()).get_indexes(table)
+    same_name = next(
+        (item for item in current_indexes if item.get("name") == index_name),
+        None,
+    )
+    if same_name is not None:
+        # The expected name alone is not evidence of the intended uniqueness
+        # contract. Remove a same-name index over other columns before creation.
+        op.drop_index(index_name, table_name=table)
     op.create_index(
-        "uq_device_attestation_challenges_challenge_hash",
-        "device_attestation_challenges",
+        index_name,
+        table,
         ["challenge_hash"],
         unique=True,
     )
