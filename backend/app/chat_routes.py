@@ -9,7 +9,7 @@ from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, C
 from app.chat_moderation import has_prohibited_language
 from app.crypto import ensure_utc
 from app.database import get_db
-from app.models import DeviceBinding, Document, GlobalDeviceBan, SecurityAuditEvent
+from app.models import DeviceBinding, Document, SecurityAuditEvent
 from app.rate_limit import limiter
 from app.schemas import (
     ChatConversationItem, ChatInboxResponse, ChatMessageCreate, ChatMessageItem,
@@ -20,6 +20,7 @@ from app.schemas import (
 from app.security import (
     AuthorizedDeviceContext, AuthorizedOwnerContext, require_authorized_device_with_pop,
     require_owner_session,
+    ensure_device_not_banned,
 )
 
 router = APIRouter()
@@ -371,19 +372,15 @@ def _assert_owner_grant_chat_active(db: Session, device: DeviceBinding, document
             403,
             detail={"code": "CHAT_GRANT_INACTIVE", "message": "Messaging is unavailable because this document grant is blocked or inactive."},
         )
-    active_global_ban = db.scalar(
-        select(GlobalDeviceBan.id)
-        .where(
-            GlobalDeviceBan.key_fingerprint == device.key_fingerprint.upper(),
-            GlobalDeviceBan.unbanned_at.is_(None),
-        )
-        .limit(1)
-    )
-    if active_global_ban is not None:
-        raise HTTPException(
-            403,
-            detail={"code": "CHAT_GRANT_INACTIVE", "message": "Messaging is unavailable because this device is globally banned."},
-        )
+    try:
+        ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64)
+    except HTTPException as exc:
+        if exc.status_code == 403:
+            raise HTTPException(
+                403,
+                detail={"code": "CHAT_GRANT_INACTIVE", "message": "Messaging is unavailable because this device is globally banned."},
+            ) from exc
+        raise
 
 def _timeline(db: Session, conversation: ChatConversation, role: str, now: datetime) -> ChatTimelineResponse:
     incoming = "recipient" if role == "owner" else "owner"
