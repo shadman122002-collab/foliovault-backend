@@ -168,15 +168,19 @@ def _is_pending_global_ban_recovery(
     document: Document,
     activation: ActivationCode | None,
 ) -> bool:
-    fingerprint = (device.key_fingerprint or "").strip().upper()
+    try:
+        identity_fingerprints = set(device_key_fingerprint_aliases(device.public_key_spki_b64))
+    except (TypeError, ValueError):
+        return False
+    document_fingerprint = (document.global_ban_recovery_fingerprint or "").strip().upper()
+    activation_fingerprint = (activation.required_key_fingerprint or "").strip().upper() if activation else ""
     return bool(
-        fingerprint
-        and device.is_revoked
+        device.is_revoked
         and device.is_global_ban_recovery_pending
-        and (document.global_ban_recovery_fingerprint or "").strip().upper() == fingerprint
+        and document_fingerprint in identity_fingerprints
         and activation is not None
         and activation.document_id == document.id
-        and (activation.required_key_fingerprint or "").strip().upper() == fingerprint
+        and activation_fingerprint in identity_fingerprints
         and activation.is_consumed
         and not activation.is_invalidated
     )
