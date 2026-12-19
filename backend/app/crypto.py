@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import os
 import secrets
+import re
 from urllib.parse import quote
 import uuid
 
