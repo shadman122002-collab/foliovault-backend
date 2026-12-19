@@ -5855,3 +5855,13 @@ WS1 remains IN_PROGRESS / NOT COMPLETE. CI is now executing rather than failing 
 - Fix commit: `3baa70a435e2b1172f05ae464ce6184e8865b2c9`.
 - Main Validation #631 / run `50476167713` is executing on this exact source head. Backend SQLite/PostgreSQL and Android jobs were in progress at the last inspection; no pass is claimed. Android UI acceptance remains skipped by workstream configuration and does not count as Gate 3.
 - WS1 remains IN_PROGRESS / NOT COMPLETE.
+
+
+## 19 December 2026 — Main Validation #631 backend lanes pass on exact test head
+
+- Run #631 / `50476167713`, source/test head `3baa70a435e2b1172f05ae464ce6184e8865b2c9`.
+- PostgreSQL 18 lane: Python dependency setup and compile passed; API/security/concurrency suite passed **300 tests**; Alembic migration chain on PostgreSQL 18 passed. Job conclusion success.
+- SQLite lane: compile passed; full backend suite passed; Alembic migration chain on temporary SQLite passed. Production Docker build/boot step remained in progress at last inspection.
+- Android lane: JDK/wrapper/SDK/toolchain setup passed; lint/Robolectric/debug APK step remained in progress. Instrumented Android 16 tests had not started yet.
+- Dedicated `android-security-runtime` job was skipped by workflow condition. This does not replace the dedicated process-death acceptance workflow.
+- These results establish current backend test-suite success on SQLite and PostgreSQL 18 for the exact test head, but do not yet establish full Main Validation, Android acceptance, staging/live E2E, UI Gate 3, security review or release readiness.
