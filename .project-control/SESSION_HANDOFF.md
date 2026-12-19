@@ -1595,3 +1595,11 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Corrected test files in commits `3d2449577c9568f9012a47281f2dfd258a773704`, `3506774ddc889e6862710fe3a3c6c621d77ab9dd`, `df71128b75ce326be7778c8c369766c592b47f22`.
 - Exact-head Main Validation #630 / `50475951399` is running. At the last inspection SQLite and PostgreSQL test steps and Android lint/Robolectric/debug APK were in progress. Inspect final job logs before making any status claim.
 - WS1 remains incomplete. Do not start WS2 until WS1 gates pass. Continue only with evidence-based fixes; preserve all staging/production, migration, secret, signing, paid-infra and merge approval boundaries.
+
+
+## 19 December 2026 — Main Validation #630 two remaining failures corrected
+- Run `50475951399` executed SQLite and PostgreSQL suites. Each lane reported only two remaining chat test failures: one offline-presence test had a stale `app.main` import, and one pending-message test asserted the pre-refactor visibility behavior.
+- Corrected all remaining helper imports/calls and updated pending first-contact visibility assertions to match `app.chat_routes._visible` (Recipient-originated request message with request ID is visible to Owner for review and to Recipient; unrelated pending Owner messages are not exposed).
+- Fix commit: `3baa70a435e2b1172f05ae464ce6184e8865b2c9`.
+- Main Validation #631 / `50476167713` is running on that source head. Check final SQLite, PostgreSQL 18, Android lint/Robolectric, debug APK and Android 16 instrumentation results before any verification claim.
+- WS1 remains incomplete; do not start WS2 until WS1 gates are accepted.
