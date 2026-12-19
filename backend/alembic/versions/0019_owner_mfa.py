@@ -154,10 +154,6 @@ def _validate_recovery_table() -> None:
         raise RuntimeError(
             "Refusing owner_mfa_recovery_codes with non-nullable used_at column."
         )
-    if not columns["used_at"]["nullable"]:
-        raise RuntimeError(
-            "Refusing owner_mfa_recovery_codes with non-nullable used_at column."
-        )
     if not isinstance(columns["created_at"]["type"], sa.DateTime):
         raise RuntimeError(
             "Refusing owner_mfa_recovery_codes with non-datetime created_at column."
