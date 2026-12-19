@@ -163,6 +163,39 @@ def parse_and_validate_ec_p256_public_key(spki_b64: str) -> tuple[ec.EllipticCur
     return pub, fingerprint
 
 
+def device_key_fingerprint_aliases(spki_b64: str) -> tuple[str, str]:
+    """Return the current 16-hex alias and legacy full SHA-256 fingerprint for one SPKI.
+
+    The 16-character value is retained for the Android local-store contract.
+    Older server deployments stored all 64 SHA-256 hex characters. Both values
+    are derived from the exact same canonical DER SPKI; callers must never infer
+    identity from a matching prefix alone.
+    """
+    pub, _ = parse_and_validate_ec_p256_public_key(spki_b64)
+    canonical_der = pub.public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
+    full_fingerprint = hashlib.sha256(canonical_der).hexdigest().upper()
+    return full_fingerprint[:16], full_fingerprint
+
+
+def normalized_device_fingerprint_aliases(
+    key_fingerprint: str,
+    public_key_spki_b64: str | None = None,
+) -> tuple[str, ...]:
+    """Return exact stored fingerprint forms that identify the supplied key."""
+    fingerprint = (key_fingerprint or "").strip().upper()
+    if not re.fullmatch(r"(?:[0-9A-F]{16}|[0-9A-F]{64})", fingerprint):
+        return ()
+    aliases = {fingerprint}
+    if public_key_spki_b64:
+        current_alias, legacy_fingerprint = device_key_fingerprint_aliases(public_key_spki_b64)
+        if fingerprint not in {current_alias, legacy_fingerprint}:
+            return ()
+        aliases.update((current_alias, legacy_fingerprint))
+    elif len(fingerprint) == 64:
+        aliases.add(fingerprint[:16])
+    return tuple(sorted(aliases))
+
+
 def verify_ecdsa_p256_signature(spki_b64: str, message: bytes, signature_b64: str) -> bool:
     try:
         pub, _ = parse_and_validate_ec_p256_public_key(spki_b64)
