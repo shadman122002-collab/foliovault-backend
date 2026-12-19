@@ -5576,3 +5576,13 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - FV-BOT-001 remains BLOCKED pending provider/privacy/audience/cost approval. Production app ID/signer identity, legacy production migration/data mapping, staging migration and Render lineage, physical TEE/StrongBox and Google revocation, independent security assessment and release signing remain open.
 - No deployment, database migration/write, secret provisioning/change, storage operation, PR merge, release-key operation or signing occurred.
 
+
+
+## 19 December 2026 — isolated validation of activation-challenge issuance quota
+
+- Executed a standalone harness mirroring the exact SQLAlchemy query, rolling-window cutoff and Retry-After arithmetic added to the activation challenge route. Environment: Python 3.13.5, SQLAlchemy 2.0.50, SQLite in-memory. Result: **4 checks passed**: exactly 10 recent challenges are allowed and the 11th is rejected; another activation code has an independent quota; a new challenge is allowed after the oldest row leaves the 10-minute window; and Retry-After arithmetic correctly normalizes SQLite naive timestamps to UTC.
+- This is a focused copied-query harness, not execution of the complete FastAPI route integration test, not the pinned Python 3.11 CI environment, and not PostgreSQL concurrency validation. It does not promote the task to VERIFIED.
+- Exact application/test head: 4de7fc1b5314ec643a7291a3a62a2b520aab305d.
+- Main Validation #595 / run 50456302394 targeted implementation commit 1673f64c250e7c4ec8bf0c3fffc1684bc127d5ba; #596 / run 50456352869 targeted exact source/test head. Both had Android, backend SQLite/Docker and PostgreSQL18 jobs runner_id=0 / zero steps; Android security-runtime was skipped. No project compile/test/lint/Docker/migration ran.
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
+
