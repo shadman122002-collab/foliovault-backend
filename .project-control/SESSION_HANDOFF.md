@@ -1345,3 +1345,19 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - No Render/Neon mutation, migration/SQL write, secret action, storage action, deployment, merge, production action or release signing occurred.
 - Continue WS1 only; UI/design remains deferred and AI disabled. Do not start WS2.
 
+
+
+## 19 December 2026 — current WS1 handoff after Main Validation #575
+
+- Canonical repo: shadman122008/foliovault-backend. Branch: work/folio-ui-source-completion-20261209. PR #8 Open / Draft / Unmerged; base main remains 0a725c339863fe0894871da14d546380b64aba87.
+- Latest application/test source head: d3153b3f11955699c44f26ec9538c34d488dd676.
+- Added middleware applying Cache-Control no-store/no-cache/must-revalidate/max-age=0, Pragma no-cache and Expires=0 to every /api/v1 response. Added assertions to the Owner MFA flow for login denial, enrollment, confirmation/recovery codes, session login, rotation and recovery login.
+- Isolated middleware checks: 2 passed (Python 3.13.5, FastAPI 0.128.2, Starlette 0.50.0, httpx 0.28.1). This is not full application CI.
+- Main Validation #575 / 50447750232 targeted exact head and failed before runner allocation: Android, backend SQLite/Docker and PostgreSQL 18 each runner_id=0, zero steps; Android security-runtime skipped. Runs #566–#575 now show ten consecutive runnerless failures. Do not repeat unchanged retries.
+- Last full project pass remains #542 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. Later source remains IMPLEMENTED_UNVERIFIED.
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED.
+- FV-BOT-001 remains BLOCKED pending an explicit managed bot provider, privacy/data-processing and cost decision; no external provider/key/data flow has been selected or configured.
+- Other WS1 acceptance gates remain current-head executable CI, isolated Neon migration rehearsal, authorized staging/live API/private-storage E2E, Owner MFA secret provisioning and live acceptance, approved package/signer identity, Google revocation, physical TEE/StrongBox, independent security assessment and release signing/physical acceptance.
+- No Render/Neon change, migration/SQL write, secret or storage operation, deployment, merge, production action or release signing occurred.
+- Continue WS1 only; do not start WS2 or UI redesign. AI remains disabled.
+
