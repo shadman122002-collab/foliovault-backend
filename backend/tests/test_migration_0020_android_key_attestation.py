@@ -159,6 +159,15 @@ def test_challenge_preflight_rejects_bad_rows_before_status_ddl():
             ),
             "refer to missing activation codes",
         ),
+        (
+            "incompatible consumed type",
+            "CREATE TABLE device_attestation_challenges ("
+            "id VARCHAR(36) PRIMARY KEY, activation_code_id VARCHAR(36) NOT NULL, "
+            "challenge_hash VARCHAR(64) NOT NULL, is_consumed VARCHAR(1) NOT NULL, "
+            "expires_at DATETIME NOT NULL, created_at DATETIME NOT NULL)",
+            None,
+            "non-Boolean is_consumed",
+        ),
     )
     for _name, challenge_ddl, optional_insert, expected_error in cases:
         engine = sa.create_engine("sqlite:///:memory:")

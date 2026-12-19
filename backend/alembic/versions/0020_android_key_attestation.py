@@ -148,13 +148,30 @@ def _validate_challenge_table() -> None:
             "Refusing to reuse device_attestation_challenges with nullable required columns: "
             + ", ".join(nullable)
         )
-    challenge_hash_type = columns["challenge_hash"]["type"]
-    if not isinstance(challenge_hash_type, sa.String) or (
-        challenge_hash_type.length is not None and challenge_hash_type.length < 64
-    ):
+    string_column_lengths = {
+        "id": 36,
+        "activation_code_id": 36,
+        "challenge_hash": 64,
+    }
+    for name, minimum_length in string_column_lengths.items():
+        column_type = columns[name]["type"]
+        if not isinstance(column_type, sa.String) or (
+            column_type.length is not None and column_type.length < minimum_length
+        ):
+            raise RuntimeError(
+                "Refusing to reuse device_attestation_challenges with an incompatible "
+                f"{name} column."
+            )
+    if not isinstance(columns["is_consumed"]["type"], sa.Boolean):
         raise RuntimeError(
-            "Refusing to reuse device_attestation_challenges with an incompatible challenge_hash column."
+            "Refusing to reuse device_attestation_challenges with a non-Boolean is_consumed column."
         )
+    for name in ("expires_at", "created_at"):
+        if not isinstance(columns[name]["type"], sa.DateTime):
+            raise RuntimeError(
+                "Refusing to reuse device_attestation_challenges with a non-datetime "
+                f"{name} column."
+            )
 
 
 def upgrade() -> None:
