@@ -422,3 +422,65 @@ def test_legacy_lineage_bridge_executes_on_postgresql():
             connection.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
             connection.commit()
 
+
+
+@pytest.mark.parametrize(
+    ("table", "insert_sql"),
+    [
+        (
+            "recipient_grants",
+            "INSERT INTO recipient_grants(id) VALUES ('legacy-grant')",
+        ),
+        (
+            "documents",
+            "INSERT INTO documents(id, folder_id) VALUES ('legacy-document', NULL)",
+        ),
+        (
+            "activation_codes",
+            "INSERT INTO activation_codes(id, document_id, grant_id) "
+            "VALUES ('legacy-activation', 'legacy-document', 'legacy-grant')",
+        ),
+        (
+            "device_bindings",
+            "INSERT INTO device_bindings "
+            "(id, document_id, activation_code_id, grant_id, key_fingerprint, "
+            "is_revoked, access_expires_at) VALUES "
+            "('legacy-device', 'legacy-document', 'legacy-activation', "
+            "'legacy-grant', '0123456789ABCDEF', 0, CURRENT_TIMESTAMP)",
+        ),
+        (
+            "auth_challenges",
+            "INSERT INTO auth_challenges(id, device_id, grant_id) "
+            "VALUES ('legacy-challenge', 'legacy-device', 'legacy-grant')",
+        ),
+        (
+            "used_request_nonces",
+            "INSERT INTO used_request_nonces(id, device_id) "
+            "VALUES ('legacy-nonce', 'legacy-device')",
+        ),
+    ],
+)
+def test_populated_legacy_authorization_tables_refuse_reconciliation_before_ddl(
+    table: str,
+    insert_sql: str,
+):
+    """Never transform a populated legacy authorization table by guessing its identity map."""
+    engine = _legacy_engine()
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(insert_sql)
+
+        with pytest.raises(
+            RuntimeError,
+            match=rf"legacy table '{table}' contains 1 row",
+        ):
+            _run_bridge(engine)
+
+        inspector = sa.inspect(engine)
+        assert "is_recipient_banned" not in {
+            item["name"] for item in inspector.get_columns("documents")
+        }
+        assert not inspector.has_table("global_device_bans")
+        assert "recipient_grants" in inspector.get_table_names()
+    finally:
+        engine.dispose()
