@@ -7,7 +7,7 @@ import com.example.security.AndroidKeystoreDeviceKeyManager
 import com.example.security.DeviceKeyUnavailableException
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
-import java.security.CertificateFactory
+import java.security.cert.CertificateFactory
 import java.security.KeyFactory
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
