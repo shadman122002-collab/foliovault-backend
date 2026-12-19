@@ -3474,6 +3474,7 @@ def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(m
         passphrase = "Correct-Horse-Battery-Staple-2026!"
         blocked_login = client.post("/api/v1/owner/auth/login", json={"passphrase": passphrase})
         assert blocked_login.status_code == 403
+        assert "no-store" in blocked_login.headers["cache-control"].lower()
         assert blocked_login.json()["detail"]["code"] == "OWNER_MFA_SETUP_REQUIRED"
 
         denied = client.post(
@@ -3490,6 +3491,7 @@ def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(m
             },
         )
         assert enrollment.status_code == 200, enrollment.text
+        assert "no-store" in enrollment.headers["cache-control"].lower()
         data = enrollment.json()
         assert data["secret_base32"]
         assert data["otpauth_uri"].startswith("otpauth://totp/FolioVault%3AFolioVault%20Owner?")
@@ -3522,6 +3524,7 @@ def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(m
             json={"passphrase": passphrase, "totp_code": confirmation_code},
         )
         assert confirmed.status_code == 200, confirmed.text
+        assert "no-store" in confirmed.headers["cache-control"].lower()
         recovery_codes = confirmed.json()["recovery_codes"]
         assert len(recovery_codes) == 10
         assert len(set(recovery_codes)) == 10
@@ -3540,6 +3543,7 @@ def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(m
             json={"passphrase": passphrase, "mfa_code": next_totp},
         )
         assert login.status_code == 200, login.text
+        assert "no-store" in login.headers["cache-control"].lower()
         auth = {"Authorization": f"Bearer {login.json()['session_token']}"}
 
         rotated = client.post(
@@ -3551,6 +3555,7 @@ def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(m
             },
         )
         assert rotated.status_code == 200, rotated.text
+        assert "no-store" in rotated.headers["cache-control"].lower()
 
         with SessionLocal() as db:
             credentials = db.scalars(
@@ -3577,6 +3582,7 @@ def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(m
             },
         )
         assert recovery_login.status_code == 200, recovery_login.text
+        assert "no-store" in recovery_login.headers["cache-control"].lower()
         reused_recovery = client.post(
             "/api/v1/owner/auth/login",
             json={

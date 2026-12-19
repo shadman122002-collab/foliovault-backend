@@ -515,6 +515,17 @@ app.add_middleware(
     max_concurrent_uploads=1,
 )
 
+
+@app.middleware("http")
+async def prevent_api_response_caching(request: Request, call_next):
+    """Prevent credentials, MFA secrets and protected API data from entering caches."""
+    response = await call_next(request)
+    if request.url.path.startswith("/api/v1/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
 app.include_router(chat_router)
 app.include_router(renewal_router)
 app.include_router(preparation_router)
