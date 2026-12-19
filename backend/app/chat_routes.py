@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.chat_models import ChatConversation, ChatMessage, ChatMessageRequest, ChatModerationState, ChatReport
 from app.chat_moderation import has_prohibited_language
-from app.crypto import ensure_utc
+from app.crypto import ensure_utc, device_key_fingerprint_aliases
 from app.database import get_db
 from app.models import DeviceBinding, Document, SecurityAuditEvent
 from app.rate_limit import limiter
@@ -20,7 +20,7 @@ from app.schemas import (
 from app.security import (
     AuthorizedDeviceContext, AuthorizedOwnerContext, require_authorized_device_with_pop,
     require_owner_session,
-    ensure_device_not_banned,
+    ensure_device_not_banned, lock_device_key_policy,
 )
 
 router = APIRouter()
@@ -104,7 +104,7 @@ def _enforce_language(db: Session, grant_id: str, sender_role: str, body: str, f
     state.violation_count = (state.violation_count or 0) + 1
     state.updated_at = now
     if sender_role == "recipient" and fingerprint:
-        state.device_key_fingerprint = fingerprint.upper()[:32]
+        state.device_key_fingerprint = fingerprint.strip().upper()
     if state.violation_count >= 3:
         state.permanently_banned = True
         db.commit()
@@ -372,6 +372,7 @@ def _assert_owner_grant_chat_active(db: Session, device: DeviceBinding, document
             403,
             detail={"code": "CHAT_GRANT_INACTIVE", "message": "Messaging is unavailable because this document grant is blocked or inactive."},
         )
+    lock_device_key_policy(db, device.key_fingerprint)
     try:
         ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64)
     except HTTPException as exc:
@@ -643,8 +644,9 @@ def owner_reset_device_policy(
     device = db.get(DeviceBinding, device_id)
     if not device:
         raise HTTPException(404, detail={"code": "DEVICE_NOT_FOUND", "message": "Device not found."})
+    fingerprint_aliases = device_key_fingerprint_aliases(device.public_key_spki_b64)
     result = db.execute(update(ChatModerationState).where(
-        ChatModerationState.device_key_fingerprint == device.key_fingerprint,
+        ChatModerationState.device_key_fingerprint.in_(fingerprint_aliases),
     ).values(
         permanently_banned=False, violation_count=0, device_key_fingerprint=None, updated_at=_now(),
     ))
