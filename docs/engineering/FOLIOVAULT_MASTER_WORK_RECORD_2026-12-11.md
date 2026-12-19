@@ -5284,3 +5284,49 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Latest application/test source head: d3153b3f11955699c44f26ec9538c34d488dd676.
 - PR #8: Open / Draft / Unmerged; base main unchanged at 0a725c339863fe0894871da14d546380b64aba87.
 
+
+
+## 19 December 2026 — bounded Argon2 verification policy for stored Owner credentials; Main Validation #576–#577
+
+### Finding
+
+- The encoded Argon2 parameters are part of each stored password hash. PasswordHasher.verify honors those embedded parameters. A malformed or altered database row containing a syntactically valid but excessively expensive Argon2 hash could therefore request excessive memory/time before the Owner credential was rejected.
+- The initial bootstrap validator previously enforced minimum Argon2id parameters but did not bound excessive values. This could accept a bootstrap hash which later login would have to verify using the embedded cost values.
+
+### Correction
+
+- Added shared owner_secret_hash_meets_policy in backend/app/crypto.py and made verify_owner_secret call it before PasswordHasher.verify.
+- Accepted hashes are limited to Argon2id, version 19, time_cost 3–4, memory_cost exactly 65,536 KiB, parallelism exactly 2, salt length 16–32 bytes, hash length 32–64 bytes, and total encoded length no more than 256 characters.
+- Unsupported type/version, malformed, weak or excessive parameter values fail closed as an invalid Owner credential before the expensive KDF is invoked.
+- The same helper now validates OWNER_BOOTSTRAP_SECRET_HASH before initial Owner credential creation. This prevents startup from accepting a pre-hash outside the exact login verification policy. Existing database hashes are not rewritten.
+- Added tests for the app-generated hash, oversized memory, excessive encoded length, unsupported time/parallelism/type/version, rejection before invoking PasswordHasher.verify, and bootstrap rejection for excessive resource cost.
+- Implementation commit: bfb1eb246767d362dc6a62b52d0f639697af9c20.
+- Additional parameter tests and exact current app/test head: 9a3e2344da947a35eb9cf7937055ba218d8da60b.
+
+### Isolated test evidence
+
+- Exact-readback owner Argon2 policy helper copied into an isolated test harness on Python 3.13.5 / pytest 9.0.2.
+- Result: **7 tests passed**, covering a generated application hash, successful verification, oversized memory, unsupported Argon2i/version, excessive time and parallelism, and the encoded-length limit.
+- This does not execute the full FastAPI Owner login/bootstrap routes or pinned Python 3.11 backend suite.
+
+### Current-head CI
+
+- Main Validation #576 / run 50448005866 targeted implementation commit bfb1eb246767d362dc6a62b52d0f639697af9c20.
+- Main Validation #577 / run 50448072439 targeted exact source/test head 9a3e2344da947a35eb9cf7937055ba218d8da60b.
+- Both runs failed before runner allocation. Android, SQLite/Docker and PostgreSQL 18 had runner_id=0 and zero steps; Android security-runtime was skipped. No code compilation, lint, pytest, Docker or migration ran.
+- Runs #566–#577 are twelve consecutive pre-runner failures. This is infrastructure failure, not a source test failure or pass. Latest code remains IMPLEMENTED_UNVERIFIED.
+- Last full project CI success remains Main Validation #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1.
+
+### Current WS1 status
+
+- WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED.
+- Other acceptance gates remain unchanged: executable exact-head CI; isolated Neon migration rehearsal; authorized staging/live API/private-storage E2E; managed bot provider/data-handling decision; actual Owner MFA secret provisioning and live acceptance; approved production Android package/signer; Google revocation and physical TEE/StrongBox; independent security assessment/retest; release key custody/signing and final physical-device acceptance.
+- No Render/Neon change, DB migration/SQL write, secret provisioning, storage mutation, deployment, merge, production action, key generation or release signing occurred.
+
+### Current repository checkpoint
+
+- Canonical repository: shadman122008/foliovault-backend.
+- Branch: work/folio-ui-source-completion-20261209.
+- Latest application/test source head: 9a3e2344da947a35eb9cf7937055ba218d8da60b.
+- PR #8 remains Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
+
