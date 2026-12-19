@@ -1329,3 +1329,19 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - These limited isolated tests do not replace the repository's Python 3.11 CI, FastAPI route/DB integration, Android build/tests, PostgreSQL concurrency, migration, Docker, staging or physical-device acceptance. Do not mark either task VERIFIED.
 - Current source/test head remains 02c0df72df87eaeb0ad02e013358195faac5ad4c; Main Validation #573 ended before runner allocation (all three core jobs runner_id=0, zero steps). WS1 remains IN_PROGRESS / NOT COMPLETE.
 
+
+## 19 December 2026 — current WS1 handoff after Main Validation #574
+
+- Canonical account/repository: shadman122008 / shadman122008/foliovault-backend.
+- Branch: work/folio-ui-source-completion-20261209. PR #8 remains Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
+- Latest application/test source head: 1f6c3cabfb2228d2fe4fc4c4de787c4c820502f7.
+- Latest source hardening: Python attestation adapter maps invalid UTF-8 child-process output to the unavailable-verifier path rather than letting UnicodeDecodeError escape. Regression test: test_attestation_non_utf8_verifier_output_fails_closed.
+- Isolated exact-readback adapter test harness: 17 passed (Python 3.13.5 / pytest 9.0.2). This does not replace project CI or real Kotlin verifier execution.
+- Main Validation #574 / 50447299837 targeted exact source/test head. Android, backend SQLite/Docker and PostgreSQL 18 jobs all ended before runner allocation with runner_id=0 and zero steps; Android security-runtime was skipped. No build/test/lint/migration/Docker step ran. Runs #566–#574 have the same failure; stop identical retries until runner capacity or a different approved execution environment exists.
+- Last complete core pass remains #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. Later code remains IMPLEMENTED_UNVERIFIED.
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
+- New external WS1 blocker FV-BOT-001: approved security requirements require managed server-verified bot/automation challenges for Owner login and Recipient activation with Android integration. Existing SlowAPI route limits do not satisfy that requirement and reset on Render cold starts. No provider, privacy/data-handling terms or cost choice has been approved; do not choose/configure a third-party provider without explicit authorization.
+- Other WS1 gates remain exact-head executable tests, isolated Neon migration rehearsal, authorized staging/live API/private-storage E2E, Owner MFA secret provisioning and live acceptance, approved production package/signer, Google revocation and physical TEE/StrongBox, independent security assessment and release signing/physical acceptance.
+- No Render/Neon mutation, migration/SQL write, secret action, storage action, deployment, merge, production action or release signing occurred.
+- Continue WS1 only; UI/design remains deferred and AI disabled. Do not start WS2.
+
