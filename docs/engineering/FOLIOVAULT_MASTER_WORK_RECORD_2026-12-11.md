@@ -5496,3 +5496,14 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Staging and restore branches are potential rehearsal candidates only; no migration executed or passed.
 - WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. No DB write/DDL/migration, Render deployment/config change, secret/storage action, merge, production operation or release signing occurred.
 
+
+
+## 19 December 2026 — SECURITY.md threat-model correction
+
+- Source review found SECURITY.md still claimed a 2-hour Owner session TTL. Current owner_login code sets expiry to now + exactly 24 hours. Corrected the threat model to reflect the implemented 24-hour privileged session window.
+- Replaced outdated/ambiguous multi-recipient grant language with the actual current source model: one Owner-supplied recipient_label per Document and at most one active DeviceBinding per document; one recipient may hold separate Document bindings. Explicitly documented that older live database branches with recipient_grants/grant_id are not migrated by this model change and require a lossless reviewed migration before use.
+- Updated Owner-auth description to cover the current Argon2id v19 bounded KDF policy, conditional mandatory MFA, TOTP/recovery codes, AES-GCM TOTP secret storage, old session revocation at MFA enrollment, and fail-closed handling.
+- Expanded API handling disclosure to include no-store/no-cache headers and pre-parse body caps for Owner auth/activation endpoints. Clarified that SlowAPI's in-memory rate counters reset on Render cold starts and do not equal managed bot verification or durable account-level anti-abuse controls.
+- SECURITY.md source update commit: f3bec2c2e3ded339da260bd51c2165fe09dc7a3f. Runtime application/test source head remains 17e7f928d93fc9bd6ef11b32f5a16dc9f85d8ac6.
+- This update improves documentation fidelity only; it is not runtime verification. Main Validation #586 / 50452543883 on the app/test head did not allocate runners and executed no steps. WS1 remains IN_PROGRESS / NOT COMPLETE.
+
