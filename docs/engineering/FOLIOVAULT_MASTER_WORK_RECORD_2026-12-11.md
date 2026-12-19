@@ -5749,3 +5749,14 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Exact app/test head: 7f4ab2f676ff7d21265bd8a3d3fe2cfa0a5242fe. Main Validation #623 / 50465029385 overall remained queued at last read. Backend SQLite/PostgreSQL18 and Android jobs had runner_id=0 / zero steps; Android security runtime skipped. No build/tests executed.
 - Runs #566–#622 are 57 consecutive terminal runner-allocation failures. #623 is not terminal at checkpoint time. This source remains IMPLEMENTED_UNVERIFIED.
 
+
+## 19 December 2026 - Android Global Device Ban token-publication race and marker generation guard; Main Validation #624-#626
+- A race was identified in which one Recipient request could receive DEVICE_POLICY_BANNED, persist the local global-ban marker and clear tokens, while an already-started successful renewal could later publish its old token back into memory.
+- A Repository Mutex now serializes local ban marker persistence, marker checks, successful Recipient API response acceptance, protected page decode and in-memory access-token publication. Requests are blocked before dispatch when a marker exists; successful responses are rechecked before being returned. Existing bans block other document grants and other configured server origins on this installation.
+- Persisted global-ban markers now carry UUID markerId generations. A same-identity new ban creates a distinct generation; recovery can clear only the exact generation it verified. Old marker JSON with no markerId remains readable; invalid generation IDs are rejected fail-closed.
+- Added Robolectric regressions for late token publication, stale in-flight success, re-ban generation mismatch, legacy marker compatibility/upgrade, invalid generation schema and cross-server grant pre-dispatch blocking. SecureBindingStoreRecoveryTest currently has 21 test methods; source was read back, but no Gradle compile/test has run.
+- Exact app/test branch head: fadcf7bba5283a941a14a9ba96718ca34cf9cc9e. Source commit c937fafac1dfc6553c0390251a684921e1aaedba; compatibility test cb0ed3cdd8c5c0bfa74b141df8a4869537f97e21; follow-up test fadcf7bba5283a941a14a9ba96718ca34cf9cc9e.
+- Main Validation #624 / 50466231330, #625 / 50466639727 and exact-head #626 / 50466811562 all failed before runner allocation. #626 Android/backend SQLite/PostgreSQL18 jobs had runner_id=0 and zero steps; security-runtime skipped. Dedicated process-death workflow #624 / 50466231315 also failed before runner allocation with zero steps. No Kotlin build, Gradle/Robolectric tests or Android emulator instrumentation executed.
+- Runs #566-#626 are 61 consecutive pre-runner failures. New changes remain IMPLEMENTED_UNVERIFIED; last complete project pass #542 validates an older source head.
+- No deployment, production/staging migration, secret/storage mutation, merge or release signing occurred. WS1 IN_PROGRESS / NOT COMPLETE; WS2-WS9 NOT_STARTED.
+
