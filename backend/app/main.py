@@ -257,6 +257,8 @@ class _OwnerUploadBodyLimitMiddleware:
         max_activation_body_bytes: int = 256 * 1024,
         max_challenge_body_bytes: int = 8 * 1024,
         max_concurrent_attestation_requests: int = 8,
+        max_owner_auth_body_bytes: int = 8 * 1024,
+        max_concurrent_owner_auth_requests: int = 16,
         request_body_timeout_seconds: float = 300.0,
         attestation_body_timeout_seconds: float = 10.0,
     ) -> None:
@@ -266,8 +268,10 @@ class _OwnerUploadBodyLimitMiddleware:
         self.max_challenge_body_bytes = max_challenge_body_bytes
         self.request_body_timeout_seconds = request_body_timeout_seconds
         self.attestation_body_timeout_seconds = attestation_body_timeout_seconds
+        self.max_owner_auth_body_bytes = max_owner_auth_body_bytes
         self.upload_slots = asyncio.Semaphore(max_concurrent_uploads)
         self.attestation_slots = asyncio.Semaphore(max_concurrent_attestation_requests)
+        self.owner_auth_slots = asyncio.Semaphore(max_concurrent_owner_auth_requests)
 
     async def _reject(self, scope, receive, send, *, status_code: int, code: str, message: str) -> None:
         response = JSONResponse(
@@ -315,6 +319,23 @@ class _OwnerUploadBodyLimitMiddleware:
             timeout_code = "ATTESTATION_REQUEST_TIMEOUT"
             timeout_message = "Activation challenge request body was not received within the allowed time."
             slots = self.attestation_slots
+            slot_timeout = 1.0
+            body_timeout = self.attestation_body_timeout_seconds
+            receive_interval = 5.0
+        elif path in {
+            "/api/v1/owner/auth/login",
+            "/api/v1/owner/auth/mfa/enroll",
+            "/api/v1/owner/auth/mfa/confirm",
+            "/api/v1/owner/auth/rotate",
+            "/api/v1/owner/auth/logout",
+            "/api/v1/owner/auth/revoke-sessions",
+        }:
+            max_body_bytes = self.max_owner_auth_body_bytes
+            code = "OWNER_AUTH_REQUEST_TOO_LARGE"
+            message = "Owner authentication request exceeds the maximum allowed size."
+            timeout_code = "OWNER_AUTH_REQUEST_TIMEOUT"
+            timeout_message = "Owner authentication request body was not received within the allowed time."
+            slots = self.owner_auth_slots
             slot_timeout = 1.0
             body_timeout = self.attestation_body_timeout_seconds
             receive_interval = 5.0

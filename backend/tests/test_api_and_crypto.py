@@ -4611,3 +4611,17 @@ def test_activation_and_challenge_body_limits_apply_before_json_parsing():
         assert oversized_challenge.status_code == 413
         assert oversized_challenge.json()["detail"]["code"] == "ATTESTATION_CHALLENGE_REQUEST_TOO_LARGE"
 
+
+
+def test_owner_auth_body_limits_apply_before_json_parsing():
+    with TestClient(app) as client:
+        oversized = client.post(
+            "/api/v1/owner/auth/login",
+            content=b"x" * (8 * 1024 + 1),
+            headers={"Content-Type": "application/json"},
+        )
+        assert oversized.status_code == 413
+        assert oversized.json()["detail"]["code"] == "OWNER_AUTH_REQUEST_TOO_LARGE"
+        assert "no-store" in oversized.headers["cache-control"].lower()
+
+

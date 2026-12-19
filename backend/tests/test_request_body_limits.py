@@ -80,3 +80,33 @@ def test_activation_body_within_limit_is_replayed_to_fastapi():
     assert downstream_called is True
     body = next(x["body"] for x in sent if x["type"] == "test.downstream_body")
     assert body == payload
+
+
+def test_owner_auth_body_limit_rejects_content_length_before_downstream():
+    sent, downstream_called = run_middleware(
+        "/api/v1/owner/auth/login",
+        [],
+        headers=[(b"content-length", str(8 * 1024 + 1).encode("ascii"))],
+    )
+    start = next(x for x in sent if x["type"] == "http.response.start")
+    headers = dict(start["headers"])
+    assert start["status"] == 413
+    assert b"OWNER_AUTH_REQUEST_TOO_LARGE" in next(
+        x["body"] for x in sent if x["type"] == "http.response.body"
+    )
+    assert headers[b"cache-control"].startswith(b"no-store")
+    assert headers[b"x-content-type-options"] == b"nosniff"
+    assert downstream_called is False
+
+
+def test_owner_auth_body_limit_rejects_chunked_overflow_before_downstream():
+    sent, downstream_called = run_middleware(
+        "/api/v1/owner/auth/mfa/enroll",
+        [
+            {"type": "http.request", "body": b"a" * 4096, "more_body": True},
+            {"type": "http.request", "body": b"b" * 4097, "more_body": False},
+        ],
+    )
+    start = next(x for x in sent if x["type"] == "http.response.start")
+    assert start["status"] == 413
+    assert downstream_called is False
