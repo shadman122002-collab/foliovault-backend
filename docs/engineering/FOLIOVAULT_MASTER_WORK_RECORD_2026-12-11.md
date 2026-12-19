@@ -5662,3 +5662,39 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - This is source-level migration hardening and in-memory test evidence only. It does not authorize running Alembic against Neon. Production migration lineage mismatch, non-empty legacy RecipientGrant state, staging 0015 parent mismatch and Render source lineage remain blockers.
 - No production/staging DB writes or migrations, deployment, secret/storage operations, PR merge, signing-key operation or release signing occurred.
 
+
+
+## 19 December 2026 — migration 0020 exact index-definition reconciliation; Main Validation #606–#610
+
+### Source-level finding
+
+- Migration 0020 originally checked supporting index presence by name only. A pre-existing index bearing the expected name but pointing at the wrong column(s), with the wrong column order, or with unexpected uniqueness could be silently accepted.
+- The unique challenge-hash helper had a related collision: an unrelated non-unique index could already use the canonical unique-hash index name, causing creation of the intended index to fail even if challenge-hash data itself was valid.
+
+### Correction
+
+- Added _ensure_named_index(name, columns). A supporting index is accepted only when its canonical name, exact ordered column list and non-unique contract match. A mismatched same-name or duplicate equivalent index is removed and the canonical definition is recreated.
+- The unique challenge-hash helper now checks same-name index definition as well as column/unique properties. A wrong same-name non-unique index is removed before creating a unique index on challenge_hash. If a separate valid unique constraint/index already enforces challenge_hash, the stale wrong same-name index is removed while the real uniqueness constraint remains intact.
+- Tests verify canonical activation-code index, composite activation-code/expiry index, unique challenge-hash index, wrong same-name supporting index repair and wrong same-name hash index cleanup both without and alongside an existing unique constraint. SQLite Inspector returns uniqueness as integer 0/1 in this environment; assertions normalize through bool.
+
+### Isolated validation
+
+- Extended the copied-source migration/Alembic SQLite harness. Result: **13 passed** (Python 3.13.5, pytest 9.0.2, Alembic 1.18.4, SQLAlchemy 2.0.50).
+- Coverage includes wrong supporting-index columns/order, same-name wrong non-unique hash index, same-name wrong index alongside an already-valid unique constraint, preserving challenge rows/true uniqueness, and all prior 0020 schema/preflight/FK/status/idempotence checks.
+- This remains a temporary copied-source SQLite harness only. It is not the repository migration test file, pinned Python 3.11 backend CI or PostgreSQL/Neon validation.
+
+### Exact-head CI evidence
+
+- Main Validation #606 / run 50458488587: supporting index contract source 04f78068e0e929ff391acd36e4d578bb1b872e48.
+- #607 / 50458569054: unique hash-index collision source 995b3a26acec24882d2e4d427a0158414c93ef35.
+- #608 / 50458639310: SQLite boolean assertion fix 229ffe4bcb5a8b4c375b46f84645ff4bfc2bf6c8.
+- #609 / 50458769344: stale hash-index cleanup source 39e4c561eecfdaec603e66b63ac434785aecb5ae.
+- #610 / 50458852286: canonical-index assertion fix and exact app/test head e8078180114fa4f8c33d4493a264390552e5de87.
+- All five runs ended pre-runner. Android, backend SQLite/Docker and PostgreSQL18 jobs had runner_id=0 and zero steps; Android security-runtime was skipped. No build, test, lint, Docker or migration command ran.
+- Runs #566–#610 are 45 consecutive pre-runner allocation failures. No source pass/failure is inferred. Latest migration changes remain IMPLEMENTED_UNVERIFIED; last full project CI remains #542 on older source.
+
+### Gate status and safety
+
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
+- No real migration/SQL write, Neon or Render mutation, deployment, secret/storage change, PR merge, key generation or release signing occurred. Production/staging lineage and legacy RecipientGrant gates remain unresolved.
+
