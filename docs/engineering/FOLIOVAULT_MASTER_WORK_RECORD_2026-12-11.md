@@ -5741,3 +5741,11 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Runs #566–#622 are 57 consecutive pre-runner failures. The helper's 12 copied-source checks are not the full API integration or the pinned Python 3.11 project suite. This work remains IMPLEMENTED_UNVERIFIED.
 - No database migration/write, deployment, secret/storage change, PR merge or release signing occurred. WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED.
 
+
+## 19 December 2026 — duplicate Content-Length ambiguity rejection; Main Validation #623
+- The request-body middleware previously collapsed ASGI request headers into a dictionary, retaining only one Content-Length if multiple values were supplied. That created ambiguity between proxy/server and app-level request framing.
+- The middleware now enumerates all Content-Length header entries; two or more values, even identical values, cause immediate HTTP 400 INVALID_CONTENT_LENGTH before body read and downstream routing. The rejection maintains no-store/no-cache and nosniff headers.
+- Added regression tests for duplicate equal and conflicting values, confirming no receive/body read and no FastAPI dispatch.
+- Exact app/test head: 7f4ab2f676ff7d21265bd8a3d3fe2cfa0a5242fe. Main Validation #623 / 50465029385 overall remained queued at last read. Backend SQLite/PostgreSQL18 and Android jobs had runner_id=0 / zero steps; Android security runtime skipped. No build/tests executed.
+- Runs #566–#622 are 57 consecutive terminal runner-allocation failures. #623 is not terminal at checkpoint time. This source remains IMPLEMENTED_UNVERIFIED.
+
