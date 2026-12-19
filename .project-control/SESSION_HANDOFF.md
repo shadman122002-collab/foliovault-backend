@@ -1287,3 +1287,20 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - No Render or Neon mutation, database write/migration, secret operation, object-storage action, production action, PR merge, key generation/rotation or release signing occurred.
 - UI redesign/appearance is deferred until after WS1–WS9 acceptance. AI features remain disabled and separately gated.
 - Exact resume action: continue read-only/security source review and independently executable WS1 hardening only. Re-query the live PR and workflows before source changes. Retry full current-head CI only when a working runner or a genuinely different approved execution environment is evidenced. Do not start WS2.
+
+
+## 19 December 2026 — current WS1 handoff after Main Validation #571
+
+- Canonical GitHub account/repository: shadman122008 / shadman122008/foliovault-backend.
+- Authorized branch: work/folio-ui-source-completion-20261209. PR #8 is Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
+- Latest application/test source head: 784a90f1c57836ccd0611b2ce55719081e49e1ab.
+- New WS1 code: Settings.ENV now rejects values outside normalized development/test/production; device proof-of-possession rechecks timestamp, JWT and approved access expiry immediately before nonce consumption; Owner MFA enrollment performs constant-time UTF-8 byte comparison and has a non-ASCII integration fixture.
+- Commits: environment allowlist c4426f03543a3a1e3806ea4d59c60ed6b6d697f8; final environment fixture e5d2c6fb9c7b7760bd64fbf97218da2927f5ac6a; device request freshness f9a83226ed1fdf2640e054518342f9d7643c8dfe; Unicode MFA comparison d897bcfd66b2f1cab6ba024a176d782412370379; final test/source head 784a90f1c57836ccd0611b2ce55719081e49e1ab.
+- Main Validation #571 / 50446006461 targeted exact source/test head. Android, backend SQLite/Docker and PostgreSQL 18 jobs had runner_id=0, empty runner name and zero steps; Android security-runtime was skipped. No compile, tests, lint, APK, migration or Docker smoke executed. Runs #566–#571 are six consecutive pre-runner failures. Stop identical retries until a working runner or a genuinely different approved execution environment is evidenced.
+- Last full core pass remains #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1; later source is still IMPLEMENTED_UNVERIFIED.
+- WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED. Continue WS1 only until its complete source/test/staging/security/release acceptance is met.
+- Outstanding WS1 gates: executable exact-head tests/build/lint for Android and backend; isolated Neon 0015→0020 migration rehearsal; separately authorized staging source/config/Docker/health alignment and live current-source API/private-storage E2E; actual Owner MFA enrollment bootstrap secret through the approved secret store and live enrollment/login/session/recovery tests; approved production package ID and signing-certificate digest; live Google revocation and supported physical TEE/StrongBox acceptance; independent security assessment/remediation/retest; release-key custody/signing and final physical-device acceptance.
+- No Render/Neon mutation, database migration/SQL write, secret operation, storage-object action, PR merge, production action or release signing occurred.
+- UI/appearance is deferred until after WS1–WS9. AI features remain disabled and separately gated.
+- Exact resume action: re-read live PR and current-head workflow state, continue only independent WS1 source/security review and regression hardening, update Master Work Record + Task Ledger + Session Handoff after meaningful work, and do not start WS2.
+
