@@ -188,10 +188,59 @@ def test_challenge_preflight_rejects_bad_rows_before_status_ddl():
                 item["name"] for item in inspector.get_columns("device_bindings")
             }
             assert "device_attestation_challenges" in inspector.get_table_names()
-            assert "device_attestation_challenge_activation_expiry" not in {
+            assert "ix_device_attestation_challenge_activation_expiry" not in {
                 item["name"] for item in inspector.get_indexes("device_attestation_challenges")
             }
         finally:
             engine.dispose()
+
+
+
+
+def test_existing_challenge_wrong_foreign_key_action_is_reconciled():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.exec_driver_sql(
+                "CREATE TABLE activation_codes (id VARCHAR(36) PRIMARY KEY)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO activation_codes(id) VALUES ('activation-1')"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE device_bindings ("
+                "id VARCHAR(36) PRIMARY KEY, key_attestation_status VARCHAR(24) NOT NULL)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE device_attestation_challenges ("
+                "id VARCHAR(36) PRIMARY KEY, activation_code_id VARCHAR(36) NOT NULL, "
+                "challenge_hash VARCHAR(64) NOT NULL UNIQUE, "
+                "is_consumed BOOLEAN NOT NULL DEFAULT 0, expires_at DATETIME NOT NULL, "
+                "created_at DATETIME NOT NULL, "
+                "CONSTRAINT fk_challenge_activation FOREIGN KEY(activation_code_id) "
+                "REFERENCES activation_codes(id) ON DELETE SET NULL)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO device_attestation_challenges "
+                "(id, activation_code_id, challenge_hash, is_consumed, expires_at, created_at) "
+                "VALUES ('challenge-1', 'activation-1', 'c' * 64, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+            )
+        _upgrade(engine)
+        foreign_key = sa.inspect(engine).get_foreign_keys(
+            "device_attestation_challenges"
+        )[0]
+        assert foreign_key["referred_table"] == "activation_codes"
+        assert foreign_key["referred_columns"] == ["id"]
+        assert (foreign_key.get("options") or {}).get("ondelete") == "CASCADE"
+        with engine.begin() as connection:
+            connection.execute(
+                sa.text("DELETE FROM activation_codes WHERE id='activation-1'")
+            )
+            assert connection.execute(
+                sa.text("SELECT COUNT(*) FROM device_attestation_challenges")
+            ).scalar_one() == 0
+    finally:
+        engine.dispose()
 
 

@@ -196,13 +196,21 @@ def upgrade() -> None:
             raise RuntimeError(
                 "Refusing to reuse an incompatible device_bindings.key_attestation_status column."
             )
+        allowed_statuses = sorted(_ALLOWED_ATTESTATION_STATUSES)
+        status_parameters = {
+            f"status_{index}": value
+            for index, value in enumerate(allowed_statuses)
+        }
+        status_placeholders = ", ".join(
+            f":status_{index}" for index in range(len(allowed_statuses))
+        )
         invalid_statuses = bind.execute(
             sa.text(
                 "SELECT COUNT(*) FROM device_bindings "
                 "WHERE key_attestation_status IS NULL "
-                "OR key_attestation_status NOT IN "
-                "('LEGACY_TRUSTED', 'VERIFIED_TEE', 'VERIFIED_STRONGBOX')"
-            )
+                f"OR key_attestation_status NOT IN ({status_placeholders})"
+            ),
+            status_parameters,
         ).scalar_one()
         if int(invalid_statuses):
             raise RuntimeError(
