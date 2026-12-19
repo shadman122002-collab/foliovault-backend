@@ -36,7 +36,7 @@ def renewal_access_window_or_raise(
     # before this helper runs. Reacquire the same key-policy lock here so a ban
     # that commits between authorization and renewal cannot leave a new request.
     lock_device_key_policy(db, device.key_fingerprint)
-    ensure_device_not_banned(db, device.key_fingerprint)
+    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64)
     # Lock Document before DeviceBinding, matching global/document bans and
     # the signed token-exchange route. The device lock still serializes parallel
     # expired-token exchanges against the one-pending-request uniqueness rule.
@@ -70,7 +70,7 @@ def renewal_access_window_or_raise(
             },
         )
     device = locked_device
-    ensure_device_not_banned(db, device.key_fingerprint)
+    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64)
     ensure_document_grant_not_banned(device, document)
     current_expiry = (
         ensure_utc(device.access_expires_at)
@@ -321,7 +321,7 @@ def _decide_renewal(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "RENEWAL_GRANT_NOT_FOUND", "message": "The document grant no longer exists."},
         )
-    ensure_device_not_banned(db, device.key_fingerprint)
+    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64)
     ensure_document_grant_not_banned(device, document)
     if device.is_revoked or not document.is_enabled:
         raise HTTPException(
