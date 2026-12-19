@@ -1549,3 +1549,10 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Main Validation #621 / 50464725521 and #622 / 50464812240 ended pre-runner. Exact-head #622 backend, Android and PostgreSQL jobs runner_id=0 / zero steps; Android security-runtime skipped. Runs #566–#622 are 57 consecutive runnerless failures.
 - WS1 IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED. No production/staging DB change, deployment, secret/storage operation, merge or release signing.
 
+
+## 19 December 2026 — duplicate Content-Length ambiguity guard
+- Sensitive request-body middleware now rejects any duplicate Content-Length fields (equal or conflicting) with HTTP 400 INVALID_CONTENT_LENGTH before body reads or downstream parsing. Response preserves no-store/no-cache/nosniff.
+- Added regression asserting duplicate values trigger 400, do not read body and do not call FastAPI.
+- Exact source/test head 7f4ab2f676ff7d21265bd8a3d3fe2cfa0a5242fe. Main Validation #623 / 50465029385 overall queued at last read; backend SQLite/PostgreSQL/Android jobs runner_id=0 / zero steps; Android runtime skipped.
+- #566–#622 remain 57 consecutive terminal pre-runner failures; #623 is not yet terminal. WS1 IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED.
+
