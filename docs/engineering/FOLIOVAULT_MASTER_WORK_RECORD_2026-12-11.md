@@ -5788,3 +5788,25 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - WS1 remains IN PROGRESS / NOT COMPLETE. Existing source changes and tests added after #542 remain IMPLEMENTED_UNVERIFIED until they execute on the exact head. No production merge, deployment, staging/production migration, secret change, storage mutation or release signing was performed.
 - Evidence references: https://docs.github.com/en/billing/concepts/product-billing/github-actions ; https://www.githubstatus.com/ ; https://github.com/orgs/community/discussions/214765 ; https://github.com/orgs/community/discussions/215246 ; https://github.com/orgs/community/discussions/215295 .
 
+
+## 19 December 2026 — WS1 Recipient global-ban route coverage expansion on new GitHub account
+
+### Account / repository identity
+- The connected GitHub profile now returns `shadman122009` / account ID `371035155`; Codex App installation list includes the same account. Repository `shadman122009/foliovault-backend` is visible and reports Admin/Maintain/Push permissions.
+- PR #8 remains Open / Draft / Unmerged; base `main` is still `0a725c339863fe0894871da14d546380b64aba87`. No merge or deployment occurred.
+
+### WS1 security regression extension
+- Read the current `test_global_device_ban_blocks_other_document_grants_and_activation_until_unbanned` integration test and the Recipient chat route implementations.
+- The existing test already exercised PDF metadata/page access, chat timeline/request creation, and preparation status/retry after globally banning the shared signing-key identity. Six Recipient chat operations were not explicitly enumerated.
+- Extended the same test with Recipient message send, report submission, conversation close, reopen, block and unblock. Every call uses the already-issued token for the second document grant sharing the banned key; every call asserts HTTP 403 and `DEVICE_POLICY_BANNED`. This specifically verifies that a global device ban takes precedence over chat-only restrictions and is not downgraded to a document/chat-only error.
+- Source/test commit: `167f665412ca949423c61d2ce3dcc99f8003cde0`. No unrelated application logic changed.
+
+### Validation status
+- Main Validation #628 / run `50475497052` was observed queued on exact source/test head `167f665412ca949423c61d2ce3dcc99f8003cde0`; backend SQLite, PostgreSQL 18 and Android jobs were still queued at the latest read. No compile/test/build result is claimed.
+- UI acceptance #1664 / run `50475497094` was skipped by the current workstream configuration; it is not visual acceptance.
+- This test extension remains IMPLEMENTED_UNVERIFIED until exact-head CI executes and passes.
+
+### Sequential workstream boundary
+- User has asked for WS1→WS9 in order and no premature completion statement. WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 must not begin before WS1's acceptance criteria and required evidence are satisfied.
+- WS1 blockers remain: exact-head executable CI; safe isolated Neon 0015→0020 rehearsal; reviewed legacy production RecipientGrant identity-preservation mapping; staging Render source/credential alignment and live API/private-storage E2E; Owner MFA secret provisioning and live auth acceptance; final production package/signer identity; Google attestation revocation and physical TEE/StrongBox acceptance; independent security assessment/retest; final release signing and physical acceptance.
+- No database migration/write, deployment, secret/storage mutation, PR merge, production action or release signing was performed. No paid infrastructure was enabled.
