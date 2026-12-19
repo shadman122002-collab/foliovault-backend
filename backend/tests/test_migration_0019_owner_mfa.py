@@ -360,3 +360,50 @@ def test_owner_mfa_missing_base_credential_column_aborts_before_ddl():
         engine.dispose()
 
 
+
+
+def test_owner_mfa_wrong_used_at_nullability_aborts_before_owner_ddl():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_credentials ("
+                "id VARCHAR(36) PRIMARY KEY, version INTEGER NOT NULL UNIQUE, "
+                "password_hash TEXT NOT NULL, is_active BOOLEAN NOT NULL DEFAULT 1, "
+                "created_at DATETIME NOT NULL, revoked_at DATETIME NULL)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_mfa_recovery_codes ("
+                "id VARCHAR(36) PRIMARY KEY, owner_credential_id VARCHAR(36) NOT NULL, "
+                "code_hash VARCHAR(64) NOT NULL UNIQUE, used_at DATETIME NOT NULL, "
+                "created_at DATETIME NOT NULL)"
+            )
+        with pytest.raises(RuntimeError, match="non-nullable used_at"):
+            _upgrade(engine)
+        assert "mfa_enabled" not in {
+            item["name"] for item in sa.inspect(engine).get_columns("owner_credentials")
+        }
+    finally:
+        engine.dispose()
+
+
+def test_owner_mfa_wrong_existing_mfa_column_type_aborts_before_additions():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_credentials ("
+                "id VARCHAR(36) PRIMARY KEY, version INTEGER NOT NULL UNIQUE, "
+                "password_hash TEXT NOT NULL, is_active BOOLEAN NOT NULL DEFAULT 1, "
+                "created_at DATETIME NOT NULL, revoked_at DATETIME NULL, "
+                "mfa_secret_encrypted TEXT NULL, mfa_enabled VARCHAR(8) NOT NULL)"
+            )
+        with pytest.raises(RuntimeError, match="mfa_enabled column has an incompatible"):
+            _upgrade(engine)
+        assert "mfa_setup_expires_at" not in {
+            item["name"] for item in sa.inspect(engine).get_columns("owner_credentials")
+        }
+    finally:
+        engine.dispose()
+
+
