@@ -5845,3 +5845,13 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 
 ### WS1 status
 WS1 remains IN_PROGRESS / NOT COMPLETE. CI is now executing rather than failing before runner allocation, but exact-head backend, migration, Android and instrumented evidence remain pending. Staging/live API, legacy identity mapping, external MFA/attestation setup, independent security review and final release gates remain open. No merge, production deployment, live DB migration/write, secret/storage mutation or release signing occurred.
+
+
+## 19 December 2026 — remaining chat test mismatches corrected after Main Validation #630
+
+- Main Validation #630 / run `50475951399` reached SQLite and PostgreSQL test execution. Both lanes reported the same two remaining test failures; the prior 22-failure set was reduced to two.
+- Failure 1: `test_chat_presence_without_activity_is_offline` retained one stale import from `app.main`. Updated it to import and call `app.chat_routes._presence`.
+- Failure 2: `test_pending_message_is_hidden_from_other_participants_timeline` retained old assertions that pending Owner-authored messages were visible and Recipient first-contact messages were hidden from the Owner. The current `_visible` contract permits only pending Recipient-originated messages with a request ID, visible to both parties for Owner review. Updated the test fixture and assertions to that contract.
+- Fix commit: `3baa70a435e2b1172f05ae464ce6184e8865b2c9`.
+- Main Validation #631 / run `50476167713` is executing on this exact source head. Backend SQLite/PostgreSQL and Android jobs were in progress at the last inspection; no pass is claimed. Android UI acceptance remains skipped by workstream configuration and does not count as Gate 3.
+- WS1 remains IN_PROGRESS / NOT COMPLETE.
