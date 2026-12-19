@@ -36,6 +36,36 @@ def _validate_owner_credentials() -> None:
     if not inspector.has_table("owner_credentials"):
         raise RuntimeError("Cannot enable Owner MFA: owner_credentials table is missing.")
     columns = _table_columns("owner_credentials")
+    base_columns = {
+        "id": (sa.String, False, 36),
+        "version": (sa.Integer, False, None),
+        "password_hash": (sa.Text, False, None),
+        "is_active": (sa.Boolean, False, None),
+        "created_at": (sa.DateTime, False, None),
+        "revoked_at": (sa.DateTime, True, None),
+    }
+    missing_base = sorted(set(base_columns) - set(columns))
+    if missing_base:
+        raise RuntimeError(
+            "Refusing Owner MFA migration: owner_credentials is missing required columns: "
+            + ", ".join(missing_base)
+        )
+    for name, (expected_type, expected_nullable, minimum_length) in base_columns.items():
+        column = columns[name]
+        column_type = column["type"]
+        if (
+            not isinstance(column_type, expected_type)
+            or column["nullable"] != expected_nullable
+            or (
+                minimum_length is not None
+                and column_type.length is not None
+                and column_type.length < minimum_length
+            )
+        ):
+            raise RuntimeError(
+                "Refusing Owner MFA migration: owner_credentials."
+                f"{name} column has an incompatible type or nullability."
+            )
     primary_key = inspector.get_pk_constraint("owner_credentials")
     if primary_key.get("constrained_columns") != ["id"]:
         raise RuntimeError(
@@ -119,6 +149,10 @@ def _validate_recovery_table() -> None:
     if not isinstance(columns["used_at"]["type"], sa.DateTime):
         raise RuntimeError(
             "Refusing owner_mfa_recovery_codes with non-datetime used_at column."
+        )
+    if not columns["used_at"]["nullable"]:
+        raise RuntimeError(
+            "Refusing owner_mfa_recovery_codes with non-nullable used_at column."
         )
     if not isinstance(columns["created_at"]["type"], sa.DateTime):
         raise RuntimeError(

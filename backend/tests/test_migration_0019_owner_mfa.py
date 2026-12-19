@@ -2,11 +2,10 @@
 from __future__ import annotations
 
 import importlib.util
+import uuid
+from pathlib import Path
 
 import pytest
-from pathlib import Path
-import uuid
-
 import sqlalchemy as sa
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
@@ -340,3 +339,24 @@ def test_owner_mfa_migration_rejects_invalid_session_revocation_column_before_dd
         }
     finally:
         engine.dispose()
+
+
+def test_owner_mfa_missing_base_credential_column_aborts_before_ddl():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_credentials ("
+                "id VARCHAR(36) PRIMARY KEY, version INTEGER NOT NULL UNIQUE, "
+                "is_active BOOLEAN NOT NULL DEFAULT 1, created_at DATETIME NOT NULL, "
+                "revoked_at DATETIME NULL)"
+            )
+        with pytest.raises(RuntimeError, match="password_hash"):
+            _upgrade(engine)
+        assert "mfa_enabled" not in {
+            item["name"] for item in sa.inspect(engine).get_columns("owner_credentials")
+        }
+    finally:
+        engine.dispose()
+
+
