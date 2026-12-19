@@ -91,6 +91,7 @@ jobs:
 
       - name: Print focused instrumented test report
         if: always()
+        timeout-minutes: 5
         shell: bash
         run: |
           python3 - <<'PY'
@@ -128,7 +129,11 @@ jobs:
           PY
 
           mkdir -p app/build/outputs/android-attestation-instrumented
-          adb logcat -d > app/build/outputs/android-attestation-instrumented/logcat.txt 2>/dev/null || true
+          # Emulator teardown can leave adb logcat waiting on a dead daemon.
+          # Diagnostics are best-effort and must never hold the job open.
+          timeout 8s adb logcat -d > app/build/outputs/android-attestation-instrumented/logcat.txt 2>/dev/null || {
+            printf 'adb logcat unavailable after instrumentation; XML test reports are authoritative.\n' > app/build/outputs/android-attestation-instrumented/logcat.txt
+          }
 
       - name: Upload Android Key Attestation instrumentation diagnostics
         if: always()

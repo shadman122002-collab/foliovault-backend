@@ -22,8 +22,23 @@ mkdir -p "$OUTPUT_DIR"
 
 echo "Target package: $APP_ID"
 echo "Instrumentation package: $TEST_APP_ID"
+# Explicitly bound emulator transport and boot readiness before touching app data.
+adb start-server
+timeout 120s adb wait-for-device
 adb devices -l | tee "$OUTPUT_DIR/adb-devices.txt"
-adb shell getprop ro.build.version.sdk | tee "$OUTPUT_DIR/android-api-level.txt"
+for attempt in $(seq 1 60); do
+  api_level="$(timeout 10s adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r' || true)"
+  boot_completed="$(timeout 10s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+  if [[ "$api_level" == "36" && "$boot_completed" == "1" ]]; then
+    printf '%s\n' "$api_level" | tee "$OUTPUT_DIR/android-api-level.txt"
+    break
+  fi
+  if [[ "$attempt" -eq 60 ]]; then
+    echo "Android 16 emulator did not become ready within the bounded boot window." >&2
+    exit 1
+  fi
+  sleep 2
+done
 
 # Build only. The connectedDebugAndroidTest task may clean up its installed
 # target package when it exits, which would erase app data before the
@@ -54,7 +69,7 @@ fi
 # Seed the app-owned DataStore and Android Keystore through the real
 # instrumentation target context. The host package remains installed.
 echo "Starting security-only seed instrumentation stage: $INSTRUMENTATION_COMPONENT"
-adb shell am instrument -w \
+timeout 120s adb shell am instrument -w \
   -e class "${TEST_CLASS}#seedGlobalBanMarkerAndSigningKey" \
   "$INSTRUMENTATION_COMPONENT" 2>&1 | tee "$OUTPUT_DIR/03-seed-instrumentation.log"
 
@@ -105,7 +120,7 @@ test "$(grep -c '^package:' "$OUTPUT_DIR/process-death-boundary.txt")" -ge 2 || 
 # The second invocation is a new instrumentation process against the same
 # installed target package; no Gradle install/uninstall cycle occurs.
 echo "Starting fresh instrumentation verification process."
-adb shell am instrument -w \
+timeout 120s adb shell am instrument -w \
   -e class "${TEST_CLASS}#verifyGlobalBanMarkerAndSigningKeyAfterProcessDeath" \
   "$INSTRUMENTATION_COMPONENT" 2>&1 | tee "$OUTPUT_DIR/04-verify-instrumentation.log"
 
