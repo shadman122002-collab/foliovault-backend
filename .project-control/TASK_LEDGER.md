@@ -1583,3 +1583,15 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - This is a continuation-rule clarification only; it does not mark any incomplete task or workstream as complete. WS1 currently remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED until each is actually executed and evidenced.
 - Preserve safety/authorization gates for production DB writes or migration, staging mutation/deploy, Render configuration, secret provisioning, paid infrastructure, destructive storage actions, PR merge, signing-key custody/operation and release signing. Do not infer approval for those actions from this overall completion request.
 - Final readiness requires verified source implementation + exact-head executable CI + backend/Android integration + required staging/private-storage E2E + final Liquid Glass UI and accessibility/responsive evidence + independent security assessment/retest + approved production App ID/signer + physical-device acceptance + release-signed APK. Debug APK or source-only implementation is insufficient.
+
+
+## 19 December 2026 — Main Validation #634 backend exact-head results
+
+- Workflow run #634 / ID `50495763628`, source/test SHA `c446da7210889827e89951eba3b2dc999c62d233`, PR #8 working branch. The backend SQLite job and PostgreSQL 18 job both reached terminal **SUCCESS**.
+- SQLite backend job: compile passed; backend suite **292 passed, 8 skipped, 2 warnings**; SQLite Alembic upgrade to head passed; production Docker image was built and started; Alembic startup completed and API health returned HTTP 200 with database/storage adapters initialized.
+- PostgreSQL 18 backend job: compile passed; backend/security/concurrency suite **300 passed, 2 warnings**; fresh PostgreSQL 18 Alembic upgrade to head passed.
+- Docker build also built the pinned Google Android Key Attestation verifier and ran its Gradle tests before installing the distribution in the runtime image. The Docker smoke therefore exercised verifier packaging/build/test plus Python application startup, but it does not prove live Google revocation connectivity or real release-identity acceptance.
+- These are disposable CI SQLite/PostgreSQL databases and a CI container only. No Neon staging/production migration, live database write, Render deploy, storage-object operation or secret access occurred.
+- Android job ID `155808069217` is still **IN_PROGRESS** at `:app:lintDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug`; subsequent diagnostics and APK upload have not yet been confirmed. Dedicated `android-security-runtime` job was **SKIPPED** due its commit-message trigger; no fresh process-death evidence exists in #634. Therefore Main Validation #634 is not yet terminal and there is no full workflow pass.
+- Exact run: https://github.com/shadman122009/foliovault-backend/actions/runs/50495763628
+- Status remains WS1 **IN_PROGRESS / NOT COMPLETE**. WS2–WS9 remain NOT_STARTED. No later workstream or UI task has started.
