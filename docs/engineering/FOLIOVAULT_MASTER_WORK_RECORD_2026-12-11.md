@@ -5413,3 +5413,36 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Latest application/test head: f2e49a0bb28c49c2eeabc1514bdcad11971a0143.
 - PR #8 remains Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
 
+
+
+## 19 December 2026 — read-only production/staging lineage and deployment reconciliation
+
+### Production Neon has a divergent Alembic history and non-empty legacy data
+
+- Read-only connection to Neon project foliovault (cool-wind-67639945), primary branch br-mute-moon-bd1hilky, database neondb reports alembic_version.version_num = 0005_device_access_expiry.
+- Current WS1 branch does not contain 0005_device_access_expiry.py or its parent 0004_access_events.py. It contains 0005_document_preparation.py revising 0004_renewal_approval_notifications. The old revision file exists on the prior feature/multi-recipient-grants branch and describes the older access-expiry migration. Thus the live DB stamp and current migration graph are genuinely divergent.
+- Read-only row counts: 9 recipient_grants, 6 documents, 8 activation_codes, 6 device_bindings, 8 auth_challenges, 47 used_request_nonces, 1 owner_credentials, 25 owner_sessions.
+- Current Docker startup command executes alembic upgrade head before Uvicorn. A deployment from current WS1 source will first encounter the missing live revision in the active migration graph. If the revision graph is reconciled, current 0016_schema_bridge still deliberately aborts when it detects non-empty legacy grant/document/device/challenge/nonce tables. A fully reviewed, identity-preserving forward mapping must precede any upgrade. The guard must not be bypassed.
+- 0019_owner_mfa also revokes existing Owner sessions during its upgrade. A production maintenance plan must account for the 25 currently recorded Owner session rows; no session mutation has happened.
+- This is a verified production release blocker. No migration, SQL write, deployment or settings change was performed.
+
+### Staging branch and restore rehearsal metadata
+
+- Neon project foliovault-staging (calm-wind-67639945) default branch br-quiet-wave-bdrn6bir, database foliovault, is stamped at 0015_capture_policy_state.
+- Current WS1 migration 0015 revises 0014_storage_quota_lock; the old staging feature/chat-ai-foundation 0015 revises 0014_folder_renewal and uses a legacy 64-character key fingerprint. Current 0016 source explicitly documents the reused 0015 ID and exists to detect/reconcile that fork safely.
+- Staging and the separate Ready branch ws1-restore-rehearsal-20261218 (br-lucky-unit-bdooi73f) both show zero rows in all 0016 legacy data-guard tables, and the required current core table inventory exists. Restore branch metadata reports it was restored from snapshot snap-tiny-moon-bd2hs1kh; this alone is not evidence that any migration was executed.
+- The two branches are candidates for a separately authorized isolated rehearsal, not a passed migration. No write, DDL or migration execution occurred.
+
+### Render service lineage and source authentication
+
+- Production Render service foliovault-api (srv-dc5v9ek9v7es73c57of0) still points to branch feature/multi-recipient-grants with auto-deploy disabled; latest successful Live commit 0da2b19364e85956e230f9cfe9d71f9098cf4ba5.
+- Its Dec18 build attempt at commit ed097aba2decf012d02f3823c6337d8df5b29bd1 failed before build because its build log tried to clone https://github.com/SH55052/foliovault-backend and could not authenticate (could not read Username ... terminal prompts disabled). The service detail separately reports the shadman122008 repo, so reconcile Git deployment credentials/source mapping with this discrepancy; do not assume it is fixed.
+- Both Render staging services still point to feature/chat-ai-foundation, manual deploy/auto-deploy off. Service-local environment key names omit the new Owner MFA and Android attestation flags/identity values; linked environment group keys are not included, so effective settings remain unknown.
+- No Render service, branch, setting, environment variable or credential was changed. No deployment or secret was read.
+
+### Acceptance and safety boundary
+
+- Added/confirmed separate BLOCKED tasks FV-PROD-MIGRATION-001, FV-STAGING-MIGRATION-001, FV-RENDER-REPO-001, FV-RENDER-STAGING-001.
+- Keep the current PR Open / Draft / Unmerged. Do not deploy against the current production DB, bypass legacy-data guards, perform DDL/SQL writes, modify Render source settings, or read/change/provision secrets without explicit authorization.
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. No release claim is made.
+
