@@ -6,7 +6,7 @@ import secrets
 from functools import lru_cache
 from typing import Optional
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,6 +30,16 @@ class Settings(BaseSettings):
     )
 
     ENV: str = "development"
+
+    @field_validator("ENV", mode="before")
+    @classmethod
+    def validate_environment_label(cls, value: object) -> str:
+        if not isinstance(value, str):
+            raise ValueError("ENV must be one of: development, test, production.")
+        normalized = value.strip().lower()
+        if normalized not in {"development", "test", "production"}:
+            raise ValueError("ENV must be one of: development, test, production.")
+        return normalized
     OWNER_BOOTSTRAP_SECRET: Optional[str] = None
     OWNER_BOOTSTRAP_SECRET_HASH: Optional[str] = None
     OWNER_MFA_REQUIRED: bool = False

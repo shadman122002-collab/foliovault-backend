@@ -362,3 +362,18 @@ def test_owner_bootstrap_configuration_rejects_plaintext_placeholders(placeholde
     settings = Settings(_env_file=None, ENV="production", OWNER_BOOTSTRAP_SECRET=placeholder)
     with pytest.raises(RuntimeError, match="must not use a placeholder"):
         validate_owner_bootstrap_configuration(settings)
+
+
+@pytest.mark.parametrize(
+    "environment",
+    ["prod", "staging", "production-like", "Development ", ""],
+)
+def test_unknown_environment_labels_are_rejected(environment):
+    with pytest.raises(ValueError, match="ENV must be one of"):
+        Settings(_env_file=None, ENV=environment)
+
+
+def test_environment_label_is_normalized_at_settings_construction():
+    settings = Settings(_env_file=None, ENV="  PrOdUcTiOn  ")
+    assert settings.ENV == "production"
+    assert settings.normalized_environment == "production"
