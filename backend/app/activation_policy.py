@@ -56,6 +56,37 @@ def document_recovery_fingerprint_or_raise(
             )
         return None
 
+    if not bindings:
+        # A document-level recovery lock can legitimately outlive its revoked
+        # binding while the Owner is issuing a replacement code. In that state
+        # the exact GlobalDeviceBan row is the only remaining server-side
+        # identity anchor. Accept an exact stored fingerprint match only; do
+        # not infer a key from a common 16-character prefix without its SPKI.
+        matching_bans = {fingerprint}.intersection(all_ban_fingerprints)
+        if not matching_bans:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "GLOBAL_BAN_RECOVERY_STATE_INVALID",
+                    "message": (
+                        "This document is locked to a prior device identity, but its "
+                        "exact global-ban record is missing. Contact the Owner before issuing another code."
+                    ),
+                },
+            )
+        if matching_bans.intersection(active_ban_fingerprints):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "code": "DEVICE_POLICY_BANNED",
+                    "message": (
+                        "The Owner must remove the installation-wide device ban "
+                        "before issuing a recovery code."
+                    ),
+                },
+            )
+        return fingerprint
+
     locked_binding_aliases = {
         alias
         for aliases in binding_aliases.values()
