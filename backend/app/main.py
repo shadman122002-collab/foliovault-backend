@@ -878,9 +878,21 @@ def owner_mfa_enroll(
 
     now = datetime.now(timezone.utc)
     setup_expires_at = credential.mfa_setup_expires_at
+    secret: bytes | None = None
     if credential.mfa_secret_encrypted and setup_expires_at is not None and ensure_utc(setup_expires_at) > now:
-        secret = decrypt_totp_secret(credential.mfa_secret_encrypted, settings.master_key_bytes)
-    else:
+        try:
+            secret = decrypt_totp_secret(credential.mfa_secret_encrypted, settings.master_key_bytes)
+        except ValueError:
+            # MFA is not enabled yet. Require both Owner credentials (already checked
+            # above), record the damaged pending setup, and issue a fresh setup secret.
+            db.add(SecurityAuditEvent(
+                event_type="OWNER_MFA_SETUP_SECRET_RECOVERED",
+                subject_type="owner_credential",
+                subject_id=credential.id,
+                reason="A pending Owner MFA setup secret could not be authenticated; a new enrollment secret was issued.",
+                created_at=now,
+            ))
+    if secret is None:
         secret = create_totp_secret()
         credential.mfa_secret_encrypted = encrypt_totp_secret(secret, settings.master_key_bytes)
         credential.mfa_setup_expires_at = now + timedelta(minutes=15)
@@ -925,7 +937,21 @@ def owner_mfa_confirm(
             detail={"code": "OWNER_MFA_SETUP_INVALID", "message": "Owner MFA enrollment is invalid or expired."},
         )
 
-    secret = decrypt_totp_secret(credential.mfa_secret_encrypted, settings.master_key_bytes)
+    try:
+        secret = decrypt_totp_secret(credential.mfa_secret_encrypted, settings.master_key_bytes)
+    except ValueError:
+        db.add(SecurityAuditEvent(
+            event_type="OWNER_MFA_CONFIGURATION_INVALID",
+            subject_type="owner_credential",
+            subject_id=credential.id,
+            reason="Owner MFA enrollment state contains an unreadable encrypted authenticator secret.",
+            created_at=now,
+        ))
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "OWNER_MFA_CONFIGURATION_INVALID", "message": "Owner MFA configuration is unavailable; contact the service administrator."},
+        )
     accepted_counter = matching_totp_counter(secret, body.totp_code)
     if accepted_counter is None or (
         credential.mfa_last_totp_counter is not None
@@ -1028,7 +1054,21 @@ def owner_login(
             )
         supplied_code = (body.mfa_code or "").strip()
         if len(supplied_code) == 6 and supplied_code.isascii() and supplied_code.isdigit():
-            mfa_secret = decrypt_totp_secret(cred.mfa_secret_encrypted, settings.master_key_bytes)
+            try:
+                mfa_secret = decrypt_totp_secret(cred.mfa_secret_encrypted, settings.master_key_bytes)
+            except ValueError:
+                db.add(SecurityAuditEvent(
+                    event_type="OWNER_MFA_CONFIGURATION_INVALID",
+                    subject_type="owner_credential",
+                    subject_id=cred.id,
+                    reason="Owner MFA state contains an unreadable encrypted authenticator secret.",
+                    created_at=now,
+                ))
+                db.commit()
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail={"code": "OWNER_MFA_CONFIGURATION_INVALID", "message": "Owner MFA configuration is unavailable; contact the service administrator."},
+                )
             accepted_counter = matching_totp_counter(mfa_secret, supplied_code)
             if accepted_counter is not None and (
                 cred.mfa_last_totp_counter is None or accepted_counter > cred.mfa_last_totp_counter

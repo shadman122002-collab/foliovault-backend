@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import binascii
 import hashlib
 import hmac
 import os
@@ -10,6 +11,7 @@ import struct
 import time
 from urllib.parse import quote
 
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 
@@ -36,10 +38,21 @@ def encrypt_totp_secret(secret: bytes, master_key: bytes) -> str:
 def decrypt_totp_secret(encoded: str, master_key: bytes) -> bytes:
     if len(master_key) != 32:
         raise ValueError("Owner TOTP master key has an invalid length.")
-    payload = base64.urlsafe_b64decode(encoded.encode("ascii"))
+    if not isinstance(encoded, str) or not encoded:
+        raise ValueError("Encrypted Owner TOTP secret is malformed.")
+    try:
+        payload = base64.b64decode(encoded.encode("ascii"), altchars=b"-_", validate=True)
+    except (UnicodeEncodeError, binascii.Error, ValueError) as exc:
+        raise ValueError("Encrypted Owner TOTP secret is malformed.") from exc
     if len(payload) < 12 + 16:
         raise ValueError("Encrypted Owner TOTP secret is truncated.")
-    return AESGCM(master_key).decrypt(payload[:12], payload[12:], _TOTP_AAD)
+    try:
+        secret = AESGCM(master_key).decrypt(payload[:12], payload[12:], _TOTP_AAD)
+    except InvalidTag as exc:
+        raise ValueError("Encrypted Owner TOTP secret authentication failed.") from exc
+    if len(secret) != 20:
+        raise ValueError("Decrypted Owner TOTP secret has an invalid length.")
+    return secret
 
 
 def generate_totp_code(secret: bytes, timestamp: int | None = None) -> str:
