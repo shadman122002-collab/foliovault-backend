@@ -162,3 +162,19 @@ def test_attestation_rejects_non_string_security_level(monkeypatch):
             public_key_spki_b64=base64.b64encode(b"key").decode(),
             settings=configured(),
         )
+
+
+def test_attestation_non_utf8_verifier_output_fails_closed(monkeypatch):
+    monkeypatch.setattr("app.attestation_verifier.shutil.which", lambda _: "/usr/bin/java")
+
+    def invalid_text(*_args, **_kwargs):
+        raise UnicodeDecodeError("utf-8", b"\\xff", 0, 1, "invalid start byte")
+
+    monkeypatch.setattr("app.attestation_verifier.subprocess.run", invalid_text)
+    with pytest.raises(AndroidAttestationUnavailable, match="non-text output"):
+        verify_android_key_attestation(
+            certificate_chain_b64=["Y2VydA==", "cm9vdA=="],
+            challenge_b64=base64.b64encode(b"x" * 32).decode(),
+            public_key_spki_b64=base64.b64encode(b"key").decode(),
+            settings=configured(),
+        )

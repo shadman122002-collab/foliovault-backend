@@ -42,6 +42,10 @@ def verify_android_key_attestation(*, certificate_chain_b64: list[str], challeng
         raise AndroidAttestationUnavailable("The Google revocation check or verifier timed out.") from exc
     except OSError as exc:
         raise AndroidAttestationUnavailable("The trusted verifier could not start.") from exc
+    except UnicodeError as exc:
+        # subprocess text mode decodes both captured streams. A malformed byte
+        # sequence must remain an unavailable-verifier result, not escape as 500.
+        raise AndroidAttestationUnavailable("The trusted verifier returned non-text output.") from exc
     if completed.returncode != 0:
         raise AndroidAttestationUnavailable("The trusted verifier exited unexpectedly.")
     try:
