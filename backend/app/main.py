@@ -856,7 +856,7 @@ def owner_mfa_enroll(
         )
     if (
         not verify_owner_secret(body.passphrase, credential.password_hash)
-        or not hmac.compare_digest(body.bootstrap_secret, bootstrap_secret)
+        or not hmac.compare_digest(body.bootstrap_secret.encode("utf-8"), bootstrap_secret.encode("utf-8"))
     ):
         db.add(SecurityAuditEvent(
             event_type="OWNER_MFA_ENROLLMENT_FAILED",
