@@ -309,8 +309,8 @@ def test_existing_challenge_indexes_with_wrong_columns_are_reconciled():
             "activation_code_id",
             "expires_at",
         ]
-        assert indexes["ix_device_attestation_challenges_activation_code_id"]["unique"] is False
-        assert indexes["ix_device_attestation_challenge_activation_expiry"]["unique"] is False
+        assert bool(indexes["ix_device_attestation_challenges_activation_code_id"]["unique"]) is False
+        assert bool(indexes["ix_device_attestation_challenge_activation_expiry"]["unique"]) is False
         with engine.connect() as connection:
             assert connection.execute(
                 sa.text("SELECT challenge_hash FROM device_attestation_challenges WHERE id='challenge-1'")
@@ -361,7 +361,7 @@ def test_wrong_named_unique_hash_index_is_reconciled():
             if item.get("name") == "uq_device_attestation_challenges_challenge_hash"
         ]
         assert len(unique_hash_indexes) == 1
-        assert unique_hash_indexes[0]["unique"] is True
+        assert bool(unique_hash_indexes[0]["unique"]) is True
         assert unique_hash_indexes[0]["column_names"] == ["challenge_hash"]
         with engine.connect() as connection:
             assert connection.execute(
