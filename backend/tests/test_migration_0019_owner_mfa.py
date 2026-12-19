@@ -407,3 +407,54 @@ def test_owner_mfa_wrong_existing_mfa_column_type_aborts_before_additions():
         engine.dispose()
 
 
+
+
+def test_existing_recovery_fk_delete_action_is_reconciled():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_credentials ("
+                "id VARCHAR(36) PRIMARY KEY, version INTEGER NOT NULL UNIQUE, "
+                "password_hash TEXT NOT NULL, is_active BOOLEAN NOT NULL DEFAULT 1, "
+                "created_at DATETIME NOT NULL, revoked_at DATETIME NULL)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO owner_credentials (id, version, password_hash, created_at) "
+                "VALUES ('owner-1', 1, 'hash', CURRENT_TIMESTAMP)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE owner_mfa_recovery_codes ("
+                "id VARCHAR(36) PRIMARY KEY, owner_credential_id VARCHAR(36) NOT NULL, "
+                "code_hash VARCHAR(64) NOT NULL UNIQUE, used_at DATETIME NULL, "
+                "created_at DATETIME NOT NULL, "
+                "CONSTRAINT fk_recovery_owner FOREIGN KEY(owner_credential_id) "
+                "REFERENCES owner_credentials(id) ON DELETE SET NULL)"
+            )
+            connection.execute(
+                sa.text(
+                    "INSERT INTO owner_mfa_recovery_codes "
+                    "(id, owner_credential_id, code_hash, created_at) "
+                    "VALUES ('recovery-1', 'owner-1', :hash, CURRENT_TIMESTAMP)"
+                ),
+                {"hash": "d" * 64},
+            )
+
+        _upgrade(engine)
+        fk = sa.inspect(engine).get_foreign_keys("owner_mfa_recovery_codes")[0]
+        assert fk["referred_table"] == "owner_credentials"
+        assert fk["referred_columns"] == ["id"]
+        assert (fk.get("options") or {}).get("ondelete") == "CASCADE"
+
+        with engine.begin() as connection:
+            connection.execute(
+                sa.text("DELETE FROM owner_credentials WHERE id='owner-1'")
+            )
+            assert connection.execute(
+                sa.text("SELECT COUNT(*) FROM owner_mfa_recovery_codes")
+            ).scalar_one() == 0
+    finally:
+        engine.dispose()
+
+
