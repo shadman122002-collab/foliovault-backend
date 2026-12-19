@@ -85,7 +85,7 @@ class ChatModerationState(Base):
     sender_role: Mapped[str] = mapped_column(String(16), nullable=False)
     violation_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     permanently_banned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    device_key_fingerprint: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    device_key_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
