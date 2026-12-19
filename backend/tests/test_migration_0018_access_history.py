@@ -102,20 +102,23 @@ def test_access_events_schema_drift_aborts_before_optional_column_ddl():
         (
             "wrong event type width",
             "event_type VARCHAR(12) NOT NULL",
+            "created_at DATETIME NOT NULL",
             "undersized event_type",
         ),
         (
             "nullable event type",
             "event_type VARCHAR(48) NULL",
+            "created_at DATETIME NOT NULL",
             "incompatible event_type nullability",
         ),
         (
             "wrong created timestamp type",
+            "event_type VARCHAR(48) NOT NULL",
             "created_at VARCHAR(40) NOT NULL",
             "incompatible created_at column type",
         ),
     )
-    for _name, event_or_timestamp, expected in cases:
+    for _name, event_column, created_column, expected in cases:
         engine = sa.create_engine("sqlite:///:memory:")
         try:
             with engine.begin() as connection:
@@ -123,7 +126,7 @@ def test_access_events_schema_drift_aborts_before_optional_column_ddl():
                     "CREATE TABLE access_events ("
                     "id VARCHAR(36) PRIMARY KEY, "
                     "document_title VARCHAR(180) NOT NULL, "
-                    f"{event_or_timestamp})"
+                    f"{event_column}, {created_column})"
                 )
             with pytest.raises(RuntimeError, match=expected):
                 _upgrade(engine)

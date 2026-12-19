@@ -135,11 +135,11 @@ def upgrade() -> None:
             sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         )
     else:
-        for name, column_type in _OPTIONAL.items():
+        for name, (column_type, minimum_length) in _OPTIONAL.items():
             if name not in columns:
                 op.add_column(
                     "access_events",
-                    sa.Column(name, column_type, nullable=True),
+                    sa.Column(name, column_type(minimum_length), nullable=True),
                 )
 
     _ensure_created_at_index()
