@@ -2155,6 +2155,12 @@ def test_global_device_ban_blocks_other_document_grants_and_activation_until_unb
             ("GET", f"/api/v1/documents/{second_doc}/pages/1", None),
             ("GET", f"/api/v1/documents/{second_doc}/chat", None),
             ("POST", f"/api/v1/documents/{second_doc}/chat/requests", {"initial_message": "Hello"}),
+            ("POST", f"/api/v1/documents/{second_doc}/chat/messages", {"body": "Hello"}),
+            ("POST", f"/api/v1/documents/{second_doc}/chat/reports", {"category": "other", "details": "Global-ban enforcement regression."}),
+            ("POST", f"/api/v1/documents/{second_doc}/chat/close", None),
+            ("POST", f"/api/v1/documents/{second_doc}/chat/reopen", None),
+            ("POST", f"/api/v1/documents/{second_doc}/chat/block", None),
+            ("POST", f"/api/v1/documents/{second_doc}/chat/unblock", None),
             ("GET", f"/api/v1/documents/{second_doc}/preparation", None),
             ("POST", f"/api/v1/documents/{second_doc}/preparation/retry", None),
         ]
