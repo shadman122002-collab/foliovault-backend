@@ -80,7 +80,10 @@ def ensure_device_not_banned(
     key_fingerprint: str,
     public_key_spki_b64: str | None = None,
 ) -> None:
-    aliases = normalized_device_fingerprint_aliases(key_fingerprint, public_key_spki_b64)
+    try:
+        aliases = normalized_device_fingerprint_aliases(key_fingerprint, public_key_spki_b64)
+    except (TypeError, ValueError):
+        aliases = ()
     if not aliases:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
