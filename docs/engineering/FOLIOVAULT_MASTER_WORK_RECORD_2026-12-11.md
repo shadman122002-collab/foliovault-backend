@@ -5381,3 +5381,35 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Exact application/test head: 3d98f7130e301b73b19db658df9df4457674f474.
 - Main Validation #584 / run 50449800090 targets exact head 3d98f7130e301b73b19db658df9df4457674f474; status completed, conclusion failure. backend / backend-postgres: runner_id=0, steps=0, conclusion=failure; android / android: runner_id=0, steps=0, conclusion=failure; backend / backend: runner_id=0, steps=0, conclusion=failure; android-security-runtime: runner_id=null, steps=0, conclusion=skipped.
 - These additions remain IMPLEMENTED_UNVERIFIED. They do not replace project CI or live staging tests. WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
+
+
+## 19 December 2026 — Owner-auth capacity classification correction; Main Validation #585
+
+### Source review finding
+
+- The request-body limiter uses a semaphore per bounded request family. Its prior timeout response selected UPLOAD_BUSY for PDF upload and ATTESTATION_BUSY for every other route. That incorrectly mislabeled Owner login/MFA/session capacity rejection as attestation capacity.
+- Assigned an explicit route-family busy_code: UPLOAD_BUSY for the existing PDF path, ATTESTATION_BUSY for activation/challenge, and OWNER_AUTH_BUSY for Owner login, MFA enrollment/confirmation, rotation, logout and session revocation.
+- Updated the middleware docstring and added test_owner_auth_slot_saturation_returns_owner_auth_busy, with deterministic semaphore saturation to exercise the 503 error classification.
+- Source/test commit: f2e49a0bb28c49c2eeabc1514bdcad11971a0143.
+
+### Exact CI result
+
+- Main Validation #585 / run 50451218269 targeted exact app/test head f2e49a0bb28c49c2eeabc1514bdcad11971a0143.
+- Android job 155666013219, backend SQLite/Docker job 155666013263 and PostgreSQL18 job 155666013270 all completed with failure before runner allocation: runner_id=0, empty runner name and zero executed steps. Android security-runtime job 155666013331 was skipped. No source compile, pytest, lint, Android build, migration or Docker smoke ran.
+- Main Validation #584 / 50449800090 targeted preceding Owner-auth body-limit source 3d98f7130e301b73b19db658df9df4457674f474; its three core jobs likewise had runner_id=0 and zero steps.
+- Runs #566–#585 represent twenty consecutive runner allocation failures. Do not characterize these as code test failures or passes, and do not repeat unchanged runner retries.
+- Last full project CI pass remains #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. Current code is IMPLEMENTED_UNVERIFIED.
+
+### Current gate state
+
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
+- Bot provider/data-handling approval, isolated migration rehearsal, separately authorized staging E2E, approved Owner MFA secret and live MFA acceptance, final package/signer identity, Google revocation/physical TEE-StrongBox, independent assessment/retest and release signing/physical acceptance remain open.
+- No Render/Neon mutation, migration/SQL write, secret/storage operation, deployment, merge, production action or release signing occurred.
+
+### Repository checkpoint
+
+- Canonical repository: shadman122008/foliovault-backend.
+- Branch: work/folio-ui-source-completion-20261209.
+- Latest application/test head: f2e49a0bb28c49c2eeabc1514bdcad11971a0143.
+- PR #8 remains Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
+
