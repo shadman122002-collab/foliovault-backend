@@ -3765,6 +3765,59 @@ def _attested_activation_request(client, owner_token, activation_code):
     }, challenge, private_key
 
 
+
+def test_attestation_challenge_issuance_is_bounded_per_activation_code(monkeypatch):
+    _configure_android_attestation_for_test(monkeypatch)
+    try:
+        with TestClient(app, client=("198.51.100.250", 12345)) as client:
+            owner_token = _owner_login(client)
+            _, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+            first = client.post(
+                "/api/v1/activate/challenge",
+                json={"activation_code": activation_code},
+            )
+            assert first.status_code == 200, first.text
+
+        # Use distinct test-client IPs so this specifically exercises the
+        # database-backed per-activation quota rather than the IP limiter.
+        for index in range(1, 10):
+            with TestClient(
+                app,
+                client=(f"192.0.2.{index}", 12345),
+            ) as client:
+                response = client.post(
+                    "/api/v1/activate/challenge",
+                    json={"activation_code": activation_code},
+                )
+                assert response.status_code == 200, response.text
+
+        with TestClient(app, client=("203.0.113.10", 12345)) as client:
+            limited = client.post(
+                "/api/v1/activate/challenge",
+                json={"activation_code": activation_code},
+            )
+            assert limited.status_code == 429
+            assert limited.json()["detail"]["code"] == "ATTESTATION_CHALLENGE_RATE_LIMITED"
+            assert int(limited.headers["retry-after"]) >= 1
+
+        with SessionLocal() as db:
+            activation = db.scalar(
+                select(ActivationCode).where(
+                    ActivationCode.code_hash
+                    == hash_activation_code(activation_code, get_settings().activation_pepper_bytes)
+                )
+            )
+            assert activation is not None
+            issued = db.scalar(
+                select(func.count(DeviceAttestationChallenge.id)).where(
+                    DeviceAttestationChallenge.activation_code_id == activation.id
+                )
+            )
+            assert issued == 10
+    finally:
+        get_settings.cache_clear()
+
+
 def test_attestation_challenge_expiring_during_verification_is_not_consumed(monkeypatch):
     _configure_android_attestation_for_test(monkeypatch)
     try:

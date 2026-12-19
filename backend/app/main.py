@@ -2453,6 +2453,10 @@ def owner_unban_global_device_key(
     return OwnerActionResponse(status="global_device_unbanned", affected_records=1)
 
 
+ATTESTATION_CHALLENGE_ISSUANCE_LIMIT = 10
+ATTESTATION_CHALLENGE_ISSUANCE_WINDOW_SECONDS = 10 * 60
+
+
 @app.post("/api/v1/activate/challenge", response_model=ActivationAttestationChallengeResponse)
 @limiter.limit("10/minute")
 def create_activation_attestation_challenge(
@@ -2587,6 +2591,38 @@ def create_activation_attestation_challenge(
                     detail={"code": "DEVICE_IDENTITY_NOT_TRUSTED", "message": "The previously registered device identity is not eligible for reuse."},
                 )
             proof_only = True
+
+    issuance_window_start = now - timedelta(seconds=ATTESTATION_CHALLENGE_ISSUANCE_WINDOW_SECONDS)
+    challenge_count, first_challenge_at = db.execute(
+        select(
+            func.count(DeviceAttestationChallenge.id),
+            func.min(DeviceAttestationChallenge.created_at),
+        ).where(
+            DeviceAttestationChallenge.activation_code_id == activation.id,
+            DeviceAttestationChallenge.created_at >= issuance_window_start,
+        )
+    ).one()
+    if int(challenge_count or 0) >= ATTESTATION_CHALLENGE_ISSUANCE_LIMIT:
+        retry_after = 60
+        if first_challenge_at is not None:
+            retry_after = max(
+                1,
+                int(
+                    (
+                        ensure_utc(first_challenge_at)
+                        + timedelta(seconds=ATTESTATION_CHALLENGE_ISSUANCE_WINDOW_SECONDS)
+                        - now
+                    ).total_seconds()
+                ) + 1,
+            )
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail={
+                "code": "ATTESTATION_CHALLENGE_RATE_LIMITED",
+                "message": "Too many attestation challenges were requested for this activation code. Retry after the supplied interval.",
+            },
+            headers={"Retry-After": str(retry_after)},
+        )
 
     challenge_bytes = secrets.token_bytes(32)
     # Attestation challenges are always short-lived, including first-key
