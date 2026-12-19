@@ -1565,3 +1565,10 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Main Validation #624-#626 and dedicated process-death workflow #624 ended pre-runner; each relevant job runner_id=0 / zero steps; Android security runtime skipped. Runs #566-#626 are 61 consecutive terminal runner-allocation failures.
 - WS1 IN_PROGRESS / NOT COMPLETE; WS2-WS9 NOT_STARTED. No production/staging database write, deployment, secrets/storage mutation, merge or release signing.
 
+## 19 December 2026 — WS1 hosted-runner blocker handoff
+- Canonical GitHub identity is confirmed as `shadman122008` (ID `369685605`); repository owner ID matches. Do not use `shadman122007`.
+- Same account/repository successfully ran Main Validation #542 / `50339206222` on 18 December 16:32 UTC. After that, #543, #544, #547 and subsequent exact-head checks became runnerless. Minimal probes #3 / `50361455108` (`ubuntu-24.04`) and #4 / `50361556355` (`ubuntu-22.04`) also failed before step execution. Latest #627 / `50467283653` has three required jobs with runner_id=0 and no steps.
+- This is a hosted-runner pre-allocation failure, not a code-test failure. The current GitHub status page showed Actions operational on 19 December; similar unresolved community reports exist but do not prove our root cause.
+- Next diagnostic is account owner inspection of GitHub Settings → Billing and licensing → Usage and the failed run Summary → Annotations. Private-repository runner compute is billed to repository owner; included usage/budget or missing payment-method state is a hypothesis only, not a finding. If healthy, escalate the run IDs and UTC timestamps in the Master Work Record to GitHub Support.
+- Do not make random source edits, repeat identical hosted-runner probes, or treat #542 as validation of later source. Resume exact-head backend/Android/PG validation only when allocation is restored. No account, billing, workflow, Render, Neon, deployment, merge, secret, storage or production setting was changed by this diagnosis.
+
