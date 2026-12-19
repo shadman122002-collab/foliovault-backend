@@ -74,14 +74,20 @@ Do not skip states. Do not mark a requirement `IMPLEMENTED` from documentation-o
 - If a resource is inaccessible, record it as BLOCKED with the exact reason; do not substitute a guessed summary.
 - Do not create repeated analysis-only reports while an actionable mapped implementation task remains.
 
-## Current checkpoint at initialization
-- Repository: `shadman122008/foliovault-backend`
-- PR: #8 (open, draft, unmerged at last recorded check; recheck live)
-- Branch: `work/folio-ui-source-completion-20261209`
-- Head last observed in earlier handoff: `3e41c062bc072f9fa57fbf8aa27dee542e135c45` (must recheck live; later project-control commit may supersede it)
-- No merge/deployment/production migration performed.
-- Latest remembered CI evidence: Run #1010, with 5 Android instrumentation failures; this must be rechecked live.
-- Immediate next task: revalidate live PR/head, then verify source-material access and perform the first evidence-backed resource/legacy dependency audit. Do not claim the image/document audit complete until every item has evidence.
+## Current checkpoint at latest execution
+
+- **Canonical GitHub account/repository:** `shadman122009` / `shadman122009/foliovault-backend` (private). Do not use the legacy `shadman122007` or `shadman122008` accounts as current repo identities.
+- **Branch:** `work/folio-ui-source-completion-20261209`; current live branch/PR head at this checkpoint: `b6e22194ce8f9102eb6e24a0514d02e113935d11`. PR #8 remains Open / Draft / Unmerged against unchanged `main` `0a725c339863fe0894871da14d546380b64aba87`.
+- Current app/backend/test source head remains `c446da7210889827e89951eba3b2dc999c62d233`; subsequent commits have updated project-control docs and added a workflow-only `workflow_dispatch` option. No application/runtime logic changed after the app/test source head.
+- **Workstream state:** WS1 Authentication & Account Security is IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED. Continue the numeric sequence. UI/design and visual Gate 3 are explicitly suspended until all nine core workstreams are complete. Do not begin UI work now.
+- **Main Validation #634 / run `50495763628`:** overall conclusion CANCELLED after a newer workflow/config commit superseded it. Its backend jobs are terminal success: SQLite 292 passed / 8 skipped, fresh SQLite migrations, Docker boot/health HTTP 200; PostgreSQL 18 300 passed and fresh migration chain. The Android log/artifact independently verifies 55 unit tests, 0 failures/errors/skips, `SecureBindingStoreRecoveryTest` 21/21, `:app:compileDebugAndroidTestKotlin` and `:app:assembleDebug` completed, but the overall Android step was cancelled before lint terminal result, instrumentation and APK upload. Artifact ID `17313486719` contains diagnostics.
+- **Main Validation #637 / run `50496724848`** on workflow-only head `737411875a77c215ed2773eee53e17504dc6e606`: SQLite and PostgreSQL jobs passed; Android lint/Robolectric/debug APK job still IN_PROGRESS at last live poll; `android-security-runtime` was SKIPPED. Do not count skip as pass.
+- **Dedicated Android Global Device Ban process-death run `50496724899`** on the same head: still IN_PROGRESS at `Run process-death test on a clean Android 16 emulator`. It seeds the real target package DataStore/Keystore state, force-stops both app/test packages without uninstalling, then verifies from a fresh instrumentation process. Poll for terminal result and inspect diagnostics.
+- **Render read-only current state:** all three FolioVault services still point to old `shadman122008/foliovault-backend` branches, not the canonical repository; staging services remain on `feature/chat-ai-foundation`, production-named service on `feature/multi-recipient-grants`. Auto-deploy is off; no project group exists. No service config, credentials, env/secrets or deployment were changed.
+- **External WS1 acceptance remains blocked:** staging Neon migration rehearsal 0015→0020; non-lossy production `RecipientGrant` identity bridge; Render source-credential alignment and controlled staging deploy; private object-store end-to-end; Owner MFA bootstrap secret; approved production application ID/release signer; physical TEE/StrongBox and real Google revocation verification; managed server-verified bot/abuse provider approval; independent security assessment/retest; production release signing and physical acceptance. Do not bypass data/security gates or make live changes without the specific required approvals.
+- No PR merge, staging/production DB write/migration, deployment, secret change/read, storage-object mutation, paid-infrastructure change, signing-key operation or release signing has occurred.
+- **Immediate next action:** poll Main Validation #637 and process-death run #50496724899, inspect complete logs/artifacts and update the Task Ledger, Master Work Record and this handoff with exact outcomes. Then continue only evidence-backed WS1 work. Do not proceed to WS2 or UI until WS1 acceptance is actually complete.
+
 
 ## Never do
 - Never rely on conversational memory as the sole task ledger.
