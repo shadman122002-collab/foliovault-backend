@@ -24,6 +24,26 @@ def _run_bridge(engine) -> None:
         MIGRATION.upgrade()
 
 
+
+
+def _run_fingerprint_compatibility(connection) -> None:
+    """Apply the forward-only 0021 compatibility revision to the open fixture schema."""
+    migration_path = (
+        Path(__file__).resolve().parents[1]
+        / "alembic"
+        / "versions"
+        / "0021_device_fingerprint_compatibility.py"
+    )
+    spec = importlib.util.spec_from_file_location(
+        "migration_0021_device_fingerprint_compatibility_in_legacy_fixture",
+        migration_path,
+    )
+    assert spec is not None and spec.loader is not None
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    migration.op = Operations(MigrationContext.configure(connection))
+    migration.upgrade()
+
 def _legacy_ddl():
     return (
         """CREATE TABLE owner_credentials (
@@ -369,12 +389,15 @@ def test_legacy_lineage_bridge_executes_on_postgresql():
 
             # Exercise the migrated nullable legacy grant field with real PostgreSQL FKs.
             connection.execute(
-                sa.text("INSERT INTO documents (id, folder_id) VALUES ('document-1', NULL)")
+                sa.text(
+                    "INSERT INTO documents (id, folder_id, global_ban_recovery_fingerprint) "
+                    "VALUES ('document-1', NULL, '0123456789ABCDEF')"
+                )
             )
             connection.execute(
                 sa.text(
-                    "INSERT INTO activation_codes (id, document_id, grant_id) "
-                    "VALUES ('activation-1', 'document-1', NULL)"
+                    "INSERT INTO activation_codes (id, document_id, grant_id, required_key_fingerprint) "
+                    "VALUES ('activation-1', 'document-1', NULL, '0123456789ABCDEF')
                 )
             )
             connection.execute(
@@ -383,7 +406,7 @@ def test_legacy_lineage_bridge_executes_on_postgresql():
                     "(id, document_id, activation_code_id, grant_id, key_fingerprint, "
                     "is_revoked, access_expires_at) "
                     "VALUES ('device-1', 'document-1', 'activation-1', NULL, "
-                    "'0123456789ABCDEF', FALSE, NULL)"
+                    "'0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF', FALSE, NULL)"
                 )
             )
             connection.execute(
@@ -401,9 +424,10 @@ def test_legacy_lineage_bridge_executes_on_postgresql():
             connection.execute(
                 sa.text(
                     "INSERT INTO chat_moderation_states "
-                    "(id, grant_id, sender_role, created_at, updated_at) "
+                    "(id, grant_id, sender_role, created_at, updated_at, device_key_fingerprint) "
                     "VALUES ('moderation-defaults', 'device-1', 'recipient', "
-                    "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+                    "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, "
+                    "'0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF')"
                 )
             )
             moderation_defaults = connection.execute(
@@ -414,7 +438,61 @@ def test_legacy_lineage_bridge_executes_on_postgresql():
             ).one()
             assert moderation_defaults.violation_count == 0
             assert moderation_defaults.permanently_banned is False
+            connection.execute(
+                sa.text(
+                    "INSERT INTO global_device_bans "
+                    "(id, key_fingerprint, reason, banned_at) "
+                    "VALUES ('legacy-ban', '0123456789ABCDEF', 'legacy fixture', CURRENT_TIMESTAMP)"
+                )
+            )
+            connection.execute(
+                sa.text(
+                    "INSERT INTO security_audit_events "
+                    "(id, event_type, subject_type, subject_id, key_fingerprint, reason, created_at) "
+                    "VALUES ('legacy-audit', 'LEGACY_FIXTURE', 'device_key', 'device-1', "
+                    "'0123456789ABCDEF', 'legacy fingerprint width regression', CURRENT_TIMESTAMP)"
+                )
+            )
             connection.commit()
+
+            # Apply 0021 after the legacy 0016 bridge, covering the actual
+            # PostgreSQL compatibility path rather than only a fresh canonical chain.
+            _run_fingerprint_compatibility(connection)
+            connection.commit()
+            inspector = sa.inspect(connection)
+            fingerprint_columns = {
+                ("device_bindings", "key_fingerprint"),
+                ("global_device_bans", "key_fingerprint"),
+                ("security_audit_events", "key_fingerprint"),
+                ("documents", "global_ban_recovery_fingerprint"),
+                ("activation_codes", "required_key_fingerprint"),
+                ("chat_moderation_states", "device_key_fingerprint"),
+            }
+            for table, column in fingerprint_columns:
+                definition = next(
+                    item for item in inspector.get_columns(table) if item["name"] == column
+                )
+                assert isinstance(definition["type"], sa.String)
+                assert definition["type"].length == 64
+
+            assert connection.execute(
+                sa.text("SELECT key_fingerprint FROM global_device_bans WHERE id='legacy-ban'")
+            ).scalar_one() == "0123456789ABCDEF"
+            assert connection.execute(
+                sa.text("SELECT key_fingerprint FROM security_audit_events WHERE id='legacy-audit'")
+            ).scalar_one() == "0123456789ABCDEF"
+            assert connection.execute(
+                sa.text("SELECT global_ban_recovery_fingerprint FROM documents WHERE id='document-1'")
+            ).scalar_one() == "0123456789ABCDEF"
+            assert connection.execute(
+                sa.text("SELECT required_key_fingerprint FROM activation_codes WHERE id='activation-1'")
+            ).scalar_one() == "0123456789ABCDEF"
+            assert connection.execute(
+                sa.text("SELECT key_fingerprint FROM device_bindings WHERE id='device-1'")
+            ).scalar_one() == "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
+            assert connection.execute(
+                sa.text("SELECT device_key_fingerprint FROM chat_moderation_states WHERE id='moderation-defaults'")
+            ).scalar_one() == "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
         finally:
             connection.rollback()
             connection.exec_driver_sql("SET search_path TO public")
