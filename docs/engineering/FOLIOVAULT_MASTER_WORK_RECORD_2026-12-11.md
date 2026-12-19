@@ -5720,3 +5720,13 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
 - No database migration/write, Render/Neon mutation, deployment, secret/storage change, PR merge or release signing occurred.
 
+
+## 19 December 2026 — migration 0017 Folder casefold index-definition hardening; Main Validation #620
+- Migration 0017 previously checked only whether an index with the expected name existed. A wrong same-name ordinary index on folders.name could suppress the case-insensitive unique expression index.
+- The migration now validates folders.name as a non-null string supporting at least 80 characters, retains the pre-DDL duplicate lower(name) check, and validates the actual index definition. SQLite uses sqlite_master.sql; PostgreSQL uses pg_indexes.indexdef; an inspector-expression fallback handles other dialects. Only the UNIQUE lower(name) expression on folders is accepted. Wrong same-name index is dropped/rebuilt; a same-name table constraint that cannot safely be replaced fails closed.
+- Added regression coverage: repair wrong same-name ordinary index and reject Legal/legal insert; existing correct index remains idempotent; duplicate existing names abort before index DDL; undersized name column aborts before index; missing folders table is a no-op.
+- Exact source/test head: 85345efa779cf4b36fa7261fdef14cdcf85d1a6f. Isolated copied-source SQLite/Alembic harness: 5 passed on Python 3.13.5 / SQLAlchemy 2.0.50 / Alembic 1.18.4. This is not the repository test module or PostgreSQL migration acceptance.
+- Main Validation #620 / 50464220225 targeted exact current source/test head and ended before runner allocation: backend SQLite, PostgreSQL18 and Android jobs each runner_id=0 / zero steps; Android security-runtime skipped. No project tests/build/Docker/migration ran.
+- Runs #566–#620 are 55 consecutive runnerless failures. Migration 0017 source/test remains IMPLEMENTED_UNVERIFIED; last complete project pass remains #542 on older source.
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED. No database migration/write, Render/Neon mutation, deployment, secret/storage change, merge or release signing occurred.
+
