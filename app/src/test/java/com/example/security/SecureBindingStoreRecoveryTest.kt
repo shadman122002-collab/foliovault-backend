@@ -18,6 +18,7 @@ import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -449,6 +450,45 @@ class SecureBindingStoreRecoveryTest {
         }
     }
 
+
+    @Test
+    fun legacyGlobalBanMarkerWithoutGenerationIdRemainsReadableAndIsUpgradedOnReban() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        clearPreviousState(store, cipher)
+        val markerKey = stringPreferencesKey("global_device_ban_marker_v1")
+        try {
+            // Previous app versions serialized only serverUrl and keyFingerprint.
+            context.folioVaultDataStore.edit {
+                it[markerKey] =
+                    """{"serverUrl":"$serverUrl","keyFingerprint":"$fingerprint"}"""
+            }
+            val legacy = store.loadGlobalDeviceBanMarker()
+                ?: throw AssertionError("Legacy global-ban marker was not restored.")
+            assertEquals(serverUrl, legacy.serverUrl)
+            assertEquals(fingerprint, legacy.keyFingerprint)
+            assertTrue(legacy.markerId.isEmpty())
+
+            store.markGlobalDeviceBan(serverUrl, fingerprint)
+            val upgraded = store.loadGlobalDeviceBanMarker()
+                ?: throw AssertionError("Re-ban did not persist the generation marker.")
+            assertTrue(upgraded.markerId.isNotBlank())
+            assertTrue(upgraded.markerId != legacy.markerId)
+
+            assertThrows(GlobalDeviceBanMarkerMismatchException::class.java) {
+                runBlocking {
+                    store.saveBindingAfterGlobalBanRecovery(
+                        binding("document-stale-legacy-recovery"),
+                        legacy,
+                    )
+                }
+            }
+            assertEquals(upgraded, store.loadGlobalDeviceBanMarker())
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }
 
     @Test
     fun malformedPersistedMarkerFailsClosedAsUnavailable() {
