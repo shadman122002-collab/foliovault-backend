@@ -2657,7 +2657,6 @@ def create_activation_attestation_challenge(
                 not device.is_revoked
                 or device.key_fingerprint.strip().upper() not in identity_fingerprints
                 or recovery_fingerprint not in identity_fingerprints
-                or required_fingerprint != recovery_fingerprint
                 or required_fingerprint not in identity_fingerprints
             ):
                 raise HTTPException(
@@ -2840,7 +2839,6 @@ def _recover_committed_attested_activation(
             or device.key_fingerprint.strip().upper() not in identity_fingerprints
             or not recovery_fingerprint
             or recovery_fingerprint not in identity_fingerprints
-            or required_fingerprint != recovery_fingerprint
             or required_fingerprint not in identity_fingerprints
         ):
             raise HTTPException(
@@ -3257,8 +3255,7 @@ def activate_device(
     required_fingerprint = (activation.required_key_fingerprint or "").strip().upper() or None
     if document_recovery_fingerprint:
         if (
-            required_fingerprint != document_recovery_fingerprint
-            or required_fingerprint not in set(identity_fingerprints)
+            required_fingerprint not in set(identity_fingerprints)
             or document_recovery_fingerprint not in set(identity_fingerprints)
         ):
             raise HTTPException(
@@ -3569,7 +3566,7 @@ def exchange_signed_challenge_for_token(
         and activation.is_consumed
         and not activation.is_invalidated
         and (activation.required_key_fingerprint or "").strip().upper()
-        == (device.key_fingerprint or "").strip().upper()
+        in set(device_key_fingerprint_aliases(device.public_key_spki_b64))
     )
     if device.is_global_ban_recovery_pending and not recovery_pending:
         raise HTTPException(
