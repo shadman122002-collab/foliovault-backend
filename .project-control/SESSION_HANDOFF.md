@@ -1304,3 +1304,19 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - UI/appearance is deferred until after WS1–WS9. AI features remain disabled and separately gated.
 - Exact resume action: re-read live PR and current-head workflow state, continue only independent WS1 source/security review and regression hardening, update Master Work Record + Task Ledger + Session Handoff after meaningful work, and do not start WS2.
 
+
+
+## 19 December 2026 — current WS1 handoff after Main Validation #573
+
+- Canonical account/repository: shadman122008 / shadman122008/foliovault-backend.
+- Branch: work/folio-ui-source-completion-20261209. PR #8 is Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
+- Latest application/test head: 02c0df72df87eaeb0ad02e013358195faac5ad4c.
+- WS1 work added strict authenticated decryption and secret-length validation for Owner TOTP ciphertext; safe audit/503 behavior on corrupt enabled MFA; secure regeneration of corrupt, not-yet-enabled pending MFA setup only after both Owner credentials have been verified; unit tests and API integration coverage.
+- Implementation commit 87b34ab182b57f5c683ca195f7167b468bd94951; route/unit test commit and current head 02c0df72df87eaeb0ad02e013358195faac5ad4c.
+- Main Validation #572 / 50446360826 and #573 / 50446437738 both ended before runner allocation. On exact source/test head #573, Android, backend SQLite/Docker and PostgreSQL 18 had runner_id=0 and zero steps; Android security-runtime was skipped. No test, build, lint, migration or Docker smoke ran. Eight consecutive attempts #566–#573 show the same runner-allocation issue; stop unchanged hosted-runner retries.
+- Last complete core pass remains #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. All later code remains IMPLEMENTED_UNVERIFIED.
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. Keep UI/design last and AI disabled.
+- External WS1 gates remain: executable current-head Android/backend/SQLite/PostgreSQL/Docker verification; isolated Neon 0015→0020 migration rehearsal; separately authorized staging source/configuration and live API/private-storage E2E; real MFA bootstrap secret from approved secret store and live enrollment/login/session/recovery; approved production package/signer; live Google revocation and physical TEE/StrongBox; independent security assessment/retest; release-key custody/signing and final physical acceptance.
+- No Render/Neon mutation, database write/migration, secret operation, storage action, deployment, merge, production operation or release signing occurred.
+- Next action: continue independent WS1 source/security review only; resume full current-head validation only with a real runner or a genuinely different approved execution environment. Do not start WS2.
+
