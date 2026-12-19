@@ -1736,3 +1736,12 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Master Work Record and Task Ledger were updated for the exact-head CI and fingerprint compatibility. New production legacy-grant reconciliation design is at `docs/engineering/FOLIOVAULT_PRODUCTION_LEGACY_GRANT_RECONCILIATION_DESIGN_2026-12-19.md`; it remains a design only.
 - Continue by polling both dedicated Android workflows, inspect test XML and failure diagnostics, fix failures from evidence, then update ledger/master/handoff. Keep WS1 active until every required WS1 acceptance gate is closed. Do not start WS2–WS9 or UI early.
 - Do not run Neon DDL/data writes, Render changes/deploys, storage-object operations, secret access/provisioning, production configuration, key custody/signing or PR merge without their distinct approval and user-controlled material. Open blockers include Render staging source mismatch/private Git deployment access, Neon staging legacy revision collision, production RecipientGrant mapping, live object-store/client E2E, Owner MFA enrollment secret, approved release App ID/signer digest, physical-device attestation, managed bot-abuse decision and independent security assessment.
+
+
+## 19 Dec 2026 — current-source Global Device Ban process-death VERIFIED
+
+- Dedicated current-source process-death run #50513895050 / job 155863995229 completed SUCCESS on app/test source SHA 77c8398aef5eaa65d4fc39344034fd60a42532f6.
+- Android 16/API 36. Target/instrumentation APKs assembled and explicitly installed. Seed test OK (1 test); DataStore file 2,509 bytes immediately after seed and unchanged after force-stop; both packages remained installed; distinct fresh instrumentation process verification OK (1 test).
+- Test covers Global Device Ban marker, local grant tombstone, pending attestation/replacement intent, persisted original Android Keystore public-key identity and signing proof. Artifact 17320431795 SHA-256 3de9c6aad5d728c124d5d9e84c5510cda3ee60ae554b1dc30dd9969843201557.
+- FV-BAN-001 now VERIFIED at current-source emulator scope. Physical TEE/StrongBox, approved release signer, live Google revocation and anti-reinstall assurance remain open.
+- Focused non-UI Android Key Attestation workflow #50513895031 / job 155865538146 remains IN_PROGRESS at its instrumentation step; no test result inferred. Do not close WS1 until that lane and remaining deployment/identity/storage/assessment gates are resolved.

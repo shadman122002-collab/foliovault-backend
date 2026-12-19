@@ -6017,3 +6017,12 @@ WS1 remains IN_PROGRESS / NOT COMPLETE. CI is now executing rather than failing 
 - WS1 remains IN_PROGRESS. The exact-head backend and standard Android static/unit/test-compile/debug-build CI passed, but the dedicated focused attestation and current-source process-death workflows have not yet produced terminal results at this checkpoint.
 - Live staging API/private object storage E2E, Render source alignment, Neon legacy-lineage reconciliation, production RecipientGrant mapping, Owner MFA secret provisioning/enrollment, approved release App ID/signer, physical handset attestation, bot-provider policy and independent security assessment remain separate blockers.
 - WS2–WS9 have not started. UI/appearance remains deferred until all nine workstreams are accepted. No app-ready or final-release claim is made.
+
+
+## 19 December 2026 — current-source Global Device Ban process-death rerun
+
+- Dedicated Android Global Device Ban process-death workflow #50513895050 / job 155863995229 completed SUCCESS on exact current app/test source SHA 77c8398aef5eaa65d4fc39344034fd60a42532f6.
+- Android 16 / API 36 emulator. Harness built target and instrumentation APKs without the connected-test lifecycle, installed both packages, seeded encrypted DataStore ban marker + revoked grant tombstone + pending attestation/replacement intent + original Keystore identity; seed returned OK (1 test).
+- Encrypted DataStore file was 2,509 bytes immediately after seed and remained 2,509 bytes after force-stop. Both target and instrumentation packages remained installed. A fresh instrumentation process was registered and the verification test returned OK (1 test), checking restored marker/policy and original Keystore key signing proof.
+- Diagnostics artifact 17320431795, ZIP SHA-256 3de9c6aad5d728c124d5d9e84c5510cda3ee60ae554b1dc30dd9969843201557. No test failure reported.
+- This verifies current-source Android 16 emulator process-death only. It is not physical handset TEE/StrongBox, Play distribution, production signer, live Google revocation or anti-reinstall acceptance. FV-BAN-001 is VERIFIED for emulator process-death; FV-DEVICE-001 remains BLOCKED for physical-device assurance.
