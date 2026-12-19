@@ -5371,3 +5371,13 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Latest application/test head: c0e57a9c5307b6c51d41d8ad19091e065283a0bf.
 - PR #8 remains Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
 
+
+
+## 19 December 2026 — Owner authentication request body bounds
+
+- Extended the same pre-FastAPI ASGI body limiter from activation and PDF upload to Owner login, MFA enrollment/confirmation, credential rotation, logout and revoke-sessions.
+- Owner auth request bodies are capped at 8 KiB; at most 16 such request bodies are buffered concurrently, with a 10-second total read deadline and 5-second inactivity timeout. Oversized, slow and busy requests are rejected before Pydantic/JSON body parsing. Direct middleware responses carry no-store/no-cache and nosniff headers.
+- Added ASGI unit tests covering declared Content-Length and chunked overflow before downstream handling, and an API integration test confirming Owner login's oversized-body 413 behavior.
+- Exact application/test head: 3d98f7130e301b73b19db658df9df4457674f474.
+- Main Validation #584 / run 50449800090 targets exact head 3d98f7130e301b73b19db658df9df4457674f474; status completed, conclusion failure. backend / backend-postgres: runner_id=0, steps=0, conclusion=failure; android / android: runner_id=0, steps=0, conclusion=failure; backend / backend: runner_id=0, steps=0, conclusion=failure; android-security-runtime: runner_id=null, steps=0, conclusion=skipped.
+- These additions remain IMPLEMENTED_UNVERIFIED. They do not replace project CI or live staging tests. WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
