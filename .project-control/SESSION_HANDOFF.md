@@ -1478,3 +1478,12 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. FV-BOT-001, App ID/signer, legacy migration/staging/Render, physical TEE/StrongBox, Google revocation, assessment and release signing gates remain open.
 - No DB write/migration, deployment, secret/storage operation, merge, release signing or production change occurred.
 
+
+
+## 19 December 2026 — isolated challenge-quota SQL check
+
+- Standalone copied SQLAlchemy quota query and Retry-After harness: 4 passed (10/11 threshold, activation-code isolation, rolling-window release and naive SQLite timestamp normalization), Python 3.13.5 / SQLAlchemy 2.0.50.
+- This is not full FastAPI integration, pinned Python 3.11 CI or PostgreSQL concurrency. Keep quota task IMPLEMENTED_UNVERIFIED.
+- Exact app/test head 4de7fc1b5314ec643a7291a3a62a2b520aab305d. Main Validation #595 / 50456302394 and #596 / 50456352869 both pre-runner: Android, SQLite/Docker, PostgreSQL18 runner_id=0 / zero steps; Android security-runtime skipped.
+- WS1 remains IN_PROGRESS / NOT COMPLETE.
+
