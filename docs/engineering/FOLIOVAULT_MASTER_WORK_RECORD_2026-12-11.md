@@ -5982,3 +5982,38 @@ WS1 remains IN_PROGRESS / NOT COMPLETE. CI is now executing rather than failing 
 - Canonical ORM currently stores one `recipient_label` directly on Document, has no RecipientGrant model, and its active DeviceBinding uniqueness is per document. Its 0016 bridge deliberately refuses populated legacy authorization tables before DDL; this guard is correct and must not be weakened. A data-preserving reconciliation must explicitly map each legacy grant to its own current authorization unit, keep original stable IDs/revocation/activation/device/challenge/nonces, and preserve old AccessEvent snapshots. A simple collapse into Document.recipient_label or reusing one blob key across duplicate current Documents is not accepted as lossless because it would erase grant identity and may cause double-delete/quota/cleanup errors.
 - Product invariant found in the 11 Dec Master Work Record: `one grant = one PDF + one Recipient + one approved cryptographic device key; PDFs are allocated independently; do not share one PDF grant across recipients`. This supports preserving each historical grant independently, but a concrete migration strategy still requires a storage reference/copy design, grant-revocation semantics, object-size/quota preflight, foreign-key and history mapping, rollback/restore plan, isolated sanitized-copy rehearsal, and owner review. Do not run SQL, alter the schema, or copy/delete objects without the required approval.
 - Task Ledger should continue to show `FV-PROD-MIGRATION-001` and `FV-LEGACY-GRANT-MAP-001` as BLOCKED until the full identity-preserving plan and isolated rehearsal exist. No Neon migration, live DB write, storage mutation, Render config change or deploy occurred.
+
+
+## 19 December 2026 — device-key fingerprint compatibility and exact-head CI
+
+### Legacy/current fingerprint compatibility
+
+- The current Android installation store retains a 16-character uppercase SHA-256 SPKI fingerprint. Earlier deployed server data can contain the full 64-character SHA-256 digest for the same canonical DER SPKI. Treating those as different identities would break global-ban enforcement, same-key recovery and chat moderation when the current app encounters a legacy binding.
+- Implemented server-side derivation of both exact SPKI aliases, validation that a stored 16/64-character fingerprint matches its original SPKI, fail-closed handling of malformed/mismatched pairs, and one canonical 16-character PostgreSQL advisory-lock key so both representations serialize under the same device policy.
+- Updated activation challenge, activation/recovery, Owner global-ban/unban, protected API authorization, chat moderation/reset, folder/device inventories, and renewal checks to preserve this identity across 16/64 storage forms. Existing signing keys are not rotated.
+- Added forward-only migration `0021_device_fingerprint_compatibility` after `0020_android_key_attestation`. It widens the relevant columns in DeviceBinding, GlobalDeviceBan, SecurityAuditEvent, Document recovery state, ActivationCode recovery state and ChatModerationState to 64 characters, with SQLite batch alteration and PostgreSQL ALTER support. It preserves existing values and refuses downgrade to avoid truncating identity evidence.
+- Added unit and migration regressions for canonical SPKI alias derivation, mismatched-key fail-closed behavior, a legacy 64-character GlobalDeviceBan blocking the current 16-character alias, Owner unban state, pending recovery identity and migration row preservation/idempotence.
+- Updated `SECURITY.md` with the 16/64 compatibility contract. The live databases remain untouched.
+
+### Main Validation #50513895029 — terminal SUCCESS
+
+- Exact app/backend/test source head: `77c8398aef5eaa65d4fc39344034fd60a42532f6`. Later changes before this Master Record update are documentation-only.
+- Backend SQLite: **300 passed, 8 skipped, 2 warnings**. Fresh Alembic chain completed through `0021_device_fingerprint_compatibility`.
+- Backend PostgreSQL 18: **308 passed, 2 warnings**. Fresh Alembic chain completed through `0021_device_fingerprint_compatibility`.
+- Production Docker image build and startup passed. The build compiled/tests the packaged Kotlin/JVM Android Key Attestation verifier; runtime started Python application, completed Alembic startup and returned API health HTTP 200 with database/storage adapters initialized.
+- Android `:app:lintDebug`, `:app:testDebugUnitTest`, `:app:compileDebugAndroidTestKotlin` and `:app:assembleDebug` completed with Gradle `BUILD SUCCESSFUL`. Extracted test XML totals: **55 tests, 0 failures, 0 errors, 0 skipped**. Lint: **0 errors / 44 warnings**. Warnings include 1 DefaultLocale format call, targetSdk 36 update availability, old attribute/redundant manifest label, and dependency/tooling version advisories. No UI changes were made; the DefaultLocale warning is in the deferred presentation layer and is not changed in this phase.
+- Diagnostics artifact: `17320252791`, 86,953 bytes, SHA-256 `ea982eee8d939e08b1502ef080c319c84754197c7c62d6aaae23a2d33eb4df26`. Debug APK artifact: `17319893714`, 41,616,947-byte ZIP, SHA-256 `b609e4128fddf0b442f33a497842e207b6982533a0f1b99994b7febc671ab050`. It is an ephemeral CI debug-signed APK only; it is not a release candidate or user handoff.
+- The main workflow's `android-security-runtime` job was **SKIPPED**. This run does not verify connected Android instrumentation or Global Device Ban process-death. Dedicated current-source process-death run `50513895050` and focused Android Key Attestation/cryptography run `50513895031` were IN_PROGRESS at the latest poll; no result is inferred.
+- No live Neon migration, Render configuration/deployment, production service change, secret read/provision, object-store write/delete or PR merge occurred.
+
+### Legacy production RecipientGrant reconciliation design
+
+- Added `docs/engineering/FOLIOVAULT_PRODUCTION_LEGACY_GRANT_RECONCILIATION_DESIGN_2026-12-19.md`. It records the legacy/current schema mismatch, deterministic grant mapping requirements, per-grant PDF re-encryption because document-ID AAD prevents ciphertext reuse, activation/device/challenge/nonce and chat/renewal/history rules, quota and cleanup preflight, fail-closed abort conditions and isolated rehearsal acceptance.
+- The last read-only aggregate snapshot was 9 RecipientGrant rows across 6 documents, 6 DeviceBinding rows (4 active/2 revoked), 8 activation codes, 8 challenges and 47 used-request nonces. No row values were read. The plan is not a migration or approval and does not claim data has been transformed.
+- `FV-LEGACY-GRANT-MAP-001` remains BLOCKED; `FV-PROD-MIGRATION-001` remains BLOCKED. No production or staging database/object was changed.
+
+### Current phase boundary
+
+- WS1 remains IN_PROGRESS. The exact-head backend and standard Android static/unit/test-compile/debug-build CI passed, but the dedicated focused attestation and current-source process-death workflows have not yet produced terminal results at this checkpoint.
+- Live staging API/private object storage E2E, Render source alignment, Neon legacy-lineage reconciliation, production RecipientGrant mapping, Owner MFA secret provisioning/enrollment, approved release App ID/signer, physical handset attestation, bot-provider policy and independent security assessment remain separate blockers.
+- WS2–WS9 have not started. UI/appearance remains deferred until all nine workstreams are accepted. No app-ready or final-release claim is made.
