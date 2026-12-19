@@ -60,6 +60,11 @@ class FolioVaultCryptographyInstrumentedTest {
                 .generateCertificate(ByteArrayInputStream(leafBytes)) as X509Certificate
             val extension = leaf.getExtensionValue(ANDROID_KEY_ATTESTATION_EXTENSION_OID)
             assertNotNull("Leaf certificate must contain the Android Key Attestation extension.", extension)
+            assertArrayEquals(
+                "The attestation leaf certificate public key must match the generated Keystore SPKI.",
+                Base64.decode(attested.deviceKey.publicKeySpkiB64, Base64.DEFAULT),
+                leaf.publicKey.encoded,
+            )
             val attestationSecurityLevel = extractAndroidAttestationSecurityLevel(extension!!)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val expectedAttestationLevel = when (attested.deviceKey.securityLevel.apiValue) {
