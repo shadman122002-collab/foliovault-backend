@@ -1401,3 +1401,13 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Main Validation #584 / run 50449800090 targets exact head 3d98f7130e301b73b19db658df9df4457674f474; status completed, conclusion failure. backend / backend-postgres: runner_id=0, steps=0, conclusion=failure; android / android: runner_id=0, steps=0, conclusion=failure; backend / backend: runner_id=0, steps=0, conclusion=failure; android-security-runtime: runner_id=null, steps=0, conclusion=skipped.
 - WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. Keep all these changes IMPLEMENTED_UNVERIFIED until exact-head CI actually executes.
 
+
+
+## 19 December 2026 — Owner-auth capacity correction
+
+- Shared request-body semaphore timeout now returns route-specific OWNER_AUTH_BUSY for Owner-auth paths, while PDF upload remains UPLOAD_BUSY and activation/challenge remains ATTESTATION_BUSY. Added deterministic saturation regression test.
+- Source/test head: f2e49a0bb28c49c2eeabc1514bdcad11971a0143.
+- Main Validation #585 / 50451218269 targets exact head and failed before runner allocation: Android, SQLite/Docker and PostgreSQL18 all runner_id=0, zero steps; Android security runtime skipped. #584 had the same outcome on the preceding source head. Runs #566–#585 are twenty consecutive runnerless failures. No project test/build/lint step ran.
+- Last complete project pass remains #542 on older code. Current source remains IMPLEMENTED_UNVERIFIED. WS1 is IN_PROGRESS / NOT COMPLETE; WS2–WS9 are NOT_STARTED.
+- PR #8 remains Open / Draft / Unmerged. No migration/write, deployment, secret/storage mutation, merge or signing occurred.
+
