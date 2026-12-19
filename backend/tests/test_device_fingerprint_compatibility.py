@@ -1,0 +1,41 @@
+import base64
+import hashlib
+
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+from app.crypto import (
+    device_key_fingerprint_aliases,
+    normalized_device_fingerprint_aliases,
+)
+
+
+def test_current_and_legacy_device_fingerprints_are_derived_from_same_spki():
+    key = ec.generate_private_key(ec.SECP256R1())
+    spki = key.public_key().public_bytes(
+        Encoding.DER,
+        PublicFormat.SubjectPublicKeyInfo,
+    )
+    spki_b64 = base64.b64encode(spki).decode("ascii")
+    expected_full = hashlib.sha256(spki).hexdigest().upper()
+    current, legacy = device_key_fingerprint_aliases(spki_b64)
+
+    assert current == expected_full[:16]
+    assert legacy == expected_full
+    assert len(current) == 16
+    assert len(legacy) == 64
+
+
+def test_legacy_and_current_stored_fingerprints_resolve_only_for_exact_spki():
+    key = ec.generate_private_key(ec.SECP256R1())
+    other_key = ec.generate_private_key(ec.SECP256R1())
+    spki = key.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
+    other_spki = other_key.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
+    spki_b64 = base64.b64encode(spki).decode("ascii")
+    other_spki_b64 = base64.b64encode(other_spki).decode("ascii")
+    current, legacy = device_key_fingerprint_aliases(spki_b64)
+
+    assert set(normalized_device_fingerprint_aliases(current, spki_b64)) == {current, legacy}
+    assert set(normalized_device_fingerprint_aliases(legacy, spki_b64)) == {current, legacy}
+    assert normalized_device_fingerprint_aliases(current, other_spki_b64) == ()
+    assert normalized_device_fingerprint_aliases("not-a-fingerprint", spki_b64) == ()
