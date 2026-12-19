@@ -1391,3 +1391,13 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - No migration/write, deployment, provider setup, secret operation, storage action, merge, production action or release signing occurred.
 - Continue WS1 only; UI/appearance and AI remain deferred/disabled.
 
+
+
+## 19 December 2026 — Owner auth body caps
+
+- Added pre-parse 8 KiB body limits on Owner login, MFA enrollment/confirmation, credential rotation, logout and revoke-sessions endpoints. Owner auth body buffers are capped at 16 concurrent requests and read deadlines are bounded. Middleware rejects before FastAPI parsing; errors use no-store/nosniff headers.
+- New ASGI and API integration tests are committed.
+- Exact current app/test head: 3d98f7130e301b73b19db658df9df4457674f474.
+- Main Validation #584 / run 50449800090 targets exact head 3d98f7130e301b73b19db658df9df4457674f474; status completed, conclusion failure. backend / backend-postgres: runner_id=0, steps=0, conclusion=failure; android / android: runner_id=0, steps=0, conclusion=failure; backend / backend: runner_id=0, steps=0, conclusion=failure; android-security-runtime: runner_id=null, steps=0, conclusion=skipped.
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. Keep all these changes IMPLEMENTED_UNVERIFIED until exact-head CI actually executes.
+
