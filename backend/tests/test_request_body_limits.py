@@ -110,3 +110,42 @@ def test_owner_auth_body_limit_rejects_chunked_overflow_before_downstream():
     start = next(x for x in sent if x["type"] == "http.response.start")
     assert start["status"] == 413
     assert downstream_called is False
+
+
+def test_owner_auth_slot_saturation_returns_owner_auth_busy():
+    import asyncio
+
+    sent = []
+
+    async def receive():
+        return {"type": "http.request", "body": b"{}", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    async def downstream(_scope, _receive, _send):
+        raise AssertionError("A saturated Owner-auth request must not reach FastAPI.")
+
+    class SaturatedSemaphore:
+        async def acquire(self):
+            raise asyncio.TimeoutError
+
+        def release(self):
+            return None
+
+    middleware = _OwnerUploadBodyLimitMiddleware(
+        downstream,
+        max_body_bytes=20 * 1024 * 1024,
+    )
+    middleware.owner_auth_slots = SaturatedSemaphore()
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/api/v1/owner/auth/login",
+        "headers": [],
+    }
+    asyncio.run(middleware(scope, receive, send))
+    start = next(x for x in sent if x["type"] == "http.response.start")
+    body = next(x["body"] for x in sent if x["type"] == "http.response.body")
+    assert start["status"] == 503
+    assert b"OWNER_AUTH_BUSY" in body

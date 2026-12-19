@@ -246,7 +246,7 @@ def _cancel_pending_renewals_for_device(
 
 
 class _OwnerUploadBodyLimitMiddleware:
-    """Bound request buffering before FastAPI parses upload or attestation JSON bodies."""
+    """Bound request buffering before FastAPI parses sensitive upload and auth JSON bodies."""
 
     def __init__(
         self,
@@ -300,6 +300,7 @@ class _OwnerUploadBodyLimitMiddleware:
             timeout_message = "PDF upload body was not received within the allowed time."
             slots = self.upload_slots
             slot_timeout = 5.0
+            busy_code = "UPLOAD_BUSY"
             body_timeout = self.request_body_timeout_seconds
             receive_interval = 60.0
         elif path == "/api/v1/activate":
@@ -310,6 +311,7 @@ class _OwnerUploadBodyLimitMiddleware:
             timeout_message = "Device activation request body was not received within the allowed time."
             slots = self.attestation_slots
             slot_timeout = 1.0
+            busy_code = "ATTESTATION_BUSY"
             body_timeout = self.attestation_body_timeout_seconds
             receive_interval = 5.0
         elif path == "/api/v1/activate/challenge":
@@ -320,6 +322,7 @@ class _OwnerUploadBodyLimitMiddleware:
             timeout_message = "Activation challenge request body was not received within the allowed time."
             slots = self.attestation_slots
             slot_timeout = 1.0
+            busy_code = "ATTESTATION_BUSY"
             body_timeout = self.attestation_body_timeout_seconds
             receive_interval = 5.0
         elif path in {
@@ -337,6 +340,7 @@ class _OwnerUploadBodyLimitMiddleware:
             timeout_message = "Owner authentication request body was not received within the allowed time."
             slots = self.owner_auth_slots
             slot_timeout = 1.0
+            busy_code = "OWNER_AUTH_BUSY"
             body_timeout = self.attestation_body_timeout_seconds
             receive_interval = 5.0
         else:
@@ -369,7 +373,7 @@ class _OwnerUploadBodyLimitMiddleware:
                 receive,
                 send,
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                code="UPLOAD_BUSY" if path == "/api/v1/owner/documents" else "ATTESTATION_BUSY",
+                code=busy_code,
                 message="The request processor is busy. Retry shortly.",
             )
             return
