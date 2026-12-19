@@ -4363,3 +4363,97 @@ def test_device_request_freshness_is_rechecked_after_policy_lock_wait():
             request_window_seconds=120,
         )
     assert stale_grant.value.detail["code"] == "TOKEN_EXPIRED"
+
+
+def test_owner_mfa_corrupt_ciphertext_fails_closed_and_pending_setup_recovers(monkeypatch):
+    monkeypatch.setenv("OWNER_MFA_REQUIRED", "true")
+    bootstrap_secret = "Owner-MFA-bootstrap-secret-32bytes-minimum"
+    monkeypatch.setenv("OWNER_MFA_ENROLLMENT_SECRET", bootstrap_secret)
+    get_settings.cache_clear()
+    passphrase = "Correct-Horse-Battery-Staple-2026!"
+
+    try:
+        with TestClient(app) as client:
+            first = client.post(
+                "/api/v1/owner/auth/mfa/enroll",
+                json={"passphrase": passphrase, "bootstrap_secret": bootstrap_secret},
+            )
+            assert first.status_code == 200, first.text
+            first_secret = first.json()["secret_base32"]
+
+            with SessionLocal() as db:
+                credential = db.scalar(
+                    select(OwnerCredential).where(OwnerCredential.is_active.is_(True))
+                )
+                assert credential is not None and credential.mfa_enabled is False
+                credential.mfa_secret_encrypted = "%%%"
+                db.commit()
+
+            # An incomplete enrollment may safely be restarted after both Owner
+            # credentials are revalidated; the corrupted secret is never reused.
+            restarted = client.post(
+                "/api/v1/owner/auth/mfa/enroll",
+                json={"passphrase": passphrase, "bootstrap_secret": bootstrap_secret},
+            )
+            assert restarted.status_code == 200, restarted.text
+            second_secret = restarted.json()["secret_base32"]
+            assert second_secret != first_secret
+            decoded_secret = mfa_module.base64.b32decode(
+                second_secret + "=" * ((8 - len(second_secret) % 8) % 8)
+            )
+
+            with SessionLocal() as db:
+                credential = db.scalar(
+                    select(OwnerCredential).where(OwnerCredential.is_active.is_(True))
+                )
+                assert credential is not None
+                valid_ciphertext = credential.mfa_secret_encrypted
+                credential.mfa_secret_encrypted = "%%%"
+                db.commit()
+
+            blocked_confirmation = client.post(
+                "/api/v1/owner/auth/mfa/confirm",
+                json={
+                    "passphrase": passphrase,
+                    "totp_code": mfa_module.generate_totp_code(decoded_secret),
+                },
+            )
+            assert blocked_confirmation.status_code == 503
+            assert blocked_confirmation.json()["detail"]["code"] == "OWNER_MFA_CONFIGURATION_INVALID"
+
+            with SessionLocal() as db:
+                credential = db.scalar(
+                    select(OwnerCredential).where(OwnerCredential.is_active.is_(True))
+                )
+                assert credential is not None and credential.mfa_enabled is False
+                credential.mfa_secret_encrypted = valid_ciphertext
+                db.commit()
+
+            confirmed = client.post(
+                "/api/v1/owner/auth/mfa/confirm",
+                json={
+                    "passphrase": passphrase,
+                    "totp_code": mfa_module.generate_totp_code(decoded_secret),
+                },
+            )
+            assert confirmed.status_code == 200, confirmed.text
+
+            with SessionLocal() as db:
+                credential = db.scalar(
+                    select(OwnerCredential).where(OwnerCredential.is_active.is_(True))
+                )
+                assert credential is not None and credential.mfa_enabled is True
+                credential.mfa_secret_encrypted = "%%%"
+                db.commit()
+
+            blocked_login = client.post(
+                "/api/v1/owner/auth/login",
+                json={
+                    "passphrase": passphrase,
+                    "mfa_code": mfa_module.generate_totp_code(decoded_secret),
+                },
+            )
+            assert blocked_login.status_code == 503
+            assert blocked_login.json()["detail"]["code"] == "OWNER_MFA_CONFIGURATION_INVALID"
+    finally:
+        get_settings.cache_clear()
