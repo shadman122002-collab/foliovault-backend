@@ -94,3 +94,113 @@ def test_access_events_migration_refuses_automatic_destructive_downgrade():
         assert sa.inspect(engine).has_table("access_events")
     finally:
         engine.dispose()
+
+
+
+def test_access_events_schema_drift_aborts_before_optional_column_ddl():
+    cases = (
+        (
+            "wrong event type width",
+            "event_type VARCHAR(12) NOT NULL",
+            "undersized event_type",
+        ),
+        (
+            "nullable event type",
+            "event_type VARCHAR(48) NULL",
+            "incompatible event_type nullability",
+        ),
+        (
+            "wrong created timestamp type",
+            "created_at VARCHAR(40) NOT NULL",
+            "incompatible created_at column type",
+        ),
+    )
+    for _name, event_or_timestamp, expected in cases:
+        engine = sa.create_engine("sqlite:///:memory:")
+        try:
+            with engine.begin() as connection:
+                connection.exec_driver_sql(
+                    "CREATE TABLE access_events ("
+                    "id VARCHAR(36) PRIMARY KEY, "
+                    "document_title VARCHAR(180) NOT NULL, "
+                    f"{event_or_timestamp})"
+                )
+            with pytest.raises(RuntimeError, match=expected):
+                _upgrade(engine)
+            columns = {item["name"] for item in sa.inspect(engine).get_columns("access_events")}
+            assert "document_id" not in columns
+            assert "recipient_label" not in columns
+            assert not sa.inspect(engine).get_indexes("access_events")
+        finally:
+            engine.dispose()
+
+
+def test_access_events_migration_rejects_non_id_primary_key_before_ddl():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE access_events ("
+                "id VARCHAR(36) NOT NULL, document_title VARCHAR(180) NOT NULL, "
+                "event_type VARCHAR(48) NOT NULL, created_at DATETIME NOT NULL, "
+                "PRIMARY KEY(document_title))"
+            )
+        with pytest.raises(RuntimeError, match="id as its sole primary key"):
+            _upgrade(engine)
+        columns = {item["name"] for item in sa.inspect(engine).get_columns("access_events")}
+        assert "document_id" not in columns
+    finally:
+        engine.dispose()
+
+
+def test_access_events_wrong_named_created_index_is_reconciled():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE access_events ("
+                "id VARCHAR(36) PRIMARY KEY, document_title VARCHAR(180) NOT NULL, "
+                "event_type VARCHAR(48) NOT NULL, created_at DATETIME NOT NULL)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO access_events "
+                "(id, document_title, event_type, created_at) "
+                "VALUES ('legacy-2', 'Preserve me', 'document_opened', CURRENT_TIMESTAMP)"
+            )
+            connection.exec_driver_sql(
+                "CREATE INDEX ix_access_events_created_at "
+                "ON access_events(document_title)"
+            )
+        _upgrade(engine)
+        indexes = {
+            item["name"]: item
+            for item in sa.inspect(engine).get_indexes("access_events")
+        }
+        assert indexes["ix_access_events_created_at"]["column_names"] == ["created_at"]
+        assert bool(indexes["ix_access_events_created_at"]["unique"]) is False
+        with engine.connect() as connection:
+            assert connection.execute(
+                sa.text("SELECT document_title FROM access_events WHERE id='legacy-2'")
+            ).scalar_one() == "Preserve me"
+    finally:
+        engine.dispose()
+
+
+def test_access_events_existing_optional_column_type_drift_aborts_before_ddl():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE access_events ("
+                "id VARCHAR(36) PRIMARY KEY, document_title VARCHAR(180) NOT NULL, "
+                "event_type VARCHAR(48) NOT NULL, created_at DATETIME NOT NULL, "
+                "recipient_label INTEGER NULL)"
+            )
+        with pytest.raises(RuntimeError, match="incompatible optional recipient_label"):
+            _upgrade(engine)
+        columns = {item["name"] for item in sa.inspect(engine).get_columns("access_events")}
+        assert "document_id" not in columns
+    finally:
+        engine.dispose()
+
+
