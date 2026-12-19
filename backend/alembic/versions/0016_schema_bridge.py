@@ -85,8 +85,17 @@ def _ensure_foreign_key(
         fk for fk in _inspector().get_foreign_keys(table)
         if fk.get("constrained_columns") == [column]
     ]
-    if len(current) == 1 and current[0].get("referred_table") == referred_table:
-        return
+    if len(current) == 1:
+        existing = current[0]
+        options = existing.get("options") or {}
+        existing_ondelete = (options.get("ondelete") or "").strip().upper().replace("_", " ")
+        expected_ondelete = ondelete.strip().upper().replace("_", " ")
+        if (
+            existing.get("referred_table") == referred_table
+            and existing.get("referred_columns") == ["id"]
+            and existing_ondelete == expected_ondelete
+        ):
+            return
     naming_convention = {
         "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s"
     }

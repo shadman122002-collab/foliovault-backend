@@ -484,3 +484,67 @@ def test_populated_legacy_authorization_tables_refuse_reconciliation_before_ddl(
         assert "recipient_grants" in inspector.get_table_names()
     finally:
         engine.dispose()
+
+
+@pytest.mark.parametrize(
+    ("existing_target", "existing_ondelete"),
+    [
+        ("id", "SET NULL"),
+        ("alt_id", "CASCADE"),
+    ],
+)
+def test_ensure_foreign_key_reconciles_referred_column_and_ondelete(
+    existing_target: str,
+    existing_ondelete: str,
+):
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.exec_driver_sql(
+                "CREATE TABLE parent (id VARCHAR(36) PRIMARY KEY, alt_id VARCHAR(36) UNIQUE)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO parent(id, alt_id) VALUES ('parent-id', 'parent-alt')"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE child (id VARCHAR(36) PRIMARY KEY, parent_ref VARCHAR(36), "
+                f"CONSTRAINT fk_child_parent FOREIGN KEY(parent_ref) REFERENCES parent({existing_target}) "
+                f"ON DELETE {existing_ondelete})"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO child(id, parent_ref) VALUES ('child-id', "
+                "'parent-id' if 1=0 else 'parent-alt')" if existing_target == "alt_id"
+                else "INSERT INTO child(id, parent_ref) VALUES ('child-id', 'parent-id')"
+            )
+            MIGRATION.op = Operations(MigrationContext.configure(connection))
+            MIGRATION._ensure_foreign_key(
+                "child",
+                "parent_ref",
+                "parent",
+                "fk_child_parent_ref_parent",
+                ondelete="CASCADE",
+            )
+            # Repeating reconciliation must be a no-op rather than creating duplicate FKs.
+            MIGRATION._ensure_foreign_key(
+                "child",
+                "parent_ref",
+                "parent",
+                "fk_child_parent_ref_parent",
+                ondelete="CASCADE",
+            )
+
+        inspector = sa.inspect(engine)
+        foreign_keys = inspector.get_foreign_keys("child")
+        assert len(foreign_keys) == 1
+        assert foreign_keys[0]["referred_table"] == "parent"
+        assert foreign_keys[0]["referred_columns"] == ["id"]
+        assert (foreign_keys[0].get("options") or {}).get("ondelete", "").upper() == "CASCADE"
+        with engine.connect() as connection:
+            assert connection.execute(
+                sa.text("SELECT parent_ref FROM child WHERE id='child-id'")
+            ).scalar_one() == "parent-id"
+    finally:
+        engine.dispose()
+
+
