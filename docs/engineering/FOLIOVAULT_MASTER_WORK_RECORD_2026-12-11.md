@@ -5543,3 +5543,36 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Managed bot protection and data-handling/provider approval remain BLOCKED. Production Alembic lineage and legacy RecipientGrant data preservation remain BLOCKED. Staging/Render source and migration alignment remain unresolved.
 - No production/staging deployment, database write/migration, secret provisioning/change, storage operation, release key operation, PR merge or production signing occurred.
 
+
+
+## 19 December 2026 — durable attestation challenge issuance quota; Main Validation #595–#596
+
+### Finding
+
+- The public /api/v1/activate/challenge route was IP rate-limited, but that limit is implemented by in-memory SlowAPI counters, which reset on Render cold starts. A caller who knows a valid activation code could therefore request many challenge records across restarts, even though each individual challenge expires quickly.
+- The activation code itself is the durable resource boundary. Challenge issue already locks its associated Document and ActivationCode rows in that order, so the locked activation row can serialize issuance on PostgreSQL without a new migration.
+
+### Correction
+
+- Added a DB-backed rolling issuance window: maximum 10 challenge rows per activation code during the preceding 10 minutes. The query uses existing DeviceAttestationChallenge.created_at and the existing activation-code association.
+- Excess issuance returns HTTP 429 ATTESTATION_CHALLENGE_RATE_LIMITED with a computed Retry-After value. The existing 10/minute IP rate limit remains as another independent layer.
+- No new schema column, index, migration or deployment setting was added. The limit is scoped to a single activation code, not to all users or all activations.
+
+### Regression test
+
+- Added test_attestation_challenge_issuance_is_bounded_per_activation_code. It creates one valid Owner-issued activation code, issues 10 challenges from separate test-client IP addresses, verifies an 11th request receives the durable 429 response and Retry-After, and checks the database still contains exactly 10 rows for that activation code.
+- Source implementation commit 1673f64c250e7c4ec8bf0c3fffc1684bc127d5ba; test helper reference correction and exact app/test head 4de7fc1b5314ec643a7291a3a62a2b520aab305d.
+
+### Exact-head validation
+
+- Main Validation #595 / run 50456302394 targeted implementation commit 1673f64c250e7c4ec8bf0c3fffc1684bc127d5ba.
+- Main Validation #596 / run 50456352869 targeted exact source/test head 4de7fc1b5314ec643a7291a3a62a2b520aab305d.
+- Both ended before runner allocation. In #596, backend SQLite, Android and PostgreSQL18 jobs each had runner_id=0, empty runner name and zero steps; Android security-runtime was skipped. No project compile, pytest, lint, Docker or migration step ran.
+- Runs #566–#596 are 31 consecutive pre-runner failures. No source pass/failure is inferred from them. The new integration test remains IMPLEMENTED_UNVERIFIED. Last complete project pass remains Main Validation #542 on older source.
+
+### Current gate state
+
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
+- FV-BOT-001 remains BLOCKED pending provider/privacy/audience/cost approval. Production app ID/signer identity, legacy production migration/data mapping, staging migration and Render lineage, physical TEE/StrongBox and Google revocation, independent security assessment and release signing remain open.
+- No deployment, database migration/write, secret provisioning/change, storage operation, PR merge, release-key operation or signing occurred.
+
