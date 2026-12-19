@@ -54,10 +54,13 @@ def test_existing_challenge_table_missing_constraints_gets_reconciled():
                 "is_consumed BOOLEAN NOT NULL DEFAULT 0, "
                 "expires_at DATETIME NOT NULL, created_at DATETIME NOT NULL)"
             )
-            connection.exec_driver_sql(
-                "INSERT INTO device_attestation_challenges "
-                "(id, activation_code_id, challenge_hash, is_consumed, expires_at, created_at) "
-                "VALUES ('challenge-1', 'activation-1', 'a' * 64, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+            connection.execute(
+                sa.text(
+                    "INSERT INTO device_attestation_challenges "
+                    "(id, activation_code_id, challenge_hash, is_consumed, expires_at, created_at) "
+                    "VALUES ('challenge-1', 'activation-1', :challenge_hash, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+                ),
+                {"challenge_hash": "a" * 64},
             )
         _upgrade(engine)
         inspector = sa.inspect(engine)
@@ -108,6 +111,7 @@ def test_attestation_migration_handles_preexisting_additions():
             connection.exec_driver_sql("CREATE TABLE activation_codes (id VARCHAR(36) PRIMARY KEY)")
             connection.exec_driver_sql("CREATE TABLE device_bindings (id VARCHAR(36) PRIMARY KEY, key_attestation_status VARCHAR(24) NOT NULL)")
             connection.exec_driver_sql("CREATE TABLE device_attestation_challenges (id VARCHAR(36) PRIMARY KEY, activation_code_id VARCHAR(36) NOT NULL, challenge_hash VARCHAR(64) NOT NULL UNIQUE, is_consumed BOOLEAN NOT NULL DEFAULT 0, expires_at DATETIME NOT NULL, created_at DATETIME NOT NULL, CONSTRAINT fk_existing_challenge_activation FOREIGN KEY(activation_code_id) REFERENCES activation_codes(id) ON DELETE CASCADE)")
+        _upgrade(engine)
         _upgrade(engine)
         assert "key_attestation_status" in {c["name"] for c in sa.inspect(engine).get_columns("device_bindings")}
     finally:

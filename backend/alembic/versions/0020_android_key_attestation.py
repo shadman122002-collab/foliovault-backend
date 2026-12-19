@@ -108,7 +108,17 @@ def _validate_challenge_table() -> None:
             "Refusing to reuse an incomplete device_attestation_challenges table; "
             "required columns are missing: " + ", ".join(missing)
         )
-    nullable = sorted(name for name in required if columns[name]["nullable"])
+    primary_key = inspector.get_pk_constraint("device_attestation_challenges")
+    if primary_key.get("constrained_columns") != ["id"]:
+        raise RuntimeError(
+            "Refusing to reuse device_attestation_challenges without id as its sole primary key."
+        )
+    # SQLite's inspector reports nullable=True for some non-integer PRIMARY KEY
+    # columns even though the PK constraint prevents NULL. Validate the actual
+    # primary-key contract above, and require NOT NULL on every non-PK field.
+    nullable = sorted(
+        name for name in required - {"id"} if columns[name]["nullable"]
+    )
     if nullable:
         raise RuntimeError(
             "Refusing to reuse device_attestation_challenges with nullable required columns: "
