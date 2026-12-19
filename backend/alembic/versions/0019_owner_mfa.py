@@ -37,7 +37,9 @@ def _validate_owner_credentials() -> None:
         raise RuntimeError("Cannot enable Owner MFA: owner_credentials table is missing.")
     columns = _table_columns("owner_credentials")
     base_columns = {
-        "id": (sa.String, False, 36),
+        # SQLite reflects non-integer PRIMARY KEY columns as nullable=True;
+        # the PK constraint itself is the NOT NULL contract for this field.
+        "id": (sa.String, None, 36),
         "version": (sa.Integer, False, None),
         "password_hash": (sa.Text, False, None),
         "is_active": (sa.Boolean, False, None),
@@ -55,7 +57,10 @@ def _validate_owner_credentials() -> None:
         column_type = column["type"]
         if (
             not isinstance(column_type, expected_type)
-            or column["nullable"] != expected_nullable
+            or (
+                expected_nullable is not None
+                and column["nullable"] != expected_nullable
+            )
             or (
                 minimum_length is not None
                 and column_type.length is not None
