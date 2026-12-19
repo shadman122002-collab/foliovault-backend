@@ -55,6 +55,18 @@ class FolioVaultCryptographyInstrumentedTest {
                 return
             }
             assertTrue("The attestation chain must contain a leaf and issuer.", attested.certificateChainB64.size in 2..8)
+            val attestationSecurityLevel = extractAndroidAttestationSecurityLevel(extension!!)
+            val expectedAttestationLevel = when (attested.deviceKey.securityLevel.apiValue) {
+                "SOFTWARE" -> 0
+                "TEE" -> 1
+                "STRONGBOX" -> 2
+                else -> error("Unknown Android Keystore security level cannot establish attestation provenance.")
+            }
+            assertEquals(
+                "The certificate's attestationSecurityLevel must agree with Android Keystore KeyInfo.",
+                expectedAttestationLevel,
+                attestationSecurityLevel,
+            )
             if (!isEmulator) {
                 assertTrue(
                     "Production activation accepts only hardware-backed key security levels.",
@@ -169,6 +181,26 @@ class FolioVaultCryptographyInstrumentedTest {
         return challenge.value
     }
 
+    private fun extractAndroidAttestationSecurityLevel(extensionValue: ByteArray): Int {
+        val outer = readDerElement(extensionValue, 0)
+        require(outer.tag == 0x04 && outer.nextOffset == extensionValue.size) {
+            "Invalid Android attestation extension wrapper."
+        }
+        val description = readDerElement(outer.value, 0)
+        require(description.tag == 0x30 && description.nextOffset == outer.value.size) {
+            "Invalid Android KeyDescription sequence."
+        }
+        val version = readDerElement(description.value, 0)
+        require(version.tag == 0x02 && version.value.isNotEmpty()) {
+            "Invalid Android attestation version field."
+        }
+        val securityLevel = readDerElement(description.value, version.nextOffset)
+        require(securityLevel.tag == 0x0a && securityLevel.value.size == 1) {
+            "Invalid Android attestationSecurityLevel ENUMERATED field."
+        }
+        return securityLevel.value.single().toInt() and 0xff
+    }
+
     private fun der(tag: Int, value: ByteArray): ByteArray {
         val length = value.size
         val encodedLength = when {
@@ -213,9 +245,12 @@ class FolioVaultCryptographyInstrumentedTest {
                     der(0x02, byteArrayOf(4)),
                     der(0x0a, byteArrayOf(2)),
                     der(0x04, ByteArray(32) { 0x55 }),
+                    // The old raw-substring check would mistake uniqueId bytes for the challenge.
+                    der(0x04, expected),
                 ).fold(ByteArray(0)) { acc, field -> acc + field },
             ),
         )
+        assertTrue(containsSequence(otherFieldOnly, expected))
         assertFalse(extractAndroidAttestationChallenge(otherFieldOnly).contentEquals(expected))
     }
 
