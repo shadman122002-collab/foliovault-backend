@@ -6026,3 +6026,21 @@ WS1 remains IN_PROGRESS / NOT COMPLETE. CI is now executing rather than failing 
 - Encrypted DataStore file was 2,509 bytes immediately after seed and remained 2,509 bytes after force-stop. Both target and instrumentation packages remained installed. A fresh instrumentation process was registered and the verification test returned OK (1 test), checking restored marker/policy and original Keystore key signing proof.
 - Diagnostics artifact 17320431795, ZIP SHA-256 3de9c6aad5d728c124d5d9e84c5510cda3ee60ae554b1dc30dd9969843201557. No test failure reported.
 - This verifies current-source Android 16 emulator process-death only. It is not physical handset TEE/StrongBox, Play distribution, production signer, live Google revocation or anti-reinstall acceptance. FV-BAN-001 is VERIFIED for emulator process-death; FV-DEVICE-001 remains BLOCKED for physical-device assurance.
+
+
+## 19 December 2026 — current-source Android Global Ban and Key Attestation instrumentation
+
+### Global Device Ban process-death — dedicated current-source PASS
+- Run #50513895050 / job 155863995229 completed SUCCESS on application and test source SHA 77c8398aef5eaa65d4fc39344034fd60a42532f6.
+- Android 16 / API 36 emulator. Both target and instrumentation APKs were assembled and installed. The seed test returned OK (1 test), creating the encrypted DataStore ban marker, revoked grant tombstone, pending attestation/replacement intent and original Keystore identity. DataStore file size was 2,509 bytes immediately after seed and unchanged after force-stop. Target and instrumentation packages remained installed. A fresh instrumentation process completed verification with OK (1 test), including restored ban state and original-key signing proof.
+- Diagnostics artifact 17320431795, ZIP SHA-256 3de9c6aad5d728c124d5d9e84c5510cda3ee60ae554b1dc30dd9969843201557. This is emulator process-death evidence only; physical handset TEE/StrongBox and anti-reinstall/device assurance remain open.
+
+### Android Key Attestation and DER parser — dedicated focused current-source PASS
+- Run #50513895031 / job 155865538146 completed SUCCESS on the same exact app/test source SHA 77c8398aef5eaa65d4fc39344034fd60a42532f6.
+- Android 16 / API 36 x86_64 emulator, instrumentation device emulator-5554. Report XML: **5 tests, 0 failures, 0 errors, 0 skipped**. The five passed tests are: challenge binding to generated Android Keystore key and stable identity; exact KeyDescription challenge-field parsing; malformed DER/wrong-field-order rejection; P-256 signing/request-payload verification; AES-GCM encrypt/decrypt and tamper rejection.
+- Diagnostics artifact 17321001080, ZIP SHA-256 06390560d29574c8dfecd3c59e968b54f672fa6d6d7059376ac5803246f80cd8. The emulator log mentions Remote Key Provisioning and SoftKeymaster; this is emulator/test-lab evidence, not proof of production handset TEE/StrongBox level or a genuine production release certificate chain accepted by live Google revocation policy.
+- FV-ANDROID-ATTESTATION-TEST-001 and FV-ATTESTATION-DER-001 are now VERIFIED for the specific Android 16 emulator instrumentation suite. FV-KEYATT-001 stays IMPLEMENTED_UNVERIFIED pending approved production identity, live revocation-provider acceptance and physical handset evidence. FV-BAN-001 is VERIFIED for current-source emulator process-death only; FV-DEVICE-001 remains BLOCKED on physical-device acceptance.
+
+### Task Ledger reconciliation
+- Removed duplicate stale task rows for FV-FUNC-001, FV-FUNC-002, FV-STAGE-001, FV-SEC-001, FV-REL-001 and FV-KEYATT-001, replacing them with one canonical current status per task ID. The stale row claiming that the attestation challenge/verifier was not implemented is superseded by the current source evidence; the current production identity and physical-device blockers remain explicit.
+- WS1 remains IN_PROGRESS. No WS2–WS9 work started, no UI work started, no live database/storage/service changes made, and no PR merge/release was performed.
