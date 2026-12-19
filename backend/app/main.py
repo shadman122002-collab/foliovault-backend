@@ -48,6 +48,7 @@ from app.mfa import (
     generate_recovery_codes,
     hash_recovery_code,
     matching_totp_counter,
+    normalize_recovery_code,
     totp_secret_base32,
     totp_uri,
 )
@@ -1038,26 +1039,31 @@ def owner_login(
                 cred.mfa_last_totp_counter = accepted_counter
                 valid_mfa = True
         elif supplied_code:
-            recovery_hash = hash_recovery_code(supplied_code, settings.activation_pepper_bytes)
-            recovery_record = db.scalar(
-                select(OwnerMfaRecoveryCode)
-                .where(
-                    OwnerMfaRecoveryCode.owner_credential_id == cred.id,
-                    OwnerMfaRecoveryCode.code_hash == recovery_hash,
-                    OwnerMfaRecoveryCode.used_at.is_(None),
+            canonical_recovery_code = normalize_recovery_code(supplied_code)
+            if canonical_recovery_code is not None:
+                recovery_hash = hash_recovery_code(
+                    canonical_recovery_code,
+                    settings.activation_pepper_bytes,
                 )
-                .with_for_update()
-            )
-            if recovery_record is not None:
-                consumed = db.execute(
-                    update(OwnerMfaRecoveryCode)
+                recovery_record = db.scalar(
+                    select(OwnerMfaRecoveryCode)
                     .where(
-                        OwnerMfaRecoveryCode.id == recovery_record.id,
+                        OwnerMfaRecoveryCode.owner_credential_id == cred.id,
+                        OwnerMfaRecoveryCode.code_hash == recovery_hash,
                         OwnerMfaRecoveryCode.used_at.is_(None),
                     )
-                    .values(used_at=now)
+                    .with_for_update()
                 )
-                valid_mfa = consumed.rowcount == 1
+                if recovery_record is not None:
+                    consumed = db.execute(
+                        update(OwnerMfaRecoveryCode)
+                        .where(
+                            OwnerMfaRecoveryCode.id == recovery_record.id,
+                            OwnerMfaRecoveryCode.used_at.is_(None),
+                        )
+                        .values(used_at=now)
+                    )
+                    valid_mfa = consumed.rowcount == 1
         if not valid_mfa:
             db.add(SecurityAuditEvent(
                 event_type="OWNER_MFA_LOGIN_FAILED",

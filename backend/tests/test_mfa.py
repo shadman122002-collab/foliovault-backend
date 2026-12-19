@@ -42,3 +42,39 @@ def test_totp_secret_rejects_authenticated_plaintext_with_wrong_size(monkeypatch
     monkeypatch.setattr(mfa, "AESGCM", FakeAesGcm)
     with pytest.raises(ValueError, match="invalid length"):
         decrypt_totp_secret(payload, b"\x11" * 32)
+
+
+@pytest.mark.parametrize(
+    ("supplied", "expected"),
+    [
+        ("A1B2-C3D4-E5F6-7890", "A1B2C3D4E5F67890"),
+        ("a1b2 c3d4 e5f6 7890", "A1B2C3D4E5F67890"),
+        ("A1B2C3D4E5F67890", "A1B2C3D4E5F67890"),
+    ],
+)
+def test_recovery_code_normalization_accepts_only_generated_hex_format(supplied, expected):
+    from app.mfa import normalize_recovery_code
+
+    assert normalize_recovery_code(supplied) == expected
+
+
+@pytest.mark.parametrize(
+    "supplied",
+    [
+        "",
+        "short",
+        "G" * 16,
+        "Z123-C456-D789-E012",
+        "123456",
+        "１２３４-５６７８-９０１２-３４５６",
+        "A" * 17,
+        "A" * 15,
+    ],
+)
+def test_invalid_recovery_code_never_normalizes_to_hashable_candidate(supplied):
+    from app.mfa import normalize_recovery_code, hash_recovery_code
+
+    assert normalize_recovery_code(supplied) is None
+    assert hash_recovery_code(supplied, b"pepper") == "0" * 64
+
+

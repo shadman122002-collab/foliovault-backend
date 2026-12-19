@@ -104,8 +104,23 @@ def generate_recovery_codes(count: int = 10) -> list[str]:
     return codes
 
 
-def hash_recovery_code(code: str, pepper: bytes) -> str:
+def normalize_recovery_code(code: str) -> str | None:
+    if not isinstance(code, str):
+        return None
     canonical = code.replace("-", "").replace(" ", "").strip().upper()
-    if len(canonical) != 16 or not canonical.isascii() or not canonical.isalnum():
+    if (
+        len(canonical) != 16
+        or not canonical.isascii()
+        or any(character not in "0123456789ABCDEF" for character in canonical)
+    ):
+        return None
+    return canonical
+
+
+def hash_recovery_code(code: str, pepper: bytes) -> str:
+    canonical = normalize_recovery_code(code)
+    if canonical is None:
+        # Keep an invalid-input sentinel for callers that need a fixed return
+        # type. Authentication code must validate before querying by this hash.
         return "0" * 64
     return hmac.new(pepper, _RECOVERY_PREFIX + canonical.encode("ascii"), hashlib.sha256).hexdigest()
