@@ -26,9 +26,10 @@ def document_recovery_fingerprint_or_raise(
     binding_aliases: dict[str, set[str]] = {}
     try:
         for binding in bindings:
-            binding_aliases[binding.id] = set(
-                device_key_fingerprint_aliases(binding.public_key_spki_b64)
-            )
+            aliases = set(device_key_fingerprint_aliases(binding.public_key_spki_b64))
+            if (binding.key_fingerprint or "").strip().upper() not in aliases:
+                raise ValueError("Stored device fingerprint does not match its signing SPKI.")
+            binding_aliases[binding.id] = aliases
     except (TypeError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
