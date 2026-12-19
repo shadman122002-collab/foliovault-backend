@@ -31,6 +31,7 @@ from app.crypto import (  # noqa: E402
     decrypt_prepared_page_png,
     encrypt_pdf_envelope,
     encrypt_prepared_page_png,
+    hash_owner_secret,
     issue_access_token,
     hash_session_token,
     verify_owner_secret,
@@ -3844,6 +3845,10 @@ def _attested_activation_request(client, owner_token, activation_code):
     challenge = challenge_response.json()
     assert challenge["required"] is True
     challenge_expiry = datetime.fromisoformat(challenge["expires_at"].replace("Z", "+00:00"))
+    if challenge_expiry.tzinfo is None:
+        # SQLite may return timezone-naive timestamps even when the server
+        # stores UTC. The API contract serializes these as UTC timestamps.
+        challenge_expiry = challenge_expiry.replace(tzinfo=timezone.utc)
     challenge_remaining = (challenge_expiry - datetime.now(timezone.utc)).total_seconds()
     assert 0 < challenge_remaining <= get_settings().CHALLENGE_TTL_SECONDS
     challenge_bytes = base64.b64decode(challenge["challenge_b64"], validate=True)
@@ -4550,7 +4555,11 @@ def test_verify_owner_secret_fails_closed_on_argon2_verification_error(monkeypat
     def reject_verification(*_args, **_kwargs):
         raise VerificationError("argon2 verification failed")
 
-    monkeypatch.setattr("app.crypto._ARGON2.verify", reject_verification)
+    class RejectingHasher:
+        def verify(self, *_args, **_kwargs):
+            reject_verification()
+
+    monkeypatch.setattr("app.crypto._ARGON2", RejectingHasher())
     assert verify_owner_secret("candidate", stored_hash) is False
 
 
@@ -4600,7 +4609,11 @@ def test_owner_secret_verification_does_not_run_argon2_for_out_of_policy_hash(mo
         called["value"] = True
         raise AssertionError("Argon2 verification must not run for out-of-policy parameters.")
 
-    monkeypatch.setattr("app.crypto._ARGON2.verify", must_not_verify)
+    class MustNotVerifyHasher:
+        def verify(self, *_args, **_kwargs):
+            must_not_verify()
+
+    monkeypatch.setattr("app.crypto._ARGON2", MustNotVerifyHasher())
     oversized_hash = "$argon2id$v=19$m=262144,t=3,p=2$c2FsdA$aGFzaA"
     assert verify_owner_secret("candidate", oversized_hash) is False
     assert called["value"] is False
