@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.activation_policy import document_recovery_fingerprint_or_raise
-from app.crypto import generate_activation_code, generate_activation_ref, hash_activation_code
+from app.crypto import device_key_fingerprint_aliases, generate_activation_code, generate_activation_ref, hash_activation_code
 from app.database import get_db
 from app.models import (
     ActivationCode,
@@ -80,26 +80,35 @@ class FolderAssignmentResponse(BaseModel):
 
 
 def _active_device_count(db: Session, document_id: str) -> int:
-    active_global_ban = (
-        select(GlobalDeviceBan.id)
-        .where(
-            GlobalDeviceBan.key_fingerprint == func.upper(DeviceBinding.key_fingerprint),
-            GlobalDeviceBan.unbanned_at.is_(None),
-        )
-        .exists()
-    )
-    return db.scalar(
-        select(func.count(DeviceBinding.id))
-        .join(Document, Document.id == DeviceBinding.document_id)
-        .where(
+    document = db.get(Document, document_id)
+    if document is None or not document.is_enabled or document.is_recipient_banned:
+        return 0
+    devices = db.scalars(
+        select(DeviceBinding).where(
             DeviceBinding.document_id == document_id,
             DeviceBinding.is_revoked.is_(False),
             DeviceBinding.is_document_banned.is_(False),
-            Document.is_enabled.is_(True),
-            Document.is_recipient_banned.is_(False),
-            ~active_global_ban,
         )
-    ) or 0
+    ).all()
+    if not devices:
+        return 0
+    active_bans = {
+        value.strip().upper()
+        for value in db.scalars(
+            select(GlobalDeviceBan.key_fingerprint).where(GlobalDeviceBan.unbanned_at.is_(None))
+        ).all()
+    }
+    count = 0
+    for device in devices:
+        try:
+            aliases = set(device_key_fingerprint_aliases(device.public_key_spki_b64))
+        except (TypeError, ValueError):
+            # The dashboard must not count a malformed identity as an
+            # authorized device. Protected API routes independently fail closed.
+            continue
+        if not aliases.intersection(active_bans):
+            count += 1
+    return count
 
 
 def _audit(
@@ -187,15 +196,7 @@ def list_owner_folders(
         select(Document).where(Document.folder_id.in_(folder_ids)).order_by(Document.created_at.desc())
     ).all()
     document_ids = [document.id for document in documents]
-    active_global_ban = (
-        select(GlobalDeviceBan.id)
-        .where(
-            GlobalDeviceBan.key_fingerprint == func.upper(DeviceBinding.key_fingerprint),
-            GlobalDeviceBan.unbanned_at.is_(None),
-        )
-        .exists()
-    )
-    active_devices = (
+    candidate_devices = (
         db.scalars(
             select(DeviceBinding)
             .join(Document, Document.id == DeviceBinding.document_id)
@@ -205,12 +206,25 @@ def list_owner_folders(
                 DeviceBinding.is_document_banned.is_(False),
                 Document.is_enabled.is_(True),
                 Document.is_recipient_banned.is_(False),
-                ~active_global_ban,
             )
         ).all()
         if document_ids
         else []
     )
+    active_bans = {
+        value.strip().upper()
+        for value in db.scalars(
+            select(GlobalDeviceBan.key_fingerprint).where(GlobalDeviceBan.unbanned_at.is_(None))
+        ).all()
+    }
+    active_devices = []
+    for device in candidate_devices:
+        try:
+            aliases = set(device_key_fingerprint_aliases(device.public_key_spki_b64))
+        except (TypeError, ValueError):
+            continue
+        if not aliases.intersection(active_bans):
+            active_devices.append(device)
     active_counts: dict[str, int] = {}
     for device in active_devices:
         active_counts[device.document_id] = active_counts.get(device.document_id, 0) + 1
