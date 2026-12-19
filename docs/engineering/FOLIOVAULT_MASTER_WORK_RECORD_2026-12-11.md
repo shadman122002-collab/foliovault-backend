@@ -5249,3 +5249,38 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Branch: work/folio-ui-source-completion-20261209.
 - Latest application/test source head: 1f6c3cabfb2228d2fe4fc4c4de787c4c820502f7.
 - PR #8 remains Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
+
+
+## 19 December 2026 — sensitive API response cache-control hardening; Main Validation #575
+
+### Source-level finding and correction
+
+- Owner MFA enrollment returns the new TOTP seed and otpauth URI; confirmation returns ten one-time recovery codes; Owner login and credential rotation return bearer session tokens. These are sensitive response bodies. The source previously did not apply one central no-store policy across the API surface, creating avoidable reliance on HTTP method/cache defaults and intermediary behavior.
+- Added middleware to backend/app/main.py. All /api/v1/* responses now carry Cache-Control: no-store, no-cache, must-revalidate, max-age=0; Pragma: no-cache; and Expires: 0. This includes success and error responses for Owner authentication/MFA and protected API calls. Non-API health/docs routes are not modified.
+- Extended Owner MFA integration coverage to verify these headers on login denial, TOTP enrollment, MFA confirmation (recovery codes), MFA-authenticated login, passphrase rotation, and recovery-code login.
+- Source/test commit: d3153b3f11955699c44f26ec9538c34d488dd676.
+
+### Isolated middleware test
+
+- Executed exact middleware behavior in a temporary minimal FastAPI app on Python 3.13.5, FastAPI 0.128.2, Starlette 0.50.0 and httpx 0.28.1.
+- Result: 2 tests passed. API response received the expected no-store/no-cache/pragma/expires headers; non-API health response remained unchanged. This does not execute the complete project app, integration tests, or pinned Python 3.11 CI.
+
+### Exact-head validation result
+
+- Main Validation #575 / run 50447750232 targeted exact source/test head d3153b3f11955699c44f26ec9538c34d488dd676.
+- Android job 155658647061, backend SQLite/Docker job 155658647341 and PostgreSQL 18 job 155658647381 all ended before runner allocation with runner_id=0, empty runner name and zero steps. Android security-runtime job 155658649109 was skipped.
+- No project compilation, lint, pytest, Android build, Docker smoke or migration ran. Runs #566–#575 are ten consecutive pre-runner failures. This is runner-allocation failure, not source test failure or pass. Current source remains IMPLEMENTED_UNVERIFIED.
+
+### Current gate state
+
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
+- The managed bot protection blocker FV-BOT-001 remains unresolved pending explicit provider/data-handling approval. Staging, Neon migration, live E2E, Owner MFA secret provisioning, production Android identity, physical TEE/StrongBox, Google revocation, independent security assessment and final release signing remain open.
+- No database migration/SQL write, Render/Neon change, deployment, secret mutation, storage operation, merge, production action, key generation or release signing occurred.
+
+### Repository checkpoint
+
+- Canonical repository: shadman122008/foliovault-backend.
+- Working branch: work/folio-ui-source-completion-20261209.
+- Latest application/test source head: d3153b3f11955699c44f26ec9538c34d488dd676.
+- PR #8: Open / Draft / Unmerged; base main unchanged at 0a725c339863fe0894871da14d546380b64aba87.
+
