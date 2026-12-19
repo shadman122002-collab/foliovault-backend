@@ -1443,3 +1443,13 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Production migration remains BLOCKED: live stamp 0005_device_access_expiry is absent from current source graph; non-empty RecipientGrant state is not represented in the current single-recipient model. Current 0016 refusal guard remains intact.
 - Current docs checkpoint before this update was 7969d792960abb7a325d257cdcc6fa3590a34c44; app/test head 17e7f928d93fc9bd6ef11b32f5a16dc9f85d8ac6. WS1 IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED.
 
+
+
+## 19 December 2026 — SECURITY.md threat model correction
+
+- Corrected stale Owner-session TTL from 2 hours to the implemented 24 hours.
+- Updated the threat model for current Argon2id v19 bounds, conditional Owner MFA behavior, AES-GCM TOTP storage, session revocation and no-store/API body bounds.
+- Clarified current one-recipient-label/one-active-device-per-document model and warned that old RecipientGrant DB schemas have not been migrated; production still requires a reviewed lossless compatibility mapping.
+- Clarified in-memory SlowAPI cold-start reset and that managed bot/challenge provider integration remains unconfigured.
+- SECURITY.md commit: f3bec2c2e3ded339da260bd51c2165fe09dc7a3f. This is documentation only; no runtime validation was run. WS1 remains IN_PROGRESS / NOT COMPLETE.
+
