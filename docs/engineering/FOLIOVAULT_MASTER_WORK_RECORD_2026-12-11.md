@@ -5166,3 +5166,41 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Latest application/test head: 784a90f1c57836ccd0611b2ce55719081e49e1ab.
 - PR #8 remains Open / Draft / Unmerged against unchanged main 0a725c339863fe0894871da14d546380b64aba87.
 
+
+
+## 19 December 2026 — WS1 encrypted Owner MFA integrity and corruption handling; Main Validation #572–#573
+
+### Source-level finding
+
+- Owner TOTP authenticator secrets are encrypted using AES-256-GCM and stored as a Base64URL envelope. The existing decrypt helper used permissive URL-safe Base64 decoding, allowed AES-GCM InvalidTag to propagate, and did not validate the decrypted secret length. A corrupt DB ciphertext / mismatched key could therefore surface as an unhandled server error during Owner MFA enrollment, confirmation or login.
+- A damaged enabled-MFA secret must never be treated as a failed OTP that can fall back to a passphrase-only login, nor should enabled MFA be silently disabled. A damaged unconfirmed setup secret can be safely replaced only after the independent enrollment bootstrap and Owner passphrase are reverified.
+
+### Corrections
+
+- Hardened backend/app/mfa.py with strict Base64URL decoding, payload-length validation, AES-GCM authentication failure normalization and an exact 20-byte decrypted TOTP secret requirement.
+- In first-time enrollment, a pending encrypted secret that cannot be authenticated now creates an explicit audit event and is replaced with a new 15-minute pending TOTP secret. The endpoint has already verified both the Owner passphrase and the independent server-side enrollment secret, and the MFA identity is not yet enabled.
+- In Owner MFA confirmation and login, corrupted/unreadable secret state produces a safe 503 OWNER_MFA_CONFIGURATION_INVALID response plus an audit event. The request does not create an Owner session or mark MFA enabled. Enabled MFA is not automatically reset.
+- Added unit tests in backend/tests/test_mfa.py for encryption round-trip, malformed/truncated Base64, wrong AES key/tag and wrong decrypted-secret length. Added an integration regression in backend/tests/test_api_and_crypto.py that corrupts pending ciphertext, confirms the enrollment endpoint rotates to a fresh secret, checks the confirmation 503 path, restores the valid pending ciphertext for successful TOTP confirmation, then checks enabled-MFA login fails closed with 503 when stored ciphertext is corrupted.
+
+### Exact validation
+
+- Implementation commit: 87b34ab182b57f5c683ca195f7167b468bd94951.
+- Route and unit test commit/current app/test head: 02c0df72df87eaeb0ad02e013358195faac5ad4c.
+- Main Validation #572 / run 50446360826 targeted implementation commit 87b34ab182b57f5c683ca195f7167b468bd94951. Android, SQLite/backend and PostgreSQL 18 jobs each failed before runner allocation with runner_id=0 and zero steps; Android security-runtime was skipped.
+- Main Validation #573 / run 50446437738 targeted exact source/test head 02c0df72df87eaeb0ad02e013358195faac5ad4c. Android job 155654453505, SQLite/Docker job 155654453725 and PostgreSQL 18 job 155654453783 each had runner_id=0, empty runner name and no executed steps. Android security-runtime job 155654455191 was skipped. No test, compile, lint, migration or Docker smoke ran.
+- Runs #566–#573 are eight consecutive pre-runner failures. They are not source test failures and not validation passes. Stop unchanged runner retries until genuine runner allocation or a different approved execution environment is evidenced.
+- Last complete core pass remains Main Validation #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1. All later source changes remain IMPLEMENTED_UNVERIFIED.
+
+### Current workstream boundary
+
+- WS1 remains IN_PROGRESS / NOT COMPLETE. WS2–WS9 remain NOT_STARTED. No UI rebuild or AI integration began.
+- Remaining WS1 acceptance includes actual exact-head Android/backend/SQLite/PostgreSQL/Docker execution; isolated Neon 0015→0020 migration rehearsal; separately authorized staging config and live API/private-storage E2E; Owner MFA secret in the approved secret store with live enrollment/session/recovery; approved production package ID and real signer digest; live Google revocation and physical TEE/StrongBox; independent security assessment/retest; release-key custody/signing and final physical-device acceptance.
+- No migration/SQL write, Render or Neon mutation, deployment, secret operation, storage-object operation, PR merge, production action, key generation/rotation or release signing occurred.
+
+### Current checkpoint
+
+- Repository: shadman122008/foliovault-backend.
+- Branch: work/folio-ui-source-completion-20261209.
+- Current source/test head: 02c0df72df87eaeb0ad02e013358195faac5ad4c.
+- PR #8 remains Open / Draft / Unmerged against main 0a725c339863fe0894871da14d546380b64aba87.
+
