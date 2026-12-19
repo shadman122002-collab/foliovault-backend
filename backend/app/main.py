@@ -177,6 +177,7 @@ def _is_pending_global_ban_recovery(
     return bool(
         device.is_revoked
         and device.is_global_ban_recovery_pending
+        and (device.key_fingerprint or "").strip().upper() in identity_fingerprints
         and document_fingerprint in identity_fingerprints
         and activation is not None
         and activation.document_id == document.id
