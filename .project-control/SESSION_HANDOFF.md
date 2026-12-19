@@ -1513,3 +1513,15 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - PR #8 remains Open / Draft / Unmerged. WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. Live Neon migration/legacy grant mapping, staging 0015 rehearsal/Render lineage and other WS1 blockers remain open.
 - No DB migration/write, deploy, configuration/secret/storage mutation, merge, production action or release signing occurred.
 
+
+
+## 19 December 2026 — migration 0020 supporting-index definition checks; CI #606–#610
+
+- Migration 0020 now reconciles supporting indexes by canonical name, exact ordered column list and non-unique semantics; wrong same-name indexes and duplicate equivalent indexes are corrected. Challenge-hash uniqueness also removes a wrong same-name index without damaging a separate valid unique constraint.
+- Regression covers wrong supporting-index columns/order, wrong unique-hash index name, wrong index alongside an existing unique constraint, and row/constraint preservation.
+- Exact application/test head: e8078180114fa4f8c33d4493a264390552e5de87.
+- Isolated copied-source SQLite/Alembic harness: 13 passed (Python 3.13.5 / pytest 9.0.2 / Alembic 1.18.4 / SQLAlchemy 2.0.50). Not the repository test module or PostgreSQL/Neon rehearsal.
+- Main Validation #606 / 50458488587 through #610 / 50458852286 all ended pre-runner: Android, backend SQLite/Docker and PostgreSQL18 jobs runner_id=0 / zero steps; Android security runtime skipped.
+- Runs #566–#610 are 45 consecutive runner-allocation failures. Current source remains IMPLEMENTED_UNVERIFIED. Last full project pass #542 is older source.
+- PR #8 remains Open / Draft / Unmerged. WS1 IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED. No DB write/migration, deploy, merge, secret/storage change or release signing occurred.
+
