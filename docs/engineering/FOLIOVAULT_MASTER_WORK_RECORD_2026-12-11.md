@@ -5473,3 +5473,26 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - No SQL write, DDL, migration, deployment, Render configuration change or storage action was performed.
 - Added FV-LEGACY-GRANT-MAP-001 as BLOCKED. Current production upgrade remains BLOCKED by both divergent Alembic history and the non-empty legacy identity/security-state mapping requirement.
 
+
+
+## 19 December 2026 — regression coverage for non-empty legacy migration guards; Main Validation #586
+
+### Source-level regression gap
+
+- Current 0016_schema_bridge correctly refuses to reconcile non-empty legacy authorization/security-state tables. Existing tests covered successful reconciliation of an empty legacy identity schema and one populated device_policy_states rejection, but did not specifically prove that the main production legacy tables (especially recipient_grants) stop the bridge before any schema change.
+- Added parameterized isolated SQLite tests for one populated row in each of recipient_grants, documents, activation_codes, device_bindings, auth_challenges and used_request_nonces. Every case requires an explicit RuntimeError identifying that exact table and row count, and verifies that new schema changes (including is_recipient_banned/global_device_bans) have not been applied and the original legacy grants table remains.
+- Test commit and exact source/test head: 17e7f928d93fc9bd6ef11b32f5a16dc9f85d8ac6.
+
+### Current-head CI evidence
+
+- Main Validation #586 / run 50452543883 targeted exact head 17e7f928d93fc9bd6ef11b32f5a16dc9f85d8ac6.
+- Android 155673743046, PostgreSQL 155673743391 and SQLite/Docker 155673743524 all completed failure before runner allocation, each with runner_id=0 and zero steps. Android security runtime 155673744113 was skipped. No project test/build/lint/migration/Docker command ran.
+- Runs #566–#586 are twenty-one consecutive pre-runner failures. They are infrastructure failures, not source test failures or passes. The new migration safety tests remain IMPLEMENTED_UNVERIFIED.
+- Last full project CI pass remains #542 / 50339206222 on older source 0b73e0f057c82d1661ae929061836857e0f4abe1.
+
+### Migration acceptance status
+
+- Production remains blocked on divergent Alembic 0005 revision history plus non-empty legacy per-recipient grant/document/device/challenge/nonce state. Current ORM model change removes RecipientGrant and enforces one active device per document. A lossless grant-identity and chat/activation mapping is required before any production migration.
+- Staging and restore branches are potential rehearsal candidates only; no migration executed or passed.
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED. No DB write/DDL/migration, Render deployment/config change, secret/storage action, merge, production operation or release signing occurred.
+
