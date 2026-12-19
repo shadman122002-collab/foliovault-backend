@@ -3542,6 +3542,13 @@ def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(m
         assert blocked_login.status_code == 403
         assert "no-store" in blocked_login.headers["cache-control"].lower()
         assert blocked_login.json()["detail"]["code"] == "OWNER_MFA_SETUP_REQUIRED"
+        with SessionLocal() as db:
+            setup_event = db.scalar(
+                select(SecurityAuditEvent).where(
+                    SecurityAuditEvent.event_type == "OWNER_MFA_SETUP_REQUIRED"
+                )
+            )
+            assert setup_event is not None
 
         denied = client.post(
             "/api/v1/owner/auth/mfa/enroll",

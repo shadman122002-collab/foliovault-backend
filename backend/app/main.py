@@ -1067,6 +1067,14 @@ def owner_login(
 
     now = datetime.now(timezone.utc)
     if settings.owner_mfa_required and not cred.mfa_enabled:
+        db.add(SecurityAuditEvent(
+            event_type="OWNER_MFA_SETUP_REQUIRED",
+            subject_type="owner_credential",
+            subject_id=cred.id,
+            reason="Owner passphrase was valid, but sign-in was blocked until mandatory MFA enrollment is completed.",
+            created_at=now,
+        ))
+        db.commit()
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "OWNER_MFA_SETUP_REQUIRED", "message": "Owner MFA enrollment is required before sign-in."},
