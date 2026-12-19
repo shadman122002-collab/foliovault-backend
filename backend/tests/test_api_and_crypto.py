@@ -3669,6 +3669,79 @@ def test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation(m
 
 
 
+
+def test_invalid_recovery_input_cannot_match_invalid_hash_sentinel_row(monkeypatch):
+    monkeypatch.setenv("OWNER_MFA_REQUIRED", "true")
+    bootstrap_secret = "Owner-MFA-bootstrap-secret-32bytes-minimum"
+    monkeypatch.setenv("OWNER_MFA_ENROLLMENT_SECRET", bootstrap_secret)
+    get_settings.cache_clear()
+    passphrase = "Correct-Horse-Battery-Staple-2026!"
+
+    try:
+        with TestClient(app) as client:
+            enrollment = client.post(
+                "/api/v1/owner/auth/mfa/enroll",
+                json={"passphrase": passphrase, "bootstrap_secret": bootstrap_secret},
+            )
+            assert enrollment.status_code == 200, enrollment.text
+            encoded = enrollment.json()["secret_base32"]
+            secret = mfa_module.base64.b32decode(
+                encoded + "=" * ((8 - len(encoded) % 8) % 8)
+            )
+            confirmation = client.post(
+                "/api/v1/owner/auth/mfa/confirm",
+                json={
+                    "passphrase": passphrase,
+                    "totp_code": mfa_module.generate_totp_code(secret),
+                },
+            )
+            assert confirmation.status_code == 200, confirmation.text
+
+            with SessionLocal() as db:
+                credential = db.scalar(
+                    select(OwnerCredential).where(OwnerCredential.is_active.is_(True))
+                )
+                assert credential is not None
+                # Simulate a corrupt/legacy row matching the fixed invalid-input
+                # hash sentinel. Malformed input must never query or consume it.
+                db.add(
+                    OwnerMfaRecoveryCode(
+                        owner_credential_id=credential.id,
+                        code_hash="0" * 64,
+                        used_at=None,
+                        created_at=datetime.now(timezone.utc),
+                    )
+                )
+                db.commit()
+                recovery_id = db.scalar(
+                    select(OwnerMfaRecoveryCode.id).where(
+                        OwnerMfaRecoveryCode.owner_credential_id == credential.id,
+                        OwnerMfaRecoveryCode.code_hash == "0" * 64,
+                    )
+                )
+
+            rejected = client.post(
+                "/api/v1/owner/auth/login",
+                json={"passphrase": passphrase, "mfa_code": "not-a-code"},
+            )
+            assert rejected.status_code == 401
+            assert rejected.json()["detail"]["code"] == "OWNER_MFA_REQUIRED"
+
+            with SessionLocal() as db:
+                recovery = db.get(OwnerMfaRecoveryCode, recovery_id)
+                assert recovery is not None and recovery.used_at is None
+                assert (
+                    db.scalar(
+                        select(func.count(OwnerSession.id)).where(
+                            OwnerSession.is_revoked.is_(False)
+                        )
+                    )
+                    or 0
+                ) == 0
+    finally:
+        get_settings.cache_clear()
+
+
 def test_owner_mfa_expired_setup_secret_requires_fresh_enrollment(monkeypatch):
     monkeypatch.setenv("OWNER_MFA_REQUIRED", "true")
     monkeypatch.setenv("OWNER_MFA_ENROLLMENT_SECRET", "test-owner-mfa-bootstrap-secret-32bytes-min")
