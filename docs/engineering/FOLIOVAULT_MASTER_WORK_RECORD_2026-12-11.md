@@ -5204,3 +5204,12 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Current source/test head: 02c0df72df87eaeb0ad02e013358195faac5ad4c.
 - PR #8 remains Open / Draft / Unmerged against main 0a725c339863fe0894871da14d546380b64aba87.
 
+
+
+## 19 December 2026 — isolated focused checks for WS1 MFA ciphertext and device freshness helpers
+
+- The exact read-back backend/app/mfa.py and backend/tests/test_mfa.py contents at source/test head 02c0df72df87eaeb0ad02e013358195faac5ad4c were mirrored into a temporary isolated harness and executed. Python environment: 3.13.5; pytest 9.0.2; cryptography 46.0.4. Result: **7 focused MFA cryptographic tests passed**. These cover AES-GCM round-trip, strict malformed/truncated Base64URL handling, wrong-key authentication failure and exact decrypted secret length.
+- The exact read-back enforce_device_request_freshness helper was mirrored into a separate temporary isolated harness and tested. Result: **5 focused boundary tests passed** for a valid edge timestamp, stale timestamp, JWT expiry, Owner grant expiry and naive-datetime UTC normalization.
+- These checks are limited to the copied pure helper/source files. They are not execution of the complete repository test suite, not the pinned Python 3.11 workflow environment, not the FastAPI route/database integration tests, not PostgreSQL concurrency tests, and not Android build/runtime, Docker, migration, staging or production evidence.
+- Main Validation #573 / run 50446437738 still failed before runner allocation on exact source/test head 02c0df72df87eaeb0ad02e013358195faac5ad4c. All three required core jobs had runner_id=0 and zero steps; Android security-runtime was skipped. Full current-head verification remains outstanding and no task is promoted to VERIFIED.
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
