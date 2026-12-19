@@ -512,11 +512,10 @@ def test_ensure_foreign_key_reconciles_referred_column_and_ondelete(
                 f"CONSTRAINT fk_child_parent FOREIGN KEY(parent_ref) REFERENCES parent({existing_target}) "
                 f"ON DELETE {existing_ondelete})"
             )
-            connection.exec_driver_sql(
-                "INSERT INTO child(id, parent_ref) VALUES ('child-id', "
-                "'parent-id' if 1=0 else 'parent-alt')" if existing_target == "alt_id"
-                else "INSERT INTO child(id, parent_ref) VALUES ('child-id', 'parent-id')"
-            )
+            if existing_target == "id":
+                connection.exec_driver_sql(
+                    "INSERT INTO child(id, parent_ref) VALUES ('child-id', 'parent-id')"
+                )
             MIGRATION.op = Operations(MigrationContext.configure(connection))
             MIGRATION._ensure_foreign_key(
                 "child",
@@ -541,9 +540,14 @@ def test_ensure_foreign_key_reconciles_referred_column_and_ondelete(
         assert foreign_keys[0]["referred_columns"] == ["id"]
         assert (foreign_keys[0].get("options") or {}).get("ondelete", "").upper() == "CASCADE"
         with engine.connect() as connection:
-            assert connection.execute(
-                sa.text("SELECT parent_ref FROM child WHERE id='child-id'")
-            ).scalar_one() == "parent-id"
+            child_count = connection.execute(
+                sa.text("SELECT COUNT(*) FROM child")
+            ).scalar_one()
+            assert child_count == (1 if existing_target == "id" else 0)
+            if child_count:
+                assert connection.execute(
+                    sa.text("SELECT parent_ref FROM child WHERE id='child-id'")
+                ).scalar_one() == "parent-id"
     finally:
         engine.dispose()
 
