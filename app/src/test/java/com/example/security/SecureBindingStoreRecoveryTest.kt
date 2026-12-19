@@ -504,6 +504,13 @@ class SecureBindingStoreRecoveryTest {
                 assertThrows(GlobalDeviceBanMarkerUnavailableException::class.java) {
                     runBlocking { store.loadGlobalDeviceBanMarker() }
                 }
+                preferences.edit {
+                    it[markerKey] =
+                        """{"serverUrl":"$serverUrl","keyFingerprint":"$fingerprint","markerId":"not-a-uuid"}"""
+                }
+                assertThrows(GlobalDeviceBanMarkerUnavailableException::class.java) {
+                    runBlocking { store.loadGlobalDeviceBanMarker() }
+                }
             } finally {
                 preferences.edit { it.remove(markerKey) }
                 store.clearBinding()
@@ -725,6 +732,40 @@ class SecureBindingStoreRecoveryTest {
             assertEquals("DEVICE_POLICY_BANNED", (result as VaultResult.Failure).code)
             assertNull(tokenVault.recipientToken(grant.deviceId))
             assertNotNull(store.loadGlobalDeviceBanMarker())
+        } finally {
+            clearPreviousState(store, cipher)
+        }
+    }
+
+    @Test
+    fun activeGlobalBanBlocksEveryRecipientServerBeforeApiDispatch() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val cipher = ToggleBindingCipher()
+        val store = SecureBindingStore(context, cipher)
+        clearPreviousState(store, cipher)
+        val tokenVault = InMemoryTokenVault()
+        val repository = VaultRepository(store, RecordingDeviceSigningBackend(), tokenVault)
+        val differentServerGrant = binding("document-other-server").copy(
+            serverUrl = "https://independent-server.example.com",
+            keyFingerprint = "1122334455667788",
+        )
+        var apiDispatched = false
+        try {
+            store.markGlobalDeviceBan(serverUrl, fingerprint)
+            tokenVault.setRecipientToken(
+                differentServerGrant.deviceId,
+                "stale-other-server-token",
+                System.currentTimeMillis() / 1000L + 3_600L,
+            )
+
+            val result = repository.safeRecipientApiCall(differentServerGrant) {
+                apiDispatched = true
+                retrofit2.Response.success("must-not-be-returned")
+            }
+            assertTrue(result is VaultResult.Failure)
+            assertEquals("DEVICE_POLICY_BANNED", (result as VaultResult.Failure).code)
+            assertFalse(apiDispatched)
+            assertNull(tokenVault.recipientToken(differentServerGrant.deviceId))
         } finally {
             clearPreviousState(store, cipher)
         }
