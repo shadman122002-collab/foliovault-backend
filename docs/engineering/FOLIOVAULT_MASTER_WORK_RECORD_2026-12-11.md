@@ -5932,3 +5932,11 @@ WS1 remains IN_PROGRESS / NOT COMPLETE. CI is now executing rather than failing 
 
 
 - Additional exact-head Owner MFA coverage: `test_owner_mfa_enrollment_enforces_totp_replay_recovery_codes_and_rotation` uses a 32-character Unicode emoji bootstrap secret and exercises successful UTF-8 enrollment comparison, TOTP replay prevention, recovery-code issue/use, and credential rotation. It passed in the #634 backend suite; Task Ledger `FV-OWNER-MFA-UTF8-001` is now VERIFIED for this tested backend behavior. No real deployment secret was read or changed.
+
+
+## 19 December 2026 — current Render source-lineage read-only audit
+
+- Render workspace lookup returned one workspace, `My Workspace` (ID `tea-dc5v5uei0phs73f8njjg`), with no Render Projects. Service lookup confirmed three FolioVault services, all outside a Project.
+- `foliovault-staging-api` (`srv-dc6h3ou1egvs73f4112g`) and `foliovault-staging-test-api` (`srv-dc6h42p7lnhs73f56ajg`) both still point to `https://github.com/shadman122008/foliovault-backend`, branch `feature/chat-ai-foundation`; auto-deploy is off and health-check paths are blank. Both are free-plan Ohio Docker services, with differing Docker root/context/file settings recorded in Task Ledger.
+- `foliovault-api` (`srv-dc5v9ek9v7es73c57of0`) points to the same old repository, branch `feature/multi-recipient-grants`, rootDir `backend`, Dockerfile `./Dockerfile`, health path `/api/v1/health`, auto-deploy off, free plan, Oregon.
+- The authoritative repository is now `shadman122009/foliovault-backend`; Render still references legacy owner `shadman122008`. Source credential alignment and a controlled staging deployment remain blocked. These were read-only inspections only: no service setting, Git credential, environment variable, secret, deployment, or live service was changed.
