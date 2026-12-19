@@ -5698,3 +5698,25 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
 - No real migration/SQL write, Neon or Render mutation, deployment, secret/storage change, PR merge, key generation or release signing occurred. Production/staging lineage and legacy RecipientGrant gates remain unresolved.
 
+
+## 19 December 2026 — migration 0019 Owner MFA and migration 0018 access-history hardening; Main Validation #617–#619
+
+### Migration 0019 — Owner MFA and recovery codes
+- Existing OwnerCredential base columns, id-only PK, expected types/nullability and already-present MFA columns are checked before migration DDL. Existing owner_sessions.is_revoked must be non-null Boolean.
+- Existing owner_mfa_recovery_codes must have all required fields, id-only PK, compatible IDs/hash lengths, required non-null columns, DateTime used_at/created_at and nullable used_at. Existing recovery rows are checked for orphan Owner references and duplicate code hashes before the first Owner MFA ALTER.
+- Missing/wrong recovery FK is reconciled to owner_credentials.id ON DELETE CASCADE. Unique code_hash and named supporting indexes are reconciled by actual definition, preserving valid recovery rows. Successful migration revokes pre-MFA Owner sessions.
+- Added regression coverage for existing recovery table repair/preservation, SET NULL to CASCADE and actual parent-delete behavior, duplicate/orphan/incomplete tables, invalid Owner session/MFA/base columns and used_at nullability.
+- Exact 0019 source/test head: 8dc74927747d3cfb5d2120782117d79e1ca099f7. Main Validation #617 / 50460236236 failed before runner allocation: Android, backend SQLite and PostgreSQL18 each runner_id=0 / zero steps; Android security-runtime skipped. No project tests executed.
+
+### Migration 0018 — access-history snapshot
+- Existing access_events schema is preflighted before ALTER: id-only primary key, required field types/sizes/nullability, optional snapshot column type/width/nullability. Malformed schema aborts before optional fields or indexes are added.
+- created_at index must match exact canonical name, column list and non-unique semantics; wrong same-name definitions are reconciled without rewriting stored access-history rows.
+- Tests cover fresh table, legacy row preservation and nullable-column additions, wrong index repair, invalid event/date schema, wrong PK and incorrect optional-column type.
+- Exact app/test source head: 0675724f38cffbb48dd8de6f06c9cd979ce27dbc. Focused copied-source Alembic/SQLite harness passed 8 checks on Python 3.13.5 / SQLAlchemy 2.0.50 / Alembic 1.18.4. Not the repository test file or PostgreSQL rehearsal.
+- Main Validation #618 / 50463467547 targeted c2894ea4f2cb6841db3e4a619915bcf620d6674a; #619 / 50463644868 targeted exact current code/test head. Both ended before runner allocation; #619 Android/backend/PostgreSQL18 jobs each runner_id=0 and zero steps; Android security-runtime skipped. No project tests/build/lint/Docker/migration step ran.
+- Runs #566–#619 are 54 consecutive pre-runner failures. Source/migration changes remain IMPLEMENTED_UNVERIFIED; last complete project pass remains #542 on older source.
+
+### Status and safety
+- WS1 remains IN_PROGRESS / NOT COMPLETE; WS2–WS9 remain NOT_STARTED.
+- No database migration/write, Render/Neon mutation, deployment, secret/storage change, PR merge or release signing occurred.
+
