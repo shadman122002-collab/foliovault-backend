@@ -679,7 +679,6 @@ class SecureBindingStoreRecoveryTest {
             clearPreviousState(normalStore, cipher)
         }
     }
-}
 
 
     @Test
@@ -802,3 +801,4 @@ class SecureBindingStoreRecoveryTest {
             clearPreviousState(store, cipher)
         }
     }
+}
