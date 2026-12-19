@@ -5826,3 +5826,22 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 
 ### Status
 - This was a confirmed source defect, not a runner-allocation failure. WS1 remains IN_PROGRESS / NOT COMPLETE; all post-#542 source still requires current-head validation. No migration, deployment, secret/storage mutation, PR merge or release signing occurred.
+
+
+## 19 December 2026 — exact-head CI test failures triaged and test fixtures corrected
+
+### Evidence from Main Validation run #629
+- Run `50475662184` on source head `b293338381e14863aa6889bf8a2100fa98976ce0` reached executable backend and Android jobs. Backend compile passed; SQLite pytest ran and reported **270 passed, 8 skipped, 22 failed, 1 error**. PostgreSQL and Android jobs were cancelled when the next source commits superseded the run.
+- The failures were classified from their stack traces:
+  1. Six attestation test failures came from a test helper subtracting a SQLite-naive serialized expiry timestamp from an aware UTC timestamp.
+  2. Seven Owner Argon2 tests used `hash_owner_secret` without importing it in the test module.
+  3. Two Argon2 verification tests attempted to monkeypatch the C-extension `PasswordHasher.verify` method, which is read-only; the tests now replace the module-level hasher with a test double.
+  4. Four chat helper tests imported pre-refactor helper names from `app.main`; the helpers now live in `app.chat_routes`. Tests were aligned to `_presence`, `_visible`, and `_reject_chat_request_opening_message`, and pending first-contact visibility expectations were updated to the current implementation contract.
+  5. One malformed Argon2 hash test expected the old error text rather than the current bounded-parameter policy message.
+  6. Three MFA placeholder tests instantiated settings with mandatory MFA disabled, so the fail-closed enrollment guard was not expected to raise. The tests now explicitly enable mandatory MFA.
+- Corrective test commits: `3d2449577c9568f9012a47281f2dfd258a773704`, `3506774ddc889e6862710fe3a3c6c621d77ab9dd`, and `df71128b75ce326be7778c8c369766c592b47f22`.
+- Exact-head Main Validation #630 / run `50475951399` is executing these corrections. The latest observed state had SQLite and PostgreSQL test steps and Android lint/Robolectric/debug APK step in progress. No pass is claimed until terminal results are inspected.
+- These are test/fixture corrections except for the earlier verified restoration of missing FastAPI startup/app initialization. Do not infer production runtime acceptance from them.
+
+### WS1 status
+WS1 remains IN_PROGRESS / NOT COMPLETE. CI is now executing rather than failing before runner allocation, but exact-head backend, migration, Android and instrumented evidence remain pending. Staging/live API, legacy identity mapping, external MFA/attestation setup, independent security review and final release gates remain open. No merge, production deployment, live DB migration/write, secret/storage mutation or release signing occurred.
