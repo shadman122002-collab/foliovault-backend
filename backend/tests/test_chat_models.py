@@ -76,9 +76,9 @@ def test_chat_presence_uses_a_120_second_online_window():
 def test_chat_presence_without_activity_is_offline():
     from datetime import datetime, timezone
     from types import SimpleNamespace
-    from app.main import _chat_presence_response
+    from app.chat_routes import _presence
 
-    result = _chat_presence_response(
+    result = _presence(
         SimpleNamespace(owner_last_active_at=None, recipient_last_active_at=None),
         datetime.now(timezone.utc),
     )
@@ -96,14 +96,15 @@ def test_pending_message_is_hidden_from_other_participants_timeline():
     approved = SimpleNamespace(sender_role="owner", moderation_status="approved", message_request_id=None)
     rejected = SimpleNamespace(sender_role="owner", moderation_status="rejected", message_request_id=None)
 
-    assert _visible(owner_pending, "owner") is True
-    assert _chat_message_visible_in_timeline(owner_pending, "recipient") is False
-    assert _chat_message_visible_in_timeline(recipient_pending, "recipient") is True
-    assert _chat_message_visible_in_timeline(recipient_pending, "owner") is False
-    assert _chat_message_visible_in_timeline(approved, "owner") is True
-    assert _chat_message_visible_in_timeline(approved, "recipient") is True
-    assert _chat_message_visible_in_timeline(rejected, "owner") is True
-    assert _chat_message_visible_in_timeline(rejected, "recipient") is False
+    # Pending first-contact messages are Recipient-originated and visible to both parties for Owner review.
+    assert _visible(owner_pending, "owner") is False
+    assert _visible(owner_pending, "recipient") is False
+    assert _visible(recipient_pending, "recipient") is True
+    assert _visible(recipient_pending, "owner") is True
+    assert _visible(approved, "owner") is True
+    assert _visible(approved, "recipient") is True
+    assert _visible(rejected, "owner") is True
+    assert _visible(rejected, "recipient") is False
 
 
 
