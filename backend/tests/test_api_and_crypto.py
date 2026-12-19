@@ -4329,6 +4329,24 @@ def test_owner_secret_hash_policy_accepts_the_application_argon2id_parameters():
     assert owner_secret_hash_meets_policy(hash_owner_secret("owner-passphrase-for-verification-test"))
 
 
+@pytest.mark.parametrize(
+    ("old_value", "new_value"),
+    [
+        ("t=3", "t=5"),
+        ("p=2", "p=3"),
+        ("$argon2id$", "$argon2i$"),
+        ("v=19", "v=16"),
+    ],
+)
+def test_owner_secret_hash_policy_rejects_unsupported_argon2_parameters(old_value, new_value):
+    from app.crypto import owner_secret_hash_meets_policy
+
+    stored_hash = hash_owner_secret("owner-passphrase-for-verification-test")
+    unsupported_hash = stored_hash.replace(old_value, new_value, 1)
+    assert unsupported_hash != stored_hash
+    assert owner_secret_hash_meets_policy(unsupported_hash) is False
+
+
 def test_owner_secret_hash_policy_rejects_memory_cost_above_application_budget():
     from app.crypto import owner_secret_hash_meets_policy
 
