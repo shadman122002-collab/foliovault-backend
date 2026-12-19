@@ -55,9 +55,8 @@ def _ensure_challenge_activation_foreign_key() -> None:
         )
 
 
-def _ensure_unique_challenge_hash() -> None:
-    bind = op.get_bind()
-    inspector = sa.inspect(bind)
+def _has_unique_challenge_hash() -> bool:
+    inspector = sa.inspect(op.get_bind())
     has_unique_constraint = any(
         item.get("column_names") == ["challenge_hash"]
         for item in inspector.get_unique_constraints("device_attestation_challenges")
@@ -67,10 +66,13 @@ def _ensure_unique_challenge_hash() -> None:
         and item.get("column_names") == ["challenge_hash"]
         for item in inspector.get_indexes("device_attestation_challenges")
     )
-    if has_unique_constraint or has_unique_index:
-        return
+    return has_unique_constraint or has_unique_index
 
-    duplicate = bind.execute(
+
+def _assert_unique_challenge_hash_data() -> None:
+    if _has_unique_challenge_hash():
+        return
+    duplicate = op.get_bind().execute(
         sa.text(
             "SELECT challenge_hash, COUNT(*) FROM device_attestation_challenges "
             "GROUP BY challenge_hash HAVING COUNT(*) > 1 LIMIT 1"
@@ -80,6 +82,28 @@ def _ensure_unique_challenge_hash() -> None:
         raise RuntimeError(
             "Refusing to add challenge-hash uniqueness: duplicate challenge hashes already exist."
         )
+
+
+def _validate_challenge_activation_references() -> None:
+    orphan = op.get_bind().execute(
+        sa.text(
+            "SELECT challenge.id FROM device_attestation_challenges AS challenge "
+            "LEFT JOIN activation_codes AS activation "
+            "ON activation.id = challenge.activation_code_id "
+            "WHERE activation.id IS NULL LIMIT 1"
+        )
+    ).first()
+    if orphan is not None:
+        raise RuntimeError(
+            "Refusing to add challenge activation foreign key: existing challenge rows "
+            "refer to missing activation codes."
+        )
+
+
+def _ensure_unique_challenge_hash() -> None:
+    if _has_unique_challenge_hash():
+        return
+    _assert_unique_challenge_hash_data()
     op.create_index(
         "uq_device_attestation_challenges_challenge_hash",
         "device_attestation_challenges",
@@ -140,6 +164,15 @@ def upgrade() -> None:
         raise RuntimeError("Cannot add Android key-attestation state: device_bindings is missing.")
     if not inspector.has_table("activation_codes"):
         raise RuntimeError("Cannot add Android key-attestation challenges: activation_codes is missing.")
+
+    # Existing challenge state is validated before any schema DDL. In
+    # particular, do not add the DeviceBinding status column and only then
+    # discover that a pre-existing challenge table has lost its constraints.
+    challenge_table_exists = inspector.has_table("device_attestation_challenges")
+    if challenge_table_exists:
+        _validate_challenge_table()
+        _validate_challenge_activation_references()
+        _assert_unique_challenge_hash_data()
 
     columns = {column["name"]: column for column in inspector.get_columns("device_bindings")}
     if "key_attestation_status" not in columns:

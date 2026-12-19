@@ -1,5 +1,6 @@
 from __future__ import annotations
 import importlib.util
+import pytest
 from pathlib import Path
 import sqlalchemy as sa
 from alembic.migration import MigrationContext
@@ -116,3 +117,81 @@ def test_attestation_migration_handles_preexisting_additions():
         assert "key_attestation_status" in {c["name"] for c in sa.inspect(engine).get_columns("device_bindings")}
     finally:
         engine.dispose()
+
+
+def test_challenge_preflight_rejects_bad_rows_before_status_ddl():
+    cases = (
+        (
+            "incomplete challenge schema",
+            "CREATE TABLE device_attestation_challenges ("
+            "id VARCHAR(36) PRIMARY KEY, activation_code_id VARCHAR(36) NOT NULL, "
+            "challenge_hash VARCHAR(64) NOT NULL, is_consumed BOOLEAN NOT NULL DEFAULT 0, "
+            "expires_at DATETIME NOT NULL)",
+            None,
+            "required columns are missing",
+        ),
+        (
+            "duplicate challenge hashes",
+            "CREATE TABLE device_attestation_challenges ("
+            "id VARCHAR(36) PRIMARY KEY, activation_code_id VARCHAR(36) NOT NULL, "
+            "challenge_hash VARCHAR(64) NOT NULL, is_consumed BOOLEAN NOT NULL DEFAULT 0, "
+            "expires_at DATETIME NOT NULL, created_at DATETIME NOT NULL)",
+            (
+                "INSERT INTO device_attestation_challenges "
+                "(id, activation_code_id, challenge_hash, is_consumed, expires_at, created_at) "
+                "VALUES ('c1', 'activation-1', :hash, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP), "
+                "('c2', 'activation-1', :hash, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                {"hash": "a" * 64},
+            ),
+            "duplicate challenge hashes",
+        ),
+        (
+            "orphan challenge activation reference",
+            "CREATE TABLE device_attestation_challenges ("
+            "id VARCHAR(36) PRIMARY KEY, activation_code_id VARCHAR(36) NOT NULL, "
+            "challenge_hash VARCHAR(64) NOT NULL, is_consumed BOOLEAN NOT NULL DEFAULT 0, "
+            "expires_at DATETIME NOT NULL, created_at DATETIME NOT NULL)",
+            (
+                "INSERT INTO device_attestation_challenges "
+                "(id, activation_code_id, challenge_hash, is_consumed, expires_at, created_at) "
+                "VALUES ('c1', 'missing-activation', :hash, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                {"hash": "b" * 64},
+            ),
+            "refer to missing activation codes",
+        ),
+    )
+    for _name, challenge_ddl, optional_insert, expected_error in cases:
+        engine = sa.create_engine("sqlite:///:memory:")
+        try:
+            with engine.begin() as connection:
+                connection.exec_driver_sql(
+                    "CREATE TABLE activation_codes (id VARCHAR(36) PRIMARY KEY)"
+                )
+                connection.exec_driver_sql(
+                    "INSERT INTO activation_codes(id) VALUES ('activation-1')"
+                )
+                connection.exec_driver_sql(
+                    "CREATE TABLE device_bindings (id VARCHAR(36) PRIMARY KEY)"
+                )
+                connection.exec_driver_sql(challenge_ddl)
+                if optional_insert is not None:
+                    insert_sql, parameters = optional_insert
+                    connection.execute(sa.text(insert_sql), parameters)
+
+            with pytest.raises(RuntimeError, match=expected_error):
+                _upgrade(engine)
+
+            # All pre-existing challenge defects must be detected before adding
+            # the DeviceBinding status column or any attestation index/table.
+            inspector = sa.inspect(engine)
+            assert "key_attestation_status" not in {
+                item["name"] for item in inspector.get_columns("device_bindings")
+            }
+            assert "device_attestation_challenges" in inspector.get_table_names()
+            assert "device_attestation_challenge_activation_expiry" not in {
+                item["name"] for item in inspector.get_indexes("device_attestation_challenges")
+            }
+        finally:
+            engine.dispose()
+
+
