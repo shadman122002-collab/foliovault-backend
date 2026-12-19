@@ -1541,3 +1541,11 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Main Validation #620 / 50464220225 pre-runner: backend SQLite, PostgreSQL18 and Android runner_id=0 / zero steps; Android security-runtime skipped. Runs #566–#620 are 55 consecutive runnerless failures.
 - PR #8 remains Open/Draft/Unmerged; WS1 IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED. No live migration/DB write/deploy/merge or release signing occurred.
 
+
+## 19 December 2026 — Owner recovery-code format guard and sentinel lookup block
+- Added strict recovery-code normalisation (16 ASCII hexadecimal chars after allowed separators) and login now skips both hash and DB lookup for malformed input. This closes the zero-hash invalid-input sentinel edge case without changing generated recovery-code format.
+- Added 12 unit boundary cases and an API regression with a deliberately malformed zero-hash DB row; malformed input must not consume that row or create a session. Unit helper harness 12 passed; API integration remains unexecuted by project CI.
+- Source helper commit a0587a8299d7111998a04abc79e3a9445ea0df1b; exact source/test head 272bf487d8a3498e7d7feeda609f2624e641ba8e.
+- Main Validation #621 / 50464725521 and #622 / 50464812240 ended pre-runner. Exact-head #622 backend, Android and PostgreSQL jobs runner_id=0 / zero steps; Android security-runtime skipped. Runs #566–#622 are 57 consecutive runnerless failures.
+- WS1 IN_PROGRESS / NOT COMPLETE; WS2–WS9 NOT_STARTED. No production/staging DB change, deployment, secret/storage operation, merge or release signing.
+
