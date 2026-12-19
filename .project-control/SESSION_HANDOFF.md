@@ -1588,3 +1588,10 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - The complete Recipient global-ban route test expansion is in commit `167f665412ca949423c61d2ce3dcc99f8003cde0`; it remains unverified until executable tests pass.
 - Current branch head has since advanced with documentation commits; source/test head to validate is `b293338381e14863aa6889bf8a2100fa98976ce0`.
 - Keep WS1 first; WS2–WS9 must not start until WS1 acceptance is proven. Existing staging/production data, secret, deployment, signer, physical device and independent-security approval boundaries remain unchanged.
+
+
+## 19 December 2026 — CI triage after app initialization fix
+- Main Validation run #629 / `50475662184` executed backend tests; SQLite result was 270 passed, 8 skipped, 22 failed, 1 error. Failures were test-side mismatches: SQLite naive timestamp parsing, missing test import, read-only Argon2 hasher monkeypatch, stale chat helper imports/visibility expectation, stale Argon2 error regex and MFA tests with mandatory MFA disabled.
+- Corrected test files in commits `3d2449577c9568f9012a47281f2dfd258a773704`, `3506774ddc889e6862710fe3a3c6c621d77ab9dd`, `df71128b75ce326be7778c8c369766c592b47f22`.
+- Exact-head Main Validation #630 / `50475951399` is running. At the last inspection SQLite and PostgreSQL test steps and Android lint/Robolectric/debug APK were in progress. Inspect final job logs before making any status claim.
+- WS1 remains incomplete. Do not start WS2 until WS1 gates pass. Continue only with evidence-based fixes; preserve all staging/production, migration, secret, signing, paid-infra and merge approval boundaries.
