@@ -228,7 +228,7 @@ def test_owner_bootstrap_configuration_rejects_malformed_argon2_hash():
         _env_file=None,
         OWNER_BOOTSTRAP_SECRET_HASH="not-an-argon2-encoded-hash",
     )
-    with pytest.raises(RuntimeError, match="valid encoded Argon2 hash"):
+    with pytest.raises(RuntimeError, match="bounded Argon2id v19 parameters"):
         validate_owner_bootstrap_configuration(settings)
 
 
@@ -356,7 +356,7 @@ def test_required_android_attestation_accepts_valid_application_id_syntax():
     ],
 )
 def test_owner_mfa_enrollment_secret_rejects_placeholders(placeholder):
-    settings = Settings(_env_file=None, OWNER_MFA_ENROLLMENT_SECRET=placeholder)
+    settings = Settings(_env_file=None, OWNER_MFA_REQUIRED=True, OWNER_MFA_ENROLLMENT_SECRET=placeholder)
     assert settings.owner_mfa_enrollment_secret is None
     with pytest.raises(RuntimeError, match="OWNER_MFA_ENROLLMENT_SECRET"):
         validate_owner_mfa_enrollment_bootstrap(settings, mfa_enabled=False)
