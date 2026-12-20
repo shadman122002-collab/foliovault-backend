@@ -182,6 +182,7 @@ def build_legacy_grant_mapping_plan(
     renewal_requests: Iterable[Mapping[str, Any]] = (),
     access_events: Iterable[Mapping[str, Any]] = (),
     existing_blob_keys: Iterable[str] = (),
+    existing_document_ids: Iterable[str] = (),
 ) -> LegacyGrantMappingPlan:
     """Build a deterministic per-grant document map or fail before any writes.
 
@@ -214,6 +215,7 @@ def build_legacy_grant_mapping_plan(
         grants_by_document[document_id].append(grant)
 
     known_blob_keys: set[str] = set(existing_blob_keys)
+    known_document_ids: set[str] = set(existing_document_ids) | set(document_rows)
     source_blob_owner: dict[str, str] = {}
     for document_id, document in document_rows.items():
         blob_key = _id(document, "blob_key", "documents")
@@ -257,8 +259,11 @@ def build_legacy_grant_mapping_plan(
                     NAMESPACE_URL, f"foliovault:legacy-grant:{source_document_id}:{grant_id}"
                 ))
                 target_blob_key = f"documents/{target_document_id}.enc"
+                if target_document_id in known_document_ids:
+                    raise LegacyGrantMappingError("A deterministic target document ID collides with an existing document.")
                 if target_blob_key in known_blob_keys or target_blob_key in allocated_blob_keys:
                     raise LegacyGrantMappingError("A deterministic target object key collides with existing storage.")
+                known_document_ids.add(target_document_id)
             else:
                 target_document_id = source_document_id
                 target_blob_key = source_blob_key
