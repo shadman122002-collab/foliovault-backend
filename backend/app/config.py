@@ -53,6 +53,12 @@ class Settings(BaseSettings):
     ACTIVATION_HMAC_PEPPER: Optional[str] = None
     TOKEN_SIGNING_SECRET: Optional[str] = None
 
+    # Optional managed challenge verification. Disabled by default until an
+    # owner-approved Turnstile widget and Android client flow are configured.
+    TURNSTILE_ENABLED: bool = False
+    TURNSTILE_SECRET_KEY: Optional[str] = None
+    TURNSTILE_EXPECTED_HOSTNAME: Optional[str] = None
+
     DATABASE_URL: str = "sqlite:///./foliovault_dev.db"
     STORAGE_BACKEND: str = "local"
     LOCAL_STORAGE_DIR: str = "./encrypted_blobs"
@@ -149,6 +155,24 @@ class Settings(BaseSettings):
         # production environment must never be able to turn it off through
         # an environment-variable mistake.
         return self._is_production() or self.RATE_LIMIT_ENABLED
+
+    @property
+    def turnstile_enabled(self) -> bool:
+        return self.TURNSTILE_ENABLED
+
+    @property
+    def turnstile_secret_key(self) -> str | None:
+        value = (self.TURNSTILE_SECRET_KEY or "").strip()
+        if not value or value.casefold().startswith("replace-with-"):
+            return None
+        return value
+
+    @property
+    def turnstile_expected_hostname(self) -> str | None:
+        from app.turnstile import is_valid_turnstile_hostname
+
+        value = (self.TURNSTILE_EXPECTED_HOSTNAME or "").strip().lower()
+        return value if is_valid_turnstile_hostname(value) else None
 
     def validated_storage_backend(self) -> str:
         """Return the configured storage backend or fail closed for invalid production settings."""
