@@ -38,6 +38,7 @@ class LegacyGrantMappingPlan:
     renewal_document_targets: Mapping[str, str]
     message_request_device_targets: Mapping[str, str]
     preserved_nonce_device_ids: tuple[str, ...]
+    access_event_targets: Mapping[str, str | None]
 
 
 def _id(row: Mapping[str, Any], field: str, table: str) -> str:
@@ -97,6 +98,7 @@ def build_legacy_grant_mapping_plan(
     chat_moderation_states: Iterable[Mapping[str, Any]] = (),
     chat_message_requests: Iterable[Mapping[str, Any]] = (),
     renewal_requests: Iterable[Mapping[str, Any]] = (),
+    access_events: Iterable[Mapping[str, Any]] = (),
     existing_blob_keys: Iterable[str] = (),
 ) -> LegacyGrantMappingPlan:
     """Build a deterministic per-grant document map or fail before any writes.
@@ -114,6 +116,7 @@ def build_legacy_grant_mapping_plan(
     moderation_rows = _index(chat_moderation_states, "chat_moderation_states")
     message_request_rows = _index(chat_message_requests, "chat_message_requests")
     renewal_rows = _index(renewal_requests, "renewal_requests")
+    access_event_rows = _index(access_events, "access_events")
 
     grants_by_document: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
     for grant in grant_rows.values():
@@ -134,6 +137,7 @@ def build_legacy_grant_mapping_plan(
         if previous_owner is not None and previous_owner != document_id:
             raise LegacyGrantMappingError("Two source documents reference the same encrypted object key.")
         source_blob_owner[blob_key] = document_id
+        known_blob_keys.add(blob_key)
         if not grants_by_document.get(document_id):
             raise LegacyGrantMappingError("A legacy document has no recipient grant; preserve or archive it explicitly.")
 
@@ -274,6 +278,38 @@ def build_legacy_grant_mapping_plan(
             raise LegacyGrantMappingError("renewal_requests device/grant relationship is inconsistent.")
         renewal_targets[renewal_id] = grant_target[grant_id]
 
+    access_event_targets: dict[str, str | None] = {}
+    for event in access_event_rows.values():
+        event_id = _id(event, "id", "access_events")
+        document_id = event.get("document_id")
+        device_id = event.get("device_id")
+        if isinstance(device_id, str) and device_id in binding_grants:
+            grant_id = binding_grants[device_id]
+            if document_id != source_document_for_grant[grant_id]:
+                raise LegacyGrantMappingError("access_events device/document relationship is inconsistent.")
+            access_event_targets[event_id] = grant_target[grant_id]
+            continue
+        if not isinstance(document_id, str) or document_id not in document_rows:
+            # Preserve a historical snapshot that no longer references a live source document.
+            access_event_targets[event_id] = None
+            continue
+        grants = grants_by_document[document_id]
+        label = event.get("recipient_label")
+        if isinstance(label, str) and label.strip():
+            matches = [
+                grant for grant in grants
+                if str(grant.get("recipient_label", "")).strip().casefold() == label.strip().casefold()
+            ]
+        else:
+            matches = []
+        if len(matches) == 1:
+            grant_id = _id(matches[0], "id", "recipient_grants")
+        elif len(matches) == 0 and len(grants) == 1:
+            grant_id = _id(grants[0], "id", "recipient_grants")
+        else:
+            raise LegacyGrantMappingError("access_events snapshot cannot be attributed to exactly one recipient grant.")
+        access_event_targets[event_id] = grant_target[grant_id]
+
     allocations.sort(key=lambda item: (item.legacy_document_id, item.legacy_grant_id))
     return LegacyGrantMappingPlan(
         allocations=tuple(allocations),
@@ -285,4 +321,5 @@ def build_legacy_grant_mapping_plan(
         renewal_document_targets=renewal_targets,
         message_request_device_targets=message_request_targets,
         preserved_nonce_device_ids=tuple(sorted(nonce_devices)),
+        access_event_targets=access_event_targets,
     )
