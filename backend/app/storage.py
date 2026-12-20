@@ -37,6 +37,7 @@ def _s3_inventory(client, bucket: str, prefixes: tuple[str, ...]) -> dict[str, t
         object_count = 0
         stored_bytes = 0
         continuation_token: str | None = None
+        seen_continuation_tokens: set[str] = set()
         while True:
             request = {"Bucket": bucket, "Prefix": prefix}
             if continuation_token:
@@ -48,8 +49,11 @@ def _s3_inventory(client, bucket: str, prefixes: tuple[str, ...]) -> dict[str, t
             if not page.get("IsTruncated", False):
                 break
             next_token = page.get("NextContinuationToken")
-            if not next_token or next_token == continuation_token:
+            # A broken or incompatible S3 endpoint must not be able to keep
+            # quota reconciliation in an endless pagination cycle.
+            if not next_token or next_token in seen_continuation_tokens:
                 raise RuntimeError("Object storage returned an invalid inventory continuation token.")
+            seen_continuation_tokens.add(next_token)
             continuation_token = next_token
         inventory[prefix] = (object_count, stored_bytes)
     return inventory
