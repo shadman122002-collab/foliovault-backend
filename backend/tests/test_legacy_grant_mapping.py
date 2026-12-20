@@ -32,14 +32,21 @@ def _fixture():
             {"id": "nonce-bob", "device_id": "device-bob"},
         ],
         "chat_conversations": [
-            {"id": "conversation-alice", "grant_id": "grant-alice"},
-            {"id": "conversation-bob", "grant_id": "grant-bob"},
+            {"id": "conversation-alice", "grant_id": "device-alice"},
+            {"id": "conversation-bob", "grant_id": "device-bob"},
         ],
         "chat_moderation_states": [
-            {"id": "moderation-alice", "grant_id": "grant-alice"},
+            {"id": "moderation-alice", "grant_id": "device-alice", "sender_role": "recipient"},
         ],
         "chat_message_requests": [
-            {"id": "request-alice", "conversation_id": "conversation-alice", "grant_id": "grant-alice"},
+            {"id": "request-alice", "conversation_id": "conversation-alice", "sender_role": "recipient", "status": "pending"},
+        ],
+        "chat_messages": [
+            {"id": "opening-alice", "conversation_id": "conversation-alice", "message_request_id": "request-alice", "sender_role": "recipient", "sender_label": "Alice", "body": "Hello", "moderation_status": "pending_review"},
+            {"id": "owner-message-alice", "conversation_id": "conversation-alice", "message_request_id": None, "sender_role": "owner", "sender_label": "Owner", "body": "Welcome", "moderation_status": "approved"},
+        ],
+        "chat_reports": [
+            {"id": "report-alice", "conversation_id": "conversation-alice", "message_id": "opening-alice", "reporter_role": "owner", "category": "other"},
         ],
         "renewal_requests": [
             {"id": "renewal-alice", "grant_id": "grant-alice", "device_id": "device-alice"},
@@ -92,6 +99,12 @@ def test_mapping_splits_multi_recipient_document_without_sharing_object_key():
     }
     assert plan.moderation_device_targets == {"moderation-alice": "device-alice"}
     assert plan.message_request_device_targets == {"request-alice": "device-alice"}
+    assert plan.message_request_conversation_targets == {"request-alice": "conversation-alice"}
+    assert plan.chat_message_conversation_targets == {
+        "opening-alice": "conversation-alice",
+        "owner-message-alice": "conversation-alice",
+    }
+    assert plan.chat_report_conversation_targets == {"report-alice": "conversation-alice"}
     assert plan.renewal_document_targets == {"renewal-alice": "doc-1"}
     assert plan.access_event_targets == {
         "event-device-bob": bob.target_document_id,
@@ -151,7 +164,7 @@ def test_more_than_one_active_binding_per_grant_aborts():
         _plan(data)
 
 
-def test_chat_history_with_multiple_historical_bindings_is_not_guessed():
+def test_chat_history_stays_bound_to_exact_device_with_multiple_historical_bindings():
     data = _fixture()
     data["activation_codes"].append(
         {"id": "code-alice-old", "document_id": "doc-1", "grant_id": "grant-alice"}
@@ -159,8 +172,9 @@ def test_chat_history_with_multiple_historical_bindings_is_not_guessed():
     data["device_bindings"].append(
         {"id": "device-alice-old", "document_id": "doc-1", "grant_id": "grant-alice", "activation_code_id": "code-alice-old", "is_revoked": True}
     )
-    with pytest.raises(LegacyGrantMappingError, match="exactly one historical device binding"):
-        _plan(data)
+    plan = _plan(data)
+    assert plan.conversation_device_targets["conversation-alice"] == "device-alice"
+    assert plan.conversation_device_targets["conversation-bob"] == "device-bob"
 
 
 def test_chat_conversation_without_any_binding_aborts():
@@ -169,7 +183,30 @@ def test_chat_conversation_without_any_binding_aborts():
     data["activation_codes"] = [row for row in data["activation_codes"] if row["grant_id"] != "grant-bob"]
     data["auth_challenges"] = [row for row in data["auth_challenges"] if row["grant_id"] != "grant-bob"]
     data["used_request_nonces"] = [row for row in data["used_request_nonces"] if row["device_id"] != "device-bob"]
-    with pytest.raises(LegacyGrantMappingError, match="exactly one historical device binding"):
+    with pytest.raises(LegacyGrantMappingError, match="chat_conversations references a missing device binding"):
+        _plan(data)
+
+
+def test_message_request_must_reference_existing_conversation():
+    data = _fixture()
+    data["chat_message_requests"][0]["conversation_id"] = "missing-conversation"
+    with pytest.raises(LegacyGrantMappingError, match="chat_message_requests references a missing conversation"):
+        _plan(data)
+
+
+def test_initial_chat_message_must_remain_attached_to_its_opening_request():
+    data = _fixture()
+    data["chat_messages"][0]["message_request_id"] = "missing-request"
+    with pytest.raises(LegacyGrantMappingError, match="chat_messages references a missing message request"):
+        _plan(data)
+
+
+def test_chat_report_must_target_message_in_same_conversation():
+    data = _fixture()
+    data["chat_reports"].append(
+        {"id": "report-bob", "conversation_id": "conversation-bob", "message_id": "opening-alice", "reporter_role": "recipient", "category": "other"}
+    )
+    with pytest.raises(LegacyGrantMappingError, match="chat report and message belong to different conversations"):
         _plan(data)
 
 
