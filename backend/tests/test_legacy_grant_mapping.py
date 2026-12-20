@@ -391,6 +391,9 @@ def test_revoked_grant_forces_activation_invalidation_and_binding_revocation():
     next(row for row in data["recipient_grants"] if row["id"] == "grant-bob").update(
         is_revoked=True, revoked_at=revoked_at
     )
+    next(row for row in data["recipient_grants"] if row["id"] == "grant-alice").update(
+        is_revoked=True, revoked_at=revoked_at
+    )
     # Source activation/binding rows still look active. The plan must not
     # silently restore access after the legacy RecipientGrant is removed.
     next(row for row in data["activation_codes"] if row["id"] == "code-bob").update(
@@ -404,6 +407,9 @@ def test_revoked_grant_forces_activation_invalidation_and_binding_revocation():
 
     assert plan.activation_code_consumed_targets["code-bob"] is False
     assert plan.activation_code_invalidated_targets["code-bob"] is True
+    # The previously consumed code remains consumed, not additionally invalidated.
+    assert plan.activation_code_consumed_targets["code-alice"] is True
+    assert plan.activation_code_invalidated_targets["code-alice"] is False
     assert plan.device_binding_revoked_targets["device-bob"] is True
     assert plan.device_binding_revoked_at_targets["device-bob"] == revoked_at
     assert plan.activation_code_invalidated_targets["code-alice"] is False
