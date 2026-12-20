@@ -391,3 +391,44 @@ def test_environment_label_is_normalized_at_settings_construction():
     settings = Settings(_env_file=None, ENV="  PrOdUcTiOn  ")
     assert settings.ENV == "production"
     assert settings.normalized_environment == "production"
+
+
+
+def test_staging_environment_is_supported_and_owner_mfa_cannot_be_disabled():
+    staging = Settings(_env_file=None, ENV="  StAgInG  ", OWNER_MFA_REQUIRED=False)
+
+    assert staging.normalized_environment == "staging"
+    assert staging.owner_mfa_required is True
+
+
+def test_staging_configuration_rejects_ephemeral_sqlite_database():
+    staging = Settings(
+        _env_file=None,
+        ENV="staging",
+        DATABASE_URL="sqlite:///./foliovault-staging.db",
+    )
+
+    with pytest.raises(ValueError, match="durable PostgreSQL"):
+        _ = staging.normalized_database_url
+
+
+def test_staging_configuration_rejects_local_object_storage():
+    staging = Settings(_env_file=None, ENV="staging", STORAGE_BACKEND="local")
+
+    with pytest.raises(ValueError, match="not permitted in staging"):
+        staging.validated_storage_backend()
+
+
+def test_staging_requires_owner_mfa_enrollment_bootstrap_before_startup():
+    staging = Settings(_env_file=None, ENV="staging", OWNER_MFA_REQUIRED=False)
+
+    assert staging.owner_mfa_required is True
+    with pytest.raises(RuntimeError, match="OWNER_MFA_ENROLLMENT_SECRET"):
+        validate_owner_mfa_enrollment_bootstrap(staging, mfa_enabled=False)
+
+
+def test_staging_requires_explicit_durable_secret_material():
+    staging = Settings(_env_file=None, ENV="staging", TOKEN_SIGNING_SECRET=None)
+
+    with pytest.raises(ValueError, match="staging environment"):
+        _ = staging.token_signing_secret

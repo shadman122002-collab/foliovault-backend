@@ -35,10 +35,10 @@ class Settings(BaseSettings):
     @classmethod
     def validate_environment_label(cls, value: object) -> str:
         if not isinstance(value, str):
-            raise ValueError("ENV must be one of: development, test, production.")
+            raise ValueError("ENV must be one of: development, test, staging, production.")
         normalized = value.strip().lower()
-        if normalized not in {"development", "test", "production"}:
-            raise ValueError("ENV must be one of: development, test, production.")
+        if normalized not in {"development", "test", "staging", "production"}:
+            raise ValueError("ENV must be one of: development, test, staging, production.")
         return normalized
     OWNER_BOOTSTRAP_SECRET: Optional[str] = None
     OWNER_BOOTSTRAP_SECRET_HASH: Optional[str] = None
@@ -97,8 +97,11 @@ class Settings(BaseSettings):
     @property
     def normalized_database_url(self) -> str:
         url = self.DATABASE_URL.strip()
-        if self._is_production() and url.lower().startswith("sqlite"):
-            raise ValueError("DATABASE_URL must use durable PostgreSQL in production; SQLite files are not persistent on ephemeral service storage.")
+        if self._requires_durable_services() and url.lower().startswith("sqlite"):
+            raise ValueError(
+                "DATABASE_URL must use durable PostgreSQL in staging or production; "
+                "SQLite files are not persistent on ephemeral service storage."
+            )
         if not url:
             raise ValueError("DATABASE_URL must not be blank.")
         if url.startswith("postgres://"):
@@ -115,10 +118,14 @@ class Settings(BaseSettings):
     def _is_production(self) -> bool:
         return self.normalized_environment == "production"
 
+    def _requires_durable_services(self) -> bool:
+        """Staging and production must never silently fall back to ephemeral resources."""
+        return self.normalized_environment in {"staging", "production"}
+
     @property
     def owner_mfa_required(self) -> bool:
-        # Production cannot disable the second factor through an environment mistake.
-        return self._is_production() or self.OWNER_MFA_REQUIRED
+        # Hosted deployments cannot disable Owner MFA through an environment mistake.
+        return self._requires_durable_services() or self.OWNER_MFA_REQUIRED
 
     @property
     def owner_mfa_enrollment_secret(self) -> str | None:
@@ -180,9 +187,9 @@ class Settings(BaseSettings):
         supported = {"local", "neon", "neon_object_storage", "object-storage", "r2"}
         if backend not in supported:
             raise ValueError("Unsupported STORAGE_BACKEND. Use 'neon', 'r2', or 'local'.")
-        if self._is_production() and backend == "local":
+        if self._requires_durable_services() and backend == "local":
             raise ValueError(
-                "STORAGE_BACKEND=local is not permitted in production because the service filesystem may be ephemeral. "
+                "STORAGE_BACKEND=local is not permitted in staging or production because the service filesystem may be ephemeral. "
                 "Configure a private S3-compatible object store."
             )
         return backend
@@ -191,8 +198,8 @@ class Settings(BaseSettings):
         candidate = (value or "").strip()
         if candidate and not candidate.casefold().startswith("replace-with-"):
             return candidate
-        if self._is_production():
-            raise ValueError(f"{name} must be configured in production environment.")
+        if self._requires_durable_services():
+            raise ValueError(f"{name} must be configured in {self.normalized_environment} environment.")
         return _dev_secret(name)
 
     @property
@@ -210,15 +217,15 @@ class Settings(BaseSettings):
     def activation_pepper_bytes(self) -> bytes:
         raw = self._require_secret("ACTIVATION_HMAC_PEPPER", self.ACTIVATION_HMAC_PEPPER)
         encoded = raw.encode("utf-8")
-        if self._is_production() and len(encoded) < 32:
-            raise ValueError("ACTIVATION_HMAC_PEPPER must contain at least 32 bytes in production.")
+        if self._requires_durable_services() and len(encoded) < 32:
+            raise ValueError("ACTIVATION_HMAC_PEPPER must contain at least 32 bytes in staging or production.")
         return encoded
 
     @property
     def token_signing_secret(self) -> str:
         raw = self._require_secret("TOKEN_SIGNING_SECRET", self.TOKEN_SIGNING_SECRET)
-        if self._is_production() and len(raw.encode("utf-8")) < 32:
-            raise ValueError("TOKEN_SIGNING_SECRET must contain at least 32 bytes for HS256 in production.")
+        if self._requires_durable_services() and len(raw.encode("utf-8")) < 32:
+            raise ValueError("TOKEN_SIGNING_SECRET must contain at least 32 bytes for HS256 in staging or production.")
         return raw
 
 

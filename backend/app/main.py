@@ -466,16 +466,21 @@ settings_init = get_settings()
 
 
 def validate_production_configuration(settings: Settings) -> None:
-    """Fail closed instead of silently running production on SQLite or local disk."""
-    if settings.normalized_environment != "production":
+    """Fail closed instead of silently running staging/production on ephemeral resources."""
+    environment = settings.normalized_environment
+    if environment not in {"staging", "production"}:
         return
 
+    label = environment.capitalize()
     if not settings.normalized_database_url.startswith("postgresql+psycopg://"):
-        raise RuntimeError("Production DATABASE_URL must point to PostgreSQL via psycopg.")
+        raise RuntimeError(f"{label} DATABASE_URL must point to PostgreSQL via psycopg.")
 
-    storage_backend = settings.STORAGE_BACKEND.lower()
+    try:
+        storage_backend = settings.validated_storage_backend()
+    except ValueError as exc:
+        raise RuntimeError(f"{label} storage configuration is invalid: {exc}") from exc
     if storage_backend not in {"neon", "neon_object_storage", "object-storage", "r2"}:
-        raise RuntimeError("Production STORAGE_BACKEND must be 'neon' or 'r2'; local storage is not persistent.")
+        raise RuntimeError(f"{label} STORAGE_BACKEND must be 'neon' or 'r2'; local storage is not persistent.")
 
     # Accessing these properties validates presence, format, and minimum key material.
     _ = settings.master_key_bytes
