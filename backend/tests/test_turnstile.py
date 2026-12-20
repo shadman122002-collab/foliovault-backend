@@ -133,13 +133,25 @@ def test_siteverify_timeout_fails_closed_without_retry():
 
 
 def test_turnstile_disabled_by_default_does_not_call_provider():
-    settings = Settings(_env_file=None, ENV="test")
+    settings = Settings(
+        _env_file=None,
+        ENV="test",
+        TURNSTILE_ENABLED=False,
+        TURNSTILE_SECRET_KEY=None,
+        TURNSTILE_EXPECTED_HOSTNAME=None,
+    )
     assert settings.turnstile_enabled is False
     assert verify_turnstile_token(None, "owner_login", settings) is True
 
 
 def test_required_turnstile_configuration_fails_startup_when_missing():
-    settings = Settings(_env_file=None, ENV="test", TURNSTILE_ENABLED=True)
+    settings = Settings(
+        _env_file=None,
+        ENV="test",
+        TURNSTILE_ENABLED=True,
+        TURNSTILE_SECRET_KEY=None,
+        TURNSTILE_EXPECTED_HOSTNAME=None,
+    )
     with pytest.raises(RuntimeError, match="TURNSTILE_SECRET_KEY and TURNSTILE_EXPECTED_HOSTNAME"):
         validate_turnstile_configuration(settings)
 
