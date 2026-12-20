@@ -1,0 +1,288 @@
+"""Pure, fail-closed planning for legacy RecipientGrant reconciliation.
+
+This module deliberately performs no database or object-storage I/O. It creates
+a deterministic identity map that can be reviewed and tested before a separate
+authorized migration/re-encryption executor is designed.
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass
+from typing import Any, Iterable, Mapping
+from uuid import NAMESPACE_URL, uuid5
+
+
+class LegacyGrantMappingError(ValueError):
+    """Raised when legacy identities cannot be mapped without guessing."""
+
+
+@dataclass(frozen=True)
+class GrantDocumentAllocation:
+    legacy_document_id: str
+    legacy_grant_id: str
+    target_document_id: str
+    source_blob_key: str
+    target_blob_key: str
+    recipient_label: str
+    requires_reencryption: bool
+
+
+@dataclass(frozen=True)
+class LegacyGrantMappingPlan:
+    allocations: tuple[GrantDocumentAllocation, ...]
+    activation_code_targets: Mapping[str, str]
+    device_binding_targets: Mapping[str, str]
+    challenge_targets: Mapping[str, str]
+    conversation_device_targets: Mapping[str, str]
+    moderation_device_targets: Mapping[str, str]
+    renewal_document_targets: Mapping[str, str]
+    message_request_device_targets: Mapping[str, str]
+    preserved_nonce_device_ids: tuple[str, ...]
+
+
+def _id(row: Mapping[str, Any], field: str, table: str) -> str:
+    value = row.get(field)
+    if not isinstance(value, str) or not value.strip():
+        raise LegacyGrantMappingError(f"{table}.{field} is missing or invalid.")
+    return value
+
+
+def _index(rows: Iterable[Mapping[str, Any]], table: str) -> dict[str, Mapping[str, Any]]:
+    indexed: dict[str, Mapping[str, Any]] = {}
+    for row in rows:
+        key = _id(row, "id", table)
+        if key in indexed:
+            raise LegacyGrantMappingError(f"{table} contains duplicate IDs.")
+        indexed[key] = row
+    return indexed
+
+
+def _created_sort_key(row: Mapping[str, Any], table: str) -> tuple[str, str]:
+    created = row.get("created_at")
+    if created is None:
+        raise LegacyGrantMappingError(f"{table}.created_at is required for deterministic mapping.")
+    normalized = created.isoformat() if hasattr(created, "isoformat") else str(created)
+    return normalized, _id(row, "id", table)
+
+
+def _is_revoked(row: Mapping[str, Any], table: str) -> bool:
+    value = row.get("is_revoked")
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):
+        return bool(value)
+    raise LegacyGrantMappingError(f"{table}.is_revoked must be a boolean.")
+
+
+def _one_binding_for_chat(
+    grant_id: str, bindings_by_grant: Mapping[str, list[Mapping[str, Any]]], table: str,
+) -> str:
+    bindings = bindings_by_grant.get(grant_id, [])
+    if len(bindings) != 1:
+        raise LegacyGrantMappingError(
+            f"{table} grant cannot be mapped to exactly one historical device binding; archive or abort."
+        )
+    return _id(bindings[0], "id", "device_bindings")
+
+
+def build_legacy_grant_mapping_plan(
+    *,
+    documents: Iterable[Mapping[str, Any]],
+    recipient_grants: Iterable[Mapping[str, Any]],
+    activation_codes: Iterable[Mapping[str, Any]],
+    device_bindings: Iterable[Mapping[str, Any]],
+    auth_challenges: Iterable[Mapping[str, Any]],
+    used_request_nonces: Iterable[Mapping[str, Any]],
+    chat_conversations: Iterable[Mapping[str, Any]] = (),
+    chat_moderation_states: Iterable[Mapping[str, Any]] = (),
+    chat_message_requests: Iterable[Mapping[str, Any]] = (),
+    renewal_requests: Iterable[Mapping[str, Any]] = (),
+    existing_blob_keys: Iterable[str] = (),
+) -> LegacyGrantMappingPlan:
+    """Build a deterministic per-grant document map or fail before any writes.
+
+    The caller must supply only rows from one consistent, isolated read snapshot.
+    Returned IDs and object keys are proposed mappings, not applied mutations.
+    """
+    document_rows = _index(documents, "documents")
+    grant_rows = _index(recipient_grants, "recipient_grants")
+    activation_rows = _index(activation_codes, "activation_codes")
+    binding_rows = _index(device_bindings, "device_bindings")
+    challenge_rows = _index(auth_challenges, "auth_challenges")
+    nonce_rows = _index(used_request_nonces, "used_request_nonces")
+    conversation_rows = _index(chat_conversations, "chat_conversations")
+    moderation_rows = _index(chat_moderation_states, "chat_moderation_states")
+    message_request_rows = _index(chat_message_requests, "chat_message_requests")
+    renewal_rows = _index(renewal_requests, "renewal_requests")
+
+    grants_by_document: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+    for grant in grant_rows.values():
+        grant_id = _id(grant, "id", "recipient_grants")
+        document_id = _id(grant, "document_id", "recipient_grants")
+        if document_id not in document_rows:
+            raise LegacyGrantMappingError("recipient_grants contains a document reference with no source document.")
+        label = grant.get("recipient_label")
+        if not isinstance(label, str) or not label.strip():
+            raise LegacyGrantMappingError("recipient_grants contains an empty recipient label.")
+        grants_by_document[document_id].append(grant)
+
+    known_blob_keys: set[str] = set(existing_blob_keys)
+    source_blob_owner: dict[str, str] = {}
+    for document_id, document in document_rows.items():
+        blob_key = _id(document, "blob_key", "documents")
+        previous_owner = source_blob_owner.get(blob_key)
+        if previous_owner is not None and previous_owner != document_id:
+            raise LegacyGrantMappingError("Two source documents reference the same encrypted object key.")
+        source_blob_owner[blob_key] = document_id
+        if not grants_by_document.get(document_id):
+            raise LegacyGrantMappingError("A legacy document has no recipient grant; preserve or archive it explicitly.")
+
+    allocations: list[GrantDocumentAllocation] = []
+    grant_target: dict[str, str] = {}
+    source_document_for_grant: dict[str, str] = {}
+    allocated_blob_keys: set[str] = set()
+
+    for source_document_id in sorted(document_rows):
+        document = document_rows[source_document_id]
+        source_blob_key = _id(document, "blob_key", "documents")
+        document_label = document.get("recipient_label")
+        if not isinstance(document_label, str) or not document_label.strip():
+            raise LegacyGrantMappingError("documents contains an empty original recipient label.")
+        grants = grants_by_document[source_document_id]
+        matching_label = [
+            grant for grant in grants
+            if str(grant.get("recipient_label", "")).strip().casefold() == document_label.strip().casefold()
+        ]
+        candidates = matching_label if matching_label else grants
+        keeper = min(candidates, key=lambda row: _created_sort_key(row, "recipient_grants"))
+        keeper_id = _id(keeper, "id", "recipient_grants")
+
+        for grant in sorted(grants, key=lambda row: _created_sort_key(row, "recipient_grants")):
+            grant_id = _id(grant, "id", "recipient_grants")
+            clone_required = grant_id != keeper_id
+            if clone_required:
+                target_document_id = str(uuid5(
+                    NAMESPACE_URL, f"foliovault:legacy-grant:{source_document_id}:{grant_id}"
+                ))
+                target_blob_key = f"documents/{target_document_id}.enc"
+                if target_blob_key in known_blob_keys or target_blob_key in allocated_blob_keys:
+                    raise LegacyGrantMappingError("A deterministic target object key collides with existing storage.")
+            else:
+                target_document_id = source_document_id
+                target_blob_key = source_blob_key
+            if target_blob_key in allocated_blob_keys:
+                raise LegacyGrantMappingError("Two target documents would share an encrypted object key.")
+            allocated_blob_keys.add(target_blob_key)
+            grant_target[grant_id] = target_document_id
+            source_document_for_grant[grant_id] = source_document_id
+            allocations.append(GrantDocumentAllocation(
+                legacy_document_id=source_document_id,
+                legacy_grant_id=grant_id,
+                target_document_id=target_document_id,
+                source_blob_key=source_blob_key,
+                target_blob_key=target_blob_key,
+                recipient_label=str(grant["recipient_label"]).strip(),
+                requires_reencryption=clone_required,
+            ))
+
+    activation_targets: dict[str, str] = {}
+    for activation in activation_rows.values():
+        activation_id = _id(activation, "id", "activation_codes")
+        grant_id = _id(activation, "grant_id", "activation_codes")
+        if grant_id not in grant_target:
+            raise LegacyGrantMappingError("activation_codes references a missing legacy recipient grant.")
+        source_document_id = source_document_for_grant[grant_id]
+        if activation.get("document_id") != source_document_id:
+            raise LegacyGrantMappingError("activation_codes document/grant relationship is inconsistent.")
+        activation_targets[activation_id] = grant_target[grant_id]
+
+    bindings_by_grant: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+    binding_targets: dict[str, str] = {}
+    binding_grants: dict[str, str] = {}
+    for binding in binding_rows.values():
+        binding_id = _id(binding, "id", "device_bindings")
+        grant_id = _id(binding, "grant_id", "device_bindings")
+        activation_id = _id(binding, "activation_code_id", "device_bindings")
+        if grant_id not in grant_target or activation_id not in activation_rows:
+            raise LegacyGrantMappingError("device_bindings references a missing grant or activation code.")
+        activation = activation_rows[activation_id]
+        if activation.get("grant_id") != grant_id or activation.get("document_id") != binding.get("document_id"):
+            raise LegacyGrantMappingError("device_bindings activation/grant/document relationship is inconsistent.")
+        if binding.get("document_id") != source_document_for_grant[grant_id]:
+            raise LegacyGrantMappingError("device_bindings document/grant relationship is inconsistent.")
+        bindings_by_grant[grant_id].append(binding)
+        binding_targets[binding_id] = grant_target[grant_id]
+        binding_grants[binding_id] = grant_id
+
+    for grant_id, bindings in bindings_by_grant.items():
+        active = [binding for binding in bindings if not _is_revoked(binding, "device_bindings")]
+        if len(active) > 1:
+            raise LegacyGrantMappingError("A legacy grant contains more than one active device binding.")
+
+    challenge_targets: dict[str, str] = {}
+    for challenge in challenge_rows.values():
+        challenge_id = _id(challenge, "id", "auth_challenges")
+        device_id = _id(challenge, "device_id", "auth_challenges")
+        grant_id = _id(challenge, "grant_id", "auth_challenges")
+        if device_id not in binding_grants or binding_grants[device_id] != grant_id:
+            raise LegacyGrantMappingError("auth_challenges device/grant relationship is inconsistent.")
+        if challenge.get("document_id") != source_document_for_grant[grant_id]:
+            raise LegacyGrantMappingError("auth_challenges document/grant relationship is inconsistent.")
+        challenge_targets[challenge_id] = grant_target[grant_id]
+
+    nonce_devices: list[str] = []
+    for nonce in nonce_rows.values():
+        device_id = _id(nonce, "device_id", "used_request_nonces")
+        if device_id not in binding_targets:
+            raise LegacyGrantMappingError("used_request_nonces references a missing device binding.")
+        nonce_devices.append(device_id)
+
+    conversation_targets: dict[str, str] = {}
+    for conversation in conversation_rows.values():
+        conversation_id = _id(conversation, "id", "chat_conversations")
+        grant_id = _id(conversation, "grant_id", "chat_conversations")
+        conversation_targets[conversation_id] = _one_binding_for_chat(
+            grant_id, bindings_by_grant, "chat_conversations"
+        )
+
+    moderation_targets: dict[str, str] = {}
+    for moderation in moderation_rows.values():
+        moderation_id = _id(moderation, "id", "chat_moderation_states")
+        grant_id = _id(moderation, "grant_id", "chat_moderation_states")
+        moderation_targets[moderation_id] = _one_binding_for_chat(
+            grant_id, bindings_by_grant, "chat_moderation_states"
+        )
+
+    message_request_targets: dict[str, str] = {}
+    for message_request in message_request_rows.values():
+        request_id = _id(message_request, "id", "chat_message_requests")
+        conversation_id = _id(message_request, "conversation_id", "chat_message_requests")
+        grant_id = _id(message_request, "grant_id", "chat_message_requests")
+        if conversation_id not in conversation_targets:
+            raise LegacyGrantMappingError("chat_message_requests references a missing conversation.")
+        expected_binding = _one_binding_for_chat(grant_id, bindings_by_grant, "chat_message_requests")
+        if conversation_targets[conversation_id] != expected_binding:
+            raise LegacyGrantMappingError("chat request conversation and grant resolve to different device bindings.")
+        message_request_targets[request_id] = expected_binding
+
+    renewal_targets: dict[str, str] = {}
+    for renewal in renewal_rows.values():
+        renewal_id = _id(renewal, "id", "renewal_requests")
+        grant_id = _id(renewal, "grant_id", "renewal_requests")
+        device_id = _id(renewal, "device_id", "renewal_requests")
+        if grant_id not in grant_target or binding_grants.get(device_id) != grant_id:
+            raise LegacyGrantMappingError("renewal_requests device/grant relationship is inconsistent.")
+        renewal_targets[renewal_id] = grant_target[grant_id]
+
+    allocations.sort(key=lambda item: (item.legacy_document_id, item.legacy_grant_id))
+    return LegacyGrantMappingPlan(
+        allocations=tuple(allocations),
+        activation_code_targets=activation_targets,
+        device_binding_targets=binding_targets,
+        challenge_targets=challenge_targets,
+        conversation_device_targets=conversation_targets,
+        moderation_device_targets=moderation_targets,
+        renewal_document_targets=renewal_targets,
+        message_request_device_targets=message_request_targets,
+        preserved_nonce_device_ids=tuple(sorted(nonce_devices)),
+    )
