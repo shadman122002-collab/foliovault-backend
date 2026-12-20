@@ -58,6 +58,7 @@ class SecurityAuditEventItem(BaseModel):
 class OwnerLoginRequest(BaseModel):
     passphrase: str = Field(..., min_length=8, max_length=256)
     mfa_code: str | None = Field(default=None, min_length=6, max_length=32)
+    turnstile_token: str | None = Field(default=None, min_length=1, max_length=2048)
 
 
 class OwnerMfaEnrollRequest(BaseModel):
@@ -170,6 +171,7 @@ class UpdateDocumentAccessRequest(BaseModel):
 class ActivationAttestationChallengeRequest(BaseModel):
     activation_code: str = Field(..., min_length=8, max_length=32)
     public_key_spki_b64: str | None = Field(default=None, min_length=40, max_length=2048)
+    turnstile_token: str | None = Field(default=None, min_length=1, max_length=2048)
 
 
 class ActivationAttestationChallengeResponse(BaseModel):
@@ -183,6 +185,7 @@ class ActivationAttestationChallengeResponse(BaseModel):
 class ActivateRequest(BaseModel):
     activation_code: str = Field(..., min_length=8, max_length=32)
     public_key_spki_b64: str = Field(..., min_length=40, max_length=2048)
+    turnstile_token: str | None = Field(default=None, min_length=1, max_length=2048)
     key_algorithm: str = Field(default="EC_P256_SHA256", min_length=3, max_length=48)
     key_security_level: KeySecurityLevel = "UNKNOWN"
     device_label: str = Field(..., min_length=2, max_length=120)
