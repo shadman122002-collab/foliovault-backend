@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+import re
 from typing import Any, Iterable, Mapping
 from uuid import NAMESPACE_URL, uuid5
 
@@ -24,6 +25,13 @@ class GrantDocumentAllocation:
     source_blob_key: str
     target_blob_key: str
     recipient_label: str
+    document_title: str
+    owner_note: str
+    file_size_bytes: int
+    page_count: int
+    plaintext_sha256: str
+    document_is_enabled: bool
+    document_created_at: Any
     grant_is_revoked: bool
     grant_revoked_at: Any
     grant_created_at: Any
@@ -70,6 +78,34 @@ def _created_sort_key(row: Mapping[str, Any], table: str) -> tuple[str, str]:
         raise LegacyGrantMappingError(f"{table}.created_at is required for deterministic mapping.")
     normalized = created.isoformat() if hasattr(created, "isoformat") else str(created)
     return normalized, _id(row, "id", table)
+
+
+
+def _document_metadata(row: Mapping[str, Any]) -> tuple[str, str, int, int, str, bool, Any]:
+    title = _id(row, "title", "documents")
+    owner_note = row.get("owner_note")
+    if not isinstance(owner_note, str):
+        raise LegacyGrantMappingError("documents.owner_note must be a string.")
+    file_size = row.get("file_size_bytes")
+    if isinstance(file_size, bool) or not isinstance(file_size, int) or file_size < 0:
+        raise LegacyGrantMappingError("documents.file_size_bytes must be a non-negative integer.")
+    page_count = row.get("page_count")
+    if isinstance(page_count, bool) or not isinstance(page_count, int) or page_count < 1:
+        raise LegacyGrantMappingError("documents.page_count must be a positive integer.")
+    digest = _id(row, "plaintext_sha256", "documents")
+    if re.fullmatch(r"[0-9a-fA-F]{64}", digest) is None:
+        raise LegacyGrantMappingError("documents.plaintext_sha256 must be a 64-character SHA-256 digest.")
+    enabled = row.get("is_enabled")
+    if isinstance(enabled, bool):
+        document_is_enabled = enabled
+    elif isinstance(enabled, int) and enabled in (0, 1):
+        document_is_enabled = bool(enabled)
+    else:
+        raise LegacyGrantMappingError("documents.is_enabled must be a boolean.")
+    created_at = row.get("created_at")
+    if created_at is None:
+        raise LegacyGrantMappingError("documents.created_at is required.")
+    return title, owner_note, file_size, page_count, digest.lower(), document_is_enabled, created_at
 
 
 def _is_revoked(row: Mapping[str, Any], table: str) -> bool:
@@ -156,8 +192,12 @@ def build_legacy_grant_mapping_plan(
             grant for grant in grants
             if str(grant.get("recipient_label", "")).strip().casefold() == document_label.strip().casefold()
         ]
-        candidates = matching_label if matching_label else grants
-        keeper = min(candidates, key=lambda row: _created_sort_key(row, "recipient_grants"))
+        if len(matching_label) != 1:
+            raise LegacyGrantMappingError(
+                "documents.recipient_label must match exactly one legacy recipient grant; do not guess."
+            )
+        keeper = matching_label[0]
+        document_title, owner_note, file_size_bytes, page_count, plaintext_sha256, document_is_enabled, document_created_at = _document_metadata(document)
         keeper_id = _id(keeper, "id", "recipient_grants")
 
         for grant in sorted(grants, key=lambda row: _created_sort_key(row, "recipient_grants")):
@@ -185,6 +225,13 @@ def build_legacy_grant_mapping_plan(
                 source_blob_key=source_blob_key,
                 target_blob_key=target_blob_key,
                 recipient_label=str(grant["recipient_label"]).strip(),
+                document_title=document_title,
+                owner_note=owner_note,
+                file_size_bytes=file_size_bytes,
+                page_count=page_count,
+                plaintext_sha256=plaintext_sha256,
+                document_is_enabled=document_is_enabled,
+                document_created_at=document_created_at,
                 grant_is_revoked=_is_revoked(grant, "recipient_grants"),
                 grant_revoked_at=grant.get("revoked_at"),
                 grant_created_at=grant.get("created_at"),
