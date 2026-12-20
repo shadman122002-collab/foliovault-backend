@@ -327,8 +327,11 @@ def build_legacy_grant_mapping_plan(
         source_invalidated = _boolean_flag(activation, "is_invalidated", "activation_codes")
         # RecipientGrant no longer exists in the target schema. A revoked legacy
         # grant must never turn into a usable target activation code.
+        # The legacy revoke operation invalidates only unconsumed codes. A consumed
+        # one-use code is already unusable and its historical state must be preserved.
         activation_invalidated_targets[activation_id] = (
-            source_invalidated or grant_revoked_by_id[grant_id]
+            source_invalidated
+            or (grant_revoked_by_id[grant_id] and not activation_consumed_targets[activation_id])
         )
 
     bindings_by_grant: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
