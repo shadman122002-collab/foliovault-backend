@@ -1198,7 +1198,7 @@ def test_production_blob_store_rejects_ephemeral_local_backend(tmp_path):
         LOCAL_STORAGE_DIR=str(tmp_path / "must-not-be-created"),
     )
 
-    with pytest.raises(ValueError, match="not permitted in production"):
+    with pytest.raises(ValueError, match="not permitted in staging or production"):
         build_blob_store(settings)
 
     assert not (tmp_path / "must-not-be-created").exists()
