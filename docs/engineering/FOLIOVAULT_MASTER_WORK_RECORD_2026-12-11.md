@@ -6103,3 +6103,11 @@ WS1 remains IN_PROGRESS / NOT COMPLETE. CI is now executing rather than failing 
 ### Change safety
 
 - No production/staging SQL write or migration, Neon branch mutation, Render setting/environment/secret change, deployment, object-store write/read/delete, signing-key operation, PR merge, `main` change or UI edit occurred in this execution.
+
+## 20 December 2026 — corrected Render/Neon lineage verification
+
+- Fresh Render service detail and canonical repository Blueprint evidence confirm no PR preview environment is configured. Root render.yaml explicitly contains previews.generation: off; the staging services have autoDeployTrigger off, pullRequestPreviewsEnabled no, and blank health-check paths. Live staging services still use the legacy shadman122008 repository and feature/chat-ai-foundation branch. Production service still uses the legacy repo and feature/multi-recipient-grants. No Render mutation or deploy was made.
+- Fresh read-only Neon get_branch results correct an earlier status note: staging branch br-quiet-wave-bdrn6bir is READY and is the project's primary/default branch, not archived. Existing restore-rehearsal branch br-lucky-unit-bdooi73f is also READY. Both are stamped 0015_capture_policy_state.
+- Fresh aggregate read-only queries show zero rows in documents, recipient_grants, activation_codes, device_bindings, auth_challenges and used_request_nonces on both branches. Neon compare_database_schema from the rehearsal branch against staging returned an empty diff. This establishes a clean, schema-identical candidate for a future isolated rehearsal, but does not establish that migration 0016–0021 has run on either branch.
+- No migration or DDL was executed. The pre-existing restore-rehearsal branch is not a test pass; current production data migration and explicit rehearsal authorization remain separate gates.
+- The previous statement that the staging branch was archived is superseded by this later read-only branch-record evidence. Root render.yaml also explicitly disables PR previews; earlier claims that PR previews were configured are superseded.
