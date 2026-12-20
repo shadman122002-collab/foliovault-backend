@@ -1838,3 +1838,11 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Main Validation #716 / run 50634602250 PostgreSQL job completed SUCCESS: 399 passed / 2 warnings; fresh PostgreSQL 18 Alembic chain through 0021_device_fingerprint_compatibility passed. This includes the new production-0005 schema guard regression and corrected legacy chat RecipientGrant→DeviceBinding mapping tests.
 - At last poll, SQLite/backend tests and migration chain had passed and production Docker startup/API health was still running; Android standard lint/Robolectric/debug APK lane was still running. android-security-runtime was skipped. Exact-head full CI remains IN_PROGRESS until all required jobs are terminal and Android artifacts are inspected.
 - Render staging Blueprint plan remains created but unapplied; no approval or deployment. Production untouched.
+## 20 December 2026 — Main Validation #716 backend and Docker results
+
+- Exact source/test SHA: e77dc25f5a52b6a78d78587330bc170df86ed0f8; Run #716 / 50634602250.
+- Backend SQLite: 391 passed / 8 skipped / 2 warnings. Fresh SQLite migration chain through 0021_device_fingerprint_compatibility passed.
+- Backend PostgreSQL 18: 399 passed / 2 warnings. Fresh PostgreSQL migration chain through 0021_device_fingerprint_compatibility passed.
+- Production Docker image build/startup, Alembic startup and API health check passed (HTTP 200; app database and storage adapter initialized).
+- Android lint/Robolectric/debug APK lane was still running at last poll. android-security-runtime skipped. Exact-head full CI remains open pending terminal Android result and artifact inspection.
+- Source changes include corrected legacy chat grant mapping (legacy RecipientGrant IDs are resolved to DeviceBinding only for a single historical binding; otherwise abort) and production 0005 schema refusal before 0016 DDL. No live Neon writes, SQL migration, object storage writes, Render deploy or PR merge occurred.
