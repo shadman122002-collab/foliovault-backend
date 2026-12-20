@@ -63,6 +63,19 @@ class LegacyGrantMappingPlan:
     access_event_targets: Mapping[str, str | None]
 
 
+@dataclass(frozen=True)
+class LegacyGrantStoragePreflight:
+    source_object_count: int
+    source_object_bytes: int
+    clone_object_count: int
+    additional_object_bytes: int
+    current_managed_bytes: int
+    reserved_headroom_bytes: int
+    projected_managed_bytes: int
+    remaining_bytes_after_headroom: int
+    max_managed_bytes: int
+
+
 def _id(row: Mapping[str, Any], field: str, table: str) -> str:
     value = row.get(field)
     if not isinstance(value, str) or not value.strip():
@@ -127,6 +140,138 @@ def _boolean_flag(row: Mapping[str, Any], field: str, table: str) -> bool:
 
 def _is_revoked(row: Mapping[str, Any], table: str) -> bool:
     return _boolean_flag(row, "is_revoked", table)
+
+
+def build_legacy_grant_storage_preflight(
+    *,
+    plan: LegacyGrantMappingPlan,
+    source_object_sizes: Mapping[str, int],
+    current_managed_bytes: int,
+    reserved_headroom_bytes: int = 0,
+    max_managed_bytes: int = 4_000_000_000,
+) -> LegacyGrantStoragePreflight:
+    """Prove that every legacy source and required encrypted clone fits the cap.
+
+    source_object_sizes is the read-only inventory of existing documents-prefix
+    objects, keyed by blob key. current_managed_bytes is the complete managed
+    inventory across all prefixes (including prepared pages). This function
+    performs no database or object-store I/O and makes no reservation/mutation.
+
+    AES-GCM appends exactly one 16-byte authentication tag to PDF ciphertext,
+    so each source object's stored size must equal file_size_bytes + 16.
+    Re-encryption preserves that ciphertext length; each clone adds the same
+    stored byte count as its source object.
+    """
+    if not isinstance(plan, LegacyGrantMappingPlan):
+        raise LegacyGrantMappingError("A validated legacy grant mapping plan is required.")
+    if not isinstance(source_object_sizes, Mapping):
+        raise LegacyGrantMappingError("source_object_sizes must be an object-key-to-size mapping.")
+
+    def _non_negative_int(value: Any, field: str) -> int:
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise LegacyGrantMappingError(f"{field} must be a non-negative integer.")
+        return value
+
+    current_bytes = _non_negative_int(current_managed_bytes, "current_managed_bytes")
+    headroom_bytes = _non_negative_int(reserved_headroom_bytes, "reserved_headroom_bytes")
+    if (
+        isinstance(max_managed_bytes, bool)
+        or not isinstance(max_managed_bytes, int)
+        or max_managed_bytes < 1
+        or max_managed_bytes > 4_000_000_000
+    ):
+        raise LegacyGrantMappingError("max_managed_bytes must be between 1 and 4,000,000,000 bytes.")
+
+    existing_sizes: dict[str, int] = {}
+    for blob_key, raw_size in source_object_sizes.items():
+        if not isinstance(blob_key, str) or not blob_key.strip():
+            raise LegacyGrantMappingError("The source object inventory contains an invalid blob key.")
+        existing_sizes[blob_key] = _non_negative_int(raw_size, f"object size for {blob_key}")
+
+    existing_inventory_bytes = sum(existing_sizes.values())
+    if current_bytes < existing_inventory_bytes:
+        raise LegacyGrantMappingError(
+            "current_managed_bytes is smaller than the supplied existing document-object inventory."
+        )
+
+    expected_sources: dict[str, tuple[str, int]] = {}
+    clone_targets: set[str] = set()
+    clone_count = 0
+    for allocation in plan.allocations:
+        source_key = allocation.source_blob_key
+        target_key = allocation.target_blob_key
+        if not isinstance(source_key, str) or not source_key.strip():
+            raise LegacyGrantMappingError("A planned source object key is missing or invalid.")
+        if not isinstance(target_key, str) or not target_key.strip():
+            raise LegacyGrantMappingError("A planned target object key is missing or invalid.")
+        if not isinstance(allocation.requires_reencryption, bool):
+            raise LegacyGrantMappingError("A planned allocation has an invalid re-encryption flag.")
+        file_size = _non_negative_int(
+            allocation.file_size_bytes,
+            f"file_size_bytes for {allocation.legacy_document_id}",
+        )
+        expected_ciphertext_size = file_size + 16
+        previous = expected_sources.get(source_key)
+        current_source = (allocation.legacy_document_id, expected_ciphertext_size)
+        if previous is not None and previous != current_source:
+            raise LegacyGrantMappingError(
+                "One source object key is attributed to inconsistent legacy document identities or sizes."
+            )
+        expected_sources[source_key] = current_source
+
+        if allocation.requires_reencryption:
+            if target_key == source_key:
+                raise LegacyGrantMappingError("A clone allocation reuses its source object key.")
+            if target_key in existing_sizes:
+                raise LegacyGrantMappingError("A planned clone object key already exists in storage.")
+            if target_key in clone_targets:
+                raise LegacyGrantMappingError("Multiple clone allocations share one target object key.")
+            clone_targets.add(target_key)
+            clone_count += 1
+        elif target_key != source_key:
+            raise LegacyGrantMappingError("A keeper allocation must retain its original source object key.")
+
+    missing_sources = sorted(set(expected_sources) - set(existing_sizes))
+    if missing_sources:
+        raise LegacyGrantMappingError(
+            "The existing object inventory is missing planned source blob keys: "
+            + ", ".join(missing_sources[:5])
+        )
+
+    source_sizes: dict[str, int] = {}
+    source_bytes = 0
+    for source_key, (_, expected_size) in expected_sources.items():
+        actual_size = existing_sizes[source_key]
+        if actual_size != expected_size:
+            raise LegacyGrantMappingError(
+                f"Stored ciphertext size for {source_key} does not equal plaintext size plus the AES-GCM tag."
+            )
+        source_sizes[source_key] = actual_size
+        source_bytes += actual_size
+
+    clone_bytes = sum(
+        source_sizes[allocation.source_blob_key]
+        for allocation in plan.allocations
+        if allocation.requires_reencryption
+    )
+    projected_bytes = current_bytes + clone_bytes
+    remaining_after_headroom = max_managed_bytes - projected_bytes - headroom_bytes
+    if remaining_after_headroom < 0:
+        raise LegacyGrantMappingError(
+            "Legacy grant clones plus reserved headroom would exceed the managed-storage limit."
+        )
+
+    return LegacyGrantStoragePreflight(
+        source_object_count=len(expected_sources),
+        source_object_bytes=source_bytes,
+        clone_object_count=clone_count,
+        additional_object_bytes=clone_bytes,
+        current_managed_bytes=current_bytes,
+        reserved_headroom_bytes=headroom_bytes,
+        projected_managed_bytes=projected_bytes,
+        remaining_bytes_after_headroom=remaining_after_headroom,
+        max_managed_bytes=max_managed_bytes,
+    )
 
 
 def reencrypt_legacy_document_envelope(
