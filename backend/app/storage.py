@@ -227,8 +227,7 @@ class NeonObjectBlobStore(EncryptedBlobStore):
         )
 
     def get_encrypted_blob(self, blob_key: str) -> bytes:
-        obj = self.client.get_object(Bucket=self.bucket, Key=blob_key)
-        return obj["Body"].read()
+        return _read_s3_object(self.client, self.bucket, blob_key)
 
     def delete_encrypted_blob(self, blob_key: str) -> None:
         self.client.delete_object(Bucket=self.bucket, Key=blob_key)
