@@ -24,6 +24,9 @@ class GrantDocumentAllocation:
     source_blob_key: str
     target_blob_key: str
     recipient_label: str
+    grant_is_revoked: bool
+    grant_revoked_at: Any
+    grant_created_at: Any
     requires_reencryption: bool
 
 
@@ -186,6 +189,9 @@ def build_legacy_grant_mapping_plan(
                 source_blob_key=source_blob_key,
                 target_blob_key=target_blob_key,
                 recipient_label=str(grant["recipient_label"]).strip(),
+                grant_is_revoked=_is_revoked(grant, "recipient_grants"),
+                grant_revoked_at=grant.get("revoked_at"),
+                grant_created_at=grant.get("created_at"),
                 requires_reencryption=clone_required,
             ))
 
