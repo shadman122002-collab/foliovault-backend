@@ -1818,3 +1818,10 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Current staging API repo/branch metadata is correct, but there is no deployment after the 13:38:50Z update. After Main Validation #713 succeeds, trigger a controlled manual deploy of staging API only to verify the new source linkage. If the clone fails again, request owner reconnection of the shadman122009 GitHub integration. Do not deploy production.
 - Staging-test API still uses feature/chat-ai-foundation and needs a separately reviewed staging-only source correction. Auto-deploy is off. The root render.yaml has PR previews disabled; do not enable preview generation without reviewing resource/cost implications.
 - No GitHub credential reconnect is required from the owner at this point unless the post-update staging API deployment fails at clone/authentication.
+## 20 December 2026 — staging Blueprint plan prepared (not applied)
+
+- Existing Render Blueprint exs-dc5v8g97lnhs73dfi3og manages only production service foliovault-api from backend/render.yaml on main. It was not changed.
+- Created a separate staging-only Blueprint exs-dcjtqpom7kps73ben2f0 from root render.yaml on work/folio-ui-source-completion-20261209, with existingResources=adopt and autoSync=false. Plan exe-dcjtqpom7kps73ben2qg succeeded.
+- Proposed changes affect only existing staging services: move foliovault-staging-test-api from feature/chat-ai-foundation to the authorized work branch; set /api/v1/health health checks on both staging services; normalize Dockerfile path to ./backend/Dockerfile and base directory to ./backend. No required manual env vars. PR preview generation stays off; auto-deploy stays off.
+- No plan approval, sync, deploy, production change, secret change or Neon mutation has occurred. Wait for Main Validation #713 to pass and explicit owner approval before calling approve_blueprint.
+- Review dashboard: https://dashboard.render.com/blueprint/exs-dcjtqpom7kps73ben2f0/sync/exe-dcjtqpom7kps73ben2qg
