@@ -9,7 +9,7 @@ from app.legacy_grant_mapping import LegacyGrantMappingError, build_legacy_grant
 def _fixture():
     return {
         "documents": [
-            {"id": "doc-1", "recipient_label": "Alice", "blob_key": "documents/doc-1.enc", "created_at": "2026-01-01T00:00:00Z"}
+            {"id": "doc-1", "title": "Contract.pdf", "recipient_label": "Alice", "owner_note": "For review", "blob_key": "documents/doc-1.enc", "file_size_bytes": 2048, "page_count": 3, "plaintext_sha256": "a" * 64, "is_enabled": True, "created_at": "2026-01-01T00:00:00Z"}
         ],
         "recipient_grants": [
             {"id": "grant-bob", "document_id": "doc-1", "recipient_label": "Bob", "is_revoked": False, "created_at": "2026-01-01T00:00:00Z"},
@@ -79,6 +79,13 @@ def test_mapping_splits_multi_recipient_document_without_sharing_object_key():
     assert bob.grant_is_revoked is False
     assert bob.grant_revoked_at is None
     assert bob.grant_created_at == "2026-01-01T00:00:00Z"
+    assert bob.document_title == "Contract.pdf"
+    assert bob.owner_note == "For review"
+    assert bob.file_size_bytes == 2048
+    assert bob.page_count == 3
+    assert bob.plaintext_sha256 == "a" * 64
+    assert bob.document_is_enabled is True
+    assert bob.document_created_at == "2026-01-01T00:00:00Z"
 
     assert plan.activation_code_targets == {
         "code-alice": "doc-1",
@@ -132,7 +139,7 @@ def test_target_object_key_collision_aborts_before_any_write():
 def test_document_without_recipient_grant_requires_explicit_archive_policy():
     data = _fixture()
     data["documents"].append(
-        {"id": "doc-orphan", "recipient_label": "Nobody", "blob_key": "documents/orphan.enc", "created_at": "2026-01-01T00:00:00Z"}
+        {"id": "doc-orphan", "title": "Orphan.pdf", "recipient_label": "Nobody", "owner_note": "", "blob_key": "documents/orphan.enc", "file_size_bytes": 2048, "page_count": 1, "plaintext_sha256": "b" * 64, "is_enabled": True, "created_at": "2026-01-01T00:00:00Z"}
     )
     with pytest.raises(LegacyGrantMappingError, match="no recipient grant"):
         _plan(data)
@@ -229,7 +236,42 @@ def test_nonce_must_reference_a_preserved_device_binding():
 def test_duplicate_source_object_reference_aborts():
     data = _fixture()
     data["documents"].append(
-        {"id": "doc-2", "recipient_label": "Other", "blob_key": "documents/doc-1.enc", "created_at": "2026-01-01T00:00:00Z"}
+        {"id": "doc-2", "title": "Other.pdf", "recipient_label": "Other", "owner_note": "", "blob_key": "documents/doc-1.enc", "file_size_bytes": 1024, "page_count": 1, "plaintext_sha256": "c" * 64, "is_enabled": True, "created_at": "2026-01-01T00:00:00Z"}
     )
     with pytest.raises(LegacyGrantMappingError, match="same encrypted object key"):
+        _plan(data)
+
+
+
+def test_document_label_must_match_one_grant_without_guessing():
+    data = _fixture()
+    data["documents"][0]["recipient_label"] = "Unknown"
+    with pytest.raises(LegacyGrantMappingError, match="must match exactly one"):
+        _plan(data)
+
+
+def test_duplicate_matching_recipient_labels_are_ambiguous_and_abort():
+    data = _fixture()
+    data["recipient_grants"].append(
+        {"id": "grant-alice-duplicate", "document_id": "doc-1", "recipient_label": " alice ", "is_revoked": True, "revoked_at": "2026-03-01T00:00:00Z", "created_at": "2026-03-01T00:00:00Z"}
+    )
+    with pytest.raises(LegacyGrantMappingError, match="must match exactly one"):
+        _plan(data)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("file_size_bytes", -1),
+        ("file_size_bytes", True),
+        ("page_count", 0),
+        ("plaintext_sha256", "short"),
+        ("is_enabled", "yes"),
+        ("owner_note", None),
+    ],
+)
+def test_invalid_document_metadata_aborts_planning(field, value):
+    data = _fixture()
+    data["documents"][0][field] = value
+    with pytest.raises(LegacyGrantMappingError):
         _plan(data)
