@@ -6130,3 +6130,34 @@ WS1 remains IN_PROGRESS / NOT COMPLETE. CI is now executing rather than failing 
 - Added pure `reencrypt_legacy_document_envelope` helper: decrypt source envelope with source document-ID AAD, compare plaintext SHA-256, encrypt under new target document-ID AAD, and verify envelope hash. Tests verify target ID succeeds, old AAD fails, and tampered source/hash mismatch aborts. This does not read any actual PDF or access live keys.
 - Main Validation #711 / run `50629902138`, source SHA `943b66e57beabce736f267d6f3fc9d568f48d631`: SQLite **388 passed / 8 skipped / 2 warnings**; PostgreSQL 18 **396 passed / 2 warnings**; fresh migration chains in both engines passed; production Docker image build/startup/Alembic/API health returned **HTTP 200**. Android standard lint/Robolectric/debug-build lane was still running at last poll; `android-security-runtime` was skipped. The current PR head after a docs-only project-control commit is `0c27bf53c61f0c1e002c091f3cff891fa39c354e`; no application source changed after the CI-tested SHA.
 - WS4 remains incomplete: no migration executor, no object copy/write or delete, no SQL/DDL, no isolated sanitized rehearsal, no checkpoint/rollback proof, and no production authorization. The planner is a tested foundation, not a claim that production data has been migrated.
+
+## 20 December 2026 — verified source, CI and Render root-cause continuation
+
+This update supersedes stale CI and Render-source statements earlier in this record where they conflict with the evidence below.
+
+### Repository and exact-head evidence
+- Connected GitHub profile: shadman122009. Private canonical repository: shadman122009/foliovault-backend; repository permissions include admin and push.
+- PR #8 remains Open / Draft / Unmerged. Current head: f7452cffa13208859ededf630852f0e0ae629136.
+- GitHub compare from the last tested code SHA 943b66e57beabce736f267d6f3fc9d568f48d631 to the current PR head reports five commits and only documentation/project-control changes. No app/backend source changed after the tested code SHA.
+
+### Main Validation #711 — final job evidence
+- Run 50629902138 completed SUCCESS.
+- SQLite backend: 388 passed, 8 skipped, 2 warnings; fresh SQLite Alembic chain through 0021_device_fingerprint_compatibility passed.
+- PostgreSQL 18 backend: 396 passed, 2 warnings; fresh PostgreSQL Alembic chain through 0021_device_fingerprint_compatibility passed.
+- Production Docker image build/startup, startup Alembic and API health check returned HTTP 200.
+- Android standard lane completed successfully: lint, Robolectric/unit tests, Android-test Kotlin compilation and debug APK assembly. Debug APK artifact 17367694067, size 41,616,953 bytes. It is an ephemeral-debug-signed artifact, not a release candidate.
+- Android 16 instrumented run and android-security-runtime were skipped; they are not passes. Historical focused Android 16 runs remain limited to their recorded older source SHAs.
+
+### Render — verified failure cause
+- Render service metadata currently reports https://github.com/shadman122009/foliovault-backend for both staging services, but actual staging API build logs on 20 Dec attempted to clone https://github.com/shadman122008/foliovault-backend.
+- Both clone attempts failed before Docker build with fatal: could not read Username for 'https://github.com': terminal prompts disabled. This is a Render private Git deployment credential/integration access failure, not an application Dockerfile or Python dependency failure.
+- foliovault-staging-api metadata branch is work/folio-ui-source-completion-20261209; foliovault-staging-test-api still uses feature/chat-ai-foundation. Auto-deploy is off and health-check paths are blank on both services.
+- The checked-in root render.yaml explicitly sets previews.generation: off; therefore the earlier report's statement that PR preview environments are configured is not supported by current source.
+- Owner must connect/authorize GitHub shadman122009 in Render Account Settings → Git Deployment Credentials and grant private-repository access. No available Render action can repair the account-level Git credential. No credential was deleted, no service setting changed and no deploy was triggered.
+
+### Neon and remaining work
+- Read-only Neon check: staging br-quiet-wave-bdrn6bir and restore-rehearsal br-lucky-unit-bdooi73f are READY and both remain at legacy 0015_capture_policy_state. Each has one Owner credential row and zero document, grant, activation, device-binding, challenge, nonce, chat or renewal rows. No DDL/data write occurred.
+- Fresh CI migration validation through 0021 does not prove the legacy-stamped live Neon branch has been reconciled. A disposable legacy-lineage PostgreSQL rehearsal and then separately approved staging migration remain open.
+- WS4 has a deterministic planner and AES-GCM re-encryption helper, both included in passing Run #711. The bounded executor, provenance archive, quota preflight, checkpoint/retry/rollback and sanitized rehearsal are not implemented.
+- WS5 live app-issued storage E2E remains unverified. WS6 package ID/release signer remains unapproved. WS7 physical handset TEE/StrongBox acceptance remains open. WS8 Turnstile provider and Android client are not configured; backend adapter tests are in CI and the feature remains disabled. WS9 scope/ROE is drafted but no independent assessor is engaged.
+- UI/design remains deferred. No merge, production deployment, production migration, secret mutation, storage-object mutation or production data access occurred.
