@@ -387,28 +387,46 @@ def build_legacy_grant_mapping_plan(
             raise LegacyGrantMappingError("used_request_nonces references a missing device binding.")
         nonce_devices.append(device_id)
 
-    # Current ORM chat foreign keys point to DeviceBinding.id, not RecipientGrant.id:
-    # ChatConversation.grant_id and ChatModerationState.grant_id are legacy column names
-    # that hold a device-binding ID. Preserve the exact historical binding because a
-    # conversation may belong to one old/revoked binding even if the grant has newer ones.
+    # Legacy chat rows refer to RecipientGrant.id, while the current ORM's
+    # identically named grant_id columns refer to DeviceBinding.id. The source
+    # grant did not record which historical device created its conversation or
+    # moderation state. A single binding is unambiguous; multiple historical
+    # bindings must abort rather than arbitrarily selecting the active/latest one.
     conversation_targets: dict[str, str] = {}
+    conversation_grants: dict[str, str] = {}
     for conversation in conversation_rows.values():
         conversation_id = _id(conversation, "id", "chat_conversations")
-        device_id = _id(conversation, "grant_id", "chat_conversations")
-        if device_id not in binding_grants:
-            raise LegacyGrantMappingError("chat_conversations references a missing device binding.")
+        legacy_grant_id = _id(conversation, "grant_id", "chat_conversations")
+        if legacy_grant_id not in grant_target:
+            raise LegacyGrantMappingError("chat_conversations references a missing legacy recipient grant.")
+        candidates = bindings_by_grant.get(legacy_grant_id, [])
+        if not candidates:
+            raise LegacyGrantMappingError("chat_conversations legacy grant has no device binding.")
+        if len(candidates) != 1:
+            raise LegacyGrantMappingError(
+                "chat_conversations legacy grant has multiple historical device bindings; exact device attribution is ambiguous."
+            )
+        device_id = _id(candidates[0], "id", "device_bindings")
         conversation_targets[conversation_id] = device_id
+        conversation_grants[conversation_id] = legacy_grant_id
 
     moderation_targets: dict[str, str] = {}
     for moderation in moderation_rows.values():
         moderation_id = _id(moderation, "id", "chat_moderation_states")
-        device_id = _id(moderation, "grant_id", "chat_moderation_states")
+        legacy_grant_id = _id(moderation, "grant_id", "chat_moderation_states")
         sender_role = _id(moderation, "sender_role", "chat_moderation_states")
-        if device_id not in binding_grants:
-            raise LegacyGrantMappingError("chat_moderation_states references a missing device binding.")
+        if legacy_grant_id not in grant_target:
+            raise LegacyGrantMappingError("chat_moderation_states references a missing legacy recipient grant.")
+        candidates = bindings_by_grant.get(legacy_grant_id, [])
+        if not candidates:
+            raise LegacyGrantMappingError("chat_moderation_states legacy grant has no device binding.")
+        if len(candidates) != 1:
+            raise LegacyGrantMappingError(
+                "chat_moderation_states legacy grant has multiple historical device bindings; exact device attribution is ambiguous."
+            )
         if sender_role not in {"owner", "recipient"}:
             raise LegacyGrantMappingError("chat_moderation_states has an invalid sender role.")
-        moderation_targets[moderation_id] = device_id
+        moderation_targets[moderation_id] = _id(candidates[0], "id", "device_bindings")
 
     message_request_device_targets: dict[str, str] = {}
     message_request_conversation_targets: dict[str, str] = {}
@@ -418,6 +436,13 @@ def build_legacy_grant_mapping_plan(
         sender_role = _id(message_request, "sender_role", "chat_message_requests")
         if conversation_id not in conversation_targets:
             raise LegacyGrantMappingError("chat_message_requests references a missing conversation.")
+        legacy_grant_id = message_request.get("grant_id")
+        if legacy_grant_id is not None:
+            legacy_grant_id = _id(message_request, "grant_id", "chat_message_requests")
+            if legacy_grant_id != conversation_grants[conversation_id]:
+                raise LegacyGrantMappingError(
+                    "chat_message_requests grant does not match its conversation's legacy recipient grant."
+                )
         if sender_role not in {"owner", "recipient"}:
             raise LegacyGrantMappingError("chat_message_requests has an invalid sender role.")
         message_request_device_targets[request_id] = conversation_targets[conversation_id]
