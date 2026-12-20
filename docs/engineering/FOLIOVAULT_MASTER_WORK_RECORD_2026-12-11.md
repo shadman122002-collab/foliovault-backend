@@ -6276,3 +6276,8 @@ An earlier note inferred a current Git credential failure from the staging API c
 - Neon staging Object Storage is enabled in `us-east-2`; the `uploads` bucket exists with `private` access. Read/write scoped credentials are present on the Neon branch. Render environment-key listings show the required AWS/DATABASE keys but do not expose values or linked-group variables, so actual Render-to-Neon credential/endpoint matching remains unverified. No secret values were read or changed.
 - The above Render sync did make a staging schema migration; this was an observed side effect, not a planned manual SQL action. No application data rows were added: the read-only counts above remain zero except the existing Owner credential. No production service/database/storage was modified. PR #8 remains Open / Draft / Unmerged; `main` is unchanged; UI/design remains deferred.
 - Owner-side staging gate: provision `OWNER_MFA_ENROLLMENT_SECRET` in the Render staging service or linked environment group without sharing its value in chat. Before another deployment, review the two-service isolation and the old/new-instance Alembic startup behavior. Keep production and PR merge untouched.
+
+
+### 20 December 2026 — Neon staging row-count clarification
+
+- Follow-up read-only count across 29 staging tables on `br-quiet-wave-bdrn6bir`: `owner_credentials=1`, `storage_quota_locks=1`, and all other counted user/content/security/chat/authorization tables are **0**. The single `storage_quota_locks` row is system quota-lock state; do not describe the branch as having literally no non-Owner rows. No object-storage contents were read or changed.
