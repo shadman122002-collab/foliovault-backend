@@ -40,6 +40,9 @@ class LegacyGrantMappingPlan:
     moderation_device_targets: Mapping[str, str]
     renewal_document_targets: Mapping[str, str]
     message_request_device_targets: Mapping[str, str]
+    message_request_conversation_targets: Mapping[str, str]
+    chat_message_conversation_targets: Mapping[str, str]
+    chat_report_conversation_targets: Mapping[str, str]
     preserved_nonce_device_ids: tuple[str, ...]
     access_event_targets: Mapping[str, str | None]
 
@@ -78,17 +81,6 @@ def _is_revoked(row: Mapping[str, Any], table: str) -> bool:
     raise LegacyGrantMappingError(f"{table}.is_revoked must be a boolean.")
 
 
-def _one_binding_for_chat(
-    grant_id: str, bindings_by_grant: Mapping[str, list[Mapping[str, Any]]], table: str,
-) -> str:
-    bindings = bindings_by_grant.get(grant_id, [])
-    if len(bindings) != 1:
-        raise LegacyGrantMappingError(
-            f"{table} grant cannot be mapped to exactly one historical device binding; archive or abort."
-        )
-    return _id(bindings[0], "id", "device_bindings")
-
-
 def build_legacy_grant_mapping_plan(
     *,
     documents: Iterable[Mapping[str, Any]],
@@ -100,6 +92,8 @@ def build_legacy_grant_mapping_plan(
     chat_conversations: Iterable[Mapping[str, Any]] = (),
     chat_moderation_states: Iterable[Mapping[str, Any]] = (),
     chat_message_requests: Iterable[Mapping[str, Any]] = (),
+    chat_messages: Iterable[Mapping[str, Any]] = (),
+    chat_reports: Iterable[Mapping[str, Any]] = (),
     renewal_requests: Iterable[Mapping[str, Any]] = (),
     access_events: Iterable[Mapping[str, Any]] = (),
     existing_blob_keys: Iterable[str] = (),
@@ -118,6 +112,8 @@ def build_legacy_grant_mapping_plan(
     conversation_rows = _index(chat_conversations, "chat_conversations")
     moderation_rows = _index(chat_moderation_states, "chat_moderation_states")
     message_request_rows = _index(chat_message_requests, "chat_message_requests")
+    chat_message_rows = _index(chat_messages, "chat_messages")
+    chat_report_rows = _index(chat_reports, "chat_reports")
     renewal_rows = _index(renewal_requests, "renewal_requests")
     access_event_rows = _index(access_events, "access_events")
 
@@ -247,33 +243,74 @@ def build_legacy_grant_mapping_plan(
             raise LegacyGrantMappingError("used_request_nonces references a missing device binding.")
         nonce_devices.append(device_id)
 
+    # Current ORM chat foreign keys point to DeviceBinding.id, not RecipientGrant.id:
+    # ChatConversation.grant_id and ChatModerationState.grant_id are legacy column names
+    # that hold a device-binding ID. Preserve the exact historical binding because a
+    # conversation may belong to one old/revoked binding even if the grant has newer ones.
     conversation_targets: dict[str, str] = {}
     for conversation in conversation_rows.values():
         conversation_id = _id(conversation, "id", "chat_conversations")
-        grant_id = _id(conversation, "grant_id", "chat_conversations")
-        conversation_targets[conversation_id] = _one_binding_for_chat(
-            grant_id, bindings_by_grant, "chat_conversations"
-        )
+        device_id = _id(conversation, "grant_id", "chat_conversations")
+        if device_id not in binding_grants:
+            raise LegacyGrantMappingError("chat_conversations references a missing device binding.")
+        conversation_targets[conversation_id] = device_id
 
     moderation_targets: dict[str, str] = {}
     for moderation in moderation_rows.values():
         moderation_id = _id(moderation, "id", "chat_moderation_states")
-        grant_id = _id(moderation, "grant_id", "chat_moderation_states")
-        moderation_targets[moderation_id] = _one_binding_for_chat(
-            grant_id, bindings_by_grant, "chat_moderation_states"
-        )
+        device_id = _id(moderation, "grant_id", "chat_moderation_states")
+        sender_role = _id(moderation, "sender_role", "chat_moderation_states")
+        if device_id not in binding_grants:
+            raise LegacyGrantMappingError("chat_moderation_states references a missing device binding.")
+        if sender_role not in {"owner", "recipient"}:
+            raise LegacyGrantMappingError("chat_moderation_states has an invalid sender role.")
+        moderation_targets[moderation_id] = device_id
 
-    message_request_targets: dict[str, str] = {}
+    message_request_device_targets: dict[str, str] = {}
+    message_request_conversation_targets: dict[str, str] = {}
     for message_request in message_request_rows.values():
         request_id = _id(message_request, "id", "chat_message_requests")
         conversation_id = _id(message_request, "conversation_id", "chat_message_requests")
-        grant_id = _id(message_request, "grant_id", "chat_message_requests")
+        sender_role = _id(message_request, "sender_role", "chat_message_requests")
         if conversation_id not in conversation_targets:
             raise LegacyGrantMappingError("chat_message_requests references a missing conversation.")
-        expected_binding = _one_binding_for_chat(grant_id, bindings_by_grant, "chat_message_requests")
-        if conversation_targets[conversation_id] != expected_binding:
-            raise LegacyGrantMappingError("chat request conversation and grant resolve to different device bindings.")
-        message_request_targets[request_id] = expected_binding
+        if sender_role not in {"owner", "recipient"}:
+            raise LegacyGrantMappingError("chat_message_requests has an invalid sender role.")
+        message_request_device_targets[request_id] = conversation_targets[conversation_id]
+        message_request_conversation_targets[request_id] = conversation_id
+
+    chat_message_conversation_targets: dict[str, str] = {}
+    for message in chat_message_rows.values():
+        message_id = _id(message, "id", "chat_messages")
+        conversation_id = _id(message, "conversation_id", "chat_messages")
+        sender_role = _id(message, "sender_role", "chat_messages")
+        request_id = message.get("message_request_id")
+        if conversation_id not in conversation_targets:
+            raise LegacyGrantMappingError("chat_messages references a missing conversation.")
+        if sender_role not in {"owner", "recipient"}:
+            raise LegacyGrantMappingError("chat_messages has an invalid sender role.")
+        if request_id is not None:
+            request_id = _id(message, "message_request_id", "chat_messages")
+            if request_id not in message_request_conversation_targets:
+                raise LegacyGrantMappingError("chat_messages references a missing message request.")
+            if message_request_conversation_targets[request_id] != conversation_id:
+                raise LegacyGrantMappingError("chat message and opening request belong to different conversations.")
+        chat_message_conversation_targets[message_id] = conversation_id
+
+    chat_report_conversation_targets: dict[str, str] = {}
+    for report in chat_report_rows.values():
+        report_id = _id(report, "id", "chat_reports")
+        conversation_id = _id(report, "conversation_id", "chat_reports")
+        message_id = report.get("message_id")
+        if conversation_id not in conversation_targets:
+            raise LegacyGrantMappingError("chat_reports references a missing conversation.")
+        if message_id is not None:
+            message_id = _id(report, "message_id", "chat_reports")
+            if message_id not in chat_message_conversation_targets:
+                raise LegacyGrantMappingError("chat_reports references a missing message.")
+            if chat_message_conversation_targets[message_id] != conversation_id:
+                raise LegacyGrantMappingError("chat report and message belong to different conversations.")
+        chat_report_conversation_targets[report_id] = conversation_id
 
     renewal_targets: dict[str, str] = {}
     for renewal in renewal_rows.values():
@@ -325,7 +362,10 @@ def build_legacy_grant_mapping_plan(
         conversation_device_targets=conversation_targets,
         moderation_device_targets=moderation_targets,
         renewal_document_targets=renewal_targets,
-        message_request_device_targets=message_request_targets,
+        message_request_device_targets=message_request_device_targets,
+        message_request_conversation_targets=message_request_conversation_targets,
+        chat_message_conversation_targets=chat_message_conversation_targets,
+        chat_report_conversation_targets=chat_report_conversation_targets,
         preserved_nonce_device_ids=tuple(sorted(nonce_devices)),
         access_event_targets=access_event_targets,
     )
