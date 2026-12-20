@@ -152,6 +152,56 @@ def _legacy_engine():
     return engine
 
 
+def _production_0005_engine():
+    """Model the 10-table production 0005_device_access_expiry catalog shape."""
+    engine = sa.create_engine("sqlite:///:memory:")
+    statements = (
+        "CREATE TABLE access_events (id VARCHAR(36) PRIMARY KEY)",
+        "CREATE TABLE activation_codes (id VARCHAR(36) PRIMARY KEY, document_id VARCHAR(36) NOT NULL, grant_id VARCHAR(36) NOT NULL)",
+        "CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)",
+        "CREATE TABLE auth_challenges (id VARCHAR(36) PRIMARY KEY, device_id VARCHAR(36) NOT NULL, document_id VARCHAR(36) NOT NULL, grant_id VARCHAR(36) NOT NULL)",
+        "CREATE TABLE device_bindings (id VARCHAR(36) PRIMARY KEY, document_id VARCHAR(36) NOT NULL, activation_code_id VARCHAR(36) NOT NULL, grant_id VARCHAR(36) NOT NULL, access_expires_at DATETIME NOT NULL)",
+        "CREATE TABLE documents (id VARCHAR(36) PRIMARY KEY, title VARCHAR(180) NOT NULL, recipient_label VARCHAR(120) NOT NULL, blob_key VARCHAR(255) NOT NULL)",
+        "CREATE TABLE owner_credentials (id VARCHAR(36) PRIMARY KEY)",
+        "CREATE TABLE owner_sessions (id VARCHAR(36) PRIMARY KEY, credential_id VARCHAR(36) NOT NULL)",
+        "CREATE TABLE recipient_grants (id VARCHAR(36) PRIMARY KEY, document_id VARCHAR(36) NOT NULL)",
+        "CREATE TABLE used_request_nonces (id VARCHAR(36) PRIMARY KEY, device_id VARCHAR(36) NOT NULL)",
+    )
+    with engine.begin() as connection:
+        for statement in statements:
+            connection.exec_driver_sql(statement)
+    return engine
+
+
+def test_production_0005_lineage_aborts_before_ddl_when_current_core_tables_are_absent():
+    engine = _production_0005_engine()
+    try:
+        inspector = sa.inspect(engine)
+        before_tables = set(inspector.get_table_names())
+        before_document_columns = {
+            column["name"] for column in inspector.get_columns("documents")
+        }
+
+        with pytest.raises(
+            RuntimeError,
+            match=(
+                "required core tables are absent: folders, chat_conversations, "
+                "chat_message_requests, chat_messages, chat_moderation_states, renewal_requests"
+            ),
+        ):
+            _run_bridge(engine)
+
+        inspector = sa.inspect(engine)
+        assert set(inspector.get_table_names()) == before_tables
+        assert {
+            column["name"] for column in inspector.get_columns("documents")
+        } == before_document_columns
+        assert not inspector.has_table("global_device_bans")
+        assert not inspector.has_table("storage_quota_locks")
+    finally:
+        engine.dispose()
+
+
 def test_legacy_lineage_is_reconciled_without_dropping_legacy_tables_or_owner():
     engine = _legacy_engine()
     _run_bridge(engine)
