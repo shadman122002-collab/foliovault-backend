@@ -46,7 +46,11 @@ class GrantDocumentAllocation:
 class LegacyGrantMappingPlan:
     allocations: tuple[GrantDocumentAllocation, ...]
     activation_code_targets: Mapping[str, str]
+    activation_code_consumed_targets: Mapping[str, bool]
+    activation_code_invalidated_targets: Mapping[str, bool]
     device_binding_targets: Mapping[str, str]
+    device_binding_revoked_targets: Mapping[str, bool]
+    device_binding_revoked_at_targets: Mapping[str, Any]
     challenge_targets: Mapping[str, str]
     conversation_device_targets: Mapping[str, str]
     moderation_device_targets: Mapping[str, str]
@@ -112,13 +116,17 @@ def _document_metadata(row: Mapping[str, Any]) -> tuple[str, str, int, int, str,
     return title, owner_note, file_size, page_count, digest.lower(), document_is_enabled, created_at
 
 
-def _is_revoked(row: Mapping[str, Any], table: str) -> bool:
-    value = row.get("is_revoked")
+def _boolean_flag(row: Mapping[str, Any], field: str, table: str) -> bool:
+    value = row.get(field)
     if isinstance(value, bool):
         return value
     if isinstance(value, int) and value in (0, 1):
         return bool(value)
-    raise LegacyGrantMappingError(f"{table}.is_revoked must be a boolean.")
+    raise LegacyGrantMappingError(f"{table}.{field} must be a boolean.")
+
+
+def _is_revoked(row: Mapping[str, Any], table: str) -> bool:
+    return _boolean_flag(row, "is_revoked", table)
 
 
 def reencrypt_legacy_document_envelope(
@@ -292,7 +300,18 @@ def build_legacy_grant_mapping_plan(
                 requires_reencryption=clone_required,
             ))
 
+    grant_revoked_by_id = {
+        grant_id: _is_revoked(grant, "recipient_grants")
+        for grant_id, grant in grant_rows.items()
+    }
+    grant_revoked_at_by_id = {
+        grant_id: grant.get("revoked_at")
+        for grant_id, grant in grant_rows.items()
+    }
+
     activation_targets: dict[str, str] = {}
+    activation_consumed_targets: dict[str, bool] = {}
+    activation_invalidated_targets: dict[str, bool] = {}
     for activation in activation_rows.values():
         activation_id = _id(activation, "id", "activation_codes")
         grant_id = _id(activation, "grant_id", "activation_codes")
@@ -302,10 +321,21 @@ def build_legacy_grant_mapping_plan(
         if activation.get("document_id") != source_document_id:
             raise LegacyGrantMappingError("activation_codes document/grant relationship is inconsistent.")
         activation_targets[activation_id] = grant_target[grant_id]
+        activation_consumed_targets[activation_id] = _boolean_flag(
+            activation, "is_consumed", "activation_codes"
+        )
+        source_invalidated = _boolean_flag(activation, "is_invalidated", "activation_codes")
+        # RecipientGrant no longer exists in the target schema. A revoked legacy
+        # grant must never turn into a usable target activation code.
+        activation_invalidated_targets[activation_id] = (
+            source_invalidated or grant_revoked_by_id[grant_id]
+        )
 
     bindings_by_grant: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
     binding_targets: dict[str, str] = {}
     binding_grants: dict[str, str] = {}
+    binding_revoked_targets: dict[str, bool] = {}
+    binding_revoked_at_targets: dict[str, Any] = {}
     for binding in binding_rows.values():
         binding_id = _id(binding, "id", "device_bindings")
         grant_id = _id(binding, "grant_id", "device_bindings")
@@ -320,9 +350,19 @@ def build_legacy_grant_mapping_plan(
         bindings_by_grant[grant_id].append(binding)
         binding_targets[binding_id] = grant_target[grant_id]
         binding_grants[binding_id] = grant_id
+        source_revoked = _is_revoked(binding, "device_bindings")
+        effective_revoked = source_revoked or grant_revoked_by_id[grant_id]
+        binding_revoked_targets[binding_id] = effective_revoked
+        source_revoked_at = binding.get("revoked_at")
+        if source_revoked_at is None and grant_revoked_by_id[grant_id]:
+            source_revoked_at = grant_revoked_at_by_id[grant_id]
+        binding_revoked_at_targets[binding_id] = source_revoked_at
 
     for grant_id, bindings in bindings_by_grant.items():
-        active = [binding for binding in bindings if not _is_revoked(binding, "device_bindings")]
+        active = [
+            binding for binding in bindings
+            if not binding_revoked_targets[_id(binding, "id", "device_bindings")]
+        ]
         if len(active) > 1:
             raise LegacyGrantMappingError("A legacy grant contains more than one active device binding.")
 
@@ -459,7 +499,11 @@ def build_legacy_grant_mapping_plan(
     return LegacyGrantMappingPlan(
         allocations=tuple(allocations),
         activation_code_targets=activation_targets,
+        activation_code_consumed_targets=activation_consumed_targets,
+        activation_code_invalidated_targets=activation_invalidated_targets,
         device_binding_targets=binding_targets,
+        device_binding_revoked_targets=binding_revoked_targets,
+        device_binding_revoked_at_targets=binding_revoked_at_targets,
         challenge_targets=challenge_targets,
         conversation_device_targets=conversation_targets,
         moderation_device_targets=moderation_targets,
