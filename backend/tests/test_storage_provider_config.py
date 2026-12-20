@@ -118,3 +118,87 @@ def test_object_storage_rejects_incomplete_credentials_before_client_creation(
         provider(_settings(**overrides))
 
     assert calls == []
+
+
+@pytest.mark.parametrize(
+    "provider",
+    [NeonObjectBlobStore, CloudflareR2BlobStore],
+    ids=["neon", "r2"],
+)
+@pytest.mark.parametrize("read_fails", [False, True], ids=["read-success", "read-error"])
+def test_s3_response_body_is_closed_after_success_or_read_error(
+    monkeypatch, provider, read_fails
+):
+    class FakeBody:
+        def __init__(self):
+            self.closed = False
+
+        def read(self):
+            if read_fails:
+                raise OSError("simulated interrupted object download")
+            return b"encrypted-payload"
+
+        def close(self):
+            self.closed = True
+
+    class FakeClient:
+        def __init__(self):
+            self.body = FakeBody()
+
+        def get_object(self, **request):
+            self.request = request
+            return {"Body": self.body}
+
+    client = FakeClient()
+    monkeypatch.setattr("app.storage.boto3.client", lambda *args, **kwargs: client)
+
+    store = provider(_settings())
+
+    if read_fails:
+        with pytest.raises(OSError, match="interrupted object download"):
+            store.get_encrypted_blob("documents/example.enc")
+    else:
+        assert store.get_encrypted_blob("documents/example.enc") == b"encrypted-payload"
+
+    assert client.request["Key"] == "documents/example.enc"
+    assert client.body.closed is True
+
+
+@pytest.mark.parametrize(
+    "provider",
+    [NeonObjectBlobStore, CloudflareR2BlobStore],
+    ids=["neon", "r2"],
+)
+def test_s3_write_and_delete_use_the_configured_private_bucket(monkeypatch, provider):
+    class FakeClient:
+        def __init__(self):
+            self.put_requests = []
+            self.delete_requests = []
+
+        def put_object(self, **request):
+            self.put_requests.append(request)
+
+        def delete_object(self, **request):
+            self.delete_requests.append(request)
+
+    client = FakeClient()
+    monkeypatch.setattr("app.storage.boto3.client", lambda *args, **kwargs: client)
+
+    settings = _settings()
+    store = provider(settings)
+    bucket = "uploads" if provider is NeonObjectBlobStore else "private-uploads"
+    blob_key = "documents/example.enc"
+    payload = b"ciphertext-only"
+
+    store.put_encrypted_blob(blob_key, payload)
+    store.delete_encrypted_blob(blob_key)
+
+    assert client.put_requests == [
+        {
+            "Bucket": bucket,
+            "Key": blob_key,
+            "Body": payload,
+            "ContentType": "application/octet-stream",
+        }
+    ]
+    assert client.delete_requests == [{"Bucket": bucket, "Key": blob_key}]
