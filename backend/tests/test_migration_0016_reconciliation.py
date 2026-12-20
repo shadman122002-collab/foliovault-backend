@@ -46,6 +46,7 @@ def _run_fingerprint_compatibility(connection) -> None:
 
 def _legacy_ddl():
     return (
+        "CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL PRIMARY KEY)",
         """CREATE TABLE owner_credentials (
             id VARCHAR(36) PRIMARY KEY, version INTEGER NOT NULL UNIQUE,
             password_hash TEXT NOT NULL, is_active BOOLEAN NOT NULL DEFAULT 1,
@@ -144,6 +145,9 @@ def _legacy_engine():
     with engine.begin() as connection:
         for statement in _legacy_ddl():
             connection.exec_driver_sql(statement)
+        connection.exec_driver_sql(
+            "INSERT INTO alembic_version(version_num) VALUES ('0015_capture_policy_state')"
+        )
         # This row is the only live application-data row in the known staging fixture.
         connection.exec_driver_sql(
             "INSERT INTO owner_credentials(id,version,password_hash,created_at) "
@@ -206,6 +210,22 @@ def test_legacy_lineage_is_reconciled_without_dropping_legacy_tables_or_owner():
     engine = _legacy_engine()
     _run_bridge(engine)
     inspector = sa.inspect(engine)
+
+    # Legacy 0015 may still have Alembic's default VARCHAR(32), but the
+    # current 0021 revision ID is longer and must be recordable after upgrade.
+    version_column = next(
+        item for item in inspector.get_columns("alembic_version")
+        if item["name"] == "version_num"
+    )
+    assert version_column["type"].length == 128
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text("UPDATE alembic_version SET version_num = :revision"),
+            {"revision": "0021_device_fingerprint_compatibility"},
+        )
+        assert connection.execute(
+            sa.text("SELECT version_num FROM alembic_version")
+        ).scalar_one() == "0021_device_fingerprint_compatibility"
 
     expected_tables = {
         "global_device_bans", "security_audit_events", "document_preparations",
@@ -398,6 +418,9 @@ def test_legacy_lineage_bridge_executes_on_postgresql():
                 )
                 connection.exec_driver_sql(postgres_statement)
             connection.exec_driver_sql(
+                "INSERT INTO alembic_version(version_num) VALUES ('0015_capture_policy_state')"
+            )
+            connection.exec_driver_sql(
                 "INSERT INTO owner_credentials(id,version,password_hash,created_at) "
                 "VALUES ('owner-1',1,'preserve-this-hash',CURRENT_TIMESTAMP)"
             )
@@ -409,6 +432,11 @@ def test_legacy_lineage_bridge_executes_on_postgresql():
             connection.commit()
 
             inspector = sa.inspect(connection)
+            version_column = next(
+                item for item in inspector.get_columns("alembic_version")
+                if item["name"] == "version_num"
+            )
+            assert version_column["type"].length == 128
             expected_tables = {
                 "global_device_bans", "security_audit_events", "document_preparations",
                 "prepared_pages", "prepared_page_cleanups", "chat_reports",
@@ -509,6 +537,18 @@ def test_legacy_lineage_bridge_executes_on_postgresql():
             # PostgreSQL compatibility path rather than only a fresh canonical chain.
             _run_fingerprint_compatibility(connection)
             connection.commit()
+            # Match Alembic's final version-stamp update for the 37-character ID.
+            connection.execute(
+                sa.text(
+                    "UPDATE alembic_version SET version_num = :revision "
+                    "WHERE version_num = '0015_capture_policy_state'"
+                ),
+                {"revision": "0021_device_fingerprint_compatibility"},
+            )
+            connection.commit()
+            assert connection.execute(
+                sa.text("SELECT version_num FROM alembic_version")
+            ).scalar_one() == "0021_device_fingerprint_compatibility"
             inspector = sa.inspect(connection)
             fingerprint_columns = {
                 ("device_bindings", "key_fingerprint"),

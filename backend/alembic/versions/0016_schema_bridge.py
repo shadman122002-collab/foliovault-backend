@@ -34,6 +34,33 @@ def _columns(table: str) -> dict[str, dict]:
     return {column["name"]: column for column in _inspector().get_columns(table)}
 
 
+def _widen_alembic_version() -> None:
+    """Make legacy 0015 databases able to store the longer current revision IDs."""
+    if not _has_table("alembic_version"):
+        return
+
+    version_column = _columns("alembic_version").get("version_num")
+    if version_column is None:
+        raise RuntimeError("alembic_version.version_num is missing")
+    version_type = version_column["type"]
+    if not isinstance(version_type, sa.String):
+        raise RuntimeError("alembic_version.version_num is not a string column")
+
+    current_length = version_type.length
+    if current_length is None or current_length >= 128:
+        return
+
+    # Use batch mode so the same forward-only bridge works on legacy SQLite
+    # fixtures and PostgreSQL staging without relying on an old 0003a ancestor.
+    with op.batch_alter_table("alembic_version") as batch:
+        batch.alter_column(
+            "version_num",
+            existing_type=version_type,
+            existing_nullable=version_column["nullable"],
+            type_=sa.String(length=128),
+        )
+
+
 def _add_column(table: str, column: sa.Column) -> None:
     if column.name not in _columns(table):
         op.add_column(table, column)
@@ -365,6 +392,11 @@ def upgrade() -> None:
     # case this compatibility revision must not block ordinary upgrades.
     if _is_legacy_lineage():
         _assert_empty_legacy_state()
+
+    # Some legacy 0015 databases did not execute the historical
+    # 0003a_version_width revision. Widen before later migrations record
+    # 0021_device_fingerprint_compatibility (which exceeds VARCHAR(32)).
+    _widen_alembic_version()
 
     # Bring current application fields into the legacy base tables.  Legacy
     # fields are retained rather than dropped so no old schema object is lost.
