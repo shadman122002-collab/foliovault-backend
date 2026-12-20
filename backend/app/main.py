@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings, validate_android_key_attestation_configuration, validate_owner_mfa_enrollment_bootstrap
+from app.turnstile import TurnstileVerificationUnavailable, validate_turnstile_configuration, verify_turnstile_token
 from app.activation_policy import document_recovery_fingerprint_or_raise
 from app.crypto import (
     build_challenge_signing_payload,
@@ -484,9 +485,35 @@ def validate_production_configuration(settings: Settings) -> None:
     get_blob_store(settings)
 
 
+
+def require_turnstile_or_raise(token: str | None, action: str, settings: Settings) -> None:
+    """Enforce server-verified Turnstile only when its explicit feature flag is enabled."""
+    if not settings.turnstile_enabled:
+        return
+    try:
+        accepted = verify_turnstile_token(token, action, settings)
+    except TurnstileVerificationUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "CHALLENGE_VERIFICATION_UNAVAILABLE",
+                "message": "The security challenge service is temporarily unavailable. Try again later.",
+            },
+        ) from exc
+    if not accepted:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "CHALLENGE_REQUIRED",
+                "message": "A valid security challenge is required.",
+            },
+        )
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     settings = get_settings()
+    validate_turnstile_configuration(settings)
     validate_production_configuration(settings)
     validate_android_key_attestation_configuration(settings)
     if settings.normalized_environment in {"development", "test"}:
@@ -1033,6 +1060,7 @@ def owner_login(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
+    require_turnstile_or_raise(body.turnstile_token, "owner_login", settings)
     cred = ensure_owner_bootstrap_if_empty(db, settings)
     if cred is None:
         raise HTTPException(
@@ -2602,6 +2630,7 @@ def create_activation_attestation_challenge(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
+    require_turnstile_or_raise(body.turnstile_token, "activation_challenge", settings)
     if not settings.android_key_attestation_required:
         return ActivationAttestationChallengeResponse(required=False)
 
@@ -3042,6 +3071,7 @@ def activate_device(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
+    require_turnstile_or_raise(body.turnstile_token, "recipient_activation", settings)
     code_hash = hash_activation_code(body.activation_code, settings.activation_pepper_bytes)
     activation_hint = db.scalar(select(ActivationCode).where(ActivationCode.code_hash == code_hash))
     if activation_hint is None:
