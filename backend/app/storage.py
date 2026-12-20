@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 import os
 from pathlib import Path
 import re
+from urllib.parse import urlsplit
 
 import boto3
 from botocore.config import Config as BotoConfig
@@ -15,6 +16,23 @@ _SAFE_KEY_RE = re.compile(r"^[A-Za-z0-9_./-]{1,200}$")
 # Object-store requests must not hold a worker indefinitely when a remote
 # S3-compatible endpoint stalls. Keep retries bounded and the connection pool
 # small; the PDF renderer itself is already single-worker and resource-bounded.
+def _validate_storage_endpoint(endpoint: str, environment: str, provider: str) -> None:
+    """Require TLS for production object-store endpoints before sending credentials."""
+    if environment.strip().lower() != "production":
+        return
+    parsed = urlsplit(endpoint)
+    if (
+        parsed.scheme.lower() != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        raise ValueError(
+            f"{provider} endpoint must use HTTPS and must not embed credentials in production."
+        )
+
+
+
 def _s3_client_config(*, path_style: bool = False) -> BotoConfig:
     options = {
         "signature_version": "s3v4",
@@ -137,6 +155,11 @@ class CloudflareR2BlobStore(EncryptedBlobStore):
         ]):
             raise ValueError("Cloudflare R2 credentials are incomplete.")
 
+        _validate_storage_endpoint(
+            settings.R2_ENDPOINT_URL,
+            getattr(settings, "ENV", "development"),
+            "Cloudflare R2",
+        )
         self.bucket = settings.R2_BUCKET_NAME
         self.client = boto3.client(
             "s3",
@@ -180,6 +203,11 @@ class NeonObjectBlobStore(EncryptedBlobStore):
                 "(expected AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and NEON_STORAGE_BUCKET)."
             )
 
+        _validate_storage_endpoint(
+            settings.AWS_ENDPOINT_URL_S3,
+            getattr(settings, "ENV", "development"),
+            "Neon Object Storage",
+        )
         self.bucket = settings.NEON_STORAGE_BUCKET
         self.client = boto3.client(
             "s3",
