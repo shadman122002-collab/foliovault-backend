@@ -6169,3 +6169,9 @@ An earlier note inferred a current Git credential failure from the staging API c
 - Therefore the failed builds used the pre-update source configuration and cannot prove the current GitHub integration is still broken. No deployment has occurred after the 13:38:50Z update, so the current linkage remains unverified rather than failed.
 - After Main Validation #713 passes, the next safe verification is a controlled manual deployment of foliovault-staging-api only. If its clone step still fails, then request owner reconnection of the shadman122009 GitHub integration. Production remains untouched.
 - foliovault-staging-test-api remains on feature/chat-ai-foundation; its branch correction requires a separate staging-only plan. Auto-deploy is off. PR preview generation remains off in render.yaml.
+## 20 December 2026 — staging Blueprint plan prepared, approval pending
+
+- Existing production Blueprint exs-dc5v8g97lnhs73dfi3og manages only foliovault-api from backend/render.yaml on main. It was not modified.
+- Created separate staging-only Blueprint exs-dcjtqpom7kps73ben2f0 from root render.yaml on work/folio-ui-source-completion-20261209 using existingResources=adopt and autoSync=false. Render planning succeeded as sync exe-dcjtqpom7kps73ben2qg.
+- Plan proposes staging-only updates: align foliovault-staging-test-api from feature/chat-ai-foundation to the authorized work branch; set /api/v1/health health checks on both staging services; normalize Dockerfile path to ./backend/Dockerfile and base directory to ./backend. No manual environment variables are required. PR preview generation and auto-deploy remain off.
+- The plan has not been approved or applied. No staging deployment, production change, secret mutation, or Neon mutation has occurred. Wait for Main Validation #713 and explicit owner approval before applying.
