@@ -47,6 +47,16 @@ class EncryptedBlobStore(ABC):
         raise NotImplementedError
 
 
+def _read_s3_object(client, bucket: str, blob_key: str) -> bytes:
+    response = client.get_object(Bucket=bucket, Key=blob_key)
+    body = response["Body"]
+    try:
+        return body.read()
+    finally:
+        # Always release the pooled HTTP connection, including partial-read errors.
+        body.close()
+
+
 def _s3_inventory(client, bucket: str, prefixes: tuple[str, ...]) -> dict[str, tuple[int, int]]:
     inventory: dict[str, tuple[int, int]] = {}
     for prefix in prefixes:
@@ -146,8 +156,7 @@ class CloudflareR2BlobStore(EncryptedBlobStore):
         )
 
     def get_encrypted_blob(self, blob_key: str) -> bytes:
-        obj = self.client.get_object(Bucket=self.bucket, Key=blob_key)
-        return obj["Body"].read()
+        return _read_s3_object(self.client, self.bucket, blob_key)
 
     def delete_encrypted_blob(self, blob_key: str) -> None:
         self.client.delete_object(Bucket=self.bucket, Key=blob_key)
