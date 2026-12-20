@@ -9,7 +9,7 @@ from botocore.config import Config as BotoConfig
 from app.config import Settings
 
 
-_SAFE_KEY_RE = re.compile(r"^[A-Za-z0-9_.\\-/]{1,200}$")
+_SAFE_KEY_RE = re.compile(r"^[A-Za-z0-9_./-]{1,200}$")
 
 
 # Object-store requests must not hold a worker indefinitely when a remote
