@@ -6055,3 +6055,51 @@ WS1 remains IN_PROGRESS / NOT COMPLETE. CI is now executing rather than failing 
 - Android diagnostics artifact `17320962616` was downloaded and inspected: XML totals **55 tests, 0 failures, 0 errors, 0 skipped**; `:app:lintDebug` reported **0 errors / 44 warnings**; Android-test Kotlin compilation and Debug APK assembly succeeded. The connected instrumentation steps were **SKIPPED** in this workflow, and `android-security-runtime` was also **SKIPPED**. Dedicated process-death and focused Key Attestation instrumentation passes remain the separately recorded runs #50513895050 and #50513895031 on source SHA `77c8398...`.
 - Debug APK artifact `17320882950` is ephemeral CI debug-signed only; not release-signed and not a user handoff.
 - This run verifies automated backend, migration, Docker smoke, Android unit/Robolectric, lint, Android-test compilation and debug build at head `550977c...`. It does **not** resolve Render/Neon staging, live Android-to-API/private-object-storage E2E, production legacy-grant mapping/rehearsal, production App ID/signer identity, physical TEE/StrongBox, managed bot challenge/provider approval, independent security assessment or release signing/acceptance. WS1 remains IN_PROGRESS; WS2–WS9 and UI remain unstarted/deferred. No live database/storage/service mutation, secret operation, deployment, PR merge or release action occurred.
+
+## 20 December 2026 — cross-workstream non-UI execution and storage hardening
+
+### Scope and phase order
+
+- User explicitly changed the execution order: progress on any WS1–WS9 non-UI task may proceed when dependencies permit; WS1 completion is not a prerequisite for independent WS2–WS9 work. Do not resume UI/design until all non-UI work is genuinely ready. The earlier handoff note that said to work only on WS1 is superseded.
+- Canonical GitHub repository/account remains `shadman122009/foliovault-backend`; active branch `work/folio-ui-source-completion-20261209`; PR #8 remains Open / Draft / Unmerged. `main` SHA remains `0a725c339863fe0894871da14d546380b64aba87`. No UI files were changed.
+
+### WS5 — source-level object-storage hardening
+
+- Added a shared S3 client configuration for Neon Object Storage and Cloudflare R2: S3 SigV4, bounded connect/read timeouts (5s/25s), standard retry cap (3 attempts), and four pooled connections. Neon uses path-style addressing.
+- Added a shared object-read helper. It closes the S3 response body in a `finally` block on both successful and failed reads, preventing a leaked streaming HTTP connection from reducing the worker's connection pool.
+- Production object-storage endpoints now fail closed unless they use HTTPS and contain no embedded username/password. Local/development remains configurable for local test endpoints.
+- Added tests for both providers' endpoint/region/bucket/SigV4/timeouts/retry/pool configuration, incomplete credentials (client must not be constructed), read-stream cleanup on success and error, write/delete bucket/key/content-type contract, and production HTTP/URL-embedded-credential rejection.
+- `SECURITY.md` now documents the transport controls and explicitly separates mock/provider tests from the required live application upload/read/delete acceptance.
+- Relevant source/test commits: `57d4b1f90b0e28d4f424106fe3803be6097188f2`, `105e4205ed790da97de471784d727126d78c5db1`, `fa74a376616de0a6302bae405946a7f77ab59fe6`, `738483900809f99cf47ff74801bf52bdfd5ebf5a`, `bb739640f16fb735cfb4e8de3135d4977dfa27c5`, `6f324bb29132e42d4ee0a8dc5011ff04314d9a9d`, `0ba5608dce118456edf29c87668c525c5de2b4fa`.
+
+### Exact-head CI and defect correction
+
+- Prior Main Validation #673 / run `50515824373` passed on head `550977c85fded9dfb84bd17d9d9a96c5cd29212c`, but predates these storage source changes. It is not used as evidence for this newer code.
+- Main Validation #682 / run `50606003793`, source `6f324bb29132e42d4ee0a8dc5011ff04314d9a9d`, exposed two failures in the newly added Neon response-body-close tests. SQLite reported 325 passed / 8 skipped / 2 failed; PostgreSQL reported 333 passed / 2 failed. The failing assertions revealed that NeonObjectBlobStore still used its old inline `Body.read()` implementation while R2 used the shared cleanup helper.
+- Corrected NeonObjectBlobStore.get_encrypted_blob to use the same shared read helper in commit `0ba5608dce118456edf29c87668c525c5de2b4fa`.
+- Main Validation #683 / run `50606248861` is the corrected follow-up on that source SHA. At the latest check, PostgreSQL completed SUCCESS with 335 passed / 2 warnings. SQLite was still in its production Docker build/boot stage; Android lint/Robolectric/debug APK was still in progress; `android-security-runtime` was skipped. This checkpoint is deliberately not a full CI PASS until the non-skipped jobs complete.
+
+### Read-only runtime inventory and reconciliation
+
+- Neon production project `cool-mouse-92330544`, branch `br-mute-moon-bd1hilky`: object storage enabled, path-style S3 endpoint, region us-east-2, private bucket `uploads`. Read-only Alembic stamp is `0005_device_access_expiry` (legacy revision absent from the current migration graph).
+- Neon staging project `calm-wind-67639945`, default branch `br-quiet-wave-bdrn6bir`: object storage enabled, private bucket `uploads`, region us-east-2. The default branch is archived and Alembic stamp is `0015_capture_policy_state`. A separate restore-rehearsal branch exists but no migration was run there in this session.
+- Read-only production aggregate counts: 6 documents, 9 recipient grants, 8 activation codes, 6 device bindings, 8 auth challenges, 47 used-request nonces and 37 access events.
+- Read-only production object inventory: 14 objects under `documents/`; all six current Document.blob_key references match exact storage keys, zero current documents have missing blobs, and eight objects (5,020 bytes aggregate) are not referenced by the current Document rows. These eight objects were not presumed disposable; no names or content were exposed, and none were read, written or deleted.
+- Staging bucket prefixes `documents/`, `prepared-pages/` and `healthchecks/` were empty at inspection. Bucket existence and mocked S3 tests do not establish app-issued live E2E.
+- Render staging services still target `shadman122008/foliovault-backend` / `feature/chat-ai-foundation`, with manual deploy/autoDeploy off, PR previews disabled and blank health-check paths. Render production still targets the old repo / `feature/multi-recipient-grants`, with autoDeploy off. Canonical repo is `shadman122009/foliovault-backend`. Linked Render environment-group values were not exposed; no secret values were read.
+- Production migration lineage is not safe for a blind `alembic upgrade head`: live stamp `0005_device_access_expiry` is not in the current graph, which has a different 0005 revision. Current migration 0016 intentionally refuses populated legacy identity tables before DDL. No live schema or data writes were performed.
+
+### Current WS2–WS9 disposition
+
+- WS2 (Render staging/API alignment): BLOCKED by old repository/branch, disabled preview/deploy settings, and archived staging Neon default branch. No deployment/config change was made.
+- WS3 (migration pipeline): BLOCKED by different live production and staging revision lineage. Existing migration guard remains intact. No live SQL/DDL executed.
+- WS4 (legacy RecipientGrant identity reconciliation): design only; implementation/rehearsal not complete. Production has nine grant rows across six documents, while current ORM does not model RecipientGrant. Eight unreferenced storage objects remain preserved for reconciliation. No data migration or object mutation performed.
+- WS5 (private storage): source hardening and mocked provider coverage added; live application E2E remains unverified and corrected current-head CI still needs terminal completion.
+- WS6 (production app ID and release signing): blocked on owner-approved applicationId, signer digest and user-controlled signing-key custody.
+- WS7 (physical TEE/StrongBox): emulator tests are not physical-hardware proof; an actual handset validation remains required.
+- WS8 (managed anti-bot/challenge): research only; no provider decision, account linkage or configuration was made.
+- WS9 (independent assessment): not started; requires an external assessor, written authorization/rules of engagement, in-scope staging target, accounts/test window and remediation/retest.
+
+### Change safety
+
+- No production/staging SQL write or migration, Neon branch mutation, Render setting/environment/secret change, deployment, object-store write/read/delete, signing-key operation, PR merge, `main` change or UI edit occurred in this execution.
