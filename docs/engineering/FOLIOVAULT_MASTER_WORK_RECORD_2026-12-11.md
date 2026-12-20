@@ -6193,3 +6193,11 @@ An earlier note inferred a current Git credential failure from the staging API c
 - PostgreSQL 18 backend job completed SUCCESS: **399 passed / 2 warnings**. Fresh Alembic PostgreSQL chain to `0021_device_fingerprint_compatibility` succeeded. The tests include the corrected legacy chat identity mapping and a new isolated production-0005 migration guard test.
 - At checkpoint, SQLite/backend tests and the SQLite migration chain had completed, production Docker startup/API health was still in progress, Android standard lint/Robolectric/debug APK lane remained in progress, and `android-security-runtime` was skipped. Do not call full CI green until every required job is terminal and artifacts are checked.
 - No staging or production deployment, database migration, DDL, object write/delete, secret change, or PR merge occurred.
+## 20 December 2026 — Main Validation #716 backend/Docker verified checkpoint
+
+- Exact source/test SHA `e77dc25f5a52b6a78d78587330bc170df86ed0f8`; Main Validation #716 / run `50634602250`.
+- SQLite backend suite: **391 passed / 8 skipped / 2 warnings**. Fresh SQLite migration chain through `0021_device_fingerprint_compatibility` passed.
+- PostgreSQL 18 backend suite: **399 passed / 2 warnings**. Fresh PostgreSQL migration chain through `0021_device_fingerprint_compatibility` passed.
+- Production Docker image startup, Alembic startup and API health check passed with HTTP 200.
+- Android lint/Robolectric/debug APK standard lane remained in progress at last poll; android-security-runtime was skipped. Do not mark exact-head full CI complete until the Android job is terminal and artifacts are inspected.
+- These backend results include the corrected legacy RecipientGrant chat-identity planner tests and the production-0005 schema guard regression. No live database/object operation, staging deployment, production deployment or merge occurred.
