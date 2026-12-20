@@ -69,6 +69,9 @@ def test_mapping_splits_multi_recipient_document_without_sharing_object_key():
     assert bob.target_blob_key == f"documents/{bob.target_document_id}.enc"
     assert bob.target_blob_key != alice.target_blob_key
     assert bob.requires_reencryption is True
+    assert bob.grant_is_revoked is False
+    assert bob.grant_revoked_at is None
+    assert bob.grant_created_at == "2026-01-01T00:00:00Z"
 
     assert plan.activation_code_targets == {
         "code-alice": "doc-1",
@@ -165,6 +168,7 @@ def test_chat_conversation_without_any_binding_aborts():
     data["device_bindings"] = [row for row in data["device_bindings"] if row["grant_id"] != "grant-bob"]
     data["activation_codes"] = [row for row in data["activation_codes"] if row["grant_id"] != "grant-bob"]
     data["auth_challenges"] = [row for row in data["auth_challenges"] if row["grant_id"] != "grant-bob"]
+    data["used_request_nonces"] = [row for row in data["used_request_nonces"] if row["device_id"] != "device-bob"]
     with pytest.raises(LegacyGrantMappingError, match="exactly one historical device binding"):
         _plan(data)
 
