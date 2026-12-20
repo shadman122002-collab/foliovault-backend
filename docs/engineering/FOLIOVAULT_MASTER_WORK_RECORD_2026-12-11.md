@@ -6211,3 +6211,20 @@ An earlier note inferred a current Git credential failure from the staging API c
 - The earlier text stating #716 Android was still running is now superseded by these terminal job records. The #718 run is the latest successful standard CI at the current PR branch head.
 - PR #8 remains Open / Draft / Unmerged; `main` was not changed. No Render/Neon mutation, live DDL/DML, staging or production deployment, secret change, storage-object mutation, release-key action or merge occurred.
 - Continue the authorised non-UI WS1–WS9 work. UI/design remains deferred. Remaining high-risk integration gates include Render staging source/health verification, staging migration rehearsal and approval, separate production legacy `0005_device_access_expiry` bridge and RecipientGrant data mapping, app-issued private storage E2E, production identity/signing, physical handset TEE/StrongBox, Turnstile live provider/client approval, and independent security review/retest.
+
+
+## 20 December 2026 — Render/Neon read-only update for WS1
+
+### Render
+- foliovault-staging-api now points to the canonical private repository and authorized work branch; service metadata updated at 13:38:50Z. No deployment has happened after the correction. The two failed attempts at 13:33:26Z and 13:33:39Z were pre-correction. Current Git clone/build/health are therefore UNVERIFIED, not proven failed.
+- foliovault-staging-test-api remains on feature/chat-ai-foundation. Production foliovault-api remains on feature/multi-recipient-grants. The staging-only Blueprint exs-dcjtqpom7kps73ben2f0 uses render.yaml on the authorized branch, autoSync false and status created; first sync is not approved. No Render configuration or deployment changed.
+- Direct service env-key lists do not show OWNER_MFA_ENROLLMENT_SECRET. The list excludes linked environment groups, so presence in a group is unknown; no secret values were retrieved.
+
+### Neon
+- Staging branch br-quiet-wave-bdrn6bir is READY, PostgreSQL 18, stamp 0015_capture_policy_state; one Owner credential and zero documents, grants, activation codes, bindings, challenges and used nonces. Restore branch br-lucky-unit-bdooi73f is READY and non-primary.
+- Production branch br-mute-moon-bd1hilky is READY, PostgreSQL 18, stamp 0005_device_access_expiry. Only ten public tables exist. Current counts: 6 documents, 9 recipient grants, 8 activation codes, 6 device bindings, 8 auth challenges, 47 used nonces and one Owner credential. The current staging 0016 bridge requires folders/chat/renewal tables absent in production, so production requires a distinct migration bridge. Object storage is enabled on both branches in us-east-2, path-style. No DDL/DML or object operation occurred.
+- Fresh CI migrations through 0021 validate clean CI databases only; they do not prove live Neon branches are migrated.
+
+### Owner-controlled next step
+- Review/approve only the staging Blueprint sync at https://dashboard.render.com/blueprint/exs-dcjtqpom7kps73ben2f0/sync/exe-dcjtqpom7kps73ben2qg and verify OWNER_MFA_ENROLLMENT_SECRET is present in the staging service or linked environment group without disclosing its value. After approval, verify the post-update build, health endpoint and Android/API/private-storage roundtrip. Production stays untouched.
+- Continue WS1 only until its acceptance gates are closed, per the persistent execution protocol. No PR merge, main update, Render sync/deploy, Neon migration, secret change, release-signing action or object mutation occurred in this check.
