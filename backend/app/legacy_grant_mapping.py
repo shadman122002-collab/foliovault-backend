@@ -362,10 +362,11 @@ def build_legacy_grant_mapping_plan(
     renewal_targets: dict[str, str] = {}
     for renewal in renewal_rows.values():
         renewal_id = _id(renewal, "id", "renewal_requests")
-        grant_id = _id(renewal, "grant_id", "renewal_requests")
+        document_id = _id(renewal, "document_id", "renewal_requests")
         device_id = _id(renewal, "device_id", "renewal_requests")
-        if grant_id not in grant_target or binding_grants.get(device_id) != grant_id:
-            raise LegacyGrantMappingError("renewal_requests device/grant relationship is inconsistent.")
+        grant_id = binding_grants.get(device_id)
+        if grant_id is None or document_id != source_document_for_grant[grant_id]:
+            raise LegacyGrantMappingError("renewal_requests device/document relationship is inconsistent.")
         renewal_targets[renewal_id] = grant_target[grant_id]
 
     access_event_targets: dict[str, str | None] = {}
