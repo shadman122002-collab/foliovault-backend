@@ -202,3 +202,46 @@ def test_s3_write_and_delete_use_the_configured_private_bucket(monkeypatch, prov
         }
     ]
     assert client.delete_requests == [{"Bucket": bucket, "Key": blob_key}]
+
+
+@pytest.mark.parametrize(
+    ("provider", "endpoint_setting", "endpoint"),
+    [
+        (
+            NeonObjectBlobStore,
+            "AWS_ENDPOINT_URL_S3",
+            "http://object-storage.example",
+        ),
+        (
+            NeonObjectBlobStore,
+            "AWS_ENDPOINT_URL_S3",
+            "https://access:secret@object-storage.example",
+        ),
+        (
+            CloudflareR2BlobStore,
+            "R2_ENDPOINT_URL",
+            "http://account.r2.example",
+        ),
+        (
+            CloudflareR2BlobStore,
+            "R2_ENDPOINT_URL",
+            "https://access:secret@account.r2.example",
+        ),
+    ],
+    ids=["neon-http", "neon-embedded-credentials", "r2-http", "r2-embedded-credentials"],
+)
+def test_production_object_storage_requires_https_without_embedded_credentials(
+    monkeypatch, provider, endpoint_setting, endpoint
+):
+    calls = []
+
+    def forbidden_client(*args, **kwargs):
+        calls.append((args, kwargs))
+        raise AssertionError("The S3 client must not receive an insecure endpoint.")
+
+    monkeypatch.setattr("app.storage.boto3.client", forbidden_client)
+
+    with pytest.raises(ValueError, match="must use HTTPS"):
+        provider(_settings(ENV="production", **{endpoint_setting: endpoint}))
+
+    assert calls == []
