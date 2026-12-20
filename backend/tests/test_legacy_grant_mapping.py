@@ -3,7 +3,12 @@ from uuid import NAMESPACE_URL, uuid5
 
 import pytest
 
-from app.legacy_grant_mapping import LegacyGrantMappingError, build_legacy_grant_mapping_plan
+from app.crypto import decrypt_pdf_envelope, encrypt_pdf_envelope
+from app.legacy_grant_mapping import (
+    LegacyGrantMappingError,
+    build_legacy_grant_mapping_plan,
+    reencrypt_legacy_document_envelope,
+)
 
 
 def _fixture():
@@ -282,3 +287,75 @@ def test_renewal_request_must_match_its_device_binding_document():
     data["renewal_requests"][0]["document_id"] = "another-document"
     with pytest.raises(LegacyGrantMappingError, match="renewal_requests device/document relationship"):
         _plan(data)
+
+
+def test_reencrypt_clone_binds_new_envelope_to_target_document_id():
+    plaintext = b"%PDF-1.7\nFolioVault migration fixture\n"
+    master_key = b"\x19" * 32
+    source = encrypt_pdf_envelope(plaintext, master_key, "legacy-document")
+    target = reencrypt_legacy_document_envelope(
+        ciphertext=source.ciphertext,
+        wrapped_dek_b64=source.wrapped_dek_b64,
+        dek_nonce_b64=source.dek_nonce_b64,
+        pdf_nonce_b64=source.pdf_nonce_b64,
+        master_key=master_key,
+        source_document_id="legacy-document",
+        target_document_id="cloned-document",
+        expected_plaintext_sha256=source.plaintext_sha256,
+    )
+
+    assert target.ciphertext != source.ciphertext
+    assert target.wrapped_dek_b64 != source.wrapped_dek_b64
+    assert target.plaintext_sha256 == source.plaintext_sha256
+    assert decrypt_pdf_envelope(
+        target.ciphertext,
+        target.wrapped_dek_b64,
+        target.dek_nonce_b64,
+        target.pdf_nonce_b64,
+        master_key,
+        "cloned-document",
+    ) == plaintext
+    with pytest.raises(ValueError, match="integrity check failed"):
+        decrypt_pdf_envelope(
+            target.ciphertext,
+            target.wrapped_dek_b64,
+            target.dek_nonce_b64,
+            target.pdf_nonce_b64,
+            master_key,
+            "legacy-document",
+        )
+
+
+def test_reencrypt_clone_rejects_source_hash_mismatch():
+    plaintext = b"%PDF-1.7\nFolioVault hash fixture\n"
+    master_key = b"\x27" * 32
+    source = encrypt_pdf_envelope(plaintext, master_key, "legacy-document")
+    with pytest.raises(LegacyGrantMappingError, match="hash does not match"):
+        reencrypt_legacy_document_envelope(
+            ciphertext=source.ciphertext,
+            wrapped_dek_b64=source.wrapped_dek_b64,
+            dek_nonce_b64=source.dek_nonce_b64,
+            pdf_nonce_b64=source.pdf_nonce_b64,
+            master_key=master_key,
+            source_document_id="legacy-document",
+            target_document_id="cloned-document",
+            expected_plaintext_sha256="0" * 64,
+        )
+
+
+def test_reencrypt_clone_rejects_unauthenticated_source_ciphertext():
+    plaintext = b"%PDF-1.7\nFolioVault tamper fixture\n"
+    master_key = b"\x35" * 32
+    source = encrypt_pdf_envelope(plaintext, master_key, "legacy-document")
+    damaged = source.ciphertext[:-1] + bytes([source.ciphertext[-1] ^ 1])
+    with pytest.raises(LegacyGrantMappingError, match="authenticated decryption"):
+        reencrypt_legacy_document_envelope(
+            ciphertext=damaged,
+            wrapped_dek_b64=source.wrapped_dek_b64,
+            dek_nonce_b64=source.dek_nonce_b64,
+            pdf_nonce_b64=source.pdf_nonce_b64,
+            master_key=master_key,
+            source_document_id="legacy-document",
+            target_document_id="cloned-document",
+            expected_plaintext_sha256=source.plaintext_sha256,
+        )
