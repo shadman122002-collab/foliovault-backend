@@ -17,16 +17,16 @@ def _fixture():
             {"id": "doc-1", "title": "Contract.pdf", "recipient_label": "Alice", "owner_note": "For review", "blob_key": "documents/doc-1.enc", "file_size_bytes": 2048, "page_count": 3, "plaintext_sha256": "a" * 64, "is_enabled": True, "created_at": "2026-01-01T00:00:00Z"}
         ],
         "recipient_grants": [
-            {"id": "grant-bob", "document_id": "doc-1", "recipient_label": "Bob", "is_revoked": False, "created_at": "2026-01-01T00:00:00Z"},
-            {"id": "grant-alice", "document_id": "doc-1", "recipient_label": "Alice", "is_revoked": False, "created_at": "2026-02-01T00:00:00Z"},
+            {"id": "grant-bob", "document_id": "doc-1", "recipient_label": "Bob", "is_revoked": False, "revoked_at": None, "created_at": "2026-01-01T00:00:00Z"},
+            {"id": "grant-alice", "document_id": "doc-1", "recipient_label": "Alice", "is_revoked": False, "revoked_at": None, "created_at": "2026-02-01T00:00:00Z"},
         ],
         "activation_codes": [
-            {"id": "code-alice", "document_id": "doc-1", "grant_id": "grant-alice"},
-            {"id": "code-bob", "document_id": "doc-1", "grant_id": "grant-bob"},
+            {"id": "code-alice", "document_id": "doc-1", "grant_id": "grant-alice", "is_consumed": True, "is_invalidated": False},
+            {"id": "code-bob", "document_id": "doc-1", "grant_id": "grant-bob", "is_consumed": False, "is_invalidated": False},
         ],
         "device_bindings": [
-            {"id": "device-alice", "document_id": "doc-1", "grant_id": "grant-alice", "activation_code_id": "code-alice", "is_revoked": False},
-            {"id": "device-bob", "document_id": "doc-1", "grant_id": "grant-bob", "activation_code_id": "code-bob", "is_revoked": False},
+            {"id": "device-alice", "document_id": "doc-1", "grant_id": "grant-alice", "activation_code_id": "code-alice", "is_revoked": False, "revoked_at": None},
+            {"id": "device-bob", "document_id": "doc-1", "grant_id": "grant-bob", "activation_code_id": "code-bob", "is_revoked": False, "revoked_at": None},
         ],
         "auth_challenges": [
             {"id": "challenge-alice", "document_id": "doc-1", "grant_id": "grant-alice", "device_id": "device-alice"},
@@ -96,9 +96,25 @@ def test_mapping_splits_multi_recipient_document_without_sharing_object_key():
         "code-alice": "doc-1",
         "code-bob": bob.target_document_id,
     }
+    assert plan.activation_code_consumed_targets == {
+        "code-alice": True,
+        "code-bob": False,
+    }
+    assert plan.activation_code_invalidated_targets == {
+        "code-alice": False,
+        "code-bob": False,
+    }
     assert plan.device_binding_targets == {
         "device-alice": "doc-1",
         "device-bob": bob.target_document_id,
+    }
+    assert plan.device_binding_revoked_targets == {
+        "device-alice": False,
+        "device-bob": False,
+    }
+    assert plan.device_binding_revoked_at_targets == {
+        "device-alice": None,
+        "device-bob": None,
     }
     assert plan.challenge_targets == {
         "challenge-alice": "doc-1",
@@ -366,3 +382,51 @@ def test_deterministic_target_document_id_collision_aborts():
     generated_id = str(uuid5(NAMESPACE_URL, "foliovault:legacy-grant:doc-1:grant-bob"))
     with pytest.raises(LegacyGrantMappingError, match="target document ID collides"):
         _plan(data, existing_document_ids=[generated_id])
+
+
+
+def test_revoked_grant_forces_activation_invalidation_and_binding_revocation():
+    data = _fixture()
+    revoked_at = "2026-03-20T12:30:00+00:00"
+    next(row for row in data["recipient_grants"] if row["id"] == "grant-bob").update(
+        is_revoked=True, revoked_at=revoked_at
+    )
+    # Source activation/binding rows still look active. The plan must not
+    # silently restore access after the legacy RecipientGrant is removed.
+    next(row for row in data["activation_codes"] if row["id"] == "code-bob").update(
+        is_consumed=False, is_invalidated=False
+    )
+    next(row for row in data["device_bindings"] if row["id"] == "device-bob").update(
+        is_revoked=False, revoked_at=None
+    )
+
+    plan = _plan(data)
+
+    assert plan.activation_code_consumed_targets["code-bob"] is False
+    assert plan.activation_code_invalidated_targets["code-bob"] is True
+    assert plan.device_binding_revoked_targets["device-bob"] is True
+    assert plan.device_binding_revoked_at_targets["device-bob"] == revoked_at
+    assert plan.activation_code_invalidated_targets["code-alice"] is False
+    assert plan.device_binding_revoked_targets["device-alice"] is False
+
+
+@pytest.mark.parametrize(
+    ("table", "field", "value"),
+    [
+        ("activation_codes", "is_consumed", "false"),
+        ("activation_codes", "is_invalidated", None),
+        ("device_bindings", "is_revoked", "no"),
+        ("recipient_grants", "is_revoked", None),
+    ],
+)
+def test_non_boolean_authorization_state_aborts_mapping(table, field, value):
+    data = _fixture()
+    row_id = {
+        "activation_codes": "code-bob",
+        "device_bindings": "device-bob",
+        "recipient_grants": "grant-bob",
+    }[table]
+    row = next(item for item in data[table] if item["id"] == row_id)
+    row[field] = value
+    with pytest.raises(LegacyGrantMappingError, match="must be a boolean"):
+        _plan(data)
