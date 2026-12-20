@@ -247,6 +247,15 @@ def test_access_event_without_unique_recipient_attribution_aborts():
         _plan(data)
 
 
+def test_access_event_with_unknown_device_does_not_fall_back_to_recipient_label():
+    data = _fixture()
+    data["access_events"].append(
+        {"id": "event-missing-device", "document_id": "doc-1", "device_id": "deleted-device", "recipient_label": "Alice"}
+    )
+    with pytest.raises(LegacyGrantMappingError, match="references a missing device binding"):
+        _plan(data)
+
+
 def test_nonce_must_reference_a_preserved_device_binding():
     data = _fixture()
     data["used_request_nonces"].append({"id": "nonce-orphan", "device_id": "missing-device"})
