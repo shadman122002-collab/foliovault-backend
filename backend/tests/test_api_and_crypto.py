@@ -4795,4 +4795,82 @@ def test_owner_auth_body_limits_apply_before_json_parsing():
         assert oversized.json()["detail"]["code"] == "OWNER_AUTH_REQUEST_TOO_LARGE"
         assert "no-store" in oversized.headers["cache-control"].lower()
 
+@pytest.mark.parametrize(
+    ("path", "payload", "expected_action"),
+    [
+        (
+            "/api/v1/owner/auth/login",
+            {
+                "passphrase": "Correct-Horse-Battery-Staple-2026!",
+                "turnstile_token": "synthetic-token",
+            },
+            "owner_login",
+        ),
+        (
+            "/api/v1/activate/challenge",
+            {
+                "activation_code": "ABCDEFGH1234",
+                "turnstile_token": "synthetic-token",
+            },
+            "activation_challenge",
+        ),
+        (
+            "/api/v1/activate",
+            {
+                "activation_code": "ABCDEFGH1234",
+                "public_key_spki_b64": "A" * 48,
+                "device_label": "Test Device",
+                "turnstile_token": "synthetic-token",
+            },
+            "recipient_activation",
+        ),
+    ],
+    ids=["owner-login", "activation-challenge", "recipient-activation"],
+)
+def test_enabled_turnstile_blocks_entry_routes_before_business_logic(
+    monkeypatch, path, payload, expected_action
+):
+    monkeypatch.setenv("TURNSTILE_ENABLED", "true")
+    monkeypatch.setenv("TURNSTILE_SECRET_KEY", "test-turnstile-secret-not-for-production")
+    monkeypatch.setenv("TURNSTILE_EXPECTED_HOSTNAME", "api.example.com")
+    get_settings.cache_clear()
+    calls = []
 
+    def reject_token(token, action, settings):
+        calls.append((token, action, settings.turnstile_enabled))
+        return False
+
+    monkeypatch.setattr(main_module, "verify_turnstile_token", reject_token)
+
+    with TestClient(app) as client:
+        response = client.post(path, json=payload)
+
+    assert response.status_code == 403
+    assert response.json()["detail"]["code"] == "CHALLENGE_REQUIRED"
+    assert calls == [("synthetic-token", expected_action, True)]
+
+
+def test_enabled_turnstile_provider_outage_returns_service_unavailable(monkeypatch):
+    from app.turnstile import TurnstileVerificationUnavailable
+
+    monkeypatch.setenv("TURNSTILE_ENABLED", "true")
+    monkeypatch.setenv("TURNSTILE_SECRET_KEY", "test-turnstile-secret-not-for-production")
+    monkeypatch.setenv("TURNSTILE_EXPECTED_HOSTNAME", "api.example.com")
+    get_settings.cache_clear()
+
+    def unavailable(_token, _action, _settings):
+        raise TurnstileVerificationUnavailable("simulated provider outage")
+
+    monkeypatch.setattr(main_module, "verify_turnstile_token", unavailable)
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/owner/auth/login",
+            json={
+                "passphrase": "Correct-Horse-Battery-Staple-2026!",
+                "turnstile_token": "synthetic-token",
+            },
+        )
+
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "CHALLENGE_VERIFICATION_UNAVAILABLE"
