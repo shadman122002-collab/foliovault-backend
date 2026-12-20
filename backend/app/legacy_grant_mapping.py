@@ -8,9 +8,13 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+import hashlib
+import hmac
 import re
 from typing import Any, Iterable, Mapping
 from uuid import NAMESPACE_URL, uuid5
+
+from app.crypto import EncryptedEnvelope, decrypt_pdf_envelope, encrypt_pdf_envelope
 
 
 class LegacyGrantMappingError(ValueError):
@@ -115,6 +119,51 @@ def _is_revoked(row: Mapping[str, Any], table: str) -> bool:
     if isinstance(value, int) and value in (0, 1):
         return bool(value)
     raise LegacyGrantMappingError(f"{table}.is_revoked must be a boolean.")
+
+
+def reencrypt_legacy_document_envelope(
+    *,
+    ciphertext: bytes,
+    wrapped_dek_b64: str,
+    dek_nonce_b64: str,
+    pdf_nonce_b64: str,
+    master_key: bytes,
+    source_document_id: str,
+    target_document_id: str,
+    expected_plaintext_sha256: str,
+) -> EncryptedEnvelope:
+    """Re-encrypt one existing PDF envelope for a new document-ID AAD context.
+
+    This pure helper performs no object-store or database I/O. The caller must
+    supply the exact source envelope and run the conversion in a bounded,
+    isolated worker. Plaintext exists in process memory during conversion.
+    """
+    if not source_document_id or not target_document_id:
+        raise LegacyGrantMappingError("Source and target document IDs are required.")
+    if source_document_id == target_document_id:
+        raise LegacyGrantMappingError("Re-encryption is only for a distinct target document ID.")
+    if re.fullmatch(r"[0-9a-fA-F]{64}", expected_plaintext_sha256 or "") is None:
+        raise LegacyGrantMappingError("Expected plaintext SHA-256 must be a 64-character digest.")
+    try:
+        plaintext = decrypt_pdf_envelope(
+            ciphertext=ciphertext,
+            wrapped_dek_b64=wrapped_dek_b64,
+            dek_nonce_b64=dek_nonce_b64,
+            pdf_nonce_b64=pdf_nonce_b64,
+            master_key=master_key,
+            document_id=source_document_id,
+        )
+    except (ValueError, TypeError) as exc:
+        raise LegacyGrantMappingError("Source PDF envelope failed authenticated decryption.") from exc
+
+    actual_digest = hashlib.sha256(plaintext).hexdigest()
+    if not hmac.compare_digest(actual_digest, expected_plaintext_sha256.lower()):
+        raise LegacyGrantMappingError("Source PDF plaintext hash does not match the legacy document record.")
+
+    target_envelope = encrypt_pdf_envelope(plaintext, master_key, target_document_id)
+    if not hmac.compare_digest(target_envelope.plaintext_sha256, actual_digest):
+        raise LegacyGrantMappingError("Re-encrypted PDF envelope hash does not match the source plaintext.")
+    return target_envelope
 
 
 def build_legacy_grant_mapping_plan(
