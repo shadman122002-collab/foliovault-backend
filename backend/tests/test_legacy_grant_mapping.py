@@ -359,3 +359,10 @@ def test_reencrypt_clone_rejects_unauthenticated_source_ciphertext():
             target_document_id="cloned-document",
             expected_plaintext_sha256=source.plaintext_sha256,
         )
+
+
+def test_deterministic_target_document_id_collision_aborts():
+    data = _fixture()
+    generated_id = str(uuid5(NAMESPACE_URL, "foliovault:legacy-grant:doc-1:grant-bob"))
+    with pytest.raises(LegacyGrantMappingError, match="target document ID collides"):
+        _plan(data, existing_document_ids=[generated_id])
