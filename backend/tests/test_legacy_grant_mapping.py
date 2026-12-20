@@ -7,6 +7,7 @@ from app.crypto import decrypt_pdf_envelope, encrypt_pdf_envelope
 from app.legacy_grant_mapping import (
     LegacyGrantMappingError,
     build_legacy_grant_mapping_plan,
+    build_legacy_grant_storage_preflight,
     reencrypt_legacy_document_envelope,
 )
 
@@ -452,3 +453,108 @@ def test_non_boolean_authorization_state_aborts_mapping(table, field, value):
     row[field] = value
     with pytest.raises(LegacyGrantMappingError, match="must be a boolean"):
         _plan(data)
+
+def test_storage_preflight_accounts_for_each_clone_and_reserved_headroom():
+    plan = _plan(_fixture())
+    result = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={"documents/doc-1.enc": 2048 + 16},
+        current_managed_bytes=10_000,
+        reserved_headroom_bytes=1_000,
+        max_managed_bytes=20_000,
+    )
+    assert result.source_object_count == 1
+    assert result.source_object_bytes == 2_064
+    assert result.clone_object_count == 1
+    assert result.additional_object_bytes == 2_064
+    assert result.current_managed_bytes == 10_000
+    assert result.reserved_headroom_bytes == 1_000
+    assert result.projected_managed_bytes == 12_064
+    assert result.remaining_bytes_after_headroom == 6_936
+    assert result.max_managed_bytes == 20_000
+
+
+def test_storage_preflight_rejects_missing_source_object():
+    with pytest.raises(LegacyGrantMappingError, match="missing planned source blob keys"):
+        build_legacy_grant_storage_preflight(
+            plan=_plan(_fixture()),
+            source_object_sizes={},
+            current_managed_bytes=10_000,
+        )
+
+
+def test_storage_preflight_rejects_ciphertext_size_mismatch():
+    with pytest.raises(LegacyGrantMappingError, match="plaintext size plus the AES-GCM tag"):
+        build_legacy_grant_storage_preflight(
+            plan=_plan(_fixture()),
+            source_object_sizes={"documents/doc-1.enc": 2048},
+            current_managed_bytes=10_000,
+        )
+
+
+def test_storage_preflight_rejects_inventory_larger_than_managed_usage():
+    with pytest.raises(LegacyGrantMappingError, match="smaller than the supplied"):
+        build_legacy_grant_storage_preflight(
+            plan=_plan(_fixture()),
+            source_object_sizes={"documents/doc-1.enc": 2064, "documents/orphan.enc": 500},
+            current_managed_bytes=2_500,
+        )
+
+
+def test_storage_preflight_rejects_clone_and_headroom_over_capacity():
+    with pytest.raises(LegacyGrantMappingError, match="would exceed the managed-storage limit"):
+        build_legacy_grant_storage_preflight(
+            plan=_plan(_fixture()),
+            source_object_sizes={"documents/doc-1.enc": 2064},
+            current_managed_bytes=19_000,
+            reserved_headroom_bytes=1_000,
+            max_managed_bytes=20_000,
+        )
+
+
+def test_storage_preflight_rejects_existing_clone_target_key():
+    plan = _plan(_fixture())
+    clone = next(item for item in plan.allocations if item.requires_reencryption)
+    with pytest.raises(LegacyGrantMappingError, match="clone object key already exists"):
+        build_legacy_grant_storage_preflight(
+            plan=plan,
+            source_object_sizes={
+                "documents/doc-1.enc": 2064,
+                clone.target_blob_key: 2064,
+            },
+            current_managed_bytes=5_000,
+        )
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("current_managed_bytes", True),
+        ("reserved_headroom_bytes", False),
+        ("max_managed_bytes", True),
+    ],
+)
+def test_storage_preflight_rejects_boolean_capacity_values(field, value):
+    kwargs = {
+        "plan": _plan(_fixture()),
+        "source_object_sizes": {"documents/doc-1.enc": 2064},
+        "current_managed_bytes": 10_000,
+    }
+    kwargs[field] = value
+    with pytest.raises(LegacyGrantMappingError):
+        build_legacy_grant_storage_preflight(**kwargs)
+
+
+def test_storage_preflight_rejects_non_boolean_clone_flag():
+    from dataclasses import replace
+
+    plan = _plan(_fixture())
+    allocation = plan.allocations[0]
+    malformed = replace(plan, allocations=(replace(allocation, requires_reencryption=1),) + plan.allocations[1:])
+    with pytest.raises(LegacyGrantMappingError, match="invalid re-encryption flag"):
+        build_legacy_grant_storage_preflight(
+            plan=malformed,
+            source_object_sizes={"documents/doc-1.enc": 2064},
+            current_managed_bytes=10_000,
+        )
+
