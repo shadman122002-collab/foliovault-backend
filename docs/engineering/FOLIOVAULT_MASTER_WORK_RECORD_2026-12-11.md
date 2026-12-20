@@ -6161,3 +6161,11 @@ This update supersedes stale CI and Render-source statements earlier in this rec
 - WS4 has a deterministic planner and AES-GCM re-encryption helper, both included in passing Run #711. The bounded executor, provenance archive, quota preflight, checkpoint/retry/rollback and sanitized rehearsal are not implemented.
 - WS5 live app-issued storage E2E remains unverified. WS6 package ID/release signer remains unapproved. WS7 physical handset TEE/StrongBox acceptance remains open. WS8 Turnstile provider and Android client are not configured; backend adapter tests are in CI and the feature remains disabled. WS9 scope/ROE is drafted but no independent assessor is engaged.
 - UI/design remains deferred. No merge, production deployment, production migration, secret mutation, storage-object mutation or production data access occurred.
+## 20 December 2026 — Render deployment chronology correction
+
+An earlier note inferred a current Git credential failure from the staging API clone logs. Timestamp comparison corrects that inference:
+- The two failed staging API manual deployments began at 13:33:26Z and 13:33:39Z and completed by 13:35:19Z on 20 December.
+- The service metadata was updated at 13:38:50Z to the canonical repository URL https://github.com/shadman122009/foliovault-backend and working branch work/folio-ui-source-completion-20261209.
+- Therefore the failed builds used the pre-update source configuration and cannot prove the current GitHub integration is still broken. No deployment has occurred after the 13:38:50Z update, so the current linkage remains unverified rather than failed.
+- After Main Validation #713 passes, the next safe verification is a controlled manual deployment of foliovault-staging-api only. If its clone step still fails, then request owner reconnection of the shadman122009 GitHub integration. Production remains untouched.
+- foliovault-staging-test-api remains on feature/chat-ai-foundation; its branch correction requires a separate staging-only plan. Auto-deploy is off. PR preview generation remains off in render.yaml.
