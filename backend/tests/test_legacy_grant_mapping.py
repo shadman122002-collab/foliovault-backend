@@ -183,10 +183,10 @@ def test_challenge_must_match_the_same_device_and_grant():
 def test_more_than_one_active_binding_per_grant_aborts():
     data = _fixture()
     data["activation_codes"].append(
-        {"id": "code-alice-2", "document_id": "doc-1", "grant_id": "grant-alice"}
+        {"id": "code-alice-2", "document_id": "doc-1", "grant_id": "grant-alice", "is_consumed": False, "is_invalidated": False}
     )
     data["device_bindings"].append(
-        {"id": "device-alice-2", "document_id": "doc-1", "grant_id": "grant-alice", "activation_code_id": "code-alice-2", "is_revoked": False}
+        {"id": "device-alice-2", "document_id": "doc-1", "grant_id": "grant-alice", "activation_code_id": "code-alice-2", "is_revoked": False, "revoked_at": None}
     )
     with pytest.raises(LegacyGrantMappingError, match="more than one active device binding"):
         _plan(data)
@@ -195,10 +195,10 @@ def test_more_than_one_active_binding_per_grant_aborts():
 def test_chat_history_stays_bound_to_exact_device_with_multiple_historical_bindings():
     data = _fixture()
     data["activation_codes"].append(
-        {"id": "code-alice-old", "document_id": "doc-1", "grant_id": "grant-alice"}
+        {"id": "code-alice-old", "document_id": "doc-1", "grant_id": "grant-alice", "is_consumed": False, "is_invalidated": False}
     )
     data["device_bindings"].append(
-        {"id": "device-alice-old", "document_id": "doc-1", "grant_id": "grant-alice", "activation_code_id": "code-alice-old", "is_revoked": True}
+        {"id": "device-alice-old", "document_id": "doc-1", "grant_id": "grant-alice", "activation_code_id": "code-alice-old", "is_revoked": True, "revoked_at": "2026-02-10T12:00:00Z"}
     )
     plan = _plan(data)
     assert plan.conversation_device_targets["conversation-alice"] == "device-alice"
@@ -413,7 +413,8 @@ def test_revoked_grant_forces_activation_invalidation_and_binding_revocation():
     assert plan.device_binding_revoked_targets["device-bob"] is True
     assert plan.device_binding_revoked_at_targets["device-bob"] == revoked_at
     assert plan.activation_code_invalidated_targets["code-alice"] is False
-    assert plan.device_binding_revoked_targets["device-alice"] is False
+    assert plan.device_binding_revoked_targets["device-alice"] is True
+    assert plan.device_binding_revoked_at_targets["device-alice"] == revoked_at
 
 
 @pytest.mark.parametrize(
