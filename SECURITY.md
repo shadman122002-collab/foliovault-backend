@@ -67,3 +67,11 @@ When deploying the stateless FastAPI backend to Render Free or Fly.io Free:
 - Every successful or failed object download closes the response body in a finally block so the underlying HTTP connection can be returned to the pool.
 - In production, an object-storage endpoint must use HTTPS and must not embed a username or password in its URL. Local/development providers may use an HTTP endpoint when explicitly configured for local testing.
 - The configured object bucket must remain private. A provisioned private bucket or passing mocked adapter tests do not prove that the deployed API can authenticate and complete upload/read/delete operations. Live integration acceptance remains a separate deployment gate.
+
+### 4A. Optional Managed Challenge Verification
+
+- The backend supports an opt-in Cloudflare Turnstile Siteverify adapter for `/api/v1/owner/auth/login`, `/api/v1/activate/challenge`, and `/api/v1/activate`. The feature flag `TURNSTILE_ENABLED` defaults to `false`; it is not automatically enabled in production.
+- When enabled, startup requires a valid backend-only `TURNSTILE_SECRET_KEY` and exact expected hostname. The backend checks the provider's `success` value, returned hostname and route-specific action before entering Owner-authentication or activation business logic.
+- Siteverify requests do not forward the client's IP address, do not follow redirects, use bounded network timeouts and response size, and do not automatically retry a one-use token. Invalid tokens return a generic 403; provider/network/malformed-response failures return a generic 503.
+- Android must obtain a fresh token for each protected action. The public site key is client-side configuration; it is not a secret. The Android WebView presentation and site-key distribution remain deferred with the UI phase.
+- No Turnstile widget, Cloudflare account, secret, DNS/WAF rule or live provider connection has been configured or tested. The adapter code and mocked tests are not proof of an active anti-bot service.
