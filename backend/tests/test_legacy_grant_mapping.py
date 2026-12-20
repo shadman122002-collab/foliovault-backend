@@ -1,0 +1,194 @@
+from copy import deepcopy
+from uuid import NAMESPACE_URL, uuid5
+
+import pytest
+
+from app.legacy_grant_mapping import LegacyGrantMappingError, build_legacy_grant_mapping_plan
+
+
+def _fixture():
+    return {
+        "documents": [
+            {"id": "doc-1", "recipient_label": "Alice", "blob_key": "documents/doc-1.enc", "created_at": "2026-01-01T00:00:00Z"}
+        ],
+        "recipient_grants": [
+            {"id": "grant-bob", "document_id": "doc-1", "recipient_label": "Bob", "is_revoked": False, "created_at": "2026-01-01T00:00:00Z"},
+            {"id": "grant-alice", "document_id": "doc-1", "recipient_label": "Alice", "is_revoked": False, "created_at": "2026-02-01T00:00:00Z"},
+        ],
+        "activation_codes": [
+            {"id": "code-alice", "document_id": "doc-1", "grant_id": "grant-alice"},
+            {"id": "code-bob", "document_id": "doc-1", "grant_id": "grant-bob"},
+        ],
+        "device_bindings": [
+            {"id": "device-alice", "document_id": "doc-1", "grant_id": "grant-alice", "activation_code_id": "code-alice", "is_revoked": False},
+            {"id": "device-bob", "document_id": "doc-1", "grant_id": "grant-bob", "activation_code_id": "code-bob", "is_revoked": False},
+        ],
+        "auth_challenges": [
+            {"id": "challenge-alice", "document_id": "doc-1", "grant_id": "grant-alice", "device_id": "device-alice"},
+            {"id": "challenge-bob", "document_id": "doc-1", "grant_id": "grant-bob", "device_id": "device-bob"},
+        ],
+        "used_request_nonces": [
+            {"id": "nonce-alice", "device_id": "device-alice"},
+            {"id": "nonce-bob", "device_id": "device-bob"},
+        ],
+        "chat_conversations": [
+            {"id": "conversation-alice", "grant_id": "grant-alice"},
+            {"id": "conversation-bob", "grant_id": "grant-bob"},
+        ],
+        "chat_moderation_states": [
+            {"id": "moderation-alice", "grant_id": "grant-alice"},
+        ],
+        "chat_message_requests": [
+            {"id": "request-alice", "conversation_id": "conversation-alice", "grant_id": "grant-alice"},
+        ],
+        "renewal_requests": [
+            {"id": "renewal-alice", "grant_id": "grant-alice", "device_id": "device-alice"},
+        ],
+        "access_events": [
+            {"id": "event-device-bob", "document_id": "doc-1", "device_id": "device-bob", "recipient_label": "Bob"},
+            {"id": "event-label-alice", "document_id": "doc-1", "device_id": None, "recipient_label": "Alice"},
+        ],
+    }
+
+
+def _plan(data, **extra):
+    return build_legacy_grant_mapping_plan(**data, **extra)
+
+
+def test_mapping_splits_multi_recipient_document_without_sharing_object_key():
+    data = _fixture()
+    plan = _plan(data)
+    allocations = {item.legacy_grant_id: item for item in plan.allocations}
+
+    alice = allocations["grant-alice"]
+    bob = allocations["grant-bob"]
+    assert alice.target_document_id == "doc-1"
+    assert alice.target_blob_key == "documents/doc-1.enc"
+    assert alice.requires_reencryption is False
+    assert bob.target_document_id == str(uuid5(NAMESPACE_URL, "foliovault:legacy-grant:doc-1:grant-bob"))
+    assert bob.target_blob_key == f"documents/{bob.target_document_id}.enc"
+    assert bob.target_blob_key != alice.target_blob_key
+    assert bob.requires_reencryption is True
+
+    assert plan.activation_code_targets == {
+        "code-alice": "doc-1",
+        "code-bob": bob.target_document_id,
+    }
+    assert plan.device_binding_targets == {
+        "device-alice": "doc-1",
+        "device-bob": bob.target_document_id,
+    }
+    assert plan.challenge_targets == {
+        "challenge-alice": "doc-1",
+        "challenge-bob": bob.target_document_id,
+    }
+    assert plan.preserved_nonce_device_ids == ("device-alice", "device-bob")
+    assert plan.conversation_device_targets == {
+        "conversation-alice": "device-alice",
+        "conversation-bob": "device-bob",
+    }
+    assert plan.moderation_device_targets == {"moderation-alice": "device-alice"}
+    assert plan.message_request_device_targets == {"request-alice": "device-alice"}
+    assert plan.renewal_document_targets == {"renewal-alice": "doc-1"}
+    assert plan.access_event_targets == {
+        "event-device-bob": bob.target_document_id,
+        "event-label-alice": "doc-1",
+    }
+
+
+def test_mapping_is_deterministic_when_input_row_order_changes():
+    data = _fixture()
+    first = _plan(data)
+    reversed_data = {key: list(reversed(value)) for key, value in data.items()}
+    second = _plan(reversed_data)
+    assert first.allocations == second.allocations
+    assert dict(first.activation_code_targets) == dict(second.activation_code_targets)
+    assert dict(first.device_binding_targets) == dict(second.device_binding_targets)
+
+
+def test_target_object_key_collision_aborts_before_any_write():
+    data = _fixture()
+    generated_id = str(uuid5(NAMESPACE_URL, "foliovault:legacy-grant:doc-1:grant-bob"))
+    with pytest.raises(LegacyGrantMappingError, match="collides with existing storage"):
+        _plan(data, existing_blob_keys=[f"documents/{generated_id}.enc"])
+
+
+def test_document_without_recipient_grant_requires_explicit_archive_policy():
+    data = _fixture()
+    data["documents"].append(
+        {"id": "doc-orphan", "recipient_label": "Nobody", "blob_key": "documents/orphan.enc", "created_at": "2026-01-01T00:00:00Z"}
+    )
+    with pytest.raises(LegacyGrantMappingError, match="no recipient grant"):
+        _plan(data)
+
+
+def test_activation_code_must_match_its_source_grant_and_document():
+    data = _fixture()
+    data["activation_codes"][0]["document_id"] = "another-document"
+    with pytest.raises(LegacyGrantMappingError, match="activation_codes document/grant relationship"):
+        _plan(data)
+
+
+def test_challenge_must_match_the_same_device_and_grant():
+    data = _fixture()
+    data["auth_challenges"][0]["grant_id"] = "grant-bob"
+    with pytest.raises(LegacyGrantMappingError, match="auth_challenges device/grant relationship"):
+        _plan(data)
+
+
+def test_more_than_one_active_binding_per_grant_aborts():
+    data = _fixture()
+    data["activation_codes"].append(
+        {"id": "code-alice-2", "document_id": "doc-1", "grant_id": "grant-alice"}
+    )
+    data["device_bindings"].append(
+        {"id": "device-alice-2", "document_id": "doc-1", "grant_id": "grant-alice", "activation_code_id": "code-alice-2", "is_revoked": False}
+    )
+    with pytest.raises(LegacyGrantMappingError, match="more than one active device binding"):
+        _plan(data)
+
+
+def test_chat_history_with_multiple_historical_bindings_is_not_guessed():
+    data = _fixture()
+    data["activation_codes"].append(
+        {"id": "code-alice-old", "document_id": "doc-1", "grant_id": "grant-alice"}
+    )
+    data["device_bindings"].append(
+        {"id": "device-alice-old", "document_id": "doc-1", "grant_id": "grant-alice", "activation_code_id": "code-alice-old", "is_revoked": True}
+    )
+    with pytest.raises(LegacyGrantMappingError, match="exactly one historical device binding"):
+        _plan(data)
+
+
+def test_chat_conversation_without_any_binding_aborts():
+    data = _fixture()
+    data["device_bindings"] = [row for row in data["device_bindings"] if row["grant_id"] != "grant-bob"]
+    data["activation_codes"] = [row for row in data["activation_codes"] if row["grant_id"] != "grant-bob"]
+    data["auth_challenges"] = [row for row in data["auth_challenges"] if row["grant_id"] != "grant-bob"]
+    with pytest.raises(LegacyGrantMappingError, match="exactly one historical device binding"):
+        _plan(data)
+
+
+def test_access_event_without_unique_recipient_attribution_aborts():
+    data = _fixture()
+    data["access_events"].append(
+        {"id": "event-ambiguous", "document_id": "doc-1", "device_id": None, "recipient_label": "Unknown"}
+    )
+    with pytest.raises(LegacyGrantMappingError, match="cannot be attributed to exactly one"):
+        _plan(data)
+
+
+def test_nonce_must_reference_a_preserved_device_binding():
+    data = _fixture()
+    data["used_request_nonces"].append({"id": "nonce-orphan", "device_id": "missing-device"})
+    with pytest.raises(LegacyGrantMappingError, match="missing device binding"):
+        _plan(data)
+
+
+def test_duplicate_source_object_reference_aborts():
+    data = _fixture()
+    data["documents"].append(
+        {"id": "doc-2", "recipient_label": "Other", "blob_key": "documents/doc-1.enc", "created_at": "2026-01-01T00:00:00Z"}
+    )
+    with pytest.raises(LegacyGrantMappingError, match="same encrypted object key"):
+        _plan(data)
