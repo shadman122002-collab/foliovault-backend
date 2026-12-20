@@ -60,4 +60,10 @@ When deploying the stateless FastAPI backend to Render Free or Fly.io Free:
 - All /api/v1/* responses carry Cache-Control: no-store, no-cache, must-revalidate, max-age=0, Pragma: no-cache and Expires: 0. Request-body limiter responses are generated before FastAPI and independently set no-store/no-cache plus X-Content-Type-Options: nosniff.
 - Owner authentication and unauthenticated activation/challenge POST bodies are bounded before JSON parsing. Current limits: Owner-auth 8 KiB; activation 256 KiB; challenge 8 KiB. The 20 MiB PDF upload bound remains separate.
 - These are source-level controls. They are not equivalent to passed current-head CI, deployed runtime configuration, staging acceptance or an independent security assessment.
+### 3B. Private Object-Storage Transport and Resource Bounds
 
+- Neon Object Storage and Cloudflare R2 adapters use S3 Signature Version 4. The Neon adapter uses path-style addressing as required by its S3-compatible endpoint.
+- S3 client connections use a 5-second connect timeout, 25-second read timeout, standard bounded retries (three maximum attempts), and a four-connection pool. These limits prevent a stalled object-store request from holding a backend worker indefinitely.
+- Every successful or failed object download closes the response body in a finally block so the underlying HTTP connection can be returned to the pool.
+- In production, an object-storage endpoint must use HTTPS and must not embed a username or password in its URL. Local/development providers may use an HTTP endpoint when explicitly configured for local testing.
+- The configured object bucket must remain private. A provisioned private bucket or passing mocked adapter tests do not prove that the deployed API can authenticate and complete upload/read/delete operations. Live integration acceptance remains a separate deployment gate.
