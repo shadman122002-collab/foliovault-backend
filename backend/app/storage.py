@@ -9,7 +9,23 @@ from botocore.config import Config as BotoConfig
 from app.config import Settings
 
 
-_SAFE_KEY_RE = re.compile(r"^[A-Za-z0-9_.\-/]{1,200}$")
+_SAFE_KEY_RE = re.compile(r"^[A-Za-z0-9_.\\-/]{1,200}$")
+
+
+# Object-store requests must not hold a worker indefinitely when a remote
+# S3-compatible endpoint stalls. Keep retries bounded and the connection pool
+# small; the PDF renderer itself is already single-worker and resource-bounded.
+def _s3_client_config(*, path_style: bool = False) -> BotoConfig:
+    options = {
+        "signature_version": "s3v4",
+        "connect_timeout": 5,
+        "read_timeout": 25,
+        "retries": {"mode": "standard", "max_attempts": 3},
+        "max_pool_connections": 4,
+    }
+    if path_style:
+        options["s3"] = {"addressing_style": "path"}
+    return BotoConfig(**options)
 
 
 class EncryptedBlobStore(ABC):
@@ -118,7 +134,7 @@ class CloudflareR2BlobStore(EncryptedBlobStore):
             aws_access_key_id=settings.R2_ACCESS_KEY_ID,
             aws_secret_access_key=settings.R2_SECRET_ACCESS_KEY,
             region_name=settings.R2_REGION,
-            config=BotoConfig(signature_version="s3v4"),
+            config=_s3_client_config(),
         )
 
     def put_encrypted_blob(self, blob_key: str, ciphertext: bytes) -> None:
@@ -162,10 +178,7 @@ class NeonObjectBlobStore(EncryptedBlobStore):
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
             aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
             region_name=settings.AWS_REGION or "us-east-2",
-            config=BotoConfig(
-                signature_version="s3v4",
-                s3={"addressing_style": "path"},
-            ),
+            config=_s3_client_config(path_style=True),
         )
 
     def put_encrypted_blob(self, blob_key: str, ciphertext: bytes) -> None:
