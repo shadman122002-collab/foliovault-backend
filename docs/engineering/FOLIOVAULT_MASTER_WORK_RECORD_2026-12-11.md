@@ -6228,3 +6228,39 @@ An earlier note inferred a current Git credential failure from the staging API c
 ### Owner-controlled next step
 - Review/approve only the staging Blueprint sync at https://dashboard.render.com/blueprint/exs-dcjtqpom7kps73ben2f0/sync/exe-dcjtqpom7kps73ben2qg and verify OWNER_MFA_ENROLLMENT_SECRET is present in the staging service or linked environment group without disclosing its value. After approval, verify the post-update build, health endpoint and Android/API/private-storage roundtrip. Production stays untouched.
 - Continue WS1 only until its acceptance gates are closed, per the persistent execution protocol. No PR merge, main update, Render sync/deploy, Neon migration, secret change, release-signing action or object mutation occurred in this check.
+
+
+## 20 December 2026 — exact-head Main Validation #719 and staging deployment diagnostics
+
+### Migration stamp defect: source fix and CI evidence
+- The staging-only Blueprint approval was completed. Its first sync deployed the two staging service definitions from canonical repository `shadman122009/foliovault-backend`, branch `work/folio-ui-source-completion-20261209`, at pre-fix commit `b0c72d623615b019b4bbf79c7d9b9f4283fc03f6`.
+- The staging deployment exposed a real PostgreSQL defect: live staging `alembic_version.version_num` was `VARCHAR(32)`, while revision `0021_device_fingerprint_compatibility` is 37 characters. Alembic failed while recording 0021 with PostgreSQL `StringDataRightTruncation`.
+- Fixed in commit `dd750f8cabcc2cb0a1d8b78222bbcd9d59ec5d8d`: forward-only `0016_schema_bridge` now validates and widens an existing `alembic_version.version_num` string column to `VARCHAR(128)` before subsequent revisions; it does not assume legacy databases ran `0003a_version_width`. Added SQLite and isolated PostgreSQL legacy-lineage regression coverage, including writing the exact 37-character 0021 revision stamp.
+- Main Validation #719 / run `50643245184`, exact source SHA `dd750f8cabcc2cb0a1d8b78222bbcd9d59ec5d8d`, completed SUCCESS:
+  - SQLite: **401 passed, 8 skipped, 2 warnings**; fresh migration chain passed.
+  - PostgreSQL 18: **409 passed, 2 warnings**; fresh migration chain passed.
+  - Production Docker image build and startup passed; packaged Android Key Attestation verifier build/tests passed; Alembic startup passed; API health returned **HTTP 200**.
+  - Android Robolectric/unit reports: **55 passed, 0 failed, 0 errors, 0 skipped**.
+  - Android lint: **0 errors / 44 warnings**. Android-test Kotlin compilation passed; Debug APK assembly and upload passed.
+  - Debug APK artifact `17373660982` (41,616,949-byte ZIP); Android diagnostics artifact `17373084067` (86,976-byte ZIP). This is an ephemeral CI debug-signed APK, not a release-signed or physical-device handoff.
+  - Explicitly skipped: `android-security-runtime` and the Android 16 instrumented-emulator step (`run_instrumented_tests=false` on this push). Neither is PASS evidence.
+- A fresh security-only process-death workflow is triggered by this record commit marker `[RUN-GLOBAL-BAN-PROCESS-DEATH]`; inspect its actual terminal result before using it as current-head evidence.
+
+### Render deployment findings after owner-approved staging Blueprint sync
+- `foliovault-staging-api` is configured for the canonical repository and work branch, but the Blueprint-sync deployment at pre-fix SHA `b0c72d623615b019b4bbf79c7d9b9f4283fc03f6` ended `UPDATE_FAILED`. Build itself succeeded; startup migration hit the 37-character/32-character stamp failure. Health was not accepted on this newly attempted deployment. The branch fix is not deployed to this service.
+- `foliovault-staging-test-api` deployment at the same pre-fix SHA is LIVE and Render health probes returned HTTP 200, but its startup logs explicitly show `SQLiteImpl` and its migrations ran on a local SQLite file. It is not connected to Neon staging and is not evidence of durable PostgreSQL integration.
+- The root `render.yaml` currently defines both staging services without `envVars`; the test service therefore falls back to the application default SQLite URL/storage settings. Do not treat its HTTP 200 as acceptance. Staging service environment-key listings contain `DATABASE_URL`, but values are not exposed; linked environment-group values are also not returned by the available Render listing.
+- Direct environment-key listings for both staging services do **not** include `OWNER_MFA_ENROLLMENT_SECRET`. Presence in a linked environment group remains unknown. No secret value was retrieved or changed.
+- No post-fix Render deployment was triggered. A new deployment would execute live Neon migrations at container startup; keep it separate from the already approved Blueprint sync and do not run it until staging-migration approval and the environment/secret preflight are explicitly satisfied.
+
+### Live Neon state and safety boundary
+- Read-only verification after the failed startup still reports Neon staging `foliovault` branch `br-quiet-wave-bdrn6bir` at `0015_capture_policy_state`, `alembic_version.version_num VARCHAR(32)`, one Owner credential and zero documents, grants, activation codes, device bindings, auth challenges and used nonces. The failed startup did not advance the live Alembic stamp.
+- Neon production remains at legacy `0005_device_access_expiry`. No production service, database, object storage, or migration was changed.
+- The production lineage remains separate; never apply the staging 0016 bridge to production's legacy 0005 history.
+- PR #8 remains Open / Draft / Unmerged; `main` unchanged. UI/design remains deferred. No release signing or paid resource action occurred.
+
+### Immediate continuation
+- Verify the result of the security-only Android 16 Global Device Ban process-death job triggered by this commit.
+- Correct staging service configuration so the live service explicitly uses the intended Neon PostgreSQL branch and private Neon object storage rather than SQLite defaults; this requires a separately approved staging env/config change. Keep secret values private.
+- Only after approval for the staging database migration/redeploy, deploy the fixed commit and verify the resulting Neon stamp/schema, app health, app-issued private-storage upload/read/delete roundtrip, and Android-to-API flow.
+- Owner must independently check whether `OWNER_MFA_ENROLLMENT_SECRET` exists in a linked Render environment group; do not send its value in chat.

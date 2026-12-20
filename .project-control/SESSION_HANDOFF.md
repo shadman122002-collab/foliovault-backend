@@ -1864,3 +1864,28 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Direct Render environment-key lists omit OWNER_MFA_ENROLLMENT_SECRET; linked environment groups are excluded from this listing, so key presence in a group is unknown. No secret values were retrieved.
 - Neon staging br-quiet-wave-bdrn6bir is READY at 0015_capture_policy_state with one Owner credential and zero document/grant/activation/device/challenge/nonce rows; restore branch br-lucky-unit-bdooi73f is READY. Production br-mute-moon-bd1hilky is READY at 0005_device_access_expiry with 6 docs, 9 grants, 8 activation codes, 6 device bindings, 8 challenges and 47 used nonces; only ten public tables exist. Production storage and staging storage are enabled in us-east-2, path-style. Do not apply current staging 0016 onto production; it lacks the required folders/chat/renewal tables. No SQL/DDL/DML or object I/O occurred.
 - WS1 staging next gate: owner reviews and approves the staging-only Blueprint sync; owner verifies the MFA enrollment key is set in the service or a linked group without disclosing it; then verify a post-update staging deployment, /api/v1/health and Android-to-API/private-storage E2E. No production change is permitted.
+
+
+## 20 December 2026 — continuation handoff after CI #719 and Render diagnosis
+
+### Current source / CI
+- Parent source head: `dd750f8cabcc2cb0a1d8b78222bbcd9d59ec5d8d`; fix commit is on `work/folio-ui-source-completion-20261209`.
+- Main Validation #719 / run `50643245184` completed SUCCESS: SQLite 401 passed/8 skipped; PostgreSQL 409 passed; both fresh Alembic chains through 0021; Docker startup and API health HTTP 200; Android 55/0/0/0, lint 0/44, Android-test Kotlin compile and Debug APK upload PASS.
+- Debug APK artifact `17373660982` (41,616,949-byte ZIP); diagnostics artifact `17373084067` (86,976-byte ZIP). Ephemeral debug signing only.
+- Android 16 instrumented tests and `android-security-runtime` were SKIPPED; no current-head security-runtime pass is claimed.
+- The fix widens the legacy 0015 Alembic stamp column to 128 before later revisions. Focused SQLite and PostgreSQL legacy bridge assertions pass on CI.
+
+### Render and Neon
+- Owner-approved staging Blueprint sync configured both staging services to `shadman122009/foliovault-backend` / branch `work/folio-ui-source-completion-20261209`.
+- `foliovault-staging-api`: deployment at pre-fix SHA `b0c72d623615b019b4bbf79c7d9b9f4283fc03f6` is UPDATE_FAILED. PostgreSQL logs prove failure when Alembic tried to write `0021_device_fingerprint_compatibility` into `VARCHAR(32)`. The 0016 bridge fix is committed but not yet deployed.
+- `foliovault-staging-test-api`: deployment is LIVE and returns HTTP 200, but logs prove startup used `SQLiteImpl`, not Neon. Root `render.yaml` has no staging `envVars`; default SQLite is therefore not a valid staging integration.
+- Neon staging branch `br-quiet-wave-bdrn6bir`, database `foliovault`, remains at `0015_capture_policy_state` and `alembic_version.version_num VARCHAR(32)`; one Owner credential and zero document/grant/activation/device/challenge/nonce rows. Production remains legacy `0005_device_access_expiry`.
+- Both staging service env-key lists lack `OWNER_MFA_ENROLLMENT_SECRET`; the linked-group value is outside the available listing, so its presence is unknown. Never request or expose the secret value.
+- Do not redeploy or run a live staging migration until a separate staging migration/deployment approval and verified DB/object-storage environment configuration. Do not mutate production.
+
+### Next exact steps
+1. Inspect terminal status/artifact for the dedicated process-death run triggered by commit message marker `[RUN-GLOBAL-BAN-PROCESS-DEATH]`.
+2. Fix the root `render.yaml` staging service environment mapping so the test service cannot silently boot on SQLite; configure it to the intended Neon staging PostgreSQL branch and private Neon Storage only after the owner-approved secret/config path is clear.
+3. Verify `OWNER_MFA_ENROLLMENT_SECRET` in the Render staging service or linked environment group (owner can verify in Dashboard without disclosing the value).
+4. Obtain explicit approval for the staging-only Neon migration/redeploy, deploy the fixed branch, and independently recheck schema stamp, health, private object-storage roundtrip, and Android/API E2E.
+5. Keep WS1 not accepted until required security/runtime, app-issued storage, staging, MFA bootstrap and device identity gates are closed. Then continue the remaining non-UI workstreams in their governing order. UI/design remains deferred.
