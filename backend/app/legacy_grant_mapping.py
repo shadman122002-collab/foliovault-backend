@@ -471,7 +471,9 @@ def build_legacy_grant_mapping_plan(
         event_id = _id(event, "id", "access_events")
         document_id = event.get("document_id")
         device_id = event.get("device_id")
-        if isinstance(device_id, str) and device_id in binding_grants:
+        if device_id is not None:
+            if not isinstance(device_id, str) or device_id not in binding_grants:
+                raise LegacyGrantMappingError("access_events references a missing device binding.")
             grant_id = binding_grants[device_id]
             if document_id != source_document_for_grant[grant_id]:
                 raise LegacyGrantMappingError("access_events device/document relationship is inconsistent.")
