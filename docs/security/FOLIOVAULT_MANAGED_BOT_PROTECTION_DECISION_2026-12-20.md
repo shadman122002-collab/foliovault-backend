@@ -44,11 +44,11 @@ Challenge only high-risk, unauthenticated actions (initial activation challenge 
 1. The Android client obtains a token from an approved Turnstile widget hosted on a controlled hostname. The integration uses an embedded WebView only after the deferred UI phase resumes.
 2. The client sends a fresh token with each protected action; tokens must not be reused across activation-challenge and activation requests.
 3. The backend alone calls POST https://challenges.cloudflare.com/turnstile/v0/siteverify. The secret key is backend-only and is never included in APK resources, BuildConfig, logs, crash reports, or API responses.
-4. Backend verification must use bounded connect/total timeouts, bounded response size, strict JSON response validation, and fail-closed behavior whenever the challenge is required but Siteverify is unavailable or malformed.
+4. Backend verification must use bounded connect/read/write/pool timeouts, a bounded response size, strict JSON response validation, and fail-closed behavior whenever the challenge is required but Siteverify is unavailable or malformed.
 5. Backend must check success == true, the exact configured hostname, and the route-specific action value. It should use Cloudflare's idempotency key support for an application request retry that reuses the same validation attempt.
 6. Invalid, expired, duplicate, wrong-hostname, or wrong-action tokens must not reach activation business logic. Only generic failure codes are returned to clients; provider error detail and secrets stay in server logs with safe redaction.
-7. Add deterministic mocked Siteverify tests for success, invalid/expired/duplicate token, hostname mismatch, action mismatch, timeout, non-2xx, invalid JSON, oversized response, missing secret and retry behaviour before any feature flag can be enabled.
-8. A required-mode configuration must fail startup if the secret, site key, expected hostname, or required action mapping is incomplete. A missing/invalid secret must never silently disable enforcement.
+7. Add deterministic mocked Siteverify tests for success, invalid/expired/duplicate token, hostname mismatch, action mismatch, timeout, non-2xx, invalid JSON, oversized response, missing configuration, and proof that no automatic retry occurs.
+8. A required-mode backend configuration must fail startup if the private secret or expected hostname is incomplete. The public site key is client-side configuration and must never be treated as a secret; action names are fixed and allowlisted in backend source. A missing/invalid private secret must never silently disable enforcement.
 9. Review Cloudflare's data processing/privacy implications and the user-facing challenge flow before production enablement. Minimize forwarded IP data; send remoteip only when there is a documented need and privacy approval.
 10. Start in a dedicated staging hostname with test keys and synthetic accounts. Verify legitimate Android clients, denied tokens, rate limits, and provider/network outage handling. Do not enable on production until staging evidence and owner approval exist.
 
@@ -71,3 +71,10 @@ Challenge only high-risk, unauthenticated actions (initial activation challenge 
 - Cloudflare server-side token validation: https://developers.cloudflare.com/turnstile/get-started/server-side-validation/
 - Cloudflare Bot Management for Enterprise: https://developers.cloudflare.com/bots/get-started/bot-management/
 - Cloudflare Enterprise Bot Management plans: https://developers.cloudflare.com/bots/plans/bm-subscription/
+## Backend implementation added on 20 December 2026
+
+- Added `backend/app/turnstile.py` with a server-only Siteverify adapter. It refuses redirects, does not forward `remoteip`, uses bounded connect/read/write/pool timeouts, accepts at most an 8 KiB verification response, checks the provider `success` flag, exact expected hostname and route-specific action, and performs no automatic retry.
+- Added opt-in settings `TURNSTILE_ENABLED` (default `false`), `TURNSTILE_SECRET_KEY` (server-only), and `TURNSTILE_EXPECTED_HOSTNAME`. Startup fails when the feature is enabled without a usable secret and valid hostname.
+- Added optional request token fields and enforcement hooks before business logic on Owner login, activation challenge issuance, and recipient activation. Each action uses a distinct action identifier and must receive a fresh one-use token. Rejected tokens return a generic 403; provider/network/malformed-response failures return a generic 503.
+- Added mocked provider tests for success, wrong hostname/action, provider rejection, missing/oversized token, timeout, redirect/non-2xx, malformed/oversized JSON, missing configuration and no automatic retry; API tests exercise all three entry points and provider outage handling.
+- The Android public-site-key/WebView presentation is not implemented and remains deferred with UI. The feature flag remains off; no Cloudflare request, widget, account, secret, Render configuration, DNS or WAF rule was created or changed. The current GitHub Actions run is still the required validation gate.
