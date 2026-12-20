@@ -49,7 +49,7 @@ def _fixture():
             {"id": "report-alice", "conversation_id": "conversation-alice", "message_id": "opening-alice", "reporter_role": "owner", "category": "other"},
         ],
         "renewal_requests": [
-            {"id": "renewal-alice", "grant_id": "grant-alice", "device_id": "device-alice"},
+            {"id": "renewal-alice", "document_id": "doc-1", "device_id": "device-alice", "status": "pending"},
         ],
         "access_events": [
             {"id": "event-device-bob", "document_id": "doc-1", "device_id": "device-bob", "recipient_label": "Bob"},
@@ -274,4 +274,11 @@ def test_invalid_document_metadata_aborts_planning(field, value):
     data = _fixture()
     data["documents"][0][field] = value
     with pytest.raises(LegacyGrantMappingError):
+        _plan(data)
+
+
+def test_renewal_request_must_match_its_device_binding_document():
+    data = _fixture()
+    data["renewal_requests"][0]["document_id"] = "another-document"
+    with pytest.raises(LegacyGrantMappingError, match="renewal_requests device/document relationship"):
         _plan(data)
