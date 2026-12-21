@@ -9,6 +9,7 @@ independent rehearsal are reviewed and authorized.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import asyncio
 import hashlib
 import hmac
 import json
@@ -17,7 +18,7 @@ from typing import Any, Callable, Mapping, Protocol
 from app.crypto import decrypt_pdf_envelope, encrypt_pdf_envelope
 from app.legacy_grant_mapping import (
     GrantDocumentAllocation,
-    LegacyGrantMappingError,
+    LegacyGrantMappingPlan,
     LegacyGrantStoragePreflight,
 )
 
@@ -208,10 +209,7 @@ def copy_legacy_grant_object(
             allocation.legacy_grant_id, allocation.target_document_id,
             allocation.target_blob_key, "source_retained",
         )
-    try:
-        _validate_allocation(allocation)
-    except LegacyGrantMappingError as exc:
-        raise LegacyGrantCopyError("The legacy grant allocation failed validation.") from exc
+    _validate_allocation(allocation)
     if not isinstance(preflight, LegacyGrantStoragePreflight):
         raise LegacyGrantCopyError("A successful storage preflight result is required.")
     if preflight.clone_object_count < 1 or preflight.remaining_bytes_after_headroom < 0:
@@ -342,7 +340,7 @@ def copy_legacy_grant_object(
 
 def copy_legacy_grant_objects(
     *,
-    plan,
+    plan: LegacyGrantMappingPlan,
     preflight: LegacyGrantStoragePreflight,
     source_store: EncryptedObjectStore,
     target_store: EncryptedObjectStore,
@@ -381,3 +379,31 @@ def copy_legacy_grant_objects(
             page_count_verifier=page_count_verifier,
         ))
     return tuple(results)
+
+
+
+def build_resource_limited_page_count_verifier(settings) -> Callable[[bytes], int]:
+    """Adapt the application's isolated PDF worker for the synchronous copy runner.
+
+    The verifier runs only when called from a thread without an active asyncio
+    loop. The existing renderer creates a separate PDF worker with sanitized
+    environment, stdin-only input, closed inherited descriptors, bounded CPU
+    and memory, and a strict timeout.
+    """
+    from app.renderer import inspect_pdf_page_count
+
+    if settings.MAX_PDF_UPLOAD_BYTES > MAX_LEGACY_PDF_BYTES:
+        raise LegacyGrantCopyError("Migration PDF verifier exceeds the 20 MiB copy bound.")
+    if settings.MAX_PDF_PAGES > MAX_LEGACY_PDF_PAGES:
+        raise LegacyGrantCopyError("Migration PDF verifier exceeds the 100-page copy bound.")
+
+    def verify(pdf_bytes: bytes) -> int:
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return asyncio.run(inspect_pdf_page_count(pdf_bytes, settings))
+        raise LegacyGrantCopyError(
+            "Run the legacy object-copy executor outside an active event loop or in a dedicated worker thread."
+        )
+
+    return verify
