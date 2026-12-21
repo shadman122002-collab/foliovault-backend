@@ -114,31 +114,28 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
                 statement = sqlite_insert(LegacyGrantCopyCheckpoint).values(**values)
             else:
                 raise LegacyGrantCopyError("Durable legacy copy checkpoints support PostgreSQL and SQLite only.")
-            inserted = session.execute(
-                statement.on_conflict_do_nothing(
-                    index_elements=[LegacyGrantCopyCheckpoint.checkpoint_key]
-                )
-            ).rowcount == 1
-            if not inserted:
-                result = session.execute(
-                    update(LegacyGrantCopyCheckpoint)
-                    .where(
-                        LegacyGrantCopyCheckpoint.checkpoint_key == checkpoint_key,
-                        or_(
-                            LegacyGrantCopyCheckpoint.lease_token.is_(None),
-                            LegacyGrantCopyCheckpoint.lease_expires_at <= now,
-                        ),
-                    )
-                    .values(
-                        lease_token=token,
-                        lease_expires_at=now + timedelta(seconds=self._lease_seconds),
-                        attempt_count=LegacyGrantCopyCheckpoint.attempt_count + 1,
-                        updated_at=now,
-                    )
-                )
-                inserted = result.rowcount == 1
+
+            # One atomic INSERT ... ON CONFLICT ... DO UPDATE arbitrates lease
+            # acquisition in both supported dialects. RETURNING is the source
+            # of truth: rowcount for INSERT/ON CONFLICT is not a reliable
+            # ownership signal across DBAPI drivers and PostgreSQL versions.
+            acquired_token = session.execute(
+                statement.on_conflict_do_update(
+                    index_elements=[LegacyGrantCopyCheckpoint.checkpoint_key],
+                    set_={
+                        "lease_token": token,
+                        "lease_expires_at": now + timedelta(seconds=self._lease_seconds),
+                        "attempt_count": LegacyGrantCopyCheckpoint.attempt_count + 1,
+                        "updated_at": now,
+                    },
+                    where=or_(
+                        LegacyGrantCopyCheckpoint.lease_token.is_(None),
+                        LegacyGrantCopyCheckpoint.lease_expires_at <= now,
+                    ),
+                ).returning(LegacyGrantCopyCheckpoint.lease_token)
+            ).scalar_one_or_none()
             session.commit()
-            return token if inserted else None
+            return token if acquired_token == token else None
         except Exception:
             session.rollback()
             raise
