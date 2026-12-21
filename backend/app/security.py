@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, Header, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 import jwt
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -185,11 +186,21 @@ def ensure_owner_bootstrap_if_empty(db: Session, settings: Settings) -> OwnerCre
         )
 
 
+_owner_bearer_auth = HTTPBearer(auto_error=False, scheme_name="OwnerBearer")
+
+
 def require_owner_session(
-    authorization: str | None = Header(default=None),
+    authorization: str | None = Header(default=None, include_in_schema=False),
+    bearer_credentials: HTTPAuthorizationCredentials | None = Depends(_owner_bearer_auth),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> AuthorizedOwnerContext:
+    # HTTPBearer publishes a real OpenAPI security scheme so Swagger UI's
+    # Authorize control attaches the Authorization header consistently.
+    # Keep the hidden Header fallback for direct legacy unit-test invocation.
+    if isinstance(bearer_credentials, HTTPAuthorizationCredentials):
+        authorization = f"{bearer_credentials.scheme} {bearer_credentials.credentials}"
+
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
