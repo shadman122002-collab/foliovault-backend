@@ -4893,3 +4893,54 @@ def test_owner_routes_publish_http_bearer_security_for_swagger():
             parameter.get("name", "").lower() != "authorization"
             for parameter in operation.get("parameters", [])
         )
+
+
+@pytest.mark.parametrize(
+    ("additional_bytes", "max_managed_bytes"),
+    [
+        (True, 100),
+        (1, True),
+        (1.5, 100),
+        (1, 100.5),
+        (1, 4_000_000_001),
+        (-1, 100),
+        (1, 0),
+    ],
+)
+def test_storage_quota_rejects_invalid_limits_before_inventory_or_row_creation(
+    additional_bytes, max_managed_bytes
+):
+    class CountingStore(_FailingDeleteBlobStore):
+        def __init__(self):
+            super().__init__()
+            self.inventory_calls = 0
+
+        def get_inventory(self, prefixes):
+            self.inventory_calls += 1
+            return super().get_inventory(prefixes)
+
+    store = CountingStore()
+    with SessionLocal() as db:
+        with pytest.raises(ValueError):
+            lock_storage_capacity(
+                db,
+                store,
+                additional_bytes=additional_bytes,
+                max_managed_bytes=max_managed_bytes,
+            )
+        assert db.get(StorageQuotaLock, 1) is None
+    assert store.inventory_calls == 0
+
+
+@pytest.mark.parametrize("stored_bytes", [True, 1.5, -1])
+def test_record_managed_storage_write_rejects_invalid_byte_counts(stored_bytes):
+    quota = StorageQuotaLock(
+        id=1,
+        managed_bytes=10,
+        last_reconciled_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc),
+    )
+    with pytest.raises(ValueError, match="non-negative integer"):
+        record_managed_storage_write(quota, stored_bytes)
+    assert quota.managed_bytes == 10
+
