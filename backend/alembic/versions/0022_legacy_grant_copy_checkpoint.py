@@ -41,6 +41,29 @@ _COLUMNS = {
 }
 
 
+_NULLABILITY = {
+    "checkpoint_key": False,
+    "legacy_document_id": False,
+    "legacy_grant_id": False,
+    "target_document_id": False,
+    "source_blob_key": False,
+    "target_blob_key": False,
+    "plan_fingerprint": False,
+    "status": False,
+    "target_ciphertext_sha256": True,
+    "target_wrapped_dek_b64": True,
+    "target_dek_nonce_b64": True,
+    "target_pdf_nonce_b64": True,
+    "lease_token": True,
+    "lease_expires_at": True,
+    "attempt_count": False,
+    "last_error_code": True,
+    "created_at": False,
+    "updated_at": False,
+    "completed_at": True,
+}
+
+
 def _validate_existing_table() -> None:
     inspector = sa.inspect(op.get_bind())
     columns = {item["name"]: item for item in inspector.get_columns(_TABLE)}
@@ -56,6 +79,8 @@ def _validate_existing_table() -> None:
             actual_length = getattr(column["type"], "length", None)
             if actual_length is None or actual_length < expected_type.length:
                 errors.append(f"{name} has insufficient length")
+        if column.get("nullable") is not _NULLABILITY[name]:
+            errors.append(f"{name} has incompatible nullability")
     if inspector.get_pk_constraint(_TABLE).get("constrained_columns") != ["checkpoint_key"]:
         errors.append("checkpoint_key is not the sole primary key")
     uniques = inspector.get_unique_constraints(_TABLE)
@@ -67,9 +92,17 @@ def _validate_existing_table() -> None:
     )
     if not has_target_unique:
         errors.append("target_blob_key uniqueness is missing")
-    index_names = {item.get("name") for item in indexes}
-    if "ix_legacy_grant_copy_lease_expiry" not in index_names:
+    lease_indexes = [
+        item for item in indexes
+        if item.get("name") == "ix_legacy_grant_copy_lease_expiry"
+    ]
+    if not lease_indexes:
         errors.append("lease expiry index is missing")
+    elif (
+        lease_indexes[0].get("column_names") != ["lease_expires_at"]
+        or bool(lease_indexes[0].get("unique"))
+    ):
+        errors.append("lease expiry index has an incompatible definition")
     check_names = {item.get("name") for item in inspector.get_check_constraints(_TABLE)}
     if not {
         "ck_legacy_grant_copy_checkpoint_status",

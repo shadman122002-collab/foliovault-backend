@@ -43,6 +43,7 @@ class LegacyGrantCopyBusy(LegacyGrantCopyError):
 class EncryptedObjectStore(Protocol):
     def get_encrypted_blob(self, blob_key: str) -> bytes: ...
     def put_encrypted_blob(self, blob_key: str, ciphertext: bytes) -> None: ...
+    def get_inventory(self, prefixes: tuple[str, ...]) -> dict[str, tuple[int, int]]: ...
 
 
 class LegacyGrantCopyCheckpointStore(Protocol):
@@ -803,6 +804,100 @@ def copy_legacy_grant_objects(
             page_count_verifier=page_count_verifier,
         ))
     return tuple(results)
+
+
+def copy_legacy_grant_objects_with_quota(
+    *,
+    db,
+    plan: LegacyGrantMappingPlan,
+    preflight: LegacyGrantStoragePreflight,
+    source_store: EncryptedObjectStore,
+    target_store: EncryptedObjectStore,
+    checkpoints: LegacyGrantCopyCheckpointStore,
+    master_key: bytes,
+    page_count_verifier: Callable[[bytes], int],
+    max_managed_bytes: int,
+) -> tuple[LegacyGrantCopyResult, ...]:
+    """Run the object-copy phase under the shared application storage quota lock.
+
+    This reuses StorageQuotaLock, the same singleton transaction lock already
+    used by normal uploads and prepared-page writes. A complete inventory is
+    forced before reservation. New verified PUTs are accounted in that lock's
+    transaction. If a PUT partially succeeds and a later step fails, rollback
+    the counter and invalidate its cache so the next attempt re-inventories the
+    actual object store before proceeding.
+
+    Only encrypted object copies are performed. Legacy SQL rows and source
+    objects remain untouched.
+    """
+    from app.source_blob_cleanup import (
+        StorageQuotaExceeded,
+        invalidate_storage_inventory,
+        lock_storage_capacity,
+        record_managed_storage_write,
+    )
+
+    if not isinstance(plan, LegacyGrantMappingPlan):
+        raise LegacyGrantCopyError("A validated legacy grant mapping plan is required.")
+    _validate_storage_preflight(preflight)
+    for allocation in plan.allocations:
+        _validate_allocation(allocation)
+
+    source_keys = tuple(sorted({item.source_blob_key for item in plan.allocations}))
+    if source_keys != preflight.source_blob_keys:
+        raise LegacyGrantCopyError("Storage preflight does not match the complete source-object inventory.")
+    pairs = tuple(sorted(
+        (item.source_blob_key, item.target_blob_key)
+        for item in plan.allocations if item.requires_reencryption
+    ))
+    if pairs != preflight.clone_source_target_pairs or len(pairs) != preflight.clone_object_count:
+        raise LegacyGrantCopyError("Storage preflight does not match the complete mapping plan.")
+
+    # Calculate only new bytes; existing objects are included in the forced
+    # store inventory below and are accepted only after checkpoint verification.
+    additional_bytes = 0
+    for allocation in plan.allocations:
+        if allocation.requires_reencryption:
+            existing = _get_target_or_none(target_store, allocation.target_blob_key)
+            if existing is None:
+                additional_bytes += allocation.file_size_bytes + 16
+            del existing
+
+    try:
+        # Invalidate before the quota check so this cannot rely on a stale
+        # 60-second cache while legacy copy PUTs are being reserved.
+        invalidate_storage_inventory(db)
+        db.flush()
+        quota_lock = lock_storage_capacity(
+            db, target_store, additional_bytes, max_managed_bytes
+        )
+    except Exception:
+        db.rollback()
+        raise
+
+    try:
+        results = copy_legacy_grant_objects(
+            plan=plan,
+            preflight=preflight,
+            source_store=source_store,
+            target_store=target_store,
+            checkpoints=checkpoints,
+            master_key=master_key,
+            page_count_verifier=page_count_verifier,
+        )
+        for allocation, result in zip(plan.allocations, results, strict=True):
+            if result.status == "copied_and_verified":
+                record_managed_storage_write(quota_lock, allocation.file_size_bytes + 16)
+        db.commit()
+        return results
+    except Exception:
+        db.rollback()
+        try:
+            invalidate_storage_inventory(db)
+            db.commit()
+        except Exception:
+            db.rollback()
+        raise
 
 
 

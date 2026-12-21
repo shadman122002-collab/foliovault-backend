@@ -607,6 +607,15 @@ def _copy_executor_fixture():
                 raise FileNotFoundError(key)
             return self.objects[key]
 
+        def get_inventory(self, prefixes):
+            return {
+                prefix: (
+                    sum(1 for key in self.objects if key.startswith(prefix)),
+                    sum(len(value) for key, value in self.objects.items() if key.startswith(prefix)),
+                )
+                for prefix in prefixes
+            }
+
         def put_encrypted_blob(self, key, ciphertext):
             self.put_calls += 1
             self.objects[key] = ciphertext
@@ -1144,3 +1153,133 @@ def test_copy_preflight_rejects_overlong_source_inventory_key():
     malformed = replace(preflight, source_blob_keys=("x" * 256,))
     with pytest.raises(LegacyGrantCopyError, match="preflight"):
         _validate_storage_preflight(malformed)
+
+
+
+def _legacy_copy_quota_database(tmp_path):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from app.models import StorageQuotaLock
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy-copy-quota.db'}")
+    StorageQuotaLock.__table__.create(engine)
+    return engine, sessionmaker(bind=engine, expire_on_commit=False)
+
+
+def test_legacy_copy_quota_wrapper_accounts_new_objects_once_across_retry(tmp_path):
+    from app.legacy_grant_copy import copy_legacy_grant_objects_with_quota
+    from app.models import StorageQuotaLock
+
+    allocation, _source, store, checkpoints, _run = _copy_executor_fixture()
+    plan = _plan_with_copy_fixture_metadata(allocation)
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={allocation.source_blob_key: allocation.file_size_bytes + 16},
+        current_managed_bytes=10_000,
+        reserved_headroom_bytes=1_000,
+        max_managed_bytes=20_000,
+    )
+    engine, factory = _legacy_copy_quota_database(tmp_path)
+    try:
+        with factory() as db:
+            first = copy_legacy_grant_objects_with_quota(
+                db=db, plan=plan, preflight=preflight,
+                source_store=store, target_store=store, checkpoints=checkpoints,
+                master_key=b"\\x42" * 32,
+                page_count_verifier=lambda _pdf: allocation.page_count,
+                max_managed_bytes=20_000,
+            )
+            assert any(item.status == "copied_and_verified" for item in first)
+            expected_bytes = sum(len(value) for value in store.objects.values())
+            quota = db.get(StorageQuotaLock, 1)
+            assert quota is not None and quota.managed_bytes == expected_bytes
+
+        with factory() as db:
+            second = copy_legacy_grant_objects_with_quota(
+                db=db, plan=plan, preflight=preflight,
+                source_store=store, target_store=store, checkpoints=checkpoints,
+                master_key=b"\\x42" * 32,
+                page_count_verifier=lambda _pdf: allocation.page_count,
+                max_managed_bytes=20_000,
+            )
+            assert any(item.status == "already_verified" for item in second)
+            quota = db.get(StorageQuotaLock, 1)
+            assert quota is not None and quota.managed_bytes == expected_bytes
+    finally:
+        engine.dispose()
+
+
+def test_legacy_copy_quota_wrapper_rejects_over_limit_before_any_put(tmp_path):
+    from app.legacy_grant_copy import copy_legacy_grant_objects_with_quota
+    from app.source_blob_cleanup import StorageQuotaExceeded
+
+    allocation, _source, store, checkpoints, _run = _copy_executor_fixture()
+    plan = _plan_with_copy_fixture_metadata(allocation)
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={allocation.source_blob_key: allocation.file_size_bytes + 16},
+        current_managed_bytes=10_000,
+        max_managed_bytes=20_000,
+    )
+    source_bytes = len(store.objects[allocation.source_blob_key])
+    max_bytes = source_bytes + allocation.file_size_bytes + 16 - 1
+    engine, factory = _legacy_copy_quota_database(tmp_path)
+    try:
+        with factory() as db:
+            with pytest.raises(StorageQuotaExceeded):
+                copy_legacy_grant_objects_with_quota(
+                    db=db, plan=plan, preflight=preflight,
+                    source_store=store, target_store=store, checkpoints=checkpoints,
+                    master_key=b"\\x42" * 32,
+                    page_count_verifier=lambda _pdf: allocation.page_count,
+                    max_managed_bytes=max_bytes,
+                )
+        assert store.put_calls == 0
+        assert allocation.target_blob_key not in store.objects
+    finally:
+        engine.dispose()
+
+
+def test_legacy_copy_quota_wrapper_reconciles_after_put_response_loss(tmp_path):
+    from app.legacy_grant_copy import copy_legacy_grant_objects_with_quota
+    from app.models import StorageQuotaLock
+
+    allocation, _source, store, checkpoints, _run = _copy_executor_fixture()
+    plan = _plan_with_copy_fixture_metadata(allocation)
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={allocation.source_blob_key: allocation.file_size_bytes + 16},
+        current_managed_bytes=10_000,
+        max_managed_bytes=20_000,
+    )
+    store.raise_after_put_once = True
+    engine, factory = _legacy_copy_quota_database(tmp_path)
+    try:
+        with factory() as db:
+            with pytest.raises(RuntimeError, match="simulated lost PUT response"):
+                copy_legacy_grant_objects_with_quota(
+                    db=db, plan=plan, preflight=preflight,
+                    source_store=store, target_store=store, checkpoints=checkpoints,
+                    master_key=b"\\x42" * 32,
+                    page_count_verifier=lambda _pdf: allocation.page_count,
+                    max_managed_bytes=20_000,
+                )
+        with factory() as db:
+            quota = db.get(StorageQuotaLock, 1)
+            assert quota is not None and quota.last_reconciled_at is None
+        with factory() as db:
+            resumed = copy_legacy_grant_objects_with_quota(
+                db=db, plan=plan, preflight=preflight,
+                source_store=store, target_store=store, checkpoints=checkpoints,
+                master_key=b"\\x42" * 32,
+                page_count_verifier=lambda _pdf: allocation.page_count,
+                max_managed_bytes=20_000,
+            )
+            assert any(item.status == "resumed_and_verified" for item in resumed)
+            quota = db.get(StorageQuotaLock, 1)
+            assert quota is not None
+            assert quota.managed_bytes == sum(len(value) for value in store.objects.values())
+            assert quota.last_reconciled_at is not None
+        assert store.put_calls == 1
+    finally:
+        engine.dispose()
