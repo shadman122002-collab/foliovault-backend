@@ -1040,3 +1040,106 @@ def test_legacy_copy_page_count_verifier_rejects_limits_above_migration_bounds()
     too_many_pages = SimpleNamespace(MAX_PDF_UPLOAD_BYTES=20_971_520, MAX_PDF_PAGES=101)
     with pytest.raises(LegacyGrantCopyError, match="100-page"):
         build_resource_limited_page_count_verifier(too_many_pages)
+
+
+@pytest.mark.parametrize("field", ["wrapped_dek_b64", "dek_nonce_b64", "pdf_nonce_b64"])
+def test_legacy_copy_checkpoint_fingerprint_binds_source_envelope_metadata(field):
+    from dataclasses import replace
+    from app.legacy_grant_copy import _plan_fingerprint
+
+    allocation, _source, _store, _checkpoints, _run = _copy_executor_fixture()
+    original = _plan_fingerprint(allocation)
+    changed_value = getattr(allocation, field) + "changed"
+    changed = replace(allocation, **{field: changed_value})
+    assert _plan_fingerprint(changed) != original
+
+
+@pytest.mark.parametrize(
+    ("target_document_id", "target_blob_key", "message"),
+    [
+        ("some-other-document", "documents/legacy.enc", "keeper allocation must preserve its original document identity"),
+        ("legacy-document", "documents/other.enc", "keeper allocation must preserve its original encrypted object key"),
+    ],
+)
+def test_legacy_copy_rejects_keeper_identity_drift_before_object_write(
+    target_document_id, target_blob_key, message
+):
+    from dataclasses import replace
+    from app.legacy_grant_copy import LegacyGrantCopyError, copy_legacy_grant_object
+
+    allocation, _source, store, checkpoints, _run = _copy_executor_fixture()
+    plan = _plan_with_copy_fixture_metadata(allocation)
+    keeper = next(item for item in plan.allocations if not item.requires_reencryption)
+    malformed = replace(
+        keeper,
+        target_document_id=target_document_id,
+        target_blob_key=target_blob_key,
+    )
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={keeper.source_blob_key: keeper.file_size_bytes + 16},
+        current_managed_bytes=10_000,
+        reserved_headroom_bytes=1_000,
+        max_managed_bytes=20_000,
+    )
+    with pytest.raises(LegacyGrantCopyError, match=message):
+        copy_legacy_grant_object(
+            allocation=malformed,
+            preflight=preflight,
+            source_store=store,
+            target_store=store,
+            checkpoints=checkpoints,
+            master_key=b"\x42" * 32,
+            page_count_verifier=lambda _pdf: keeper.page_count,
+        )
+    assert store.put_calls == 0
+
+
+@pytest.mark.parametrize(
+    ("field", "replacement"),
+    [
+        ("projected_managed_bytes", 0),
+        ("remaining_bytes_after_headroom", -1),
+        ("clone_object_count", 99),
+        ("additional_object_bytes", -1),
+    ],
+)
+def test_copy_rejects_inconsistent_storage_preflight_before_object_write(field, replacement):
+    from dataclasses import replace
+    from app.legacy_grant_copy import LegacyGrantCopyError, copy_legacy_grant_object
+
+    allocation, _source, store, checkpoints, _run = _copy_executor_fixture()
+    plan = _plan_with_copy_fixture_metadata(allocation)
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={allocation.source_blob_key: allocation.file_size_bytes + 16},
+        current_managed_bytes=10_000,
+        reserved_headroom_bytes=1_000,
+        max_managed_bytes=20_000,
+    )
+    malformed = replace(preflight, **{field: replacement})
+    with pytest.raises(LegacyGrantCopyError, match="preflight"):
+        copy_legacy_grant_object(
+            allocation=allocation,
+            preflight=malformed,
+            source_store=store,
+            target_store=store,
+            checkpoints=checkpoints,
+            master_key=b"\x42" * 32,
+            page_count_verifier=lambda _pdf: allocation.page_count,
+        )
+    assert store.put_calls == 0
+
+
+def test_copy_preflight_rejects_overlong_source_inventory_key():
+    from app.legacy_grant_copy import LegacyGrantCopyError, _validate_storage_preflight
+
+    allocation, _source, _store, _checkpoints, _run = _copy_executor_fixture()
+    preflight = build_legacy_grant_storage_preflight(
+        plan=_plan(_fixture()),
+        source_object_sizes={allocation.source_blob_key: allocation.file_size_bytes + 16},
+        current_managed_bytes=10_000,
+    )
+    malformed = replace(preflight, source_blob_keys=("x" * 256,))
+    with pytest.raises(LegacyGrantCopyError, match="preflight"):
+        _validate_storage_preflight(malformed)

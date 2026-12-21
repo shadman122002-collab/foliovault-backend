@@ -64,6 +64,60 @@ class LegacyGrantCopyLeaseLost(LegacyGrantCopyError):
     """Raised when this worker no longer owns the durable checkpoint lease."""
 
 
+def _validate_storage_preflight(preflight: LegacyGrantStoragePreflight) -> None:
+    if not isinstance(preflight, LegacyGrantStoragePreflight):
+        raise LegacyGrantCopyError("A successful storage preflight result is required.")
+
+    numeric_fields = (
+        "source_object_count", "source_object_bytes", "clone_object_count",
+        "additional_object_bytes", "current_managed_bytes",
+        "reserved_headroom_bytes", "projected_managed_bytes",
+        "remaining_bytes_after_headroom", "max_managed_bytes",
+    )
+    for field in numeric_fields:
+        value = getattr(preflight, field)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise LegacyGrantCopyError(f"Storage preflight {field} must be a non-negative integer.")
+    if not 1 <= preflight.max_managed_bytes <= 4_000_000_000:
+        raise LegacyGrantCopyError("Storage preflight exceeds the 4,000,000,000-byte managed-storage cap.")
+    if preflight.source_object_count != len(preflight.source_blob_keys):
+        raise LegacyGrantCopyError("Storage preflight source-object count does not match its inventory.")
+    if len(set(preflight.source_blob_keys)) != len(preflight.source_blob_keys):
+        raise LegacyGrantCopyError("Storage preflight contains duplicate source object keys.")
+    if any(
+        not isinstance(key, str) or not key or key != key.strip() or len(key) > 255
+        for key in preflight.source_blob_keys
+    ):
+        raise LegacyGrantCopyError("Storage preflight contains an invalid source object key.")
+    if preflight.clone_object_count != len(preflight.clone_source_target_pairs):
+        raise LegacyGrantCopyError("Storage preflight clone count does not match its source/target pairs.")
+    if len(set(preflight.clone_source_target_pairs)) != len(preflight.clone_source_target_pairs):
+        raise LegacyGrantCopyError("Storage preflight contains duplicate source/target pairs.")
+    target_keys: set[str] = set()
+    for pair in preflight.clone_source_target_pairs:
+        if (
+            not isinstance(pair, tuple) or len(pair) != 2
+            or any(not isinstance(key, str) or not key or key != key.strip() or len(key) > 255 for key in pair)
+            or pair[0] == pair[1]
+            or pair[0] not in preflight.source_blob_keys
+            or pair[1] in target_keys
+        ):
+            raise LegacyGrantCopyError("Storage preflight contains an invalid or colliding clone object pair.")
+        target_keys.add(pair[1])
+    if preflight.source_object_bytes > preflight.current_managed_bytes:
+        raise LegacyGrantCopyError("Storage preflight source bytes exceed complete managed inventory bytes.")
+    expected_projected = preflight.current_managed_bytes + preflight.additional_object_bytes
+    if preflight.projected_managed_bytes != expected_projected:
+        raise LegacyGrantCopyError("Storage preflight projected byte arithmetic is inconsistent.")
+    expected_remaining = (
+        preflight.max_managed_bytes
+        - preflight.projected_managed_bytes
+        - preflight.reserved_headroom_bytes
+    )
+    if preflight.remaining_bytes_after_headroom != expected_remaining or expected_remaining < 0:
+        raise LegacyGrantCopyError("Storage preflight remaining-capacity arithmetic is inconsistent.")
+
+
 class SqlAlchemyLegacyGrantCopyCheckpointStore:
     """PostgreSQL/SQLite durable checkpoint store with token-guarded leases.
 
@@ -88,6 +142,17 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
         )
         if any(not isinstance(initial_state.get(key), str) or not initial_state[key] for key in required):
             raise LegacyGrantCopyError("Initial checkpoint identity fields are incomplete.")
+        for field in ("legacy_document_id", "legacy_grant_id", "target_document_id"):
+            value = initial_state[field]
+            if len(value) > 36 or value != value.strip():
+                raise LegacyGrantCopyError("Initial checkpoint document/grant identity exceeds its database contract.")
+        for field in ("source_blob_key", "target_blob_key"):
+            value = initial_state[field]
+            if len(value) > 255 or value != value.strip():
+                raise LegacyGrantCopyError("Initial checkpoint object key exceeds its database contract.")
+        fingerprint = initial_state["plan_fingerprint"]
+        if len(fingerprint) != 64 or any(char not in "0123456789abcdef" for char in fingerprint):
+            raise LegacyGrantCopyError("Initial checkpoint plan fingerprint must be a lowercase SHA-256 digest.")
         now = datetime.now(timezone.utc)
         token = str(uuid4())
         values = {
@@ -119,7 +184,7 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
             # acquisition in both supported dialects. RETURNING is the source
             # of truth: rowcount for INSERT/ON CONFLICT is not a reliable
             # ownership signal across DBAPI drivers and PostgreSQL versions.
-            acquired_token = session.execute(
+            acquired = session.execute(
                 statement.on_conflict_do_update(
                     index_elements=[LegacyGrantCopyCheckpoint.checkpoint_key],
                     set_={
@@ -132,10 +197,32 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
                         LegacyGrantCopyCheckpoint.lease_token.is_(None),
                         LegacyGrantCopyCheckpoint.lease_expires_at <= now,
                     ),
-                ).returning(LegacyGrantCopyCheckpoint.lease_token)
-            ).scalar_one_or_none()
+                ).returning(
+                    LegacyGrantCopyCheckpoint.lease_token.label("lease_token"),
+                    LegacyGrantCopyCheckpoint.legacy_document_id.label("legacy_document_id"),
+                    LegacyGrantCopyCheckpoint.legacy_grant_id.label("legacy_grant_id"),
+                    LegacyGrantCopyCheckpoint.target_document_id.label("target_document_id"),
+                    LegacyGrantCopyCheckpoint.source_blob_key.label("source_blob_key"),
+                    LegacyGrantCopyCheckpoint.target_blob_key.label("target_blob_key"),
+                    LegacyGrantCopyCheckpoint.plan_fingerprint.label("plan_fingerprint"),
+                )
+            ).one_or_none()
+            if acquired is None:
+                session.commit()
+                return None
+            returned = acquired._mapping
+            for field in (
+                "legacy_document_id", "legacy_grant_id", "target_document_id",
+                "source_blob_key", "target_blob_key", "plan_fingerprint",
+            ):
+                if returned[field] != initial_state[field]:
+                    raise LegacyGrantCopyError(
+                        "Existing checkpoint identity differs from the requested legacy mapping plan."
+                    )
+            if returned["lease_token"] != token:
+                raise LegacyGrantCopyLeaseLost("Database did not return the newly acquired checkpoint lease token.")
             session.commit()
-            return token if acquired_token == token else None
+            return token
         except Exception:
             session.rollback()
             raise
@@ -291,6 +378,18 @@ def _plan_fingerprint(allocation: GrantDocumentAllocation) -> str:
         "file_size_bytes": allocation.file_size_bytes,
         "page_count": allocation.page_count,
         "plaintext_sha256": allocation.plaintext_sha256.lower(),
+        "requires_reencryption": allocation.requires_reencryption,
+        "source_envelope_sha256": hashlib.sha256(
+            json.dumps(
+                {
+                    "wrapped_dek_b64": allocation.wrapped_dek_b64,
+                    "dek_nonce_b64": allocation.dek_nonce_b64,
+                    "pdf_nonce_b64": allocation.pdf_nonce_b64,
+                },
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest(),
     }
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(canonical).hexdigest()
@@ -327,10 +426,19 @@ def _get_target_or_none(store: EncryptedObjectStore, key: str) -> bytes | None:
 
 
 def _validate_source_manifest(allocation: GrantDocumentAllocation) -> None:
-    if not allocation.legacy_grant_id or not allocation.legacy_document_id:
-        raise LegacyGrantCopyError("The source document and grant identities are required.")
-    if not isinstance(allocation.source_blob_key, str) or not allocation.source_blob_key.strip():
-        raise LegacyGrantCopyError("The source encrypted object key is required.")
+    for field, value in (
+        ("legacy_document_id", allocation.legacy_document_id),
+        ("legacy_grant_id", allocation.legacy_grant_id),
+    ):
+        if not isinstance(value, str) or not value.strip() or value != value.strip() or len(value) > 36:
+            raise LegacyGrantCopyError(f"The source {field} must fit its 36-character database identity column.")
+    if (
+        not isinstance(allocation.source_blob_key, str)
+        or not allocation.source_blob_key.strip()
+        or allocation.source_blob_key != allocation.source_blob_key.strip()
+        or len(allocation.source_blob_key) > 255
+    ):
+        raise LegacyGrantCopyError("The source encrypted object key must fit its 255-character database column.")
     if (
         isinstance(allocation.file_size_bytes, bool)
         or not isinstance(allocation.file_size_bytes, int)
@@ -349,24 +457,47 @@ def _validate_source_manifest(allocation: GrantDocumentAllocation) -> None:
         or any(char not in "0123456789abcdefABCDEF" for char in allocation.plaintext_sha256)
     ):
         raise LegacyGrantCopyError("A valid source plaintext SHA-256 digest is required.")
-    if not all(isinstance(value, str) and value for value in (
-        allocation.wrapped_dek_b64, allocation.dek_nonce_b64, allocation.pdf_nonce_b64
-    )):
-        raise LegacyGrantCopyError("The source PDF envelope metadata is incomplete.")
+    envelope_metadata = (
+        ("wrapped DEK", allocation.wrapped_dek_b64, 1024),
+        ("DEK nonce", allocation.dek_nonce_b64, 128),
+        ("PDF nonce", allocation.pdf_nonce_b64, 128),
+    )
+    for label, value, maximum_length in envelope_metadata:
+        if (
+            not isinstance(value, str)
+            or not value
+            or value != value.strip()
+            or len(value) > maximum_length
+        ):
+            raise LegacyGrantCopyError(f"The source PDF {label} metadata is missing or outside its size bound.")
 
 
 def _validate_allocation(allocation: GrantDocumentAllocation) -> None:
     _validate_source_manifest(allocation)
+    if not isinstance(allocation.requires_reencryption, bool):
+        raise LegacyGrantCopyError("The allocation re-encryption flag must be boolean.")
+    if (
+        not isinstance(allocation.target_document_id, str)
+        or not allocation.target_document_id.strip()
+        or allocation.target_document_id != allocation.target_document_id.strip()
+        or len(allocation.target_document_id) > 36
+    ):
+        raise LegacyGrantCopyError("The target document identity must fit its 36-character database column.")
+    if (
+        not isinstance(allocation.target_blob_key, str)
+        or not allocation.target_blob_key.strip()
+        or allocation.target_blob_key != allocation.target_blob_key.strip()
+        or len(allocation.target_blob_key) > 255
+    ):
+        raise LegacyGrantCopyError("The target object key must fit its 255-character database column.")
     if not allocation.requires_reencryption:
+        if allocation.target_document_id != allocation.legacy_document_id:
+            raise LegacyGrantCopyError("A keeper allocation must preserve its original document identity.")
+        if allocation.target_blob_key != allocation.source_blob_key:
+            raise LegacyGrantCopyError("A keeper allocation must preserve its original encrypted object key.")
         return
-    if not isinstance(allocation.target_document_id, str) or not allocation.target_document_id.strip():
-        raise LegacyGrantCopyError("A clone target document identity is required.")
     if allocation.target_document_id == allocation.legacy_document_id:
         raise LegacyGrantCopyError("A clone must use a distinct target document identity.")
-    if not isinstance(allocation.target_blob_key, str) or not allocation.target_blob_key.strip():
-        raise LegacyGrantCopyError("A target encrypted object key is required.")
-    if len(allocation.target_blob_key) > 255:
-        raise LegacyGrantCopyError("The target object key exceeds the 255-character database limit.")
     if allocation.source_blob_key == allocation.target_blob_key:
         raise LegacyGrantCopyError("A clone cannot reuse its source object key.")
 
@@ -475,10 +606,7 @@ def copy_legacy_grant_object(
     store and a resource-limited PDF worker as page_count_verifier. This helper
     performs object I/O only; it does not commit the associated SQL rows.
     """
-    if not isinstance(preflight, LegacyGrantStoragePreflight):
-        raise LegacyGrantCopyError("A successful storage preflight result is required.")
-    if preflight.remaining_bytes_after_headroom < 0:
-        raise LegacyGrantCopyError("Storage preflight does not authorize this object copy.")
+    _validate_storage_preflight(preflight)
     if allocation.source_blob_key not in preflight.source_blob_keys:
         raise LegacyGrantCopyError("Storage preflight does not include this exact source object key.")
     if not isinstance(master_key, bytes) or len(master_key) != 32:
@@ -520,8 +648,16 @@ def copy_legacy_grant_object(
         state = checkpoints.load(key, lease_token)
         if state is None:
             raise LegacyGrantCopyError("The durable copy checkpoint disappeared while leased.")
-        if state.get("plan_fingerprint") != fingerprint:
-            raise LegacyGrantCopyError("A checkpoint exists for a different legacy mapping plan.")
+        expected_identity = {
+            "legacy_document_id": initial_state["legacy_document_id"],
+            "legacy_grant_id": initial_state["legacy_grant_id"],
+            "target_document_id": initial_state["target_document_id"],
+            "source_blob_key": initial_state["source_blob_key"],
+            "target_blob_key": initial_state["target_blob_key"],
+            "plan_fingerprint": initial_state["plan_fingerprint"],
+        }
+        if any(state.get(field) != expected for field, expected in expected_identity.items()):
+            raise LegacyGrantCopyError("A checkpoint identity differs from the current legacy mapping allocation.")
         if state.get("status") not in {"planned", "pending_upload", "complete"}:
             raise LegacyGrantCopyError("The checkpoint has an unknown migration state.")
         if not checkpoints.renew(key, lease_token):
@@ -621,8 +757,7 @@ def copy_legacy_grant_objects(
     from those checkpoints; later allocations are not attempted. The caller
     must not commit SQL remapping until every returned clone is verified.
     """
-    if not isinstance(preflight, LegacyGrantStoragePreflight):
-        raise LegacyGrantCopyError("A successful storage preflight result is required.")
+    _validate_storage_preflight(preflight)
     expected_source_keys = tuple(sorted({item.source_blob_key for item in plan.allocations}))
     if expected_source_keys != preflight.source_blob_keys:
         raise LegacyGrantCopyError("Storage preflight does not match the complete source-object inventory.")

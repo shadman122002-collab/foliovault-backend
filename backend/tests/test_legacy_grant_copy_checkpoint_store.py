@@ -131,6 +131,40 @@ def test_database_checkpoint_rejects_out_of_range_lease_duration(tmp_path):
     engine.dispose()
 
 
+@pytest.mark.parametrize(
+    ("field", "replacement"),
+    [
+        ("legacy_document_id", "different-legacy-document"),
+        ("legacy_grant_id", "different-legacy-grant"),
+        ("target_document_id", "different-target-document"),
+        ("source_blob_key", "documents/other-source.enc"),
+        ("target_blob_key", "documents/other-target.enc"),
+        ("plan_fingerprint", "f" * 64),
+    ],
+)
+def test_checkpoint_key_cannot_be_reused_for_a_different_allocation(tmp_path, field, replacement):
+    from app.legacy_grant_copy import LegacyGrantCopyError
+
+    engine, factory, store = _store(tmp_path)
+    original = _initial_state()
+    token = store.acquire("b" * 64, original)
+    assert token
+    store.release("b" * 64, token)
+
+    changed = {**original, field: replacement}
+    with pytest.raises(LegacyGrantCopyError, match="identity differs"):
+        store.acquire("b" * 64, changed)
+
+    # The rejected acquisition is rolled back, and the original plan still owns
+    # the same durable checkpoint and can safely resume.
+    resumed = store.acquire("b" * 64, original)
+    assert resumed
+    recovered = store.load("b" * 64, resumed)
+    assert recovered["legacy_document_id"] == original["legacy_document_id"]
+    assert recovered["legacy_grant_id"] == original["legacy_grant_id"]
+    store.release("b" * 64, resumed)
+    engine.dispose()
+
 
 def test_checkpoint_store_runs_against_the_configured_ci_database():
     """Exercise both the SQLite and PostgreSQL dialect-specific upsert paths."""
