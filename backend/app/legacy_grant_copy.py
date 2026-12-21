@@ -216,6 +216,8 @@ def copy_legacy_grant_object(
         raise LegacyGrantCopyError("A successful storage preflight result is required.")
     if preflight.clone_object_count < 1 or preflight.remaining_bytes_after_headroom < 0:
         raise LegacyGrantCopyError("Storage preflight does not authorize this object copy.")
+    if (allocation.source_blob_key, allocation.target_blob_key) not in preflight.clone_source_target_pairs:
+        raise LegacyGrantCopyError("Storage preflight does not include this exact source/target object pair.")
     if not isinstance(master_key, bytes) or len(master_key) != 32:
         raise LegacyGrantCopyError("A 32-byte AES-256 master key is required.")
     if not callable(page_count_verifier):
@@ -335,3 +337,47 @@ def copy_legacy_grant_object(
         )
     finally:
         checkpoints.release(key)
+
+
+
+def copy_legacy_grant_objects(
+    *,
+    plan,
+    preflight: LegacyGrantStoragePreflight,
+    source_store: EncryptedObjectStore,
+    target_store: EncryptedObjectStore,
+    checkpoints: LegacyGrantCopyCheckpointStore,
+    master_key: bytes,
+    page_count_verifier: Callable[[bytes], int],
+) -> tuple[LegacyGrantCopyResult, ...]:
+    """Copy clone objects sequentially, preserving source objects and checkpoints.
+
+    This is intentionally single-worker and fail-fast. If allocation N fails,
+    earlier verified copies remain checkpointed and a later invocation resumes
+    from those checkpoints; later allocations are not attempted. The caller
+    must not commit SQL remapping until every returned clone is verified.
+    """
+    if not isinstance(preflight, LegacyGrantStoragePreflight):
+        raise LegacyGrantCopyError("A successful storage preflight result is required.")
+    expected_pairs = tuple(sorted(
+        (item.source_blob_key, item.target_blob_key)
+        for item in plan.allocations if item.requires_reencryption
+    ))
+    if expected_pairs != preflight.clone_source_target_pairs:
+        raise LegacyGrantCopyError("Storage preflight does not match the complete mapping plan.")
+    expected_count = len(expected_pairs)
+    if preflight.clone_object_count != expected_count:
+        raise LegacyGrantCopyError("Storage preflight clone count does not match the mapping plan.")
+
+    results: list[LegacyGrantCopyResult] = []
+    for allocation in plan.allocations:
+        results.append(copy_legacy_grant_object(
+            allocation=allocation,
+            preflight=preflight,
+            source_store=source_store,
+            target_store=target_store,
+            checkpoints=checkpoints,
+            master_key=master_key,
+            page_count_verifier=page_count_verifier,
+        ))
+    return tuple(results)
