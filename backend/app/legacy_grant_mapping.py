@@ -78,6 +78,7 @@ class LegacyGrantStoragePreflight:
     remaining_bytes_after_headroom: int
     max_managed_bytes: int
     clone_source_target_pairs: tuple[tuple[str, str], ...]
+    source_blob_keys: tuple[str, ...]
 
 
 def _id(row: Mapping[str, Any], field: str, table: str) -> str:
@@ -287,6 +288,7 @@ def build_legacy_grant_storage_preflight(
             for allocation in plan.allocations
             if allocation.requires_reencryption
         )),
+        source_blob_keys=tuple(sorted(expected_sources)),
     )
 
 
