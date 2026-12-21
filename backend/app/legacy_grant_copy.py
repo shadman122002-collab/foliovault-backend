@@ -153,7 +153,10 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
             row = session.get(LegacyGrantCopyCheckpoint, checkpoint_key)
             if row is None:
                 return None
-            if row.lease_token != lease_token:
+            expiry = row.lease_expires_at
+            if expiry is not None and expiry.tzinfo is None:
+                expiry = expiry.replace(tzinfo=timezone.utc)
+            if row.lease_token != lease_token or expiry is None or expiry <= datetime.now(timezone.utc):
                 raise LegacyGrantCopyLeaseLost("Checkpoint lease is no longer owned by this worker.")
             return {
                 "version": 1,
@@ -207,6 +210,7 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
                     LegacyGrantCopyCheckpoint.checkpoint_key == checkpoint_key,
                     LegacyGrantCopyCheckpoint.lease_token == lease_token,
                     LegacyGrantCopyCheckpoint.plan_fingerprint == state.get("plan_fingerprint"),
+                    LegacyGrantCopyCheckpoint.lease_expires_at > now,
                     LegacyGrantCopyCheckpoint.status.in_(allowed_previous[status_value]),
                 )
                 .values(**values)
@@ -463,7 +467,8 @@ def copy_legacy_grant_object(
             raise LegacyGrantCopyError("A checkpoint exists for a different legacy mapping plan.")
         if state.get("status") not in {"planned", "pending_upload", "complete"}:
             raise LegacyGrantCopyError("The checkpoint has an unknown migration state.")
-        checkpoints.renew(key, lease_token)
+        if not checkpoints.renew(key, lease_token):
+            raise LegacyGrantCopyLeaseLost("Legacy object-copy lease expired before checkpoint load.")
 
         existing_target = _get_target_or_none(target_store, allocation.target_blob_key)
         if state["status"] == "complete":
