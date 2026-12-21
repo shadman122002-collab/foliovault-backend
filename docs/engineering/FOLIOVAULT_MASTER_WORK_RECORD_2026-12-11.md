@@ -6410,3 +6410,11 @@ The repository now contains the deterministic legacy RecipientGrant mapping plan
 WS1 remains **IN PROGRESS / NOT COMPLETE**; WS2 Render staging source/health is read-only verified but new deploy and staging migration approval remain open; WS3 CI schema chain passes through 0022 while staging and production remain on divergent live revisions (0021 vs legacy 0005); WS4 implementation is in progress and rehearsal is open; WS5 storage adapter and one storage-check smoke test pass but application-issued PDF/Recipient E2E remains open; WS6 package/signer/key custody remains owner-blocked; WS7 emulator checks pass but physical handset proof is open; WS8 Turnstile backend remains disabled pending provider/client approval; WS9 scope is drafted but no independent assessment is authorized.
 
 No PR merge, production deployment or migration, staging deployment or migration, release signing, production data mutation, or UI work occurred. Keep production and staging data intact. 
+
+
+### 21 December 2026 — Main Validation #751 PostgreSQL lease acquisition correction
+
+- Source commit under test: `7dc6eca9595e6e41bf04d8a0776a8ab2c249d881`. PostgreSQL 18 backend/concurrency job is terminal **SUCCESS**: **435 passed, 2 warnings**. Both the main database test suite and the PostgreSQL Alembic chain through `0022_legacy_grant_copy_checkpoint` passed.
+- The failed #750 first-acquire result was resolved by using one atomic dialect-specific `INSERT .. ON CONFLICT .. DO UPDATE .. RETURNING lease_token` statement; acquired lease ownership is established from the actual returned token rather than DBAPI `rowcount`.
+- Main Validation #751 / run `50852336027` is still in progress at this checkpoint: SQLite backend/Docker smoke and Android standard validation are not terminal yet. `android-security-runtime` is skipped in this run because the latest dedicated process-death evidence is already present in #750 (**2/2 instrumented tests passed on API 36**). Dedicated Key Attestation/cryptography workflow #5 is independently terminal SUCCESS (**5/5**).
+- Do not label #751 overall PASS until its SQLite/Docker and Android jobs are terminal. No staging or production migration/deployment occurred.
