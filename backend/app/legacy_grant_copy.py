@@ -80,19 +80,21 @@ def _validate_storage_preflight(preflight: LegacyGrantStoragePreflight) -> None:
             raise LegacyGrantCopyError(f"Storage preflight {field} must be a non-negative integer.")
     if not 1 <= preflight.max_managed_bytes <= 4_000_000_000:
         raise LegacyGrantCopyError("Storage preflight exceeds the 4,000,000,000-byte managed-storage cap.")
-    if preflight.source_object_count != len(preflight.source_blob_keys):
-        raise LegacyGrantCopyError("Storage preflight source-object count does not match its inventory.")
-    if len(set(preflight.source_blob_keys)) != len(preflight.source_blob_keys):
-        raise LegacyGrantCopyError("Storage preflight contains duplicate source object keys.")
+
+    if not isinstance(preflight.source_blob_keys, tuple):
+        raise LegacyGrantCopyError("Storage preflight source inventory must be a tuple of object keys.")
     if any(
         not isinstance(key, str) or not key or key != key.strip() or len(key) > 255
         for key in preflight.source_blob_keys
     ):
         raise LegacyGrantCopyError("Storage preflight contains an invalid source object key.")
-    if preflight.clone_object_count != len(preflight.clone_source_target_pairs):
-        raise LegacyGrantCopyError("Storage preflight clone count does not match its source/target pairs.")
-    if len(set(preflight.clone_source_target_pairs)) != len(preflight.clone_source_target_pairs):
-        raise LegacyGrantCopyError("Storage preflight contains duplicate source/target pairs.")
+    if len(set(preflight.source_blob_keys)) != len(preflight.source_blob_keys):
+        raise LegacyGrantCopyError("Storage preflight contains duplicate source object keys.")
+    if preflight.source_object_count != len(preflight.source_blob_keys):
+        raise LegacyGrantCopyError("Storage preflight source-object count does not match its inventory.")
+
+    if not isinstance(preflight.clone_source_target_pairs, tuple):
+        raise LegacyGrantCopyError("Storage preflight clone pairs must be a tuple.")
     target_keys: set[str] = set()
     for pair in preflight.clone_source_target_pairs:
         if (
@@ -104,6 +106,14 @@ def _validate_storage_preflight(preflight: LegacyGrantStoragePreflight) -> None:
         ):
             raise LegacyGrantCopyError("Storage preflight contains an invalid or colliding clone object pair.")
         target_keys.add(pair[1])
+    if len(set(preflight.clone_source_target_pairs)) != len(preflight.clone_source_target_pairs):
+        raise LegacyGrantCopyError("Storage preflight contains duplicate source/target pairs.")
+    if preflight.clone_object_count != len(preflight.clone_source_target_pairs):
+        raise LegacyGrantCopyError("Storage preflight clone count does not match its source/target pairs.")
+    if (preflight.source_object_count == 0) != (preflight.source_object_bytes == 0):
+        raise LegacyGrantCopyError("Storage preflight source counts and byte totals are inconsistent.")
+    if (preflight.clone_object_count == 0) != (preflight.additional_object_bytes == 0):
+        raise LegacyGrantCopyError("Storage preflight clone counts and additional-byte totals are inconsistent.")
     if preflight.source_object_bytes > preflight.current_managed_bytes:
         raise LegacyGrantCopyError("Storage preflight source bytes exceed complete managed inventory bytes.")
     expected_projected = preflight.current_managed_bytes + preflight.additional_object_bytes

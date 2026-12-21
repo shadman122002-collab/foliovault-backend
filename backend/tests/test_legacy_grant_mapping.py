@@ -1132,6 +1132,7 @@ def test_copy_rejects_inconsistent_storage_preflight_before_object_write(field, 
 
 
 def test_copy_preflight_rejects_overlong_source_inventory_key():
+    from dataclasses import replace
     from app.legacy_grant_copy import LegacyGrantCopyError, _validate_storage_preflight
 
     allocation, _source, _store, _checkpoints, _run = _copy_executor_fixture()
