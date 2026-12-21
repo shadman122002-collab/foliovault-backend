@@ -610,27 +610,38 @@ def _copy_executor_fixture():
     class MemoryCheckpoints:
         def __init__(self):
             self.states = {}
-            self.leases = set()
+            self.leases = {}
             self.fail_complete_once = False
 
-        def acquire(self, key):
+        def acquire(self, key, initial_state):
             if key in self.leases:
-                return False
-            self.leases.add(key)
-            return True
+                return None
+            token = str(uuid5(NAMESPACE_URL, f"test-lease:{len(self.leases)}:{len(self.states)}"))
+            self.leases[key] = token
+            if key not in self.states:
+                self.states[key] = dict(initial_state)
+            return token
 
-        def load(self, key):
+        def load(self, key, token):
+            if self.leases.get(key) != token:
+                raise RuntimeError("lease lost")
             state = self.states.get(key)
             return dict(state) if state is not None else None
 
-        def save(self, key, state):
+        def save(self, key, state, token):
+            if self.leases.get(key) != token:
+                raise RuntimeError("lease lost")
             if state.get("status") == "complete" and self.fail_complete_once:
                 self.fail_complete_once = False
                 raise RuntimeError("simulated checkpoint commit interruption")
             self.states[key] = dict(state)
 
-        def release(self, key):
-            self.leases.discard(key)
+        def renew(self, key, token):
+            return self.leases.get(key) == token
+
+        def release(self, key, token):
+            if self.leases.get(key) == token:
+                self.leases.pop(key, None)
 
     store = FakeBlobStore()
     checkpoints = MemoryCheckpoints()
@@ -752,7 +763,7 @@ def test_legacy_grant_copy_requires_exclusive_checkpoint_lease():
     allocation, _source, store, checkpoints, run = _copy_executor_fixture()
     from app.legacy_grant_copy import LegacyGrantCopyBusy, _checkpoint_key
 
-    checkpoints.leases.add(_checkpoint_key(allocation))
+    checkpoints.leases[_checkpoint_key(allocation)] = "another-worker-token"
     with pytest.raises(LegacyGrantCopyBusy, match="holds the legacy grant object-copy lease"):
         run()
     assert store.put_calls == 0
