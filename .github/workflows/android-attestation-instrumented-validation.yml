@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - work/folio-ui-source-completion-20261209
+    # Self-path allows a fresh exact-head Android 16 attestation run when needed.
     paths:
       - "app/src/main/java/com/example/security/DeviceKeyManager.kt"
       - "app/src/main/java/com/example/security/KeySecurityLevel.kt"

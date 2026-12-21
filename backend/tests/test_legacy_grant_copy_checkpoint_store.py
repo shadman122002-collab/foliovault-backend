@@ -148,13 +148,16 @@ def test_checkpoint_store_runs_against_the_configured_ci_database():
     store = SqlAlchemyLegacyGrantCopyCheckpointStore(factory)
     unique = str(uuid4())
     checkpoint_key = sha256(unique.encode("utf-8")).hexdigest()
+    legacy_document_id = str(uuid4())
+    legacy_grant_id = str(uuid4())
+    target_document_id = str(uuid4())
     state = {
         **_initial_state(),
-        "legacy_document_id": f"legacy-{unique}",
-        "legacy_grant_id": f"grant-{unique}",
-        "target_document_id": f"target-{unique}",
-        "source_blob_key": f"documents/legacy-{unique}.enc",
-        "target_blob_key": f"documents/target-{unique}.enc",
+        "legacy_document_id": legacy_document_id,
+        "legacy_grant_id": legacy_grant_id,
+        "target_document_id": target_document_id,
+        "source_blob_key": f"documents/{legacy_document_id}.enc",
+        "target_blob_key": f"documents/{target_document_id}.enc",
     }
 
     try:
