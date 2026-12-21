@@ -2046,3 +2046,10 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Run #759 on the earlier source-only commit was cancelled by the subsequent test commit; it is not a pass. The protocol update commit is documentation-only and does not alter application/test source.
 - No live storage/SQL mutation, migration, deployment, PR merge, production action, signing or UI work was performed.
 - Next: inspect #760 terminal job evidence; if it passes, mark FV-WS4-QUOTA-CAP-001 VERIFIED. Then continue an independent actionable core task from the live ledger. Do not repeat existing passing tests or imply the entire WS4 executor/migration rehearsal is complete.
+
+### 22 December 2026 — shared storage quota hardening
+
+- The shared backend quota guard now enforces the hard 4,000,000,000-byte ceiling for every caller, not only the legacy-copy wrapper. It also rejects bool/float/negative reservations and invalid stored-byte increments before DB/inventory work.
+- Source commit: c9a63b49d20456fecc5c9263b8b15155671a73a6. Regression test commit: 90161a8bf2a594dc7c3ae63a3b9465c5ba6d53de. Ten parameterized invalid-input cases were added.
+- Main Validation #762 / run 50887243811 was queued on the exact test commit when last checked. Run #761 on the earlier source-only commit was cancelled by the test commit; it is not test evidence. The later project-control updates are documentation-only.
+- Next: inspect #762 and record terminal SQLite/PostgreSQL/Docker/Android outcomes. Do not mark the shared quota guard VERIFIED until its exact-head test steps pass. No live DB/object operations or deployment occurred.
