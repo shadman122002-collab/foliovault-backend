@@ -849,3 +849,43 @@ def test_legacy_grant_copy_many_processes_allocations_sequentially():
     assert store.objects[allocation.source_blob_key] == env.ciphertext
     assert allocation.target_blob_key in store.objects
     assert store.put_calls == 1
+
+
+
+def test_legacy_copy_page_count_verifier_uses_the_isolated_renderer(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    from app import renderer
+    from app.legacy_grant_copy import build_resource_limited_page_count_verifier
+
+    calls = []
+    async def fake_inspect(pdf_bytes, settings):
+        calls.append((pdf_bytes, settings))
+        return 3
+
+    monkeypatch.setattr(renderer, "inspect_pdf_page_count", fake_inspect)
+    settings = SimpleNamespace(MAX_PDF_UPLOAD_BYTES=20_971_520, MAX_PDF_PAGES=100)
+    verifier = build_resource_limited_page_count_verifier(settings)
+    assert verifier(b"%PDF-test") == 3
+    assert calls == [(b"%PDF-test", settings)]
+
+    async def check_running_loop_rejected():
+        with pytest.raises(RuntimeError, match="outside an active event loop"):
+            verifier(b"%PDF-test")
+
+    asyncio.run(check_running_loop_rejected())
+
+
+def test_legacy_copy_page_count_verifier_rejects_limits_above_migration_bounds():
+    from types import SimpleNamespace
+
+    from app.legacy_grant_copy import LegacyGrantCopyError, build_resource_limited_page_count_verifier
+
+    too_large = SimpleNamespace(MAX_PDF_UPLOAD_BYTES=20_971_521, MAX_PDF_PAGES=100)
+    with pytest.raises(LegacyGrantCopyError, match="20 MiB"):
+        build_resource_limited_page_count_verifier(too_large)
+
+    too_many_pages = SimpleNamespace(MAX_PDF_UPLOAD_BYTES=20_971_520, MAX_PDF_PAGES=101)
+    with pytest.raises(LegacyGrantCopyError, match="100-page"):
+        build_resource_limited_page_count_verifier(too_many_pages)
