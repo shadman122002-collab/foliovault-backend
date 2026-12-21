@@ -129,3 +129,66 @@ def test_database_checkpoint_rejects_out_of_range_lease_duration(tmp_path):
     with pytest.raises(ValueError, match="between 60 and 3600"):
         SqlAlchemyLegacyGrantCopyCheckpointStore(factory, lease_seconds=30)
     engine.dispose()
+
+
+
+def test_checkpoint_store_runs_against_the_configured_ci_database():
+    """Exercise both the SQLite and PostgreSQL dialect-specific upsert paths."""
+    from hashlib import sha256
+
+    from sqlalchemy import delete
+    from sqlalchemy.orm import sessionmaker
+
+    from app.database import engine as configured_engine
+    from app.legacy_grant_copy import SqlAlchemyLegacyGrantCopyCheckpointStore
+
+    assert configured_engine.dialect.name in {"sqlite", "postgresql"}
+    LegacyGrantCopyCheckpoint.__table__.create(configured_engine, checkfirst=True)
+    factory = sessionmaker(bind=configured_engine, expire_on_commit=False)
+    store = SqlAlchemyLegacyGrantCopyCheckpointStore(factory)
+    unique = str(uuid4())
+    checkpoint_key = sha256(unique.encode("utf-8")).hexdigest()
+    state = {
+        **_initial_state(),
+        "legacy_document_id": f"legacy-{unique}",
+        "legacy_grant_id": f"grant-{unique}",
+        "target_document_id": f"target-{unique}",
+        "source_blob_key": f"documents/legacy-{unique}.enc",
+        "target_blob_key": f"documents/target-{unique}.enc",
+    }
+
+    try:
+        token = store.acquire(checkpoint_key, state)
+        assert token
+        assert store.acquire(checkpoint_key, state) is None
+        loaded = store.load(checkpoint_key, token)
+        assert loaded is not None and loaded["status"] == "planned"
+
+        pending = {
+            **loaded,
+            "status": "pending_upload",
+            "target_ciphertext_sha256": "d" * 64,
+            "target_wrapped_dek_b64": "wrapped-target-dek",
+            "target_dek_nonce_b64": "target-dek-nonce",
+            "target_pdf_nonce_b64": "target-pdf-nonce",
+        }
+        store.save(checkpoint_key, pending, token)
+        store.release(checkpoint_key, token)
+
+        resumed_token = store.acquire(checkpoint_key, state)
+        assert resumed_token and resumed_token != token
+        resumed = store.load(checkpoint_key, resumed_token)
+        assert resumed is not None
+        assert resumed["status"] == "pending_upload"
+        assert resumed["target_ciphertext_sha256"] == "d" * 64
+        store.save(checkpoint_key, {**resumed, "status": "complete"}, resumed_token)
+        assert store.load(checkpoint_key, resumed_token)["status"] == "complete"
+        store.release(checkpoint_key, resumed_token)
+    finally:
+        with factory() as session:
+            session.execute(
+                delete(LegacyGrantCopyCheckpoint).where(
+                    LegacyGrantCopyCheckpoint.checkpoint_key == checkpoint_key
+                )
+            )
+            session.commit()
