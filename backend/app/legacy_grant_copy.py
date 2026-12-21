@@ -840,6 +840,14 @@ def copy_legacy_grant_objects_with_quota(
     if not isinstance(plan, LegacyGrantMappingPlan):
         raise LegacyGrantCopyError("A validated legacy grant mapping plan is required.")
     _validate_storage_preflight(preflight)
+    if (
+        isinstance(max_managed_bytes, bool)
+        or not isinstance(max_managed_bytes, int)
+        or not 1 <= max_managed_bytes <= preflight.max_managed_bytes
+    ):
+        raise LegacyGrantCopyError(
+            "Runtime managed-storage cap must be a positive integer no greater than the validated preflight cap."
+        )
     for allocation in plan.allocations:
         _validate_allocation(allocation)
 
