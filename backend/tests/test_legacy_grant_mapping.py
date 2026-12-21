@@ -1185,7 +1185,7 @@ def test_legacy_copy_quota_wrapper_accounts_new_objects_once_across_retry(tmp_pa
             first = copy_legacy_grant_objects_with_quota(
                 db=db, plan=plan, preflight=preflight,
                 source_store=store, target_store=store, checkpoints=checkpoints,
-                master_key=b"\\x42" * 32,
+                master_key=b"B" * 32,
                 page_count_verifier=lambda _pdf: allocation.page_count,
                 max_managed_bytes=20_000,
             )
@@ -1198,7 +1198,7 @@ def test_legacy_copy_quota_wrapper_accounts_new_objects_once_across_retry(tmp_pa
             second = copy_legacy_grant_objects_with_quota(
                 db=db, plan=plan, preflight=preflight,
                 source_store=store, target_store=store, checkpoints=checkpoints,
-                master_key=b"\\x42" * 32,
+                master_key=b"B" * 32,
                 page_count_verifier=lambda _pdf: allocation.page_count,
                 max_managed_bytes=20_000,
             )
@@ -1231,7 +1231,7 @@ def test_legacy_copy_quota_wrapper_rejects_over_limit_before_any_put(tmp_path):
                 copy_legacy_grant_objects_with_quota(
                     db=db, plan=plan, preflight=preflight,
                     source_store=store, target_store=store, checkpoints=checkpoints,
-                    master_key=b"\\x42" * 32,
+                    master_key=b"B" * 32,
                     page_count_verifier=lambda _pdf: allocation.page_count,
                     max_managed_bytes=max_bytes,
                 )
@@ -1266,7 +1266,7 @@ def test_legacy_copy_quota_wrapper_reconciles_after_put_response_loss(tmp_path):
                 copy_legacy_grant_objects_with_quota(
                     db=db, plan=plan, preflight=preflight,
                     source_store=store, target_store=store, checkpoints=checkpoints,
-                    master_key=b"\\x42" * 32,
+                    master_key=b"B" * 32,
                     page_count_verifier=lambda _pdf: allocation.page_count,
                     max_managed_bytes=20_000,
                 )
@@ -1277,7 +1277,7 @@ def test_legacy_copy_quota_wrapper_reconciles_after_put_response_loss(tmp_path):
             resumed = copy_legacy_grant_objects_with_quota(
                 db=db, plan=plan, preflight=preflight,
                 source_store=store, target_store=store, checkpoints=checkpoints,
-                master_key=b"\\x42" * 32,
+                master_key=b"B" * 32,
                 page_count_verifier=lambda _pdf: allocation.page_count,
                 max_managed_bytes=20_000,
             )
