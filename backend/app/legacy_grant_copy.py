@@ -561,7 +561,7 @@ def copy_legacy_grant_object(
         )
         completed = dict(pending)
         completed["status"] = "complete"
-        checkpoints.save(key, completed)
+        checkpoints.save(key, completed, lease_token)
         return LegacyGrantCopyResult(
             allocation.legacy_grant_id, allocation.target_document_id,
             allocation.target_blob_key, "copied_and_verified",
