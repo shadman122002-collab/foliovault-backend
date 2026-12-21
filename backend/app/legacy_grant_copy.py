@@ -329,24 +329,20 @@ def _get_target_or_none(store: EncryptedObjectStore, key: str) -> bytes | None:
         raise
 
 
-def _validate_allocation(allocation: GrantDocumentAllocation) -> None:
-    if not allocation.requires_reencryption:
-        return
+def _validate_source_manifest(allocation: GrantDocumentAllocation) -> None:
     if not allocation.legacy_grant_id or not allocation.legacy_document_id:
         raise LegacyGrantCopyError("The source document and grant identities are required.")
-    if not allocation.target_document_id or allocation.target_document_id == allocation.legacy_document_id:
-        raise LegacyGrantCopyError("A clone must use a distinct target document identity.")
-    if not allocation.source_blob_key or not allocation.target_blob_key:
-        raise LegacyGrantCopyError("Source and target object keys are required.")
-    if allocation.source_blob_key == allocation.target_blob_key:
-        raise LegacyGrantCopyError("A clone cannot reuse its source object key.")
+    if not isinstance(allocation.source_blob_key, str) or not allocation.source_blob_key.strip():
+        raise LegacyGrantCopyError("The source encrypted object key is required.")
     if (
         isinstance(allocation.file_size_bytes, bool)
+        or not isinstance(allocation.file_size_bytes, int)
         or not 1 <= allocation.file_size_bytes <= MAX_LEGACY_PDF_BYTES
     ):
         raise LegacyGrantCopyError("Legacy PDF size is outside the supported 1–20 MiB migration bound.")
     if (
         isinstance(allocation.page_count, bool)
+        or not isinstance(allocation.page_count, int)
         or not 1 <= allocation.page_count <= MAX_LEGACY_PDF_PAGES
     ):
         raise LegacyGrantCopyError("Legacy PDF page count is outside the supported 1–100 page migration bound.")
@@ -360,6 +356,61 @@ def _validate_allocation(allocation: GrantDocumentAllocation) -> None:
         allocation.wrapped_dek_b64, allocation.dek_nonce_b64, allocation.pdf_nonce_b64
     )):
         raise LegacyGrantCopyError("The source PDF envelope metadata is incomplete.")
+
+
+def _validate_allocation(allocation: GrantDocumentAllocation) -> None:
+    _validate_source_manifest(allocation)
+    if not allocation.requires_reencryption:
+        return
+    if not isinstance(allocation.target_document_id, str) or not allocation.target_document_id.strip():
+        raise LegacyGrantCopyError("A clone target document identity is required.")
+    if allocation.target_document_id == allocation.legacy_document_id:
+        raise LegacyGrantCopyError("A clone must use a distinct target document identity.")
+    if not isinstance(allocation.target_blob_key, str) or not allocation.target_blob_key.strip():
+        raise LegacyGrantCopyError("A target encrypted object key is required.")
+    if len(allocation.target_blob_key) > 255:
+        raise LegacyGrantCopyError("The target object key exceeds the 255-character database limit.")
+    if allocation.source_blob_key == allocation.target_blob_key:
+        raise LegacyGrantCopyError("A clone cannot reuse its source object key.")
+
+
+def _load_verified_source_plaintext(
+    *,
+    allocation: GrantDocumentAllocation,
+    source_store: EncryptedObjectStore,
+    master_key: bytes,
+    page_count_verifier: Callable[[bytes], int],
+) -> bytes:
+    _validate_source_manifest(allocation)
+    source_ciphertext = source_store.get_encrypted_blob(allocation.source_blob_key)
+    if not isinstance(source_ciphertext, bytes):
+        raise LegacyGrantCopyError("Source object adapter returned a non-bytes payload.")
+    if len(source_ciphertext) != allocation.file_size_bytes + 16:
+        raise LegacyGrantCopyError("Source ciphertext length does not match the source document record.")
+    if len(source_ciphertext) > MAX_LEGACY_PDF_BYTES + 16:
+        raise LegacyGrantCopyError("Source ciphertext exceeds the bounded migration object size.")
+    try:
+        plaintext = decrypt_pdf_envelope(
+            ciphertext=source_ciphertext,
+            wrapped_dek_b64=allocation.wrapped_dek_b64,
+            dek_nonce_b64=allocation.dek_nonce_b64,
+            pdf_nonce_b64=allocation.pdf_nonce_b64,
+            master_key=master_key,
+            document_id=allocation.legacy_document_id,
+        )
+    except Exception as exc:
+        raise LegacyGrantCopyError("Source PDF envelope failed authenticated decryption.") from exc
+
+    digest = hashlib.sha256(plaintext).hexdigest()
+    if not hmac.compare_digest(digest, allocation.plaintext_sha256.lower()):
+        raise LegacyGrantCopyError("Source PDF plaintext hash does not match the source document record.")
+    try:
+        actual_pages = page_count_verifier(plaintext)
+    except Exception as exc:
+        raise LegacyGrantCopyError("Source PDF page-count verification failed.") from exc
+    if isinstance(actual_pages, bool) or actual_pages != allocation.page_count:
+        raise LegacyGrantCopyError("Source PDF page count does not match the source document record.")
+    return plaintext
 
 
 def _verify_target(
@@ -427,23 +478,32 @@ def copy_legacy_grant_object(
     store and a resource-limited PDF worker as page_count_verifier. This helper
     performs object I/O only; it does not commit the associated SQL rows.
     """
-    if not allocation.requires_reencryption:
-        return LegacyGrantCopyResult(
-            allocation.legacy_grant_id, allocation.target_document_id,
-            allocation.target_blob_key, "source_retained",
-        )
-    _validate_allocation(allocation)
     if not isinstance(preflight, LegacyGrantStoragePreflight):
         raise LegacyGrantCopyError("A successful storage preflight result is required.")
-    if preflight.clone_object_count < 1 or preflight.remaining_bytes_after_headroom < 0:
+    if preflight.remaining_bytes_after_headroom < 0:
         raise LegacyGrantCopyError("Storage preflight does not authorize this object copy.")
-    if (allocation.source_blob_key, allocation.target_blob_key) not in preflight.clone_source_target_pairs:
-        raise LegacyGrantCopyError("Storage preflight does not include this exact source/target object pair.")
+    if allocation.source_blob_key not in preflight.source_blob_keys:
+        raise LegacyGrantCopyError("Storage preflight does not include this exact source object key.")
     if not isinstance(master_key, bytes) or len(master_key) != 32:
         raise LegacyGrantCopyError("A 32-byte AES-256 master key is required.")
     if not callable(page_count_verifier):
         raise LegacyGrantCopyError("A bounded PDF page-count verifier is required.")
 
+    _validate_allocation(allocation)
+    if not allocation.requires_reencryption:
+        source_plaintext = _load_verified_source_plaintext(
+            allocation=allocation, source_store=source_store,
+            master_key=master_key, page_count_verifier=page_count_verifier,
+        )
+        del source_plaintext
+        return LegacyGrantCopyResult(
+            allocation.legacy_grant_id, allocation.target_document_id,
+            allocation.source_blob_key, "source_retained_and_verified",
+        )
+    if preflight.clone_object_count < 1:
+        raise LegacyGrantCopyError("Storage preflight does not authorize any encrypted clone.")
+    if (allocation.source_blob_key, allocation.target_blob_key) not in preflight.clone_source_target_pairs:
+        raise LegacyGrantCopyError("Storage preflight does not include this exact source/target object pair.")
     key = _checkpoint_key(allocation)
     fingerprint = _plan_fingerprint(allocation)
     initial_state = {
@@ -503,35 +563,11 @@ def copy_legacy_grant_object(
 
         if not checkpoints.renew(key, lease_token):
             raise LegacyGrantCopyLeaseLost("Legacy object-copy lease expired before source read.")
-        source_ciphertext = source_store.get_encrypted_blob(allocation.source_blob_key)
-        if not isinstance(source_ciphertext, bytes):
-            raise LegacyGrantCopyError("Source object adapter returned a non-bytes payload.")
-        if len(source_ciphertext) != allocation.file_size_bytes + 16:
-            raise LegacyGrantCopyError("Source ciphertext length does not match the source document record.")
-        if len(source_ciphertext) > MAX_LEGACY_PDF_BYTES + 16:
-            raise LegacyGrantCopyError("Source ciphertext exceeds the bounded migration object size.")
-
-        try:
-            source_plaintext = decrypt_pdf_envelope(
-                ciphertext=source_ciphertext,
-                wrapped_dek_b64=allocation.wrapped_dek_b64,
-                dek_nonce_b64=allocation.dek_nonce_b64,
-                pdf_nonce_b64=allocation.pdf_nonce_b64,
-                master_key=master_key,
-                document_id=allocation.legacy_document_id,
-            )
-        except (ValueError, TypeError) as exc:
-            raise LegacyGrantCopyError("Source PDF envelope failed authenticated decryption.") from exc
-
+        source_plaintext = _load_verified_source_plaintext(
+            allocation=allocation, source_store=source_store,
+            master_key=master_key, page_count_verifier=page_count_verifier,
+        )
         source_digest = hashlib.sha256(source_plaintext).hexdigest()
-        if not hmac.compare_digest(source_digest, allocation.plaintext_sha256.lower()):
-            raise LegacyGrantCopyError("Source PDF plaintext hash does not match the source document record.")
-        try:
-            actual_pages = page_count_verifier(source_plaintext)
-        except Exception as exc:
-            raise LegacyGrantCopyError("Source PDF page-count verification failed.") from exc
-        if isinstance(actual_pages, bool) or actual_pages != allocation.page_count:
-            raise LegacyGrantCopyError("Source PDF page count does not match the source document record.")
 
         envelope = encrypt_pdf_envelope(
             source_plaintext, master_key, allocation.target_document_id
@@ -590,6 +626,9 @@ def copy_legacy_grant_objects(
     """
     if not isinstance(preflight, LegacyGrantStoragePreflight):
         raise LegacyGrantCopyError("A successful storage preflight result is required.")
+    expected_source_keys = tuple(sorted({item.source_blob_key for item in plan.allocations}))
+    if expected_source_keys != preflight.source_blob_keys:
+        raise LegacyGrantCopyError("Storage preflight does not match the complete source-object inventory.")
     expected_pairs = tuple(sorted(
         (item.source_blob_key, item.target_blob_key)
         for item in plan.allocations if item.requires_reencryption
