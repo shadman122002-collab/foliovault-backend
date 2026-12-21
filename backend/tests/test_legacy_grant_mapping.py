@@ -844,7 +844,7 @@ def test_legacy_grant_copy_many_processes_allocations_sequentially():
                 wrapped_dek_b64=env.wrapped_dek_b64,
                 dek_nonce_b64=env.dek_nonce_b64,
                 pdf_nonce_b64=env.pdf_nonce_b64,
-            ) if item.requires_reencryption else item
+            ) if item.source_blob_key == allocation.source_blob_key else item
             for item in plan.allocations
         ),
     )
