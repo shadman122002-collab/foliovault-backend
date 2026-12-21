@@ -6383,3 +6383,30 @@ An earlier note inferred a current Git credential failure from the staging API c
 - Read-only Neon staging inspection (`calm-wind-67639945 / br-quiet-wave-bdrn6bir / foliovault`) after the successful request confirms Alembic `0021_device_fingerprint_compatibility`; Neon object storage enabled in `us-east-2`; bucket `uploads` is private and empty after cleanup. The sole active Owner credential is version 1 with `mfa_enabled=true`, enabled at `2026-12-21T12:33:20.902Z`. Recovery-code table contains 10 hashed codes: **10 unused, 0 used**. There are 3 Owner sessions total, all 3 unrevoked and unexpired at the snapshot, 0 revoked. Counts: documents=0, folders=0, recipient_grants=0, device_bindings=0, prepared_pages=0, security_audit_events=11, storage_quota_locks=1. No token, passphrase, TOTP seed, recovery-code plaintext, or hash was retrieved or recorded.
 - Supersedes the prior pending statements that live Owner storage-check/upload-read-delete had not been verified and that recovery-code consumption state was unknown. WS1 Owner MFA/login/Swagger bearer/live storage smoke-test sub-gates are now VERIFIED. WS1 as a whole remains OPEN for session revocation/credential hygiene, Recipient and Android-to-live-API integration, current-head Android 16/security-runtime evidence, physical handset attestation and remaining acceptance. W2–W9 are not marked complete by this checkpoint.
 - No production service/database/storage mutation, `main` change, PR merge, production migration, release signing or UI work was performed.
+
+
+## 21 December 2026 — Current-head Android acceptance and WS4 checkpoint-store remediation
+
+### Verified against source commit `adaffa646271606584abcd8c52544cc9bda060ce`
+
+- Main Validation #750 backend SQLite suite: **427 passed, 8 skipped, 2 warnings**.
+- Main Validation #750 backend PostgreSQL suite: **434 passed, 1 failed**. The remaining failure is the first durable checkpoint lease acquisition in `test_checkpoint_store_runs_against_the_configured_ci_database`; the test no longer fails from overlength UUID fixture IDs.
+- SQLite and PostgreSQL Alembic validation reached `0022_legacy_grant_copy_checkpoint`. The Docker production image built and booted, startup Alembic completed, and the API health probe returned HTTP 200.
+- Android standard lint/Robolectric/Debug APK pipeline: **PASS**. Downloaded CI diagnostics were independently inspected: **55 unit/Robolectric tests, 0 failures, 0 errors, 0 skips**; lint **44 warnings / 0 errors**. Android-test Kotlin compiled and the Debug APK artifact uploaded (artifact ID `17460371845`). This is not a release-signed build.
+- Android 16 Global Device Ban process-death workflow: **PASS** on API 36. The diagnostic bundle contains seed test **1/1 PASS**, evidence that the app's encrypted DataStore file exists across the force-stop boundary, and verify test **1/1 PASS** after that boundary.
+- Dedicated Android Key Attestation/cryptography instrumentation workflow #5: **PASS**, exact same source commit, **5 tests / 0 failures / 0 errors / 0 skipped**. Emulator evidence does not establish physical StrongBox/TEE backing.
+- Main Validation #750 is terminal **FAILURE** because of the PostgreSQL checkpoint acquisition test; do not label #750 an overall pass.
+
+### Corrective code checkpoint
+
+Commit `7dc6eca9595e6e41bf04d8a0776a8ab2c249d881` replaces an INSERT/rowcount two-step lease decision with one dialect-specific atomic PostgreSQL/SQLite upsert returning the actual lease token. Main Validation #751 / run `50852336027` is the exact-head validation for this correction. At this record update, #751 is still running; its results are deliberately not assumed.
+
+### WS4 implementation boundary
+
+The repository now contains the deterministic legacy RecipientGrant mapping planner, per-grant AES-GCM re-encryption, bounded encrypted-object copy helper, durable token-protected SQLAlchemy checkpoint model/store and revision `0022`. This is a meaningful implementation step, **not a completed legacy data migration**. The remaining gates are quota reservation/serialized storage-cap integration, transactional legacy SQL row remapping, provenance/rollback archive, crash-safe abort/restore, complete failure-injection tests, and an approved sanitized database/object-store rehearsal. No live object was copied or altered.
+
+### Cross-workstream status at this checkpoint
+
+WS1 remains **IN PROGRESS / NOT COMPLETE**; WS2 Render staging source/health is read-only verified but new deploy and staging migration approval remain open; WS3 CI schema chain passes through 0022 while staging and production remain on divergent live revisions (0021 vs legacy 0005); WS4 implementation is in progress and rehearsal is open; WS5 storage adapter and one storage-check smoke test pass but application-issued PDF/Recipient E2E remains open; WS6 package/signer/key custody remains owner-blocked; WS7 emulator checks pass but physical handset proof is open; WS8 Turnstile backend remains disabled pending provider/client approval; WS9 scope is drafted but no independent assessment is authorized.
+
+No PR merge, production deployment or migration, staging deployment or migration, release signing, production data mutation, or UI work occurred. Keep production and staging data intact. 
