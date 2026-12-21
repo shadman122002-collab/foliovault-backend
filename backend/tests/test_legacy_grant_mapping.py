@@ -558,3 +558,201 @@ def test_storage_preflight_rejects_non_boolean_clone_flag():
             current_managed_bytes=10_000,
         )
 
+
+
+
+# The copy executor is intentionally tested against in-memory adapters only.
+# No staging or production database/object store is touched by these tests.
+def _copy_executor_fixture():
+    from dataclasses import replace
+
+    from app.crypto import encrypt_pdf_envelope
+    from app.legacy_grant_copy import copy_legacy_grant_object
+
+    plan = _plan(_fixture())
+    allocation = next(item for item in plan.allocations if item.requires_reencryption)
+    master_key = b"\x42" * 32
+    plaintext = b"P" * allocation.file_size_bytes
+    source = encrypt_pdf_envelope(plaintext, master_key, allocation.legacy_document_id)
+    allocation = replace(
+        allocation,
+        plaintext_sha256=source.plaintext_sha256,
+        wrapped_dek_b64=source.wrapped_dek_b64,
+        dek_nonce_b64=source.dek_nonce_b64,
+        pdf_nonce_b64=source.pdf_nonce_b64,
+    )
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={allocation.source_blob_key: allocation.file_size_bytes + 16},
+        current_managed_bytes=10_000,
+        reserved_headroom_bytes=1_000,
+        max_managed_bytes=20_000,
+    )
+
+    class FakeBlobStore:
+        def __init__(self):
+            self.objects = {allocation.source_blob_key: source.ciphertext}
+            self.put_calls = 0
+            self.raise_after_put_once = False
+
+        def get_encrypted_blob(self, key):
+            if key not in self.objects:
+                raise FileNotFoundError(key)
+            return self.objects[key]
+
+        def put_encrypted_blob(self, key, ciphertext):
+            self.put_calls += 1
+            self.objects[key] = ciphertext
+            if self.raise_after_put_once:
+                self.raise_after_put_once = False
+                raise RuntimeError("simulated lost PUT response")
+
+    class MemoryCheckpoints:
+        def __init__(self):
+            self.states = {}
+            self.leases = set()
+            self.fail_complete_once = False
+
+        def acquire(self, key):
+            if key in self.leases:
+                return False
+            self.leases.add(key)
+            return True
+
+        def load(self, key):
+            state = self.states.get(key)
+            return dict(state) if state is not None else None
+
+        def save(self, key, state):
+            if state.get("status") == "complete" and self.fail_complete_once:
+                self.fail_complete_once = False
+                raise RuntimeError("simulated checkpoint commit interruption")
+            self.states[key] = dict(state)
+
+        def release(self, key):
+            self.leases.discard(key)
+
+    store = FakeBlobStore()
+    checkpoints = MemoryCheckpoints()
+    run = lambda: copy_legacy_grant_object(
+        allocation=allocation,
+        preflight=preflight,
+        source_store=store,
+        target_store=store,
+        checkpoints=checkpoints,
+        master_key=master_key,
+        page_count_verifier=lambda _pdf: allocation.page_count,
+    )
+    return allocation, source, store, checkpoints, run
+
+
+def test_legacy_grant_copy_reencrypts_and_verifies_target_and_is_idempotent():
+    allocation, source, store, checkpoints, run = _copy_executor_fixture()
+
+    first = run()
+    assert first.status == "copied_and_verified"
+    assert store.objects[allocation.source_blob_key] == source.ciphertext
+    assert allocation.target_blob_key in store.objects
+    assert store.objects[allocation.target_blob_key] != source.ciphertext
+    assert store.put_calls == 1
+    assert next(iter(checkpoints.states.values()))["status"] == "complete"
+
+    second = run()
+    assert second.status == "already_verified"
+    assert store.put_calls == 1
+
+
+def test_legacy_grant_copy_recovers_when_put_succeeds_but_response_is_lost():
+    allocation, source, store, checkpoints, run = _copy_executor_fixture()
+    store.raise_after_put_once = True
+
+    with pytest.raises(RuntimeError, match="lost PUT response"):
+        run()
+
+    state = next(iter(checkpoints.states.values()))
+    assert state["status"] == "pending_upload"
+    assert allocation.target_blob_key in store.objects
+    assert store.objects[allocation.source_blob_key] == source.ciphertext
+
+    resumed = run()
+    assert resumed.status == "resumed_and_verified"
+    assert next(iter(checkpoints.states.values()))["status"] == "complete"
+    assert store.put_calls == 1
+
+
+def test_legacy_grant_copy_recovers_if_complete_checkpoint_commit_is_interrupted():
+    allocation, _source, store, checkpoints, run = _copy_executor_fixture()
+    checkpoints.fail_complete_once = True
+
+    with pytest.raises(RuntimeError, match="checkpoint commit interruption"):
+        run()
+
+    assert next(iter(checkpoints.states.values()))["status"] == "pending_upload"
+    assert allocation.target_blob_key in store.objects
+
+    resumed = run()
+    assert resumed.status == "resumed_and_verified"
+    assert next(iter(checkpoints.states.values()))["status"] == "complete"
+    assert store.put_calls == 1
+
+
+def test_legacy_grant_copy_refuses_preexisting_target_without_checkpoint():
+    allocation, _source, store, _checkpoints, run = _copy_executor_fixture()
+    store.objects[allocation.target_blob_key] = b"unrelated-object"
+
+    with pytest.raises(RuntimeError, match="without a matching pending checkpoint"):
+        run()
+
+    assert store.objects[allocation.target_blob_key] == b"unrelated-object"
+    assert store.put_calls == 0
+
+
+def test_legacy_grant_copy_fails_before_put_when_source_page_count_is_wrong():
+    allocation, _source, store, checkpoints, _run = _copy_executor_fixture()
+    from app.legacy_grant_copy import copy_legacy_grant_object
+
+    # Rebuild the call with a verifier that refuses the source PDF's manifest.
+    plan = _plan(_fixture())
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={allocation.source_blob_key: allocation.file_size_bytes + 16},
+        current_managed_bytes=10_000,
+    )
+    with pytest.raises(RuntimeError, match="Source PDF page count"):
+        copy_legacy_grant_object(
+            allocation=allocation,
+            preflight=preflight,
+            source_store=store,
+            target_store=store,
+            checkpoints=checkpoints,
+            master_key=b"\x42" * 32,
+            page_count_verifier=lambda _pdf: allocation.page_count + 1,
+        )
+    assert store.put_calls == 0
+    assert allocation.source_blob_key in store.objects
+
+
+def test_legacy_grant_copy_rejects_a_different_plan_checkpoint():
+    allocation, _source, store, checkpoints, run = _copy_executor_fixture()
+    from app.legacy_grant_copy import _checkpoint_key, _plan_fingerprint
+
+    key = _checkpoint_key(allocation)
+    checkpoints.states[key] = {
+        "version": 1,
+        "status": "planned",
+        "plan_fingerprint": "f" * 64,
+    }
+    with pytest.raises(RuntimeError, match="different legacy mapping plan"):
+        run()
+    assert store.put_calls == 0
+    assert allocation.target_blob_key not in store.objects
+
+
+def test_legacy_grant_copy_requires_exclusive_checkpoint_lease():
+    allocation, _source, store, checkpoints, run = _copy_executor_fixture()
+    from app.legacy_grant_copy import LegacyGrantCopyBusy, _checkpoint_key
+
+    checkpoints.leases.add(_checkpoint_key(allocation))
+    with pytest.raises(LegacyGrantCopyBusy, match="already owns"):
+        run()
+    assert store.put_calls == 0
