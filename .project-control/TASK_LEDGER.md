@@ -1752,3 +1752,11 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
   - **WS8 — BACKEND ADAPTER IMPLEMENTED / PROVIDER AND CLIENT APPROVAL OPEN:** Turnstile Siteverify remains disabled; no provider account/site key/secret or Android challenge UI is configured.
   - **WS9 — SCOPE DRAFTED / NOT AUTHORIZED:** independent assessment scope/ROE exists; no assessor, signed authorization, assessment or retest.
 - No production mutation, production migration, staging deployment/migration, PR merge, release signing, or UI work was performed in this checkpoint. Do not infer any production readiness from CI success.
+
+
+### 21 December 2026 — Main Validation #751 PostgreSQL lease acquisition correction
+
+- Source commit under test: `7dc6eca9595e6e41bf04d8a0776a8ab2c249d881`. PostgreSQL 18 backend/concurrency job is terminal **SUCCESS**: **435 passed, 2 warnings**. Both the main database test suite and the PostgreSQL Alembic chain through `0022_legacy_grant_copy_checkpoint` passed.
+- The failed #750 first-acquire result was resolved by using one atomic dialect-specific `INSERT .. ON CONFLICT .. DO UPDATE .. RETURNING lease_token` statement; acquired lease ownership is established from the actual returned token rather than DBAPI `rowcount`.
+- Main Validation #751 / run `50852336027` is still in progress at this checkpoint: SQLite backend/Docker smoke and Android standard validation are not terminal yet. `android-security-runtime` is skipped in this run because the latest dedicated process-death evidence is already present in #750 (**2/2 instrumented tests passed on API 36**). Dedicated Key Attestation/cryptography workflow #5 is independently terminal SUCCESS (**5/5**).
+- Do not label #751 overall PASS until its SQLite/Docker and Android jobs are terminal. No staging or production migration/deployment occurred.
