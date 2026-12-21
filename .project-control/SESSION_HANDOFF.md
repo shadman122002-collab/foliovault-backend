@@ -1969,3 +1969,11 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Current date is 21 December 2026, so that 15-minute enrollment window has elapsed. Do not confirm using the expired TOTP seed. Re-run `POST /api/v1/owner/auth/mfa/enroll` now with the already-verified Owner passphrase and the separate staging MFA enrollment secret; the handler will issue a new seed when the prior pending setup has expired. Then configure the fresh seed in the authenticator and confirm within its returned 15-minute window.
 - User explicitly said exposure of the secrets in chat is not a blocker for continuing. Keep values out of the durable repository records; do not unnecessarily block the flow on that point. After MFA is enabled, still use the Owner session to rotate the exposed Owner passphrase as routine credential hygiene if the user agrees.
 - No DB mutation, environment change, redeploy, or production operation occurred during this response verification.
+
+
+## 21 December 2026 — Owner MFA/login gate passed; continue core work
+
+- Live staging Owner MFA confirmation returned HTTP 200 at 2026-12-21T12:33:20Z and generated 10 one-time recovery codes. A subsequent duplicate confirmation returned 401 OWNER_MFA_SETUP_INVALID; do not treat that as rollback because the first confirmation consumed the pending enrollment successfully.
+- Live staging Owner login returned HTTP 200, credential_version=1, with a 24-hour session expiring 2026-12-22T12:39:39Z. The session token and recovery-code values were exposed in chat; do not copy them into repository records. Revoke the exposed session using the supported API and acquire a fresh session before protected operations. Verify recovery-code state through a supported endpoint; regenerate if available.
+- The prior blocker for authenticated staging checks is removed. Next: revoke exposed Owner session, login again with current TOTP, call authenticated POST /api/v1/owner/storage-check, and verify exact private-bucket upload/read/delete plus quota state. Then execute Android-to-live-API Recipient/Owner integration and continue W1–W9 in dependency order.
+- No production changes, main merge, production migration, release signing, or UI/design work is authorized or implied. Staging Owner auth acceptance is not app readiness.
