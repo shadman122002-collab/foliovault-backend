@@ -10,10 +10,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import asyncio
+from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
 import json
 from typing import Any, Callable, Mapping, Protocol
+from uuid import uuid4
+
+from sqlalchemy import or_, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from app.crypto import decrypt_pdf_envelope, encrypt_pdf_envelope
 from app.legacy_grant_mapping import (
@@ -47,10 +53,223 @@ class LegacyGrantCopyCheckpointStore(Protocol):
     implementations are suitable for tests only.
     """
 
-    def acquire(self, checkpoint_key: str) -> bool: ...
-    def load(self, checkpoint_key: str) -> Mapping[str, Any] | None: ...
-    def save(self, checkpoint_key: str, state: Mapping[str, Any]) -> None: ...
-    def release(self, checkpoint_key: str) -> None: ...
+    def acquire(self, checkpoint_key: str, initial_state: Mapping[str, Any]) -> str | None: ...
+    def load(self, checkpoint_key: str, lease_token: str) -> Mapping[str, Any] | None: ...
+    def save(self, checkpoint_key: str, state: Mapping[str, Any], lease_token: str) -> None: ...
+    def renew(self, checkpoint_key: str, lease_token: str) -> bool: ...
+    def release(self, checkpoint_key: str, lease_token: str) -> None: ...
+
+
+class LegacyGrantCopyLeaseLost(LegacyGrantCopyError):
+    """Raised when this worker no longer owns the durable checkpoint lease."""
+
+
+class SqlAlchemyLegacyGrantCopyCheckpointStore:
+    """PostgreSQL/SQLite durable checkpoint store with token-guarded leases.
+
+    Each method owns a short database transaction. The object-copy network I/O
+    never runs while a database transaction or row lock is held. Every write is
+    conditional on the unguessable lease token, so an expired/stale worker
+    cannot release or overwrite a newer worker's state.
+    """
+
+    def __init__(self, session_factory: Callable[[], Any], lease_seconds: int = 600):
+        if isinstance(lease_seconds, bool) or not 60 <= lease_seconds <= 3600:
+            raise ValueError("Legacy copy lease must be between 60 and 3600 seconds.")
+        self._session_factory = session_factory
+        self._lease_seconds = lease_seconds
+
+    def acquire(self, checkpoint_key: str, initial_state: Mapping[str, Any]) -> str | None:
+        from app.models import LegacyGrantCopyCheckpoint
+
+        required = (
+            "legacy_document_id", "legacy_grant_id", "target_document_id",
+            "source_blob_key", "target_blob_key", "plan_fingerprint",
+        )
+        if any(not isinstance(initial_state.get(key), str) or not initial_state[key] for key in required):
+            raise LegacyGrantCopyError("Initial checkpoint identity fields are incomplete.")
+        now = datetime.now(timezone.utc)
+        token = str(uuid4())
+        values = {
+            "checkpoint_key": checkpoint_key,
+            "legacy_document_id": initial_state["legacy_document_id"],
+            "legacy_grant_id": initial_state["legacy_grant_id"],
+            "target_document_id": initial_state["target_document_id"],
+            "source_blob_key": initial_state["source_blob_key"],
+            "target_blob_key": initial_state["target_blob_key"],
+            "plan_fingerprint": initial_state["plan_fingerprint"],
+            "status": "planned",
+            "lease_token": token,
+            "lease_expires_at": now + timedelta(seconds=self._lease_seconds),
+            "attempt_count": 1,
+            "created_at": now,
+            "updated_at": now,
+        }
+        session = self._session_factory()
+        try:
+            dialect = session.get_bind().dialect.name
+            if dialect == "postgresql":
+                statement = pg_insert(LegacyGrantCopyCheckpoint).values(**values)
+            elif dialect == "sqlite":
+                statement = sqlite_insert(LegacyGrantCopyCheckpoint).values(**values)
+            else:
+                raise LegacyGrantCopyError("Durable legacy copy checkpoints support PostgreSQL and SQLite only.")
+            inserted = session.execute(
+                statement.on_conflict_do_nothing(
+                    index_elements=[LegacyGrantCopyCheckpoint.checkpoint_key]
+                )
+            ).rowcount == 1
+            if not inserted:
+                result = session.execute(
+                    update(LegacyGrantCopyCheckpoint)
+                    .where(
+                        LegacyGrantCopyCheckpoint.checkpoint_key == checkpoint_key,
+                        or_(
+                            LegacyGrantCopyCheckpoint.lease_token.is_(None),
+                            LegacyGrantCopyCheckpoint.lease_expires_at <= now,
+                        ),
+                    )
+                    .values(
+                        lease_token=token,
+                        lease_expires_at=now + timedelta(seconds=self._lease_seconds),
+                        attempt_count=LegacyGrantCopyCheckpoint.attempt_count + 1,
+                        updated_at=now,
+                    )
+                )
+                inserted = result.rowcount == 1
+            session.commit()
+            return token if inserted else None
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+
+    def load(self, checkpoint_key: str, lease_token: str) -> Mapping[str, Any] | None:
+        from app.models import LegacyGrantCopyCheckpoint
+
+        session = self._session_factory()
+        try:
+            row = session.get(LegacyGrantCopyCheckpoint, checkpoint_key)
+            if row is None:
+                return None
+            if row.lease_token != lease_token:
+                raise LegacyGrantCopyLeaseLost("Checkpoint lease is no longer owned by this worker.")
+            return {
+                "version": 1,
+                "status": row.status,
+                "plan_fingerprint": row.plan_fingerprint,
+                "legacy_document_id": row.legacy_document_id,
+                "legacy_grant_id": row.legacy_grant_id,
+                "target_document_id": row.target_document_id,
+                "source_blob_key": row.source_blob_key,
+                "target_blob_key": row.target_blob_key,
+                "target_ciphertext_sha256": row.target_ciphertext_sha256,
+                "target_wrapped_dek_b64": row.target_wrapped_dek_b64,
+                "target_dek_nonce_b64": row.target_dek_nonce_b64,
+                "target_pdf_nonce_b64": row.target_pdf_nonce_b64,
+            }
+        finally:
+            session.close()
+
+    def save(
+        self, checkpoint_key: str, state: Mapping[str, Any], lease_token: str
+    ) -> None:
+        from app.models import LegacyGrantCopyCheckpoint
+
+        status_value = state.get("status")
+        allowed_previous = {
+            "pending_upload": ("planned", "pending_upload"),
+            "complete": ("pending_upload", "complete"),
+        }
+        if status_value not in allowed_previous:
+            raise LegacyGrantCopyError("Invalid legacy object-copy checkpoint state transition.")
+        now = datetime.now(timezone.utc)
+        values = {
+            "status": status_value,
+            "updated_at": now,
+        }
+        for key in (
+            "target_ciphertext_sha256",
+            "target_wrapped_dek_b64",
+            "target_dek_nonce_b64",
+            "target_pdf_nonce_b64",
+        ):
+            if key in state:
+                values[key] = state[key]
+        if status_value == "complete":
+            values["completed_at"] = now
+        session = self._session_factory()
+        try:
+            result = session.execute(
+                update(LegacyGrantCopyCheckpoint)
+                .where(
+                    LegacyGrantCopyCheckpoint.checkpoint_key == checkpoint_key,
+                    LegacyGrantCopyCheckpoint.lease_token == lease_token,
+                    LegacyGrantCopyCheckpoint.plan_fingerprint == state.get("plan_fingerprint"),
+                    LegacyGrantCopyCheckpoint.status.in_(allowed_previous[status_value]),
+                )
+                .values(**values)
+            )
+            if result.rowcount != 1:
+                raise LegacyGrantCopyLeaseLost("Checkpoint write rejected: lease or state changed.")
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+
+    def renew(self, checkpoint_key: str, lease_token: str) -> bool:
+        from app.models import LegacyGrantCopyCheckpoint
+
+        now = datetime.now(timezone.utc)
+        session = self._session_factory()
+        try:
+            result = session.execute(
+                update(LegacyGrantCopyCheckpoint)
+                .where(
+                    LegacyGrantCopyCheckpoint.checkpoint_key == checkpoint_key,
+                    LegacyGrantCopyCheckpoint.lease_token == lease_token,
+                    LegacyGrantCopyCheckpoint.lease_expires_at > now,
+                )
+                .values(
+                    lease_expires_at=now + timedelta(seconds=self._lease_seconds),
+                    updated_at=now,
+                )
+            )
+            session.commit()
+            return result.rowcount == 1
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+
+    def release(self, checkpoint_key: str, lease_token: str) -> None:
+        from app.models import LegacyGrantCopyCheckpoint
+
+        now = datetime.now(timezone.utc)
+        session = self._session_factory()
+        try:
+            session.execute(
+                update(LegacyGrantCopyCheckpoint)
+                .where(
+                    LegacyGrantCopyCheckpoint.checkpoint_key == checkpoint_key,
+                    LegacyGrantCopyCheckpoint.lease_token == lease_token,
+                )
+                .values(
+                    lease_token=None,
+                    lease_expires_at=None,
+                    updated_at=now,
+                )
+            )
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
 
 
 @dataclass(frozen=True)
@@ -222,26 +441,29 @@ def copy_legacy_grant_object(
         raise LegacyGrantCopyError("A bounded PDF page-count verifier is required.")
 
     key = _checkpoint_key(allocation)
-    if not checkpoints.acquire(key):
+    fingerprint = _plan_fingerprint(allocation)
+    initial_state = {
+        "version": 1,
+        "status": "planned",
+        "plan_fingerprint": fingerprint,
+        "legacy_document_id": allocation.legacy_document_id,
+        "legacy_grant_id": allocation.legacy_grant_id,
+        "target_document_id": allocation.target_document_id,
+        "source_blob_key": allocation.source_blob_key,
+        "target_blob_key": allocation.target_blob_key,
+    }
+    lease_token = checkpoints.acquire(key, initial_state)
+    if lease_token is None:
         raise LegacyGrantCopyBusy("Another worker holds the legacy grant object-copy lease.")
     try:
-        fingerprint = _plan_fingerprint(allocation)
-        state = checkpoints.load(key)
-        if state is not None:
-            if state.get("plan_fingerprint") != fingerprint:
-                raise LegacyGrantCopyError("A checkpoint exists for a different legacy mapping plan.")
-            if state.get("status") not in {"planned", "pending_upload", "complete"}:
-                raise LegacyGrantCopyError("The checkpoint has an unknown migration state.")
-        else:
-            state = {
-                "version": 1,
-                "status": "planned",
-                "plan_fingerprint": fingerprint,
-                "legacy_grant_id": allocation.legacy_grant_id,
-                "target_document_id": allocation.target_document_id,
-                "target_blob_key": allocation.target_blob_key,
-            }
-            checkpoints.save(key, state)
+        state = checkpoints.load(key, lease_token)
+        if state is None:
+            raise LegacyGrantCopyError("The durable copy checkpoint disappeared while leased.")
+        if state.get("plan_fingerprint") != fingerprint:
+            raise LegacyGrantCopyError("A checkpoint exists for a different legacy mapping plan.")
+        if state.get("status") not in {"planned", "pending_upload", "complete"}:
+            raise LegacyGrantCopyError("The checkpoint has an unknown migration state.")
+        checkpoints.renew(key, lease_token)
 
         existing_target = _get_target_or_none(target_store, allocation.target_blob_key)
         if state["status"] == "complete":
@@ -268,12 +490,14 @@ def copy_legacy_grant_object(
             )
             completed = dict(state)
             completed["status"] = "complete"
-            checkpoints.save(key, completed)
+            checkpoints.save(key, completed, lease_token)
             return LegacyGrantCopyResult(
                 allocation.legacy_grant_id, allocation.target_document_id,
                 allocation.target_blob_key, "resumed_and_verified",
             )
 
+        if not checkpoints.renew(key, lease_token):
+            raise LegacyGrantCopyLeaseLost("Legacy object-copy lease expired before source read.")
         source_ciphertext = source_store.get_encrypted_blob(allocation.source_blob_key)
         if not isinstance(source_ciphertext, bytes):
             raise LegacyGrantCopyError("Source object adapter returned a non-bytes payload.")
@@ -318,9 +542,13 @@ def copy_legacy_grant_object(
             "target_pdf_nonce_b64": envelope.pdf_nonce_b64,
         }
         # Save durable recovery metadata before the non-transactional object PUT.
-        checkpoints.save(key, pending)
+        checkpoints.save(key, pending, lease_token)
         del source_plaintext
+        if not checkpoints.renew(key, lease_token):
+            raise LegacyGrantCopyLeaseLost("Legacy object-copy lease expired before target upload.")
         target_store.put_encrypted_blob(allocation.target_blob_key, envelope.ciphertext)
+        if not checkpoints.renew(key, lease_token):
+            raise LegacyGrantCopyLeaseLost("Legacy object-copy lease expired after target upload.")
         readback = target_store.get_encrypted_blob(allocation.target_blob_key)
         _verify_target(
             ciphertext=readback, allocation=allocation, checkpoint=pending,
@@ -334,7 +562,7 @@ def copy_legacy_grant_object(
             allocation.target_blob_key, "copied_and_verified",
         )
     finally:
-        checkpoints.release(key)
+        checkpoints.release(key, lease_token)
 
 
 
