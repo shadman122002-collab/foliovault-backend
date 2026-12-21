@@ -1,5 +1,5 @@
 from copy import deepcopy
-from uuid import NAMESPACE_URL, uuid5
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 import pytest
 
@@ -616,7 +616,7 @@ def _copy_executor_fixture():
         def acquire(self, key, initial_state):
             if key in self.leases:
                 return None
-            token = str(uuid5(NAMESPACE_URL, f"test-lease:{len(self.leases)}:{len(self.states)}"))
+            token = str(uuid4())
             self.leases[key] = token
             if key not in self.states:
                 self.states[key] = dict(initial_state)
