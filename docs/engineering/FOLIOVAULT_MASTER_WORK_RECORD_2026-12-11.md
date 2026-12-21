@@ -6418,3 +6418,18 @@ No PR merge, production deployment or migration, staging deployment or migration
 - The failed #750 first-acquire result was resolved by using one atomic dialect-specific `INSERT .. ON CONFLICT .. DO UPDATE .. RETURNING lease_token` statement; acquired lease ownership is established from the actual returned token rather than DBAPI `rowcount`.
 - Main Validation #751 / run `50852336027` is still in progress at this checkpoint: SQLite backend/Docker smoke and Android standard validation are not terminal yet. `android-security-runtime` is skipped in this run because the latest dedicated process-death evidence is already present in #750 (**2/2 instrumented tests passed on API 36**). Dedicated Key Attestation/cryptography workflow #5 is independently terminal SUCCESS (**5/5**).
 - Do not label #751 overall PASS until its SQLite/Docker and Android jobs are terminal. No staging or production migration/deployment occurred.
+
+
+## 22 December 2026 — exact-HEAD Main Validation #758 checkpoint
+
+- Live repository resolution: GitHub resolves the previously referenced `shadman122008/foliovault-backend` path to the private canonical repository `shadman122009/foliovault-backend`. The authenticated GitHub connection has admin/push access to this repository. Do not use the old owner name for repository writes.
+- PR #8 remains **OPEN / DRAFT / UNMERGED**, base `main`, working branch `work/folio-ui-source-completion-20261209`, exact HEAD `6d63bdc1057448f158bc40c50c8a3b375f90a161`. No merge or main-branch update was performed.
+- Main Validation #758 / run `50862918923` completed with workflow conclusion **SUCCESS** on that exact HEAD.
+- PostgreSQL 18 backend job: **459 passed, 2 warnings**; PostgreSQL Alembic migration validation completed.
+- SQLite backend job: **451 passed, 8 skipped, 2 warnings**; SQLite Alembic migration validation completed.
+- Production Docker image build/startup and API health smoke passed; health response HTTP **200**.
+- Android standard job completed successfully: lint/Robolectric/unit-test and Android-test compilation/build pipeline reached **BUILD SUCCESSFUL**; Debug APK assembly completed. However, both APK/diagnostic artifact upload attempts logged **Failed to CreateArtifact: Artifact storage quota has been hit**. No downloadable APK artifact was published by this run. Do not claim artifact delivery.
+- Android 16 target-emulator instrumentation was **SKIPPED**; `android-security-runtime` was **SKIPPED**. The UI acceptance workflow #1954 was **SKIPPED**, consistent with the current user instruction to keep UI/design paused. Skipped jobs are not passes.
+- This run updates the previous #751 checkpoint: standard backend/Android CI is now verified at #758, but it does not close WS1 or the whole project. WS1 remains **IN_PROGRESS / NOT COMPLETE**. Remaining WS1 acceptance includes current recipient and Android-issued app/API/private-PDF end-to-end checks, session revocation/credential hygiene, hardware-backed physical-device attestation evidence, and remaining security/runtime gates. WS2–WS9 remain gated by the user's required sequential WS1→WS9 order; do not start them before WS1 acceptance.
+- Existing separate evidence remains: dedicated Android 16 Global Device Ban process-death workflow #750 passed 2/2 on API 36; dedicated Key Attestation/cryptography workflow #5 passed 5/5. These are scoped emulator/workflow evidence, not physical TEE/StrongBox proof.
+- No production mutation, production or staging deployment/migration, PR merge, secret change, release signing, storage-object write/delete, or UI/design work was performed for this checkpoint. The current work was read-only GitHub inspection plus this documentation update.
