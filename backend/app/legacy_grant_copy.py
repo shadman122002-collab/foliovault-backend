@@ -853,21 +853,24 @@ def copy_legacy_grant_objects_with_quota(
     if pairs != preflight.clone_source_target_pairs or len(pairs) != preflight.clone_object_count:
         raise LegacyGrantCopyError("Storage preflight does not match the complete mapping plan.")
 
-    # Calculate only new bytes; existing objects are included in the forced
-    # store inventory below and are accepted only after checkpoint verification.
-    additional_bytes = 0
-    for allocation in plan.allocations:
-        if allocation.requires_reencryption:
-            existing = _get_target_or_none(target_store, allocation.target_blob_key)
-            if existing is None:
-                additional_bytes += allocation.file_size_bytes + 16
-            del existing
-
     try:
-        # Invalidate before the quota check so this cannot rely on a stale
-        # 60-second cache while legacy copy PUTs are being reserved.
+        # Acquire and hold the shared lock before inspecting target keys. This
+        # avoids a worker that waited behind another copy reserving bytes for an
+        # object the first worker has already created and committed.
         invalidate_storage_inventory(db)
         db.flush()
+        quota_lock = lock_storage_capacity(db, target_store, 0, max_managed_bytes)
+
+        # The row lock now serializes target existence checks with every other
+        # managed-object writer. Existing objects are already included in the
+        # fresh inventory; only absent targets need incremental reservation.
+        additional_bytes = 0
+        for allocation in plan.allocations:
+            if allocation.requires_reencryption:
+                existing = _get_target_or_none(target_store, allocation.target_blob_key)
+                if existing is None:
+                    additional_bytes += allocation.file_size_bytes + 16
+                del existing
         quota_lock = lock_storage_capacity(
             db, target_store, additional_bytes, max_managed_bytes
         )
