@@ -15,6 +15,7 @@ UPLOAD_INTENT_LEASE = timedelta(minutes=15)
 CLEANUP_BATCH_LIMIT = 25
 
 STORAGE_INVENTORY_REFRESH_INTERVAL = timedelta(seconds=60)
+MAX_MANAGED_STORAGE_BYTES = 4_000_000_000
 
 
 class StorageQuotaExceeded(RuntimeError):
@@ -40,8 +41,20 @@ def lock_storage_capacity(
     across server workers; only managed prefixes count toward the 4 GB application
     cap, deliberately leaving provider quota headroom.
     """
-    if additional_bytes < 0 or max_managed_bytes <= 0:
-        raise ValueError("Storage quota limits and reservation sizes must be positive.")
+    if (
+        isinstance(additional_bytes, bool)
+        or not isinstance(additional_bytes, int)
+        or additional_bytes < 0
+    ):
+        raise ValueError("Storage quota reservation must be a non-negative integer.")
+    if (
+        isinstance(max_managed_bytes, bool)
+        or not isinstance(max_managed_bytes, int)
+        or not 1 <= max_managed_bytes <= MAX_MANAGED_STORAGE_BYTES
+    ):
+        raise ValueError(
+            "Managed storage cap must be a positive integer no greater than 4,000,000,000 bytes."
+        )
     current = now or datetime.now(timezone.utc)
     quota_lock = db.scalar(
         select(StorageQuotaLock)
@@ -84,8 +97,8 @@ def lock_storage_capacity(
 
 def record_managed_storage_write(quota_lock: StorageQuotaLock, stored_bytes: int) -> None:
     """Update the locked counter in the same transaction as the object metadata row."""
-    if stored_bytes < 0:
-        raise ValueError("Stored byte count cannot be negative.")
+    if isinstance(stored_bytes, bool) or not isinstance(stored_bytes, int) or stored_bytes < 0:
+        raise ValueError("Stored byte count must be a non-negative integer.")
     quota_lock.managed_bytes += stored_bytes
     quota_lock.updated_at = datetime.now(timezone.utc)
 
