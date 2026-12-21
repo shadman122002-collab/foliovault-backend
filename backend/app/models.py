@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 import uuid
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -356,6 +356,41 @@ class SourceBlobCleanup(Base):
     last_error_code: Mapped[str | None] = mapped_column(String(48), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class LegacyGrantCopyCheckpoint(Base):
+    """Durable journal and lease for non-transactional per-grant object copies."""
+
+    __tablename__ = "legacy_grant_copy_checkpoints"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('planned', 'pending_upload', 'complete')",
+            name="ck_legacy_grant_copy_checkpoint_status",
+        ),
+        CheckConstraint("attempt_count >= 0", name="ck_legacy_grant_copy_checkpoint_attempts"),
+        UniqueConstraint("target_blob_key", name="uq_legacy_grant_copy_target_blob"),
+        Index("ix_legacy_grant_copy_lease_expiry", "lease_expires_at"),
+    )
+
+    checkpoint_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    legacy_document_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    legacy_grant_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    target_document_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    source_blob_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    target_blob_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    plan_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="planned")
+    target_ciphertext_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    target_wrapped_dek_b64: Mapped[str | None] = mapped_column(Text, nullable=True)
+    target_dek_nonce_b64: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    target_pdf_nonce_b64: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    lease_token: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_error_code: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class StorageQuotaLock(Base):
