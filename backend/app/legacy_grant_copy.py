@@ -2,9 +2,9 @@
 
 This module deliberately does not touch SQL or perform a schema migration. A
 caller must supply a durable checkpoint implementation with an atomic per-key
-lease and a staging/sanitized object store. Production use is forbidden until
-the database row-copy transaction, PDF worker page-count verifier, restore
-procedure and independent rehearsal have been reviewed and authorized.
+lease and a sanitized source/target object store. Production use is forbidden
+until SQL row copying, PDF-worker isolation, restore procedure and a complete
+independent rehearsal are reviewed and authorized.
 """
 from __future__ import annotations
 
@@ -14,12 +14,11 @@ import hmac
 import json
 from typing import Any, Callable, Mapping, Protocol
 
+from app.crypto import decrypt_pdf_envelope, encrypt_pdf_envelope
 from app.legacy_grant_mapping import (
     GrantDocumentAllocation,
     LegacyGrantMappingError,
-    LegacyGrantMappingPlan,
     LegacyGrantStoragePreflight,
-    reencrypt_legacy_document_envelope,
 )
 
 MAX_LEGACY_PDF_BYTES = 20_971_520
@@ -77,13 +76,14 @@ def _plan_fingerprint(allocation: GrantDocumentAllocation) -> str:
 
 
 def _checkpoint_key(allocation: GrantDocumentAllocation) -> str:
-    return hashlib.sha256(
+    identity = (
         f"foliovault:legacy-grant-copy:v1:{allocation.legacy_grant_id}:"
-        f"{allocation.target_document_id}".encode("utf-8")
-    ).hexdigest()
+        f"{allocation.target_document_id}"
+    )
+    return hashlib.sha256(identity.encode("utf-8")).hexdigest()
 
 
-def _missing_object_error(exc: BaseException) -> bool:
+def _missing_object_error(exc: Exception) -> bool:
     if isinstance(exc, FileNotFoundError):
         return True
     response = getattr(exc, "response", None)
@@ -99,7 +99,7 @@ def _missing_object_error(exc: BaseException) -> bool:
 def _get_target_or_none(store: EncryptedObjectStore, key: str) -> bytes | None:
     try:
         return store.get_encrypted_blob(key)
-    except BaseException as exc:
+    except Exception as exc:
         if _missing_object_error(exc):
             return None
         raise
@@ -116,9 +116,15 @@ def _validate_allocation(allocation: GrantDocumentAllocation) -> None:
         raise LegacyGrantCopyError("Source and target object keys are required.")
     if allocation.source_blob_key == allocation.target_blob_key:
         raise LegacyGrantCopyError("A clone cannot reuse its source object key.")
-    if isinstance(allocation.file_size_bytes, bool) or not 1 <= allocation.file_size_bytes <= MAX_LEGACY_PDF_BYTES:
+    if (
+        isinstance(allocation.file_size_bytes, bool)
+        or not 1 <= allocation.file_size_bytes <= MAX_LEGACY_PDF_BYTES
+    ):
         raise LegacyGrantCopyError("Legacy PDF size is outside the supported 1–20 MiB migration bound.")
-    if isinstance(allocation.page_count, bool) or not 1 <= allocation.page_count <= MAX_LEGACY_PDF_PAGES:
+    if (
+        isinstance(allocation.page_count, bool)
+        or not 1 <= allocation.page_count <= MAX_LEGACY_PDF_PAGES
+    ):
         raise LegacyGrantCopyError("Legacy PDF page count is outside the supported 1–100 page migration bound.")
     if (
         not isinstance(allocation.plaintext_sha256, str)
@@ -126,6 +132,10 @@ def _validate_allocation(allocation: GrantDocumentAllocation) -> None:
         or any(char not in "0123456789abcdefABCDEF" for char in allocation.plaintext_sha256)
     ):
         raise LegacyGrantCopyError("A valid source plaintext SHA-256 digest is required.")
+    if not all(isinstance(value, str) and value for value in (
+        allocation.wrapped_dek_b64, allocation.dek_nonce_b64, allocation.pdf_nonce_b64
+    )):
+        raise LegacyGrantCopyError("The source PDF envelope metadata is incomplete.")
 
 
 def _verify_target(
@@ -137,21 +147,19 @@ def _verify_target(
     page_count_verifier: Callable[[bytes], int],
 ) -> None:
     expected_cipher_hash = checkpoint.get("target_ciphertext_sha256")
-    wrapped_dek = checkpoint.get("wrapped_dek_b64")
-    dek_nonce = checkpoint.get("dek_nonce_b64")
-    pdf_nonce = checkpoint.get("pdf_nonce_b64")
+    wrapped_dek = checkpoint.get("target_wrapped_dek_b64")
+    dek_nonce = checkpoint.get("target_dek_nonce_b64")
+    pdf_nonce = checkpoint.get("target_pdf_nonce_b64")
     if not all(isinstance(value, str) and value for value in (
         expected_cipher_hash, wrapped_dek, dek_nonce, pdf_nonce
     )):
-        raise LegacyGrantCopyError("Checkpoint is missing the authenticated target envelope metadata.")
+        raise LegacyGrantCopyError("Checkpoint is missing authenticated target envelope metadata.")
     actual_cipher_hash = hashlib.sha256(ciphertext).hexdigest()
     if not hmac.compare_digest(actual_cipher_hash, expected_cipher_hash):
         raise LegacyGrantCopyError("Existing target object does not match the durable copy checkpoint.")
     if len(ciphertext) != allocation.file_size_bytes + 16:
         raise LegacyGrantCopyError("Target ciphertext length does not match the expected AES-GCM envelope size.")
     try:
-        from app.crypto import decrypt_pdf_envelope
-
         plaintext = decrypt_pdf_envelope(
             ciphertext=ciphertext,
             wrapped_dek_b64=wrapped_dek,
@@ -185,12 +193,15 @@ def copy_legacy_grant_object(
 ) -> LegacyGrantCopyResult:
     """Copy one per-grant clone, with bounded memory and crash-safe retry.
 
-    Only one <=20 MiB PDF is held in memory at a time. The source object is
-    immutable and is never deleted. The pending checkpoint is written before
-    the target PUT, so a lost PUT response can be reconciled on retry without
-    guessing or overwriting an unrelated object. A production caller must
-    provide a durable lease/checkpoint store and a resource-limited PDF worker
-    as page_count_verifier.
+    Only one <=20 MiB PDF is decrypted in memory at a time. The source object
+    is immutable and never deleted. A pending checkpoint is stored before the
+    target PUT. If the PUT succeeds but its response/complete checkpoint is
+    lost, a retry checks the already-written object's exact ciphertext hash,
+    decrypts it under the target document-ID AAD, and validates hash/page count.
+
+    A production caller must provide a durable cross-process checkpoint lease
+    store and a resource-limited PDF worker as page_count_verifier. This helper
+    performs object I/O only; it does not commit the associated SQL rows.
     """
     if not allocation.requires_reencryption:
         return LegacyGrantCopyResult(
@@ -203,8 +214,7 @@ def copy_legacy_grant_object(
         raise LegacyGrantCopyError("The legacy grant allocation failed validation.") from exc
     if not isinstance(preflight, LegacyGrantStoragePreflight):
         raise LegacyGrantCopyError("A successful storage preflight result is required.")
-    expected_clones = sum(1 for item in (allocation,) if item.requires_reencryption)
-    if preflight.clone_object_count < expected_clones or preflight.remaining_bytes_after_headroom < 0:
+    if preflight.clone_object_count < 1 or preflight.remaining_bytes_after_headroom < 0:
         raise LegacyGrantCopyError("Storage preflight does not authorize this object copy.")
     if not isinstance(master_key, bytes) or len(master_key) != 32:
         raise LegacyGrantCopyError("A 32-byte AES-256 master key is required.")
@@ -247,21 +257,22 @@ def copy_legacy_grant_object(
             )
 
         if state["status"] == "planned" and existing_target is not None:
-            raise LegacyGrantCopyError("A target object exists without a matching pending checkpoint; refusing to overwrite it.")
+            raise LegacyGrantCopyError(
+                "A target object exists without a matching pending checkpoint; refusing to overwrite it."
+            )
 
-        if state["status"] == "pending_upload":
-            if existing_target is not None:
-                _verify_target(
-                    ciphertext=existing_target, allocation=allocation, checkpoint=state,
-                    master_key=master_key, page_count_verifier=page_count_verifier,
-                )
-                completed = dict(state)
-                completed["status"] = "complete"
-                checkpoints.save(key, completed)
-                return LegacyGrantCopyResult(
-                    allocation.legacy_grant_id, allocation.target_document_id,
-                    allocation.target_blob_key, "resumed_and_verified",
-                )
+        if state["status"] == "pending_upload" and existing_target is not None:
+            _verify_target(
+                ciphertext=existing_target, allocation=allocation, checkpoint=state,
+                master_key=master_key, page_count_verifier=page_count_verifier,
+            )
+            completed = dict(state)
+            completed["status"] = "complete"
+            checkpoints.save(key, completed)
+            return LegacyGrantCopyResult(
+                allocation.legacy_grant_id, allocation.target_document_id,
+                allocation.target_blob_key, "resumed_and_verified",
+            )
 
         source_ciphertext = source_store.get_encrypted_blob(allocation.source_blob_key)
         if not isinstance(source_ciphertext, bytes):
@@ -272,49 +283,43 @@ def copy_legacy_grant_object(
             raise LegacyGrantCopyError("Source ciphertext exceeds the bounded migration object size.")
 
         try:
-            from app.crypto import decrypt_pdf_envelope
-
-            # Verify page count before generating a target ciphertext.
-            # The existing isolated PDF worker should be supplied by the caller.
             source_plaintext = decrypt_pdf_envelope(
                 ciphertext=source_ciphertext,
-                wrapped_dek_b64=state.get("source_wrapped_dek_b64", ""),
-                dek_nonce_b64=state.get("source_dek_nonce_b64", ""),
-                pdf_nonce_b64=state.get("source_pdf_nonce_b64", ""),
+                wrapped_dek_b64=allocation.wrapped_dek_b64,
+                dek_nonce_b64=allocation.dek_nonce_b64,
+                pdf_nonce_b64=allocation.pdf_nonce_b64,
                 master_key=master_key,
                 document_id=allocation.legacy_document_id,
-            ) if state.get("source_wrapped_dek_b64") else None
-        except (ValueError, TypeError):
-            source_plaintext = None
+            )
+        except (ValueError, TypeError) as exc:
+            raise LegacyGrantCopyError("Source PDF envelope failed authenticated decryption.") from exc
 
-        if source_plaintext is None:
-            # The source envelope's wrapped DEK and nonces must be supplied by
-            # the row-copy coordinator; never infer them from object bytes.
-            raise LegacyGrantCopyError("Source envelope metadata is required in the allocation checkpoint.")
-
-        actual_source_pages = page_count_verifier(source_plaintext)
-        if isinstance(actual_source_pages, bool) or actual_source_pages != allocation.page_count:
+        source_digest = hashlib.sha256(source_plaintext).hexdigest()
+        if not hmac.compare_digest(source_digest, allocation.plaintext_sha256.lower()):
+            raise LegacyGrantCopyError("Source PDF plaintext hash does not match the source document record.")
+        try:
+            actual_pages = page_count_verifier(source_plaintext)
+        except Exception as exc:
+            raise LegacyGrantCopyError("Source PDF page-count verification failed.") from exc
+        if isinstance(actual_pages, bool) or actual_pages != allocation.page_count:
             raise LegacyGrantCopyError("Source PDF page count does not match the source document record.")
 
-        envelope = reencrypt_legacy_document_envelope(
-            ciphertext=source_ciphertext,
-            wrapped_dek_b64=state["source_wrapped_dek_b64"],
-            dek_nonce_b64=state["source_dek_nonce_b64"],
-            pdf_nonce_b64=state["source_pdf_nonce_b64"],
-            master_key=master_key,
-            source_document_id=allocation.legacy_document_id,
-            target_document_id=allocation.target_document_id,
-            expected_plaintext_sha256=allocation.plaintext_sha256,
+        envelope = encrypt_pdf_envelope(
+            source_plaintext, master_key, allocation.target_document_id
         )
+        if not hmac.compare_digest(envelope.plaintext_sha256, source_digest):
+            raise LegacyGrantCopyError("New envelope plaintext hash differs from the source.")
         pending = {
             **dict(state),
             "status": "pending_upload",
             "target_ciphertext_sha256": hashlib.sha256(envelope.ciphertext).hexdigest(),
-            "wrapped_dek_b64": envelope.wrapped_dek_b64,
-            "dek_nonce_b64": envelope.dek_nonce_b64,
-            "pdf_nonce_b64": envelope.pdf_nonce_b64,
+            "target_wrapped_dek_b64": envelope.wrapped_dek_b64,
+            "target_dek_nonce_b64": envelope.dek_nonce_b64,
+            "target_pdf_nonce_b64": envelope.pdf_nonce_b64,
         }
+        # Save durable recovery metadata before the non-transactional object PUT.
         checkpoints.save(key, pending)
+        del source_plaintext
         target_store.put_encrypted_blob(allocation.target_blob_key, envelope.ciphertext)
         readback = target_store.get_encrypted_blob(allocation.target_blob_key)
         _verify_target(
