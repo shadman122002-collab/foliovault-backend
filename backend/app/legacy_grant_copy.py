@@ -616,15 +616,23 @@ def copy_legacy_grant_object(
     store and a resource-limited PDF worker as page_count_verifier. This helper
     performs object I/O only; it does not commit the associated SQL rows.
     """
-    _validate_storage_preflight(preflight)
+    if not isinstance(preflight, LegacyGrantStoragePreflight):
+        raise LegacyGrantCopyError("A successful storage preflight result is required.")
+    _validate_allocation(allocation)
+    if not isinstance(preflight.source_blob_keys, tuple):
+        _validate_storage_preflight(preflight)
     if allocation.source_blob_key not in preflight.source_blob_keys:
         raise LegacyGrantCopyError("Storage preflight does not include this exact source object key.")
+    if allocation.requires_reencryption and (
+        not isinstance(preflight.clone_source_target_pairs, tuple)
+        or (allocation.source_blob_key, allocation.target_blob_key) not in preflight.clone_source_target_pairs
+    ):
+        raise LegacyGrantCopyError("Storage preflight does not include this exact source/target object pair.")
+    _validate_storage_preflight(preflight)
     if not isinstance(master_key, bytes) or len(master_key) != 32:
         raise LegacyGrantCopyError("A 32-byte AES-256 master key is required.")
     if not callable(page_count_verifier):
         raise LegacyGrantCopyError("A bounded PDF page-count verifier is required.")
-
-    _validate_allocation(allocation)
     if not allocation.requires_reencryption:
         source_plaintext = _load_verified_source_plaintext(
             allocation=allocation, source_store=source_store,
@@ -667,7 +675,9 @@ def copy_legacy_grant_object(
             "plan_fingerprint": initial_state["plan_fingerprint"],
         }
         if any(state.get(field) != expected for field, expected in expected_identity.items()):
-            raise LegacyGrantCopyError("A checkpoint identity differs from the current legacy mapping allocation.")
+            raise LegacyGrantCopyError(
+                "A checkpoint exists for a different legacy mapping plan; checkpoint identity differs from the current allocation."
+            )
         if state.get("status") not in {"planned", "pending_upload", "complete"}:
             raise LegacyGrantCopyError("The checkpoint has an unknown migration state.")
         if not checkpoints.renew(key, lease_token):

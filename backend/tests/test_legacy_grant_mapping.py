@@ -1058,7 +1058,7 @@ def test_legacy_copy_checkpoint_fingerprint_binds_source_envelope_metadata(field
     ("target_document_id", "target_blob_key", "message"),
     [
         ("some-other-document", "documents/legacy.enc", "keeper allocation must preserve its original document identity"),
-        ("legacy-document", "documents/other.enc", "keeper allocation must preserve its original encrypted object key"),
+        (None, "documents/other.enc", "keeper allocation must preserve its original encrypted object key"),
     ],
 )
 def test_legacy_copy_rejects_keeper_identity_drift_before_object_write(
@@ -1072,7 +1072,7 @@ def test_legacy_copy_rejects_keeper_identity_drift_before_object_write(
     keeper = next(item for item in plan.allocations if not item.requires_reencryption)
     malformed = replace(
         keeper,
-        target_document_id=target_document_id,
+        target_document_id=target_document_id or keeper.legacy_document_id,
         target_blob_key=target_blob_key,
     )
     preflight = build_legacy_grant_storage_preflight(
