@@ -756,3 +756,96 @@ def test_legacy_grant_copy_requires_exclusive_checkpoint_lease():
     with pytest.raises(LegacyGrantCopyBusy, match="already owns"):
         run()
     assert store.put_calls == 0
+
+
+
+def test_legacy_mapping_requires_source_envelope_metadata_for_every_document():
+    data = _fixture()
+    for field in ("wrapped_dek_b64", "dek_nonce_b64", "pdf_nonce_b64"):
+        broken = deepcopy(data)
+        broken["documents"][0].pop(field)
+        with pytest.raises(LegacyGrantMappingError, match=f"documents.{field}"):
+            _plan(broken)
+
+
+def test_storage_preflight_records_exact_clone_source_and_target_pair():
+    plan = _plan(_fixture())
+    result = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={"documents/doc-1.enc": 2064},
+        current_managed_bytes=10_000,
+    )
+    clone = next(item for item in plan.allocations if item.requires_reencryption)
+    assert result.clone_source_target_pairs == ((clone.source_blob_key, clone.target_blob_key),)
+
+
+def test_legacy_grant_copy_refuses_preflight_for_a_different_object_pair():
+    from dataclasses import replace
+
+    allocation, _source, store, checkpoints, run = _copy_executor_fixture()
+    plan = _plan(_fixture())
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={allocation.source_blob_key: allocation.file_size_bytes + 16},
+        current_managed_bytes=10_000,
+    )
+    wrong = replace(preflight, clone_source_target_pairs=())
+    from app.legacy_grant_copy import copy_legacy_grant_object
+
+    with pytest.raises(RuntimeError, match="exact source/target object pair"):
+        copy_legacy_grant_object(
+            allocation=allocation,
+            preflight=wrong,
+            source_store=store,
+            target_store=store,
+            checkpoints=checkpoints,
+            master_key=b"\x42" * 32,
+            page_count_verifier=lambda _pdf: allocation.page_count,
+        )
+    assert store.put_calls == 0
+
+
+def test_legacy_grant_copy_many_processes_allocations_sequentially():
+    from app.legacy_grant_copy import copy_legacy_grant_objects
+
+    allocation, source, store, checkpoints, _run = _copy_executor_fixture()
+    plan = _plan(_fixture())
+    # Use the same verified envelope metadata for the deterministic Bob clone.
+    from dataclasses import replace
+    from app.crypto import encrypt_pdf_envelope
+
+    plaintext = b"P" * allocation.file_size_bytes
+    env = encrypt_pdf_envelope(plaintext, b"\x42" * 32, allocation.legacy_document_id)
+    plan = replace(
+        plan,
+        allocations=tuple(
+            replace(
+                item,
+                file_size_bytes=allocation.file_size_bytes,
+                plaintext_sha256=env.plaintext_sha256,
+                wrapped_dek_b64=env.wrapped_dek_b64,
+                dek_nonce_b64=env.dek_nonce_b64,
+                pdf_nonce_b64=env.pdf_nonce_b64,
+            ) if item.requires_reencryption else item
+            for item in plan.allocations
+        ),
+    )
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={allocation.source_blob_key: allocation.file_size_bytes + 16},
+        current_managed_bytes=10_000,
+    )
+    store.objects[allocation.source_blob_key] = env.ciphertext
+    results = copy_legacy_grant_objects(
+        plan=plan,
+        preflight=preflight,
+        source_store=store,
+        target_store=store,
+        checkpoints=checkpoints,
+        master_key=b"\x42" * 32,
+        page_count_verifier=lambda _pdf: allocation.page_count,
+    )
+    assert [item.status for item in results] == ["source_retained", "copied_and_verified"]
+    assert store.objects[allocation.source_blob_key] == env.ciphertext
+    assert allocation.target_blob_key in store.objects
+    assert store.put_calls == 1
