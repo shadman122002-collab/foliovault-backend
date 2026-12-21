@@ -574,13 +574,20 @@ def _copy_executor_fixture():
     master_key = b"\x42" * 32
     plaintext = b"P" * allocation.file_size_bytes
     source = encrypt_pdf_envelope(plaintext, master_key, allocation.legacy_document_id)
-    allocation = replace(
-        allocation,
-        plaintext_sha256=source.plaintext_sha256,
-        wrapped_dek_b64=source.wrapped_dek_b64,
-        dek_nonce_b64=source.dek_nonce_b64,
-        pdf_nonce_b64=source.pdf_nonce_b64,
+    plan = replace(
+        plan,
+        allocations=tuple(
+            replace(
+                item,
+                plaintext_sha256=source.plaintext_sha256,
+                wrapped_dek_b64=source.wrapped_dek_b64,
+                dek_nonce_b64=source.dek_nonce_b64,
+                pdf_nonce_b64=source.pdf_nonce_b64,
+            )
+            for item in plan.allocations
+        ),
     )
+    allocation = next(item for item in plan.allocations if item.requires_reencryption)
     preflight = build_legacy_grant_storage_preflight(
         plan=plan,
         source_object_sizes={allocation.source_blob_key: allocation.file_size_bytes + 16},
@@ -856,11 +863,144 @@ def test_legacy_grant_copy_many_processes_allocations_sequentially():
         master_key=b"\x42" * 32,
         page_count_verifier=lambda _pdf: allocation.page_count,
     )
-    assert [item.status for item in results] == ["source_retained", "copied_and_verified"]
+    assert [item.status for item in results] == ["source_retained_and_verified", "copied_and_verified"]
     assert store.objects[allocation.source_blob_key] == env.ciphertext
     assert allocation.target_blob_key in store.objects
     assert store.put_calls == 1
 
+
+
+
+
+def test_legacy_grant_copy_verifies_the_retained_source_object_before_skipping_copy():
+    from dataclasses import replace
+    from app.legacy_grant_copy import copy_legacy_grant_object
+
+    allocation, source, store, checkpoints, _run = _copy_executor_fixture()
+    plan = _plan(_fixture())
+    keeper = next(item for item in plan.allocations if not item.requires_reencryption)
+    keeper = replace(
+        keeper,
+        plaintext_sha256=allocation.plaintext_sha256,
+        wrapped_dek_b64=allocation.wrapped_dek_b64,
+        dek_nonce_b64=allocation.dek_nonce_b64,
+        pdf_nonce_b64=allocation.pdf_nonce_b64,
+    )
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={keeper.source_blob_key: keeper.file_size_bytes + 16},
+        current_managed_bytes=10_000,
+    )
+
+    result = copy_legacy_grant_object(
+        allocation=keeper,
+        preflight=preflight,
+        source_store=store,
+        target_store=store,
+        checkpoints=checkpoints,
+        master_key=b"\x42" * 32,
+        page_count_verifier=lambda _pdf: keeper.page_count,
+    )
+    assert result.status == "source_retained_and_verified"
+    assert result.target_blob_key == keeper.source_blob_key
+    assert store.objects[keeper.source_blob_key] == source.ciphertext
+    assert store.put_calls == 0
+
+
+def test_legacy_grant_copy_rejects_corrupt_retained_source_plaintext_hash():
+    from dataclasses import replace
+    from app.legacy_grant_copy import copy_legacy_grant_object, LegacyGrantCopyError
+
+    allocation, _source, store, checkpoints, _run = _copy_executor_fixture()
+    plan = _plan(_fixture())
+    keeper = next(item for item in plan.allocations if not item.requires_reencryption)
+    keeper = replace(
+        keeper,
+        plaintext_sha256="f" * 64,
+        wrapped_dek_b64=allocation.wrapped_dek_b64,
+        dek_nonce_b64=allocation.dek_nonce_b64,
+        pdf_nonce_b64=allocation.pdf_nonce_b64,
+    )
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={keeper.source_blob_key: keeper.file_size_bytes + 16},
+        current_managed_bytes=10_000,
+    )
+    with pytest.raises(LegacyGrantCopyError, match="Source PDF plaintext hash"):
+        copy_legacy_grant_object(
+            allocation=keeper,
+            preflight=preflight,
+            source_store=store,
+            target_store=store,
+            checkpoints=checkpoints,
+            master_key=b"\x42" * 32,
+            page_count_verifier=lambda _pdf: keeper.page_count,
+        )
+    assert store.put_calls == 0
+
+
+
+
+def _plan_with_copy_fixture_metadata(allocation):
+    from dataclasses import replace
+    plan = _plan(_fixture())
+    return replace(
+        plan,
+        allocations=tuple(
+            replace(
+                item,
+                plaintext_sha256=allocation.plaintext_sha256,
+                wrapped_dek_b64=allocation.wrapped_dek_b64,
+                dek_nonce_b64=allocation.dek_nonce_b64,
+                pdf_nonce_b64=allocation.pdf_nonce_b64,
+            )
+            for item in plan.allocations
+        ),
+    )
+
+def test_legacy_grant_copy_uses_durable_sqlalchemy_checkpoint_store(tmp_path):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from app.legacy_grant_copy import SqlAlchemyLegacyGrantCopyCheckpointStore, copy_legacy_grant_object
+    from app.models import LegacyGrantCopyCheckpoint
+
+    allocation, source, store, _memory_checkpoints, _run = _copy_executor_fixture()
+    engine = create_engine(f"sqlite:///{tmp_path / 'copy-object-integration.db'}")
+    LegacyGrantCopyCheckpoint.__table__.create(engine)
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
+    checkpoints = SqlAlchemyLegacyGrantCopyCheckpointStore(factory)
+
+    def run():
+        return copy_legacy_grant_object(
+            allocation=allocation,
+            preflight=build_legacy_grant_storage_preflight(
+                plan=_plan_with_copy_fixture_metadata(allocation),
+                source_object_sizes={allocation.source_blob_key: allocation.file_size_bytes + 16},
+                current_managed_bytes=10_000,
+                reserved_headroom_bytes=1_000,
+                max_managed_bytes=20_000,
+            ),
+            source_store=store,
+            target_store=store,
+            checkpoints=checkpoints,
+            master_key=b"\x42" * 32,
+            page_count_verifier=lambda _pdf: allocation.page_count,
+        )
+
+    try:
+        first = run()
+        assert first.status == "copied_and_verified"
+        assert store.objects[allocation.source_blob_key] == source.ciphertext
+        assert allocation.target_blob_key in store.objects
+        second = run()
+        assert second.status == "already_verified"
+        assert store.put_calls == 1
+    finally:
+        with factory.begin() as session:
+            from sqlalchemy import delete
+            session.execute(delete(LegacyGrantCopyCheckpoint))
+        engine.dispose()
 
 
 def test_legacy_copy_page_count_verifier_uses_the_isolated_renderer(monkeypatch):
