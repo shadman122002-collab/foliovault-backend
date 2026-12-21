@@ -874,8 +874,19 @@ def copy_legacy_grant_objects_with_quota(
         quota_lock = lock_storage_capacity(
             db, target_store, additional_bytes, max_managed_bytes
         )
+    except StorageQuotaExceeded:
+        # The fresh inventory is still valuable even though this batch was
+        # rejected. Commit the measured counter/timestamp without writing an
+        # object, then let the caller handle the quota refusal.
+        db.commit()
+        raise
     except Exception:
         db.rollback()
+        try:
+            invalidate_storage_inventory(db)
+            db.commit()
+        except Exception:
+            db.rollback()
         raise
 
     try:

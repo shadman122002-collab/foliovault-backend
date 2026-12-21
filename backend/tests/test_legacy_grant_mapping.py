@@ -1211,6 +1211,7 @@ def test_legacy_copy_quota_wrapper_accounts_new_objects_once_across_retry(tmp_pa
 
 def test_legacy_copy_quota_wrapper_rejects_over_limit_before_any_put(tmp_path):
     from app.legacy_grant_copy import copy_legacy_grant_objects_with_quota
+    from app.models import StorageQuotaLock
     from app.source_blob_cleanup import StorageQuotaExceeded
 
     allocation, _source, store, checkpoints, _run = _copy_executor_fixture()
@@ -1236,6 +1237,11 @@ def test_legacy_copy_quota_wrapper_rejects_over_limit_before_any_put(tmp_path):
                 )
         assert store.put_calls == 0
         assert allocation.target_blob_key not in store.objects
+        with factory() as db:
+            quota = db.get(StorageQuotaLock, 1)
+            assert quota is not None
+            assert quota.managed_bytes == source_bytes
+            assert quota.last_reconciled_at is not None
     finally:
         engine.dispose()
 

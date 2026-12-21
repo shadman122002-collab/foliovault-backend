@@ -122,3 +122,57 @@ def test_checkpoint_migration_downgrade_is_forward_only():
         assert sa.inspect(engine).has_table("legacy_grant_copy_checkpoints")
     finally:
         engine.dispose()
+
+
+
+def test_checkpoint_migration_rejects_nullability_drift_without_mutating_existing_table():
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        _upgrade(engine)
+        _insert_checkpoint(engine)
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE legacy_grant_copy_checkpoints_rebuild ("
+                "checkpoint_key VARCHAR(64) NOT NULL PRIMARY KEY, "
+                "legacy_document_id VARCHAR(36), "
+                "legacy_grant_id VARCHAR(36) NOT NULL, "
+                "target_document_id VARCHAR(36) NOT NULL, "
+                "source_blob_key VARCHAR(255) NOT NULL, "
+                "target_blob_key VARCHAR(255) NOT NULL UNIQUE, "
+                "plan_fingerprint VARCHAR(64) NOT NULL, status VARCHAR(24) NOT NULL, "
+                "target_ciphertext_sha256 VARCHAR(64), target_wrapped_dek_b64 TEXT, "
+                "target_dek_nonce_b64 VARCHAR(64), target_pdf_nonce_b64 VARCHAR(64), "
+                "lease_token VARCHAR(36), lease_expires_at DATETIME, "
+                "attempt_count INTEGER NOT NULL, last_error_code VARCHAR(48), "
+                "created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, completed_at DATETIME, "
+                "CONSTRAINT ck_legacy_grant_copy_checkpoint_status CHECK "
+                "(status IN ('planned','pending_upload','complete')), "
+                "CONSTRAINT ck_legacy_grant_copy_checkpoint_attempts CHECK (attempt_count >= 0))"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO legacy_grant_copy_checkpoints_rebuild "
+                "SELECT * FROM legacy_grant_copy_checkpoints"
+            )
+            connection.exec_driver_sql("DROP TABLE legacy_grant_copy_checkpoints")
+            connection.exec_driver_sql(
+                "ALTER TABLE legacy_grant_copy_checkpoints_rebuild "
+                "RENAME TO legacy_grant_copy_checkpoints"
+            )
+            connection.exec_driver_sql(
+                "CREATE INDEX ix_legacy_grant_copy_lease_expiry "
+                "ON legacy_grant_copy_checkpoints(lease_expires_at)"
+            )
+        with pytest.raises(RuntimeError, match="legacy_document_id has incompatible nullability"):
+            _upgrade(engine)
+        with engine.connect() as connection:
+            assert connection.execute(
+                sa.text("SELECT status FROM legacy_grant_copy_checkpoints WHERE checkpoint_key=:key"),
+                {"key": "a" * 64},
+            ).scalar_one() == "planned"
+        legacy_document = next(
+            c for c in sa.inspect(engine).get_columns("legacy_grant_copy_checkpoints")
+            if c["name"] == "legacy_document_id"
+        )
+        assert legacy_document["nullable"] is True
+    finally:
+        engine.dispose()
