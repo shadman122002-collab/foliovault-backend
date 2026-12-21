@@ -4874,3 +4874,17 @@ def test_enabled_turnstile_provider_outage_returns_service_unavailable(monkeypat
 
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "CHALLENGE_VERIFICATION_UNAVAILABLE"
+
+
+def test_owner_routes_publish_http_bearer_security_for_swagger():
+    """Swagger must expose the Owner session as a reusable Bearer Authorize scheme."""
+    schema = app.openapi()
+    security_schemes = schema["components"]["securitySchemes"]
+    assert security_schemes["OwnerBearer"] == {"type": "http", "scheme": "bearer"}
+
+    operation = schema["paths"]["/api/v1/owner/storage-check"]["post"]
+    assert {"OwnerBearer": []} in operation["security"]
+    assert all(
+        parameter.get("name", "").lower() != "authorization"
+        for parameter in operation.get("parameters", [])
+    )
