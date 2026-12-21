@@ -753,7 +753,7 @@ def test_legacy_grant_copy_requires_exclusive_checkpoint_lease():
     from app.legacy_grant_copy import LegacyGrantCopyBusy, _checkpoint_key
 
     checkpoints.leases.add(_checkpoint_key(allocation))
-    with pytest.raises(LegacyGrantCopyBusy, match="already owns"):
+    with pytest.raises(LegacyGrantCopyBusy, match="holds the legacy grant object-copy lease"):
         run()
     assert store.put_calls == 0
 
