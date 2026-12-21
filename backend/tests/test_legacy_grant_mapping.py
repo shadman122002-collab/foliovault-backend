@@ -15,7 +15,7 @@ from app.legacy_grant_mapping import (
 def _fixture():
     return {
         "documents": [
-            {"id": "doc-1", "title": "Contract.pdf", "recipient_label": "Alice", "owner_note": "For review", "blob_key": "documents/doc-1.enc", "file_size_bytes": 2048, "page_count": 3, "plaintext_sha256": "a" * 64, "is_enabled": True, "created_at": "2026-01-01T00:00:00Z"}
+            {"id": "doc-1", "title": "Contract.pdf", "recipient_label": "Alice", "owner_note": "For review", "blob_key": "documents/doc-1.enc", "wrapped_dek_b64": "d3JhcHBlZC1kZWstZml4dHVyZQ==", "dek_nonce_b64": "ZGVrLW5vbmNl", "pdf_nonce_b64": "cGRmLW5vbmNl", "file_size_bytes": 2048, "page_count": 3, "plaintext_sha256": "a" * 64, "is_enabled": True, "created_at": "2026-01-01T00:00:00Z"}
         ],
         "recipient_grants": [
             {"id": "grant-bob", "document_id": "doc-1", "recipient_label": "Bob", "is_revoked": False, "revoked_at": None, "created_at": "2026-01-01T00:00:00Z"},
@@ -161,7 +161,7 @@ def test_target_object_key_collision_aborts_before_any_write():
 def test_document_without_recipient_grant_requires_explicit_archive_policy():
     data = _fixture()
     data["documents"].append(
-        {"id": "doc-orphan", "title": "Orphan.pdf", "recipient_label": "Nobody", "owner_note": "", "blob_key": "documents/orphan.enc", "file_size_bytes": 2048, "page_count": 1, "plaintext_sha256": "b" * 64, "is_enabled": True, "created_at": "2026-01-01T00:00:00Z"}
+        {"id": "doc-orphan", "title": "Orphan.pdf", "recipient_label": "Nobody", "owner_note": "", "blob_key": "documents/orphan.enc", "wrapped_dek_b64": "d3JhcHBlZC1kZWstZml4dHVyZQ==", "dek_nonce_b64": "ZGVrLW5vbmNl", "pdf_nonce_b64": "cGRmLW5vbmNl", "file_size_bytes": 2048, "page_count": 1, "plaintext_sha256": "b" * 64, "is_enabled": True, "created_at": "2026-01-01T00:00:00Z"}
     )
     with pytest.raises(LegacyGrantMappingError, match="no recipient grant"):
         _plan(data)
@@ -273,7 +273,7 @@ def test_nonce_must_reference_a_preserved_device_binding():
 def test_duplicate_source_object_reference_aborts():
     data = _fixture()
     data["documents"].append(
-        {"id": "doc-2", "title": "Other.pdf", "recipient_label": "Other", "owner_note": "", "blob_key": "documents/doc-1.enc", "file_size_bytes": 1024, "page_count": 1, "plaintext_sha256": "c" * 64, "is_enabled": True, "created_at": "2026-01-01T00:00:00Z"}
+        {"id": "doc-2", "title": "Other.pdf", "recipient_label": "Other", "owner_note": "", "blob_key": "documents/doc-1.enc", "wrapped_dek_b64": "d3JhcHBlZC1kZWstZml4dHVyZQ==", "dek_nonce_b64": "ZGVrLW5vbmNl", "pdf_nonce_b64": "cGRmLW5vbmNl", "file_size_bytes": 1024, "page_count": 1, "plaintext_sha256": "c" * 64, "is_enabled": True, "created_at": "2026-01-01T00:00:00Z"}
     )
     with pytest.raises(LegacyGrantMappingError, match="same encrypted object key"):
         _plan(data)
