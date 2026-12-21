@@ -34,6 +34,9 @@ class GrantDocumentAllocation:
     file_size_bytes: int
     page_count: int
     plaintext_sha256: str
+    wrapped_dek_b64: str
+    dek_nonce_b64: str
+    pdf_nonce_b64: str
     document_is_enabled: bool
     document_created_at: Any
     grant_is_revoked: bool
@@ -102,7 +105,7 @@ def _created_sort_key(row: Mapping[str, Any], table: str) -> tuple[str, str]:
 
 
 
-def _document_metadata(row: Mapping[str, Any]) -> tuple[str, str, int, int, str, bool, Any]:
+def _document_metadata(row: Mapping[str, Any]) -> tuple[str, str, int, int, str, str, str, str, bool, Any]:
     title = _id(row, "title", "documents")
     owner_note = row.get("owner_note")
     if not isinstance(owner_note, str):
@@ -123,10 +126,17 @@ def _document_metadata(row: Mapping[str, Any]) -> tuple[str, str, int, int, str,
         document_is_enabled = bool(enabled)
     else:
         raise LegacyGrantMappingError("documents.is_enabled must be a boolean.")
+    wrapped_dek_b64 = _id(row, "wrapped_dek_b64", "documents")
+    dek_nonce_b64 = _id(row, "dek_nonce_b64", "documents")
+    pdf_nonce_b64 = _id(row, "pdf_nonce_b64", "documents")
     created_at = row.get("created_at")
     if created_at is None:
         raise LegacyGrantMappingError("documents.created_at is required.")
-    return title, owner_note, file_size, page_count, digest.lower(), document_is_enabled, created_at
+    return (
+        title, owner_note, file_size, page_count, digest.lower(),
+        wrapped_dek_b64, dek_nonce_b64, pdf_nonce_b64,
+        document_is_enabled, created_at,
+    )
 
 
 def _boolean_flag(row: Mapping[str, Any], field: str, table: str) -> bool:
@@ -401,7 +411,11 @@ def build_legacy_grant_mapping_plan(
                 "documents.recipient_label must match exactly one legacy recipient grant; do not guess."
             )
         keeper = matching_label[0]
-        document_title, owner_note, file_size_bytes, page_count, plaintext_sha256, document_is_enabled, document_created_at = _document_metadata(document)
+        (
+            document_title, owner_note, file_size_bytes, page_count, plaintext_sha256,
+            wrapped_dek_b64, dek_nonce_b64, pdf_nonce_b64,
+            document_is_enabled, document_created_at,
+        ) = _document_metadata(document)
         keeper_id = _id(keeper, "id", "recipient_grants")
 
         for grant in sorted(grants, key=lambda row: _created_sort_key(row, "recipient_grants")):
@@ -437,6 +451,9 @@ def build_legacy_grant_mapping_plan(
                 file_size_bytes=file_size_bytes,
                 page_count=page_count,
                 plaintext_sha256=plaintext_sha256,
+                wrapped_dek_b64=wrapped_dek_b64,
+                dek_nonce_b64=dek_nonce_b64,
+                pdf_nonce_b64=pdf_nonce_b64,
                 document_is_enabled=document_is_enabled,
                 document_created_at=document_created_at,
                 grant_is_revoked=_is_revoked(grant, "recipient_grants"),
