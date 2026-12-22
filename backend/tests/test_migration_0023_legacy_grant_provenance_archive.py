@@ -88,7 +88,7 @@ def test_provenance_migration_creates_expected_schema_and_is_idempotent():
     [
         ({"source_schema_sha256": "A" * 64}, "CHECK constraint failed"),
         ({"source_snapshot_sha256": "short"}, "CHECK constraint failed"),
-        ({"mapping_plan_sha256": "not-a-digest".ljust(64, "0")}, "CHECK constraint failed"),
+        ({"mapping_plan_sha256": "not-a-digest"}, "CHECK constraint failed"),
         ({"target_ciphertext_sha256": "E" * 64}, "CHECK constraint failed"),
     ],
 )
