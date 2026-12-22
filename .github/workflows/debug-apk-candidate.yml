@@ -1,0 +1,84 @@
+name: FolioVault debug APK candidate handoff
+
+on:
+  push:
+    branches:
+      - work/folio-ui-source-completion-20261209
+    paths:
+      - ".github/workflows/debug-apk-candidate.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: foliovault-debug-apk-candidate
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish-draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      SOURCE_SHA: 1e779aae7079f2514656d6c5afd0ed35281110ca
+      RELEASE_TAG: foliovault-debug-candidate-1e779aae
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout exact CI-validated application source
+        uses: actions/checkout@v4
+        with:
+          ref: 1e779aae7079f2514656d6c5afd0ed35281110ca
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up checked-in Gradle wrapper
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "wrapper"
+          validate-wrappers: true
+
+      - name: Create ephemeral CI debug signing key
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Verify and install Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          sdkmanager --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
+          set +o pipefail
+          yes | sdkmanager --licenses
+          set -o pipefail
+
+      - name: Build debug APK from validated source
+        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Verify APK and create checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          sha256sum "$APK" | tee app-debug.apk.sha256
+          ls -lh "$APK" app-debug.apk.sha256
+
+      - name: Publish as a private draft GitHub release asset (not Actions artifact)
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          TITLE="FolioVault Debug Candidate (source ${SOURCE_SHA:0:12})"
+          NOTES="Debug-only APK built from exact CI-validated source commit ${SOURCE_SHA}. This is not a production-signed release. The release remains a draft and must not be treated as production-ready. SHA-256 checksum is attached."
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK" app-debug.apk.sha256 --clobber
+          else
+            gh release create "$RELEASE_TAG" "$APK" app-debug.apk.sha256 --draft --prerelease --target "$SOURCE_SHA" --title "$TITLE" --notes "$NOTES"
+          fi
