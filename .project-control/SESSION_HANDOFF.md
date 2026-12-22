@@ -2271,3 +2271,13 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Private debug APK object remains `uploads/builds/foliovault-debug-1e779aae.apk` (58,153,768 bytes, SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`), debug-only ephemeral signer, not production/release signed. Android app source has not changed since that build; the new changes are backend/migration/tests only.
 - Full live PDF flow remains unverified. The previous small storage-check endpoint upload/read/delete is only an adapter check. Do not read Render secret values or invent/bypass Owner MFA/session to fake a live Owner upload. A current authenticated Owner session path is needed for true PDF acceptance.
 - UI/design and AI PDF assistant remain OFF. Do not ask for handset testing until the core live flow and current-source APK handoff are proven.
+
+
+## 22 December 2026 — current exact resume point
+
+- Branch: `work/folio-ui-source-completion-20261209`; latest head `dc03a7c5cf8810db530447aee7f369560c451b92`; PR #8 remains Open / Draft / Unmerged.
+- Latest Main Validation run #51132331804 is queued on that exact head. Earlier runs were cancelled/superseded by follow-on source/test commits; do not report those as the current validation result.
+- New tests now cover: completed-checkpoint guard against compensated copies, SQL batch retry without re-PUT, and direct exercise of the shared lifecycle lock against the configured CI SQLite/PostgreSQL database. Shared engine disposal was removed from the test.
+- Hold source unchanged until #51132331804 finishes, then inspect all four lanes and logs.
+- If exact-head CI passes: deploy current branch to staging under DEC-015, let startup apply 0024, verify deployment health and Neon revision 0024, then proceed to authenticated live PDF acceptance.
+- Staging Owner password/MFA values are not accessible through the read-only environment-name audit and must not be read or bypassed; real Owner upload acceptance still needs a properly authenticated staging Owner session.
