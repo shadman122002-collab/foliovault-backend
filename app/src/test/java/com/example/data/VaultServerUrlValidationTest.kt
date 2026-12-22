@@ -65,4 +65,13 @@ class VaultServerUrlValidationTest {
         assertFalse(repository.currentServerUrlOrDefault("https://api.example.com:0").isSuccess)
         assertFalse(repository.currentServerUrlOrDefault("https://api.example.com:70000").isSuccess)
     }
+
+    @Test
+    fun debugBuildDefaultsToStagingApiInsteadOfProduction() {
+        assertEquals(
+            "https://foliovault-staging-api.onrender.com",
+            VaultRepository.DEFAULT_PLACEHOLDER_URL,
+        )
+    }
 }
+

@@ -1,5 +1,7 @@
 package com.example.data
 
+import com.example.BuildConfig
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
@@ -2669,6 +2671,6 @@ class VaultRepository(
     }
 
     companion object {
-        const val DEFAULT_PLACEHOLDER_URL = "https://foliovault-api.onrender.com"
+        const val DEFAULT_PLACEHOLDER_URL = BuildConfig.DEFAULT_SERVER_URL
     }
 }
