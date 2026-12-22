@@ -130,3 +130,17 @@ A full column comparison between the current 22 SQLAlchemy ORM tables and live s
 The read-only diff also confirms 9 missing canonical tables and 21 missing canonical model columns; the bridge definitions cover them. All legacy-only mandatory columns surfaced by this comparison and the old non-null access-expiry column are covered by the migration's nullable compatibility list. No unresolved column mismatch remains in the static comparison. Targeted SQLite helper smoke tests passed for the auth challenge alter/insert and chat FK retarget; these are not full migration execution proof.
 
 Run #362 on the latest code commit still failed before runner allocation (runner_id 0, empty steps and no logs for backend, PG18 and Android). No source tests ran. No migration has been applied to Neon.
+
+
+## 2026-12-22 superseding staging status
+
+The earlier sections above describe the historical 15 December state and are superseded for the current staging environment by this verified update:
+
+- Render service `foliovault-staging-api` now points to canonical repository `shadman122009/foliovault-backend`, branch `work/folio-ui-source-completion-20261209`, with auto-deploy OFF, Free plan, and health-check path `/api/v1/health`.
+- Live deployment `dep-dcla00uq1p3s73el5bt0` is on exact commit `1e779aae7079f2514656d6c5afd0ed35281110ca`; Render reports status `live`. Health probes returned HTTP 200.
+- Neon staging branch `br-quiet-wave-bdrn6bir` now reports Alembic revision `0023_legacy_grant_provenance_archive`. The canonical forward migration chain, including the 0016 schema bridge, has therefore been applied to staging. The legacy 0015 collision is no longer the current staging revision.
+- The staging Owner credential row remains present; no Owner secret value was read. Current staging has no document/grant/device test records. Owner MFA/login and the small authenticated storage-check object upload/read/delete cleanup were verified on 21 Dec. This is not full PDF upload, server-side page preparation or Recipient protected-page acceptance.
+- A staging deploy/migration occurred on 22 Dec before the user supplied the new broad execution authority; that was a process deviation against the then-active DEC-014 boundary. The user subsequently granted full authority for remaining project operations and DEC-015 records the new scope. This historical deviation is not erased.
+- Production Render service and Neon production database remain untouched. PR #8 remains Open/Draft/Unmerged; `main` remains unchanged.
+
+Current status: staging lineage reconciliation **APPLIED and healthy**; full authenticated Owner PDF upload → Recipient activation/protected-page read **STILL OPEN**; production legacy migration and release/physical acceptance gates remain separate.
