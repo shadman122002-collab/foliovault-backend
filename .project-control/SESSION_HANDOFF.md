@@ -2329,3 +2329,14 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Next core acceptance: live authenticated Owner PDF upload → server-side page preparation → Recipient activation → signed protected-page retrieval. The earlier storage-check round-trip does not prove this. Previous Owner session expired 22 Dec; use only normal fresh Owner login, never alter credentials/MFA to bypass the gate.
 - Production stamp remains `0005_device_access_expiry`. Preflight blocks populated legacy rows before DDL; production keeper/event choices and unclassified object review plus sanitized encrypted-copy/rollback rehearsal remain unresolved. No production SQL/DDL/object mutation, Render production deploy, main merge or main update.
 - UI/design OFF, AI PDF Assistant OFF. No paid spend or personal 24/7 server.
+
+
+## 23 December 2026 — latest dry-run manifest / validation resume point
+
+- Current source/control branch head: `141eebf57f8d847a7bdf45a7dc7ca08e40cd6be1` before this documentation-only update.
+- Added pure no-write production reconciliation preflight helper `backend/app/legacy_grant_reconciliation.py`. It takes a caller-supplied consistent snapshot, source schema hash, object inventory and quota figures; composes existing mapping, hashing and storage-capacity validators. No DB/storage/filesystem/network/secret capability. Unknown tables, incomplete rows, ambiguous keeper/event mappings, missing/corrupt objects and quota overflow fail closed.
+- New regression file `backend/tests/test_legacy_grant_reconciliation_preflight.py`.
+- Current Main Validation run `51143351612`: PostgreSQL 581 passed / 3 warnings; SQLite 572 passed / 9 skipped / 3 warnings; both migration chains through 0025; Docker startup/Alembic/API health passed; Android lint/Robolectric/Android-test Kotlin compile/Debug APK assembly passed; Actions artifact uploads still quota-blocked. Repeated Android API36 process-death security lane still in progress. Prior run `51139798920` passed this same gate on unchanged Android source.
+- Preflight coverage still to add before production use: hashed fingerprints for preserved Owner credentials/sessions/MFA-recovery/device-attestation/global-ban tables (never include raw values in the report).
+- Staging remains live on tested source commit `0d51901f`, Neon revision 0025, health 200. Production remains on old `0005_device_access_expiry`, untouched.
+- Live E2E remains open because the previous Owner session expired. Need normal fresh Owner login; do not bypass/reset MFA or password.
