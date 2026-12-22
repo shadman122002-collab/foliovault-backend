@@ -2354,3 +2354,15 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Preserved-only Owner credentials/session/MFA recovery/device-attestation/global-ban rows are already included in the source snapshot digest and count summary; they are excluded from mapping and raw report. Regression coverage verifies digest changes and secret redaction.
 - Production remains at 0005_device_access_expiry, untouched. Keeper-grant selections, ambiguous AccessEvent attribution, unclassified objects and sanitized restore rehearsal remain open. No production migration, merge to main or production deployment.
 - UI/design OFF, AI PDF Assistant OFF, no paid spend/personal server.
+
+
+## 23 December 2026 — latest production inventory and test handoff
+
+- Current PR #8 head `8715c21ffeb763b74c5bd25f78ecfa9b7c8689d1`, Open/Draft/Unmerged. The latest tested application/backend code head remains `92a962914e63c971feab92dcbe26d44faeb36f44`; validation #857 / `51148040024` passed there. The head movement since then is documentation/workflow configuration, not app/backend feature code.
+- Production read-only snapshot remains at `0005_device_access_expiry`: 8 docs, 11 grants, 12 activation codes, 6 devices, 8 auth challenges, 47 used nonces, 40 access events, 1 Owner credential, 29 sessions. Private storage contains 17 objects / 1,428,194 bytes; all 8 document blob keys are present; 9 objects are not referenced by current Documents.
+- Three documents still require keeper-grant choices. Nine AccessEvents have no device reference; previously identified ambiguous attributions remain unresolved. Do not infer owner decisions or migrate production.
+- Staging remains at 0025; one Owner credential but zero valid Owner sessions, and zero Document/Grant/Activation/Device/PreparedPage rows. No database error-level logs returned in the last 24 hours.
+- Debug APK is stored privately under the staging `uploads/builds/` key. Metadata: 58,153,768 bytes; SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`; app source SHA `1e779aae`; Android/Gradle sources unchanged through code head `92a96291`; debug build points at staging API. Ephemeral CI debug signed, package ID remains the development value `com.aistudio.foliovault.x7m4k9`; not release-signed.
+- Updated `.github/workflows/debug-apk-candidate.yml` to remove its stale-artifact deletion loop (it required 300 deletions while only 7 artifacts remained). Commit `8715c21f`; workflow did not auto-run from the API commit.
+- Core API upload/activation/signed-page/recipient preparation integration tests are included in the successful current-head CI. Real authenticated staging Owner upload → Recipient page retrieval is still unverified because no valid staging Owner session exists. Never reset/bypass Owner MFA or password.
+- Production bridge remains a separate blocked release gate. UI/design and AI PDF Assistant stay OFF; no paid spend/personal server.
