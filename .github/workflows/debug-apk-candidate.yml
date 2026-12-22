@@ -1,4 +1,4 @@
-name: FolioVault debug APK artifact handoff
+name: FolioVault debug APK artifact handoff (quota-safe)
 
 on:
   push:
@@ -79,36 +79,6 @@ jobs:
           "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | tee -a app-debug.apk.metadata.txt
           grep -F "name='com.aistudio.foliovault.x7m4k9'" app-debug.apk.metadata.txt
           ls -lh "$APK" app-debug.apk.sha256 app-debug.apk.metadata.txt
-
-      - name: Remove stale Actions artifacts while preserving latest evidence
-        shell: bash
-        run: |
-          set -euo pipefail
-          KEEP_IDS=(17461332337 17460371845 17457634715 17461326361 17460850196 17460640444 17241292892)
-          mapfile -t ARTIFACT_IDS < <(gh api --paginate --jq '.artifacts[].id' "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100")
-          deleted=0
-          failed=0
-          for id in "${ARTIFACT_IDS[@]}"; do
-            keep=false
-            for keep_id in "${KEEP_IDS[@]}"; do
-              if [[ "$id" == "$keep_id" ]]; then
-                keep=true
-                break
-              fi
-            done
-            if [[ "$keep" == false ]]; then
-              if gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/$id" >/dev/null 2>&1; then
-                deleted=$((deleted + 1))
-              else
-                failed=$((failed + 1))
-              fi
-            fi
-          done
-          echo "Artifact cleanup: deleted=$deleted failed=$failed retained=${#KEEP_IDS[@]} total_seen=${#ARTIFACT_IDS[@]}"
-          if (( deleted < 300 )); then
-            echo "Insufficient stale artifacts were removed to guarantee handoff capacity."
-            exit 1
-          fi
 
       - name: Upload current debug APK and verification metadata
         uses: actions/upload-artifact@v4
