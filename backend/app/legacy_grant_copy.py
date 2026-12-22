@@ -69,6 +69,40 @@ class LegacyGrantCopyLeaseLost(LegacyGrantCopyError):
     """Raised when this worker no longer owns the durable checkpoint lease."""
 
 
+def lock_legacy_grant_object_lifecycle(db) -> None:
+    """Serialize copy, SQL materialization and compensation on the shared quota row.
+
+    The caller keeps this transaction open until its object/SQL operation is
+    complete. PostgreSQL uses a row lock; SQLite uses a no-op UPDATE to acquire
+    its single-writer lock because SELECT FOR UPDATE is ignored by SQLite.
+    """
+    from app.models import StorageQuotaLock
+
+    try:
+        dialect = db.get_bind().dialect.name
+        quota_lock = db.scalar(
+            select(StorageQuotaLock)
+            .where(StorageQuotaLock.id == 1)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    except Exception as exc:
+        raise LegacyGrantCopyError("Could not acquire the shared legacy object lifecycle lock.") from exc
+
+    if quota_lock is None:
+        raise LegacyGrantCopyError(
+            "The shared storage quota lock row is missing; legacy object lifecycle operations are blocked."
+        )
+    if dialect == "sqlite":
+        result = db.execute(
+            update(StorageQuotaLock)
+            .where(StorageQuotaLock.id == 1)
+            .values(updated_at=StorageQuotaLock.updated_at)
+        )
+        if result.rowcount != 1:
+            raise LegacyGrantCopyError("Could not acquire the SQLite legacy object lifecycle write lock.")
+
+
 def _validate_storage_preflight(preflight: LegacyGrantStoragePreflight) -> None:
     if not isinstance(preflight, LegacyGrantStoragePreflight):
         raise LegacyGrantCopyError("A successful storage preflight result is required.")
@@ -942,7 +976,7 @@ def compensate_uncommitted_legacy_grant_objects(
     """
     from sqlalchemy.orm import Session
 
-    from app.models import Document, LegacyGrantProvenance, StorageQuotaLock
+    from app.models import Document, LegacyGrantProvenance
     from app.source_blob_cleanup import invalidate_storage_inventory
 
     if not isinstance(db, Session):
@@ -1021,14 +1055,10 @@ def compensate_uncommitted_legacy_grant_objects(
     deleted: list[str] = []
     absent: list[str] = []
     try:
-        quota_lock = db.scalar(
-            select(StorageQuotaLock)
-            .where(StorageQuotaLock.id == 1)
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
-        if quota_lock is None:
-            raise LegacyGrantCopyError("The storage quota lock row is missing; object compensation is blocked.")
+        # SQL materialization uses the same row lock. Whichever operation
+        # acquires it first completes before the other checks checkpoint/object
+        # state, preventing a document commit racing an object compensation.
+        lock_legacy_grant_object_lifecycle(db)
 
         for result in owned_results:
             allocation = allocations_by_grant[result.legacy_grant_id]
