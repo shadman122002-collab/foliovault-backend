@@ -63,20 +63,62 @@ def test_lineage_preflight_accepts_a_revision_in_the_current_source_graph():
         engine.dispose()
 
 
-def test_lineage_preflight_rejects_legacy_production_stamp_before_any_migration():
+def test_lineage_preflight_accepts_the_restored_legacy_revision_when_database_is_empty():
     engine = create_engine("sqlite:///:memory:")
     try:
         with engine.begin() as connection:
             _create_version_table(connection, ["0005_device_access_expiry"])
         with engine.connect() as connection:
+            assert verify_supported_database_lineage(connection, _script_directory()) == (
+                "0005_device_access_expiry",
+            )
+            assert inspect(connection).get_table_names() == ["alembic_version"]
+    finally:
+        engine.dispose()
+
+
+def test_lineage_preflight_rejects_populated_legacy_production_before_any_ddl():
+    engine = create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            _create_version_table(connection, ["0005_device_access_expiry"])
+            connection.exec_driver_sql(
+                "CREATE TABLE documents (id VARCHAR(36) PRIMARY KEY)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE recipient_grants (id VARCHAR(36) PRIMARY KEY)"
+            )
+            connection.exec_driver_sql("INSERT INTO documents(id) VALUES ('doc-1')")
+            connection.exec_driver_sql("INSERT INTO recipient_grants(id) VALUES ('grant-1')")
+        with engine.connect() as connection:
             with pytest.raises(
                 UnsupportedDatabaseLineage,
-                match="0005_device_access_expiry.*Refusing to run migrations",
+                match="legacy RecipientGrant migration lineage.*documents=1.*recipient_grants=1",
             ):
                 verify_supported_database_lineage(connection, _script_directory())
-            # The guard itself is strictly read-only: it leaves the existing
-            # stamp/table intact and creates no application schema objects.
-            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0005_device_access_expiry"
-            assert inspect(connection).get_table_names() == ["alembic_version"]
+            # The guard remains strictly read-only, before the first migration DDL.
+            assert connection.execute(
+                text("SELECT version_num FROM alembic_version")
+            ).scalar_one() == "0005_device_access_expiry"
+            assert connection.execute(text("SELECT COUNT(*) FROM documents")).scalar_one() == 1
+            assert connection.execute(text("SELECT COUNT(*) FROM recipient_grants")).scalar_one() == 1
+            assert set(inspect(connection).get_table_names()) == {
+                "alembic_version", "documents", "recipient_grants"
+            }
+    finally:
+        engine.dispose()
+
+
+def test_lineage_preflight_still_rejects_a_revision_unknown_to_all_branches():
+    engine = create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            _create_version_table(connection, ["9999_unrecognized_revision"])
+        with engine.connect() as connection:
+            with pytest.raises(
+                UnsupportedDatabaseLineage,
+                match="9999_unrecognized_revision.*Refusing to run migrations",
+            ):
+                verify_supported_database_lineage(connection, _script_directory())
     finally:
         engine.dispose()
