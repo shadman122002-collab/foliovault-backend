@@ -1,4 +1,4 @@
-name: FolioVault debug APK candidate handoff
+name: FolioVault debug APK artifact handoff
 
 on:
   push:
@@ -8,21 +8,21 @@ on:
       - ".github/workflows/debug-apk-candidate.yml"
 
 permissions:
-  contents: write
+  actions: write
+  contents: read
 
 concurrency:
   group: foliovault-debug-apk-candidate
   cancel-in-progress: false
 
 jobs:
-  build-and-publish-draft:
+  build-and-upload-debug-apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
       SOURCE_SHA: 1e779aae7079f2514656d6c5afd0ed35281110ca
-      RELEASE_TAG: foliovault-debug-candidate-1e779aae
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout exact CI-validated application source
@@ -75,17 +75,48 @@ jobs:
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           sha256sum "$APK" | tee app-debug.apk.sha256
-          ls -lh "$APK" app-debug.apk.sha256
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$APK" | tee app-debug.apk.metadata.txt
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | tee -a app-debug.apk.metadata.txt
+          grep -F "name='com.aistudio.foliovault.x7m4k9'" app-debug.apk.metadata.txt
+          ls -lh "$APK" app-debug.apk.sha256 app-debug.apk.metadata.txt
 
-      - name: Publish as a private draft GitHub release asset (not Actions artifact)
+      - name: Remove stale Actions artifacts while preserving latest evidence
         shell: bash
         run: |
           set -euo pipefail
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          TITLE="FolioVault Debug Candidate (source ${SOURCE_SHA:0:12})"
-          NOTES="Debug-only APK built from exact CI-validated source commit ${SOURCE_SHA}. This is not a production-signed release. The release remains a draft and must not be treated as production-ready. SHA-256 checksum is attached."
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "$APK" app-debug.apk.sha256 --clobber
-          else
-            gh release create "$RELEASE_TAG" "$APK" app-debug.apk.sha256 --draft --prerelease --target "$SOURCE_SHA" --title "$TITLE" --notes "$NOTES"
+          KEEP_IDS=(17461332337 17460371845 17457634715 17461326361 17460850196 17460640444 17241292892)
+          mapfile -t ARTIFACT_IDS < <(gh api --paginate --jq '.artifacts[].id' "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100")
+          deleted=0
+          failed=0
+          for id in "${ARTIFACT_IDS[@]}"; do
+            keep=false
+            for keep_id in "${KEEP_IDS[@]}"; do
+              if [[ "$id" == "$keep_id" ]]; then
+                keep=true
+                break
+              fi
+            done
+            if [[ "$keep" == false ]]; then
+              if gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/$id" >/dev/null 2>&1; then
+                deleted=$((deleted + 1))
+              else
+                failed=$((failed + 1))
+              fi
+            fi
+          done
+          echo "Artifact cleanup: deleted=$deleted failed=$failed retained=${#KEEP_IDS[@]} total_seen=${#ARTIFACT_IDS[@]}"
+          if (( deleted < 300 )); then
+            echo "Insufficient stale artifacts were removed to guarantee handoff capacity."
+            exit 1
           fi
+
+      - name: Upload current debug APK and verification metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: foliovault-debug-apk-current-1e779aae
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app-debug.apk.sha256
+            app-debug.apk.metadata.txt
+          if-no-files-found: error
+          retention-days: 14
