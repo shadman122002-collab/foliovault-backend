@@ -210,7 +210,7 @@ def test_materializer_rejects_missing_source_rows_and_unknown_unmapped_tables():
     with pytest.raises(LegacyGrantMaterializationError, match="explicit mapping/archive policy"):
         build_legacy_grant_target_rows(
             plan=plan,
-            source_rows={**snapshot, "vault_notifications": []},
+            source_rows={**snapshot, "unmapped_custom_events": []},
             copy_results=_copy_results(plan),
         )
 
