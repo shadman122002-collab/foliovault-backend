@@ -9,7 +9,7 @@ hash the exact schema definition.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 import hmac
 import json
@@ -98,8 +98,10 @@ class LegacyGrantReconciliationPreflight:
     access_event_count: int
     attributed_access_event_count: int
     historical_unassigned_access_event_count: int
-    storage: LegacyGrantStoragePreflight
-    plan: LegacyGrantMappingPlan
+    # The full plan/storage object is needed by an isolated rehearsal executor,
+    # but must not leak private labels, owner notes or raw object keys into logs.
+    storage: LegacyGrantStoragePreflight = field(repr=False)
+    plan: LegacyGrantMappingPlan = field(repr=False)
 
 
 def _validated_source_rows(
