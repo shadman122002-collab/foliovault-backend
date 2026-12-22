@@ -222,3 +222,147 @@ def test_verified_batch_does_not_commit_callers_transaction():
             assert db.scalar(sa.select(sa.func.count(LegacyGrantProvenance.legacy_grant_id))) == 0
     finally:
         engine.dispose()
+
+
+def test_verified_object_copies_survive_sql_rollback_and_resume_without_reupload():
+    """A failed SQL batch leaves verified objects/checkpoints resumable, never half-mapped."""
+    from app.crypto import encrypt_pdf_envelope
+    from app.legacy_grant_copy import (
+        SqlAlchemyLegacyGrantCopyCheckpointStore,
+        copy_legacy_grant_objects,
+    )
+    from app.legacy_grant_mapping import build_legacy_grant_storage_preflight
+    from app.models import LegacyGrantCopyCheckpoint
+
+    snapshot = _snapshot()
+    master_key = b"B" * 32
+    plaintext = b"P" * snapshot["documents"][0]["file_size_bytes"]
+    source = encrypt_pdf_envelope(plaintext, master_key, "legacy-doc")
+    source_document = snapshot["documents"][0]
+    source_document.update({
+        "wrapped_dek_b64": source.wrapped_dek_b64,
+        "dek_nonce_b64": source.dek_nonce_b64,
+        "pdf_nonce_b64": source.pdf_nonce_b64,
+        "plaintext_sha256": source.plaintext_sha256,
+    })
+    plan, _ = _plan_and_results(snapshot)
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={source_document["blob_key"]: len(source.ciphertext)},
+        current_managed_bytes=10_000,
+        reserved_headroom_bytes=1_000,
+        max_managed_bytes=20_000,
+    )
+
+    class ObjectStore:
+        def __init__(self):
+            self.objects = {source_document["blob_key"]: source.ciphertext}
+            self.put_calls = 0
+
+        def get_encrypted_blob(self, key):
+            if key not in self.objects:
+                raise FileNotFoundError(key)
+            return self.objects[key]
+
+        def put_encrypted_blob(self, key, ciphertext):
+            self.put_calls += 1
+            self.objects[key] = ciphertext
+
+        def get_inventory(self, prefixes):
+            return {
+                prefix: (
+                    sum(1 for key in self.objects if key.startswith(prefix)),
+                    sum(len(value) for key, value in self.objects.items() if key.startswith(prefix)),
+                )
+                for prefix in prefixes
+            }
+
+    object_store = ObjectStore()
+    checkpoint_engine = sa.create_engine("sqlite:///:memory:")
+    LegacyGrantCopyCheckpoint.__table__.create(checkpoint_engine)
+    checkpoint_factory = sessionmaker(bind=checkpoint_engine, expire_on_commit=False)
+    checkpoints = SqlAlchemyLegacyGrantCopyCheckpointStore(checkpoint_factory)
+    engine, factory = _db()
+    batch_id = str(uuid.uuid4())
+    try:
+        copied = copy_legacy_grant_objects(
+            plan=plan,
+            preflight=preflight,
+            source_store=object_store,
+            target_store=object_store,
+            checkpoints=checkpoints,
+            master_key=master_key,
+            page_count_verifier=lambda _pdf: 1,
+        )
+        assert object_store.put_calls == 1
+        assert object_store.objects[source_document["blob_key"]] == source.ciphertext
+        bob = next(item for item in plan.allocations if item.legacy_grant_id == "grant-bob")
+        bob_result = next(item for item in copied if item.legacy_grant_id == "grant-bob")
+        assert bob_result.status == "copied_and_verified"
+        assert bob.target_blob_key in object_store.objects
+
+        # Create a conflicting prior archive row to force a failure after the
+        # keeper update and clone insert have begun inside the same savepoint.
+        with factory() as db:
+            _seed_keeper(db, snapshot)
+            db.add(LegacyGrantProvenance(
+                legacy_grant_id=bob.legacy_grant_id,
+                legacy_document_id=bob.legacy_document_id,
+                target_document_id=bob.target_document_id,
+                source_blob_key=bob.source_blob_key,
+                target_blob_key=bob.target_blob_key,
+                migration_batch_id=batch_id,
+                source_revision="0005_device_access_expiry",
+                source_schema_sha256="1" * 64,
+                source_snapshot_sha256="2" * 64,
+                mapping_plan_sha256="3" * 64,
+                target_ciphertext_sha256="f" * 64,
+                created_at=datetime(2026, 12, 22, tzinfo=timezone.utc),
+                verified_at=datetime(2026, 12, 22, tzinfo=timezone.utc),
+            ))
+            db.commit()
+
+        with factory() as db:
+            with pytest.raises(LegacyGrantMigrationBatchError, match="complete legacy-grant SQL remapping"):
+                _run(db, snapshot, plan, copied, batch_id)
+            assert db.scalar(sa.select(sa.func.count(Document.id))) == 1
+            assert db.scalar(sa.select(sa.func.count(LegacyGrantProvenance.legacy_grant_id))) == 1
+            assert db.get(Document, "legacy-doc").recipient_label == "Alice"
+            db.rollback()
+
+        # Remove only the synthetic conflict, then resume the same mapping plan.
+        # The verified object and immutable complete checkpoint are reused.
+        with factory() as db:
+            db.execute(
+                sa.delete(LegacyGrantProvenance).where(
+                    LegacyGrantProvenance.legacy_grant_id == bob.legacy_grant_id
+                )
+            )
+            db.commit()
+
+        resumed = copy_legacy_grant_objects(
+            plan=plan,
+            preflight=preflight,
+            source_store=object_store,
+            target_store=object_store,
+            checkpoints=checkpoints,
+            master_key=master_key,
+            page_count_verifier=lambda _pdf: 1,
+        )
+        assert [item.status for item in resumed] == [
+            "source_retained_and_verified",
+            "already_verified",
+        ]
+        assert object_store.put_calls == 1
+        assert object_store.objects[source_document["blob_key"]] == source.ciphertext
+        assert bob.target_blob_key in object_store.objects
+
+        with factory() as db:
+            _run(db, snapshot, plan, resumed, batch_id)
+            db.commit()
+        with factory() as db:
+            assert db.scalar(sa.select(sa.func.count(Document.id))) == 2
+            assert db.scalar(sa.select(sa.func.count(LegacyGrantProvenance.legacy_grant_id))) == 2
+    finally:
+        checkpoint_engine.dispose()
+        engine.dispose()
