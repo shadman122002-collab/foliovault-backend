@@ -292,6 +292,7 @@ def _schema_metadata():
             "indexes": [{
                 "name": "ix_documents_blob_key",
                 "columns": ["blob_key"],
+                "expressions": [],
                 "unique": True,
                 "where": None,
             }],
@@ -299,6 +300,23 @@ def _schema_metadata():
                 "name": "ck_documents_page_count",
                 "sqltext": "page_count >= 1",
             }],
+        },
+        "folders": {
+            "columns": [
+                {"name": "id", "type": "VARCHAR(36)", "nullable": False},
+                {"name": "name", "type": "VARCHAR(80)", "nullable": False},
+            ],
+            "primary_key": ["id"],
+            "unique_constraints": [],
+            "foreign_keys": [],
+            "indexes": [{
+                "name": "uq_folders_name_lower",
+                "columns": [],
+                "expressions": ["lower(name)"],
+                "unique": True,
+                "where": None,
+            }],
+            "check_constraints": [],
         },
         "owner_credentials": {
             "columns": [
