@@ -1367,3 +1367,108 @@ def test_legacy_copy_quota_wrapper_refuses_caller_owned_transaction(tmp_path):
             assert db.get(StorageQuotaLock, 1) is None
     finally:
         engine.dispose()
+
+def test_quota_batch_retry_resumes_after_later_clone_failure(tmp_path):
+    from dataclasses import replace
+
+    from app.legacy_grant_copy import copy_legacy_grant_objects_with_quota, _checkpoint_key
+    from app.models import StorageQuotaLock
+
+    allocation, source, store, checkpoints, _run = _copy_executor_fixture()
+    data = _fixture()
+    data["recipient_grants"].append({
+        "id": "grant-charlie",
+        "document_id": "doc-1",
+        "recipient_label": "Charlie",
+        "is_revoked": False,
+        "revoked_at": None,
+        "created_at": "2026-03-01T00:00:00Z",
+    })
+    raw_plan = _plan(data)
+    plan = replace(
+        raw_plan,
+        allocations=tuple(
+            replace(
+                item,
+                plaintext_sha256=allocation.plaintext_sha256,
+                wrapped_dek_b64=allocation.wrapped_dek_b64,
+                dek_nonce_b64=allocation.dek_nonce_b64,
+                pdf_nonce_b64=allocation.pdf_nonce_b64,
+            )
+            for item in raw_plan.allocations
+        ),
+    )
+    assert [item.legacy_grant_id for item in plan.allocations] == [
+        "grant-alice", "grant-bob", "grant-charlie"
+    ]
+    bob = next(item for item in plan.allocations if item.legacy_grant_id == "grant-bob")
+    charlie = next(item for item in plan.allocations if item.legacy_grant_id == "grant-charlie")
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={allocation.source_blob_key: allocation.file_size_bytes + 16},
+        current_managed_bytes=10_000,
+        reserved_headroom_bytes=1_000,
+        max_managed_bytes=20_000,
+    )
+    engine, factory = _legacy_copy_quota_database(tmp_path)
+    verifier_calls = 0
+
+    def fail_once_on_second_clone_source(_pdf):
+        nonlocal verifier_calls
+        verifier_calls += 1
+        # Keeper source (1), Bob source (2), Bob target read-back (3),
+        # then fail Charlie's source verification after Bob is fully checkpointed.
+        if verifier_calls == 4:
+            raise RuntimeError("simulated later-clone verification failure")
+        return allocation.page_count
+
+    try:
+        with factory() as db:
+            with pytest.raises(RuntimeError, match="later-clone verification failure"):
+                copy_legacy_grant_objects_with_quota(
+                    db=db, plan=plan, preflight=preflight,
+                    source_store=store, target_store=store, checkpoints=checkpoints,
+                    master_key=b"B" * 32,
+                    page_count_verifier=fail_once_on_second_clone_source,
+                    max_managed_bytes=20_000,
+                )
+
+        bob_state = checkpoints.states[_checkpoint_key(bob)]
+        charlie_state = checkpoints.states[_checkpoint_key(charlie)]
+        assert bob_state["status"] == "complete"
+        assert charlie_state["status"] == "planned"
+        assert bob.target_blob_key in store.objects
+        assert charlie.target_blob_key not in store.objects
+        assert store.objects[allocation.source_blob_key] == source.ciphertext
+        assert store.put_calls == 1
+
+        with factory() as db:
+            quota = db.get(StorageQuotaLock, 1)
+            assert quota is not None and quota.last_reconciled_at is None
+
+        with factory() as db:
+            resumed = copy_legacy_grant_objects_with_quota(
+                db=db, plan=plan, preflight=preflight,
+                source_store=store, target_store=store, checkpoints=checkpoints,
+                master_key=b"B" * 32,
+                page_count_verifier=lambda _pdf: allocation.page_count,
+                max_managed_bytes=20_000,
+            )
+            assert [item.status for item in resumed] == [
+                "source_retained_and_verified",
+                "already_verified",
+                "copied_and_verified",
+            ]
+            quota = db.get(StorageQuotaLock, 1)
+            assert quota is not None
+            assert quota.last_reconciled_at is not None
+            assert quota.managed_bytes == sum(len(value) for value in store.objects.values())
+
+        assert store.objects[allocation.source_blob_key] == source.ciphertext
+        assert bob.target_blob_key in store.objects
+        assert charlie.target_blob_key in store.objects
+        assert checkpoints.states[_checkpoint_key(bob)]["status"] == "complete"
+        assert checkpoints.states[_checkpoint_key(charlie)]["status"] == "complete"
+        assert store.put_calls == 2
+    finally:
+        engine.dispose()
