@@ -63,6 +63,13 @@ def _expiry_schema(engine):
     return columns["access_expires_at"]
 
 
+def _as_utc(value):
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value)
+    assert isinstance(value, datetime)
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
 def test_current_0004_preserves_column_created_by_legacy_0005():
     engine = _base_schema(expiry_column=True, expiry_nullable=True)
     original_expiry = datetime(2027, 1, 10, 12, 30, tzinfo=timezone.utc)
@@ -91,9 +98,9 @@ def test_current_0004_preserves_column_created_by_legacy_0005():
             values = dict(connection.execute(
                 sa.text("SELECT id, access_expires_at FROM device_bindings")
             ).all())
-        assert values["already-bound"].replace(tzinfo=timezone.utc) == original_expiry
+        assert _as_utc(values["already-bound"]) == original_expiry
         assert values["needs-backfill"] is not None
-        assert values["needs-backfill"].replace(tzinfo=timezone.utc) > datetime.now(timezone.utc) - timedelta(minutes=1)
+        assert _as_utc(values["needs-backfill"]) > datetime.now(timezone.utc) - timedelta(minutes=1)
         assert sa.inspect(engine).has_table("renewal_requests")
         assert sa.inspect(engine).has_table("vault_notifications")
     finally:
