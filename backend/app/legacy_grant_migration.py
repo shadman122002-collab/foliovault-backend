@@ -86,11 +86,16 @@ def apply_verified_legacy_grant_migration_batch(
     if parsed_batch_id != migration_batch_id.lower():
         raise LegacyGrantMigrationBatchError("migration_batch_id must use canonical UUID formatting.")
 
-    target_rows = build_legacy_grant_target_rows(
-        plan=plan,
-        source_rows=current_source_rows,
-        copy_results=copy_results,
-    )
+    try:
+        target_rows = build_legacy_grant_target_rows(
+            plan=plan,
+            source_rows=current_source_rows,
+            copy_results=copy_results,
+        )
+    except Exception as exc:
+        raise LegacyGrantMigrationBatchError(
+            "The supplied source snapshot, mapping plan or verified copy evidence is incomplete or stale."
+        ) from exc
     mapping_digest = fingerprint_legacy_grant_mapping_plan(plan)
     source_snapshot_digest = target_rows.source_snapshot_sha256
 

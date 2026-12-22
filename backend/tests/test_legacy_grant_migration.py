@@ -196,7 +196,7 @@ def test_verified_batch_rejects_wrong_source_schema_or_stale_plan_before_sql_wri
     try:
         with factory() as db:
             _seed_keeper(db, snapshot)
-            with pytest.raises(LegacyGrantMigrationBatchError, match="rolled back"):
+            with pytest.raises(LegacyGrantMigrationBatchError, match="incomplete or stale"):
                 _run(db, changed, plan, results, str(uuid.uuid4()))
             assert db.scalar(sa.select(sa.func.count(Document.id))) == 1
             assert db.scalar(sa.select(sa.func.count(LegacyGrantProvenance.legacy_grant_id))) == 0
