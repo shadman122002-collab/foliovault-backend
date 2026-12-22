@@ -6761,3 +6761,22 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - Android CI lanes are still in progress at this checkpoint; re-poll run #51139798920 before claiming full software validation.
 - Production legacy data bridge/rehearsal remains blocked by unresolved three keeper-grant selections, two ambiguous AccessEvent attributions, nine unclassified private objects and the need for exact hash/restore rehearsal. No production changes.
 - Owner’s previous session expired on 22 Dec. Do not reuse an expired token or alter MFA/password as a shortcut. A fresh normal Owner session will be needed for the live E2E.
+
+
+## 23 December 2026 — terminal exact-head validation and staging 0025 verification
+
+- Main Validation run #811-equivalent current run `#51139798920` completed terminal SUCCESS on exact app/backend source head `0d51901fc8d89414131d4e6832b52f7d395ed904`:
+  - SQLite backend: 565 passed / 9 skipped / 3 warnings.
+  - PostgreSQL 18 backend: 574 passed / 3 warnings.
+  - Fresh SQLite and PostgreSQL Alembic chains both passed through `0025_legacy_lineage_schema_reconciliation`, including the restored production RecipientGrant branch and merge.
+  - Production Docker image build/startup, Alembic and API health smoke passed; health HTTP 200.
+  - Android `:app:lintDebug`, Robolectric `:app:testDebugUnitTest`, Android-test Kotlin compilation and `:app:assembleDebug` all completed successfully (`BUILD SUCCESSFUL`).
+  - Focused Android API 36 Global Device Ban/security-runtime process-death acceptance completed SUCCESS. The runner recorded the durable DataStore file before and after the forced process-death boundary.
+  - Full UI/instrumented acceptance remains intentionally skipped while UI/design is OFF; this run is not rendered UI acceptance.
+- GitHub Actions artifact uploads for Android diagnostics and the newly assembled APK failed with `Failed to CreateArtifact: Artifact storage quota has been hit`. This is an artifact-store limit only; all four validation jobs and the overall workflow concluded SUCCESS.
+- Staging Render `foliovault-staging-api` service ID `srv-dc6h3ou1egvs73f4112g` is LIVE on commit `0d51901fc8d89414131d4e6832b52f7d395ed904`; deploy `dep-dclcd25g1s2s73ahbls0` completed succeeded.
+- Staging Neon branch `br-quiet-wave-bdrn6bir` stamp is `0025_legacy_lineage_schema_reconciliation`. Verified compatibility state: `recipient_grants` table present with 0 rows; `activation_codes.grant_id`, `device_bindings.grant_id` and `auth_challenges.grant_id` present and nullable. Documents, grants, activation codes, device bindings, auth challenges and used nonces all remain 0. No staging PDF or recipient records were created by the migration.
+- Staging application startup completed; multiple `GET /api/v1/health` requests returned HTTP 200. Private `uploads` inventory is unchanged and contains only `builds/foliovault-debug-1e779aae.apk`.
+- Android app source comparison from `1e779aae7079f2514656d6c5afd0ed35281110ca` through `0d51901fc8d89414131d4e6832b52f7d395ed904` found no Android app source or Gradle build-file changes. The existing private APK therefore matches the current Android app source, but was originally assembled from the earlier code checkout SHA. It is ephemeral-debug-signed, not production/release-signed. Size 58,153,768 bytes; SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`.
+- Remaining core blocker: authenticated staging Owner real-PDF upload → server page preparation → Recipient activation → signed protected-page retrieval. The previous Owner session expired 22 Dec and no current authenticated session is available without normal Owner login. Do not reuse an expired session or change Owner MFA/password as a shortcut.
+- Production remains untouched at legacy `0005_device_access_expiry`. The restored lineage and preflight now recognize it, but populated grant rows/non-null legacy grant references are blocked before DDL. Three keeper-grant choices, two ambiguous live-document/no-device AccessEvent attributions, nine unclassified objects and sanitized copy/restore rehearsal remain unresolved.
