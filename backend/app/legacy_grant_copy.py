@@ -20,7 +20,7 @@ import re
 from typing import Any, Callable, Mapping, Protocol
 from uuid import uuid4
 
-from sqlalchemy import or_, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
@@ -46,6 +46,7 @@ class LegacyGrantCopyBusy(LegacyGrantCopyError):
 class EncryptedObjectStore(Protocol):
     def get_encrypted_blob(self, blob_key: str) -> bytes: ...
     def put_encrypted_blob(self, blob_key: str, ciphertext: bytes) -> None: ...
+    def delete_encrypted_blob(self, blob_key: str) -> None: ...
     def get_inventory(self, prefixes: tuple[str, ...]) -> dict[str, tuple[int, int]]: ...
 
 
@@ -328,6 +329,9 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
         allowed_previous = {
             "pending_upload": ("planned", "pending_upload"),
             "complete": ("pending_upload",),
+            # A completed envelope can only move to a separate terminal state
+            # after exact-key object deletion and a no-SQL-reference check.
+            "compensated": ("complete",),
         }
         if status_value not in allowed_previous:
             raise LegacyGrantCopyError("Invalid legacy object-copy checkpoint state transition.")
@@ -347,6 +351,8 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
                 values[key] = state[key]
         if status_value == "complete":
             values["completed_at"] = now
+        elif status_value == "compensated":
+            values["last_error_code"] = "BATCH_COMPENSATED"
         session = self._session_factory()
         try:
             result = session.execute(
@@ -752,8 +758,12 @@ def copy_legacy_grant_object(
             raise LegacyGrantCopyError(
                 "A checkpoint exists for a different legacy mapping plan; checkpoint identity differs from the current allocation."
             )
-        if state.get("status") not in {"planned", "pending_upload", "complete"}:
+        if state.get("status") not in {"planned", "pending_upload", "complete", "compensated"}:
             raise LegacyGrantCopyError("The checkpoint has an unknown migration state.")
+        if state.get("status") == "compensated":
+            raise LegacyGrantCopyError(
+                "This target allocation was already compensated; a new mapping identity is required before recopy."
+            )
         if not checkpoints.renew(key, lease_token):
             raise LegacyGrantCopyLeaseLost("Legacy object-copy lease expired before checkpoint load.")
 
@@ -891,6 +901,255 @@ def copy_legacy_grant_objects(
             page_count_verifier=page_count_verifier,
         ))
     return tuple(results)
+
+
+
+@dataclass(frozen=True)
+class LegacyGrantCompensationResult:
+    """Exact outcomes from a fail-closed cleanup of uncommitted target clones."""
+
+    deleted_object_keys: tuple[str, ...]
+    already_absent_object_keys: tuple[str, ...]
+    skipped_preexisting_object_keys: tuple[str, ...]
+
+
+def compensate_uncommitted_legacy_grant_objects(
+    *,
+    db,
+    plan: LegacyGrantMappingPlan,
+    preflight: LegacyGrantStoragePreflight,
+    copy_results: tuple[LegacyGrantCopyResult, ...],
+    source_store: EncryptedObjectStore,
+    target_store: EncryptedObjectStore,
+    checkpoints: LegacyGrantCopyCheckpointStore,
+    master_key: bytes,
+    page_count_verifier: Callable[[bytes], int],
+) -> LegacyGrantCompensationResult:
+    """Delete only newly copied, uncommitted clones after verifying ownership.
+
+    This is for an explicitly abandoned migration batch, not an ordinary retry.
+    A target may be deleted only when its exact durable checkpoint is complete,
+    its ciphertext matches the recorded digest, the source PDF still authenticates,
+    and neither a Document row nor a provenance row references the target. The
+    checkpoint then moves to the terminal compensated state and retains the
+    ciphertext digest and envelope metadata as an audit trail.
+
+    Existing/resumed copies are never deleted by this call. The source object is
+    never deleted. If a DELETE response is lost after the provider removed the
+    object, a retry sees the absent target and completes the checkpoint transition.
+    Reusing the same target identity after compensation is rejected; a new
+    mapping plan must use new target IDs.
+    """
+    from sqlalchemy.orm import Session
+
+    from app.models import Document, LegacyGrantProvenance, StorageQuotaLock
+    from app.source_blob_cleanup import invalidate_storage_inventory
+
+    if not isinstance(db, Session):
+        raise LegacyGrantCopyError("A SQLAlchemy Session is required for object compensation.")
+    transaction_check = getattr(db, "in_transaction", None)
+    if not callable(transaction_check) or transaction_check():
+        raise LegacyGrantCopyError(
+            "Object compensation requires a clean SQLAlchemy Session with no active transaction."
+        )
+    if not isinstance(plan, LegacyGrantMappingPlan):
+        raise LegacyGrantCopyError("A validated legacy grant mapping plan is required.")
+    _validate_storage_preflight(preflight)
+    if not isinstance(copy_results, tuple) or len(copy_results) != len(plan.allocations):
+        raise LegacyGrantCopyError("Complete typed copy results are required for every allocation.")
+    if not isinstance(master_key, bytes) or len(master_key) != 32:
+        raise LegacyGrantCopyError("A 32-byte AES-256 master key is required.")
+    if not callable(page_count_verifier):
+        raise LegacyGrantCopyError("A bounded PDF page-count verifier is required.")
+    if not callable(getattr(target_store, "delete_encrypted_blob", None)):
+        raise LegacyGrantCopyError("The target object store does not support exact-key deletion.")
+
+    expected_source_keys = tuple(sorted({item.source_blob_key for item in plan.allocations}))
+    expected_pairs = tuple(sorted(
+        (item.source_blob_key, item.target_blob_key)
+        for item in plan.allocations if item.requires_reencryption
+    ))
+    if expected_source_keys != preflight.source_blob_keys:
+        raise LegacyGrantCopyError("Storage preflight does not match the complete source-object inventory.")
+    if expected_pairs != preflight.clone_source_target_pairs:
+        raise LegacyGrantCopyError("Storage preflight does not match the complete clone mapping plan.")
+    if len(expected_pairs) != preflight.clone_object_count:
+        raise LegacyGrantCopyError("Storage preflight clone count does not match the mapping plan.")
+
+    allocations_by_grant = {item.legacy_grant_id: item for item in plan.allocations}
+    if len(allocations_by_grant) != len(plan.allocations):
+        raise LegacyGrantCopyError("The mapping plan contains duplicate legacy grant identities.")
+    results_by_grant: dict[str, LegacyGrantCopyResult] = {}
+    allowed_statuses = {
+        "source_retained_and_verified",
+        "copied_and_verified",
+        "already_verified",
+        "resumed_and_verified",
+    }
+    for result in copy_results:
+        if not isinstance(result, LegacyGrantCopyResult):
+            raise LegacyGrantCopyError("Every object-copy result must use the typed verified result contract.")
+        allocation = allocations_by_grant.get(result.legacy_grant_id)
+        if (
+            allocation is None
+            or result.legacy_grant_id in results_by_grant
+            or result.target_document_id != allocation.target_document_id
+            or result.target_blob_key != allocation.target_blob_key
+            or result.status not in allowed_statuses
+        ):
+            raise LegacyGrantCopyError("Object-copy results do not exactly match the reviewed mapping plan.")
+        if allocation.requires_reencryption and result.status == "source_retained_and_verified":
+            raise LegacyGrantCopyError("A clone allocation cannot be represented as a retained source object.")
+        if not allocation.requires_reencryption and result.status != "source_retained_and_verified":
+            raise LegacyGrantCopyError("A keeper allocation must remain a verified retained source object.")
+        results_by_grant[result.legacy_grant_id] = result
+    if set(results_by_grant) != set(allocations_by_grant):
+        raise LegacyGrantCopyError("Object-copy results do not cover every mapping allocation.")
+
+    # Only clones created and verified by this exact invocation are eligible.
+    # Previously copied/resumed objects belong to another attempt and are kept.
+    owned_results = tuple(
+        result for result in copy_results if result.status == "copied_and_verified"
+    )
+    skipped = tuple(
+        result.target_blob_key for result in copy_results
+        if result.status != "copied_and_verified"
+    )
+    if not owned_results:
+        return LegacyGrantCompensationResult((), (), skipped)
+
+    deleted: list[str] = []
+    absent: list[str] = []
+    try:
+        quota_lock = db.scalar(
+            select(StorageQuotaLock)
+            .where(StorageQuotaLock.id == 1)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if quota_lock is None:
+            raise LegacyGrantCopyError("The storage quota lock row is missing; object compensation is blocked.")
+
+        for result in owned_results:
+            allocation = allocations_by_grant[result.legacy_grant_id]
+            _validate_allocation(allocation)
+            if not allocation.requires_reencryption or allocation.source_blob_key == allocation.target_blob_key:
+                raise LegacyGrantCopyError("Only distinct per-grant clone objects may be compensated.")
+
+            document_reference = db.scalar(
+                select(Document.id)
+                .where(or_(
+                    Document.id == allocation.target_document_id,
+                    Document.blob_key == allocation.target_blob_key,
+                ))
+                .limit(1)
+            )
+            provenance_reference = db.scalar(
+                select(LegacyGrantProvenance.legacy_grant_id)
+                .where(or_(
+                    LegacyGrantProvenance.target_document_id == allocation.target_document_id,
+                    LegacyGrantProvenance.target_blob_key == allocation.target_blob_key,
+                ))
+                .limit(1)
+            )
+            if document_reference is not None or provenance_reference is not None:
+                raise LegacyGrantCopyError(
+                    "Refusing compensation because a committed Document or provenance row references the target."
+                )
+
+            checkpoint_key = _checkpoint_key(allocation)
+            initial_state = {
+                "version": 1,
+                "status": "planned",
+                "plan_fingerprint": _plan_fingerprint(allocation),
+                "legacy_document_id": allocation.legacy_document_id,
+                "legacy_grant_id": allocation.legacy_grant_id,
+                "target_document_id": allocation.target_document_id,
+                "source_blob_key": allocation.source_blob_key,
+                "target_blob_key": allocation.target_blob_key,
+            }
+            lease_token = checkpoints.acquire(checkpoint_key, initial_state)
+            if lease_token is None:
+                raise LegacyGrantCopyBusy("Another worker holds the target object's checkpoint lease.")
+            try:
+                state = checkpoints.load(checkpoint_key, lease_token)
+                if state is None:
+                    raise LegacyGrantCopyError("The durable copy checkpoint disappeared during compensation.")
+                for field in (
+                    "legacy_document_id", "legacy_grant_id", "target_document_id",
+                    "source_blob_key", "target_blob_key", "plan_fingerprint",
+                ):
+                    if state.get(field) != initial_state[field]:
+                        raise LegacyGrantCopyError("The durable checkpoint does not match the compensation plan.")
+                if state.get("status") not in {"complete", "compensated"}:
+                    raise LegacyGrantCopyError(
+                        "Only a fully verified, completed target object may be compensated."
+                    )
+                if not checkpoints.renew(checkpoint_key, lease_token):
+                    raise LegacyGrantCopyLeaseLost("The checkpoint lease expired before compensation.")
+
+                # Verify the immutable source remains recoverable before removing
+                # the clone, then release the plaintext reference immediately.
+                verified_source = _load_verified_source_plaintext(
+                    allocation=allocation,
+                    source_store=source_store,
+                    master_key=master_key,
+                    page_count_verifier=page_count_verifier,
+                )
+                del verified_source
+
+                target_ciphertext = _get_target_or_none(target_store, allocation.target_blob_key)
+                if state["status"] == "compensated":
+                    if target_ciphertext is not None:
+                        raise LegacyGrantCopyError(
+                            "A target object reappeared after compensation; refusing to delete it."
+                        )
+                    absent.append(allocation.target_blob_key)
+                    continue
+
+                expected_digest = result.target_ciphertext_sha256
+                if (
+                    not isinstance(expected_digest, str)
+                    or not hmac.compare_digest(state.get("target_ciphertext_sha256", ""), expected_digest)
+                ):
+                    raise LegacyGrantCopyError(
+                        "Copy result digest does not match its immutable completed checkpoint."
+                    )
+
+                if target_ciphertext is None:
+                    absent.append(allocation.target_blob_key)
+                else:
+                    _verify_target(
+                        ciphertext=target_ciphertext,
+                        allocation=allocation,
+                        checkpoint=state,
+                        master_key=master_key,
+                        page_count_verifier=page_count_verifier,
+                    )
+                    if not checkpoints.renew(checkpoint_key, lease_token):
+                        raise LegacyGrantCopyLeaseLost("The checkpoint lease expired before target deletion.")
+                    target_store.delete_encrypted_blob(allocation.target_blob_key)
+                    if _get_target_or_none(target_store, allocation.target_blob_key) is not None:
+                        raise LegacyGrantCopyError("Target object still exists after exact-key compensation delete.")
+                    deleted.append(allocation.target_blob_key)
+
+                checkpoints.save(checkpoint_key, {**dict(state), "status": "compensated"}, lease_token)
+            finally:
+                checkpoints.release(checkpoint_key, lease_token)
+
+        invalidate_storage_inventory(db)
+        db.commit()
+        return LegacyGrantCompensationResult(tuple(deleted), tuple(absent), skipped)
+    except Exception:
+        db.rollback()
+        # Some deletes may have succeeded before a later failure. Invalidate
+        # cached quota so the next writer measures actual object inventory.
+        try:
+            invalidate_storage_inventory(db)
+            db.commit()
+        except Exception:
+            db.rollback()
+        raise
 
 
 def copy_legacy_grant_objects_with_quota(
