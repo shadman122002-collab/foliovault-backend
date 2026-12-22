@@ -2260,3 +2260,14 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Highest priority: once CI passes, update staging to migration 0024/current code under DEC-015, then prove the full live flow: authenticated Owner real-PDF upload → server page preparation → Recipient activation → signed protected-page retrieval. The prior HTTP 200 health and storage-check roundtrip are not sufficient.
 - Production remains on a different `0005_device_access_expiry` migration lineage. Three multi-grant production documents still require an explicit keeper choice; do not infer or execute production mapping. Production bridge, exact data/schema/hash preflight and restore rehearsal remain open.
 - UI/design and AI PDF Assistant remain OFF. Do not ask the user for handset testing until the current-source build and live core flow are ready. Release signer custody, physical TEE/StrongBox acceptance and independent WS9 assessment remain separate gates.
+
+
+## 22 December 2026 — latest WS4 lock/checkpoint gate
+
+- Latest branch head: `8f0e251d9a84d544e68a0c07c234ea7aca48cbbc`; PR #8 Open / Draft / Unmerged; main and production untouched.
+- WS4 now serializes compensation and SQL remapping on the same `storage_quota_locks.id=1` row. The migration batch verifies durable clone checkpoints are exactly `complete`, matching the reviewed allocation identity, plan fingerprint, ciphertext digest and envelope metadata. A `compensated` checkpoint is rejected before any SQL mapping write.
+- Exact-head Main Validation run #51131070994 is pending/in progress; previous run #51130729414 was cancelled when the test-fixture correction was pushed. Wait for run #51131070994 terminal result before deploying.
+- Staging Render service remains on SHA `1e779aae7079f2514656d6c5afd0ed35281110ca`; Neon remains at `0023_legacy_grant_provenance_archive`; migration 0024 has not yet been applied. After the exact-head CI pass, deploy current branch and verify health + revision 0024.
+- Private debug APK object remains `uploads/builds/foliovault-debug-1e779aae.apk` (58,153,768 bytes, SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`), debug-only ephemeral signer, not production/release signed. Android app source has not changed since that build; the new changes are backend/migration/tests only.
+- Full live PDF flow remains unverified. The previous small storage-check endpoint upload/read/delete is only an adapter check. Do not read Render secret values or invent/bypass Owner MFA/session to fake a live Owner upload. A current authenticated Owner session path is needed for true PDF acceptance.
+- UI/design and AI PDF assistant remain OFF. Do not ask for handset testing until the core live flow and current-source APK handoff are proven.
