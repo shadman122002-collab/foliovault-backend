@@ -2311,3 +2311,21 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Live staging E2E still open: real Owner PDF upload → server prep → Recipient activation → signed page retrieval. Previous Owner session expired 22 Dec. Do not reuse expired auth or change Owner password/MFA; use normal fresh login when the app and server are ready.
 - Private debug APK remains from app-source SHA `1e779aae`, ephemeral debug signed, not production signed. App source has not changed through `0d51901f`, but backend source has changed; do not call the APK a production/release binary. Object path `uploads/builds/foliovault-debug-1e779aae.apk`, size 58,153,768 bytes, SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`.
 - DEC-015 remains current authority for ordinary and staging work. Keep no-paid-spend/no-personal-server, UI/design OFF, AI PDF Assistant OFF.
+
+
+## 23 December 2026 — terminal validation and staging checkpoint
+
+- Current app/backend validation SHA: `0d51901fc8d89414131d4e6832b52f7d395ed904`; PR #8 is Open/Draft/Unmerged. The project-control documentation commits can move PR head without changing this tested source.
+- Main Validation `#51139798920` terminal SUCCESS:
+  - SQLite 565 passed / 9 skipped / 3 warnings.
+  - PostgreSQL 18 574 passed / 3 warnings.
+  - Both Alembic migration chains through 0025, including the restored legacy branch/merge.
+  - Production Docker startup/Alembic/API health HTTP 200.
+  - Android lint/Robolectric/Android-test compile/Debug APK build SUCCESS.
+  - Android API36 process-death security-runtime SUCCESS.
+  - UI/instrumented acceptance is intentionally skipped with UI/design OFF.
+- GitHub Actions APK and diagnostic artifacts are unavailable due storage quota. Existing private staging APK is verified at `uploads/builds/foliovault-debug-1e779aae.apk`; 58,153,768 bytes, SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`. Android app source has not changed since its build. It is ephemeral-debug-signed, not production/release-signed.
+- Staging Render deployment `dep-dclcd25g1s2s73ahbls0` is LIVE on exact tested SHA `0d51901f`; Neon staging stamp `0025_legacy_lineage_schema_reconciliation`. Compatibility schema is present; `recipient_grants` is empty; three `grant_id` columns are nullable; all prior staging document/security row counts remain 0; API health HTTP 200.
+- Next core acceptance: live authenticated Owner PDF upload → server-side page preparation → Recipient activation → signed protected-page retrieval. The earlier storage-check round-trip does not prove this. Previous Owner session expired 22 Dec; use only normal fresh Owner login, never alter credentials/MFA to bypass the gate.
+- Production stamp remains `0005_device_access_expiry`. Preflight blocks populated legacy rows before DDL; production keeper/event choices and unclassified object review plus sanitized encrypted-copy/rollback rehearsal remain unresolved. No production SQL/DDL/object mutation, Render production deploy, main merge or main update.
+- UI/design OFF, AI PDF Assistant OFF. No paid spend or personal 24/7 server.
