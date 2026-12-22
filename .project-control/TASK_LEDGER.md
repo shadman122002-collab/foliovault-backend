@@ -2036,3 +2036,20 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Added a configured-CI-database exercise for the shared PostgreSQL/SQLite object lifecycle lock helper. Removed disposal of the globally shared test engine.
 - Latest exact-head validation: #51132331804, currently queued. Treat all prior validation runs as superseded until this one finishes.
 - No additional source edits are planned while this exact-head run is active unless CI exposes a defect.
+
+
+## 23 December 2026 — verified WS4 and staging 0024 checkpoint
+
+- [x] Exact-head Main Validation #811 / run `51132661558` SUCCESS on `b48764cc8e8e068567eb0fdd0d3f55edba357c80`.
+- [x] PostgreSQL 18: 564 passed.
+- [x] SQLite: 555 passed / 9 skipped.
+- [x] Both migration chains through `0024_legacy_grant_copy_compensation`.
+- [x] Docker image + startup migration + API health smoke passed.
+- [x] Android lint/Robolectric/Android-test Kotlin compile/Debug APK assembly passed.
+- [x] Focused Android API 36 security-runtime process-death acceptance passed.
+- [x] Staging Render deploy `dep-dclc2c3ncjis73fl97l0` LIVE on exact head `b48764cc`; staging Neon at migration 0024; health probe HTTP 200.
+- [ ] Full authenticated Owner PDF upload → server preparation → Recipient activation → signed page read remains open.
+- [ ] Rebuild/publish current backend-corresponding debug handoff only if required; existing APK is app-source SHA `1e779aae`, debug-only, with verified private object read-back.
+- [ ] Production-specific legacy 0005 bridge, keeper selection, data/hash preflight and sanitized restore rehearsal remain open. Production untouched.
+- GitHub artifact/diagnostic upload remains blocked by storage quota; do not treat that upload warning as a test failure or claim an Actions artifact is available.
+- The previous Owner session expired 22 Dec. Do not reuse or expose secrets; do not modify Owner credentials/MFA merely to bypass the live acceptance authentication gate.
