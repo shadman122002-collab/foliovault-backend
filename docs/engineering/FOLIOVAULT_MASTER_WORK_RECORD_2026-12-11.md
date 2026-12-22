@@ -6792,3 +6792,15 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - Exact-head Main Validation run `51143351612` is still in progress. Backend/PostgreSQL and backend/SQLite test suites plus migration chains have completed successfully: PostgreSQL **581 passed / 3 warnings**; SQLite **572 passed / 9 skipped / 3 warnings**; Docker image startup/Alembic/API health passed. Android lint/Robolectric/Android-test compile/Debug APK assembly passed; its artifact uploads hit GitHub quota. The repeated Android API 36 process-death lane remains in progress. The earlier unchanged-Android-source security-runtime run `51139798920` completed SUCCESS.
 - Scope limitation: current source snapshot fingerprint covers migration/planner tables; unchanged Owner credentials/session/MFA and device security tables are not yet included in the no-write manifest. Add preserved-only table fingerprints before treating the manifest as a complete evidence bundle. Do not persist or print their raw values.
 - Production database remains unmodified. The helper has not been run against production data, and no production keeper/event selection has been inferred.
+
+
+## 23 December 2026 — exact-head CI #857 and handoff reconciliation
+
+- Current code PR head before this documentation reconciliation: 92a962914e63c971feab92dcbe26d44faeb36f44; PR #8 remains Open/Draft/Unmerged.
+- Main Validation #857 / run 51148040024 completed SUCCESS on that exact code head. PostgreSQL 18 and SQLite backend/migration lanes passed; Docker image startup/Alembic/API smoke passed; Android lint, Robolectric/unit tests and Debug APK assembly passed; Android API 36 security-runtime process-death acceptance passed.
+- Android instrumented/UI acceptance was skipped as intended while UI/design is OFF. This is not rendered UI or physical-device acceptance.
+- GitHub Actions artifact listing for run 51148040024 is empty, so no downloadable Actions APK artifact is currently verified.
+- Staging Render service remains LIVE on 0d51901fc8d89414131d4e6832b52f7d395ed904; Neon staging stamp 0025_legacy_lineage_schema_reconciliation; health HTTP 200 was verified previously.
+- Private staging bucket still contains the verified ephemeral-debug APK from app source SHA 1e779aae (58,153,768 bytes; SHA-256 137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa). Android source/Gradle files have not changed since that APK build through deployed app source; it is not release-signed and its private object presence is not user handoff.
+- Mandatory live acceptance remains OPEN: fresh normal Owner login, real PDF upload, server-side page preparation, Recipient activation and signed protected-page retrieval. Previous Owner session expired 22 Dec; do not bypass MFA or reset credentials.
+- Production migration remains blocked by unresolved keeper-grant/event/object reconciliation and sanitized restore rehearsal; production remains untouched. UI/design and AI PDF Assistant remain OFF; no paid spend or personal server.
