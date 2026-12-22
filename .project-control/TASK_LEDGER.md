@@ -2017,3 +2017,14 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [ ] Verify migration 0024 and current app source on staging after the exact-head CI result.
 - [ ] Keep production migration, release signer custody, physical handset acceptance and independent WS9 assessment separate.
 - DEC-015 is the current execution authority for ordinary project work and staging operations. It does not authorize guessed production mappings or production migration/deployment.
+
+
+## 22 December 2026 — WS4 shared lifecycle lock/checkpoint validation
+
+- [x] Shared lifecycle lock helper added. PostgreSQL locks the singleton storage quota row; SQLite uses a no-op UPDATE to enforce single-writer serialization.
+- [x] Object compensation and SQL Document/provenance materialization now share the same lock.
+- [x] SQL materialization rejects missing/compensated/mismatched durable checkpoints and validates target ciphertext digest + wrapped DEK/nonces against the typed copy result.
+- [x] Regression test added for refusing SQL remapping after checkpoint compensation.
+- [ ] Exact-head CI #51131070994 on `8f0e251d9a84d544e68a0c07c234ea7aca48cbbc` must finish successfully; do not reuse results from superseded runs.
+- [ ] After exact-head CI passes, deploy current source to staging and apply migration 0024 under DEC-015; verify health and Neon revision.
+- [ ] Complete authenticated real-PDF Owner upload → server preparation → Recipient activation → signed page read. Existing health/storage-check tests are not a substitute; do not read secret values or bypass Owner MFA to create a synthetic live session.
