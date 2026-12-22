@@ -364,7 +364,7 @@ class LegacyGrantCopyCheckpoint(Base):
     __tablename__ = "legacy_grant_copy_checkpoints"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('planned', 'pending_upload', 'complete')",
+            "status IN ('planned', 'pending_upload', 'complete', 'compensated')",
             name="ck_legacy_grant_copy_checkpoint_status",
         ),
         CheckConstraint("attempt_count >= 0", name="ck_legacy_grant_copy_checkpoint_attempts"),
