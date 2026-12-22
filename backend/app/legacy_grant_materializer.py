@@ -297,10 +297,25 @@ def build_legacy_grant_target_rows(
         for table in sorted(_PLANNER_TABLES)
     }
     source_snapshot_sha256 = _fingerprint_indexed_source_rows(rows)
+    target_document_to_grant = {
+        allocation.target_document_id: allocation.legacy_grant_id
+        for allocation in plan.allocations
+    }
+    explicit_access_event_grant_by_event: dict[str, str] = {}
+    for event_id, target_document_id in plan.access_event_targets.items():
+        if target_document_id is None:
+            continue
+        grant_id = target_document_to_grant.get(target_document_id)
+        if grant_id is None:
+            raise LegacyGrantMaterializationError(
+                "The mapping plan contains an access-event target without a corresponding recipient grant."
+            )
+        explicit_access_event_grant_by_event[event_id] = grant_id
     try:
         current_plan = build_legacy_grant_mapping_plan(
             **snapshot_for_replan,
             explicit_keeper_grant_by_document=dict(plan.keeper_grant_by_document),
+            explicit_access_event_grant_by_event=explicit_access_event_grant_by_event,
         )
     except Exception as exc:
         raise LegacyGrantMaterializationError(

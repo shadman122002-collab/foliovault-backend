@@ -358,6 +358,7 @@ def build_legacy_grant_mapping_plan(
     existing_blob_keys: Iterable[str] = (),
     existing_document_ids: Iterable[str] = (),
     explicit_keeper_grant_by_document: Mapping[str, str] | None = None,
+    explicit_access_event_grant_by_event: Mapping[str, str] | None = None,
 ) -> LegacyGrantMappingPlan:
     """Build a deterministic per-grant document map or fail before any writes.
 
@@ -396,6 +397,27 @@ def build_legacy_grant_mapping_plan(
     chat_report_rows = _index(chat_reports, "chat_reports")
     renewal_rows = _index(renewal_requests, "renewal_requests")
     access_event_rows = _index(access_events, "access_events")
+    if explicit_access_event_grant_by_event is None:
+        explicit_access_events: dict[str, str] = {}
+    elif not isinstance(explicit_access_event_grant_by_event, Mapping):
+        raise LegacyGrantMappingError("explicit_access_event_grant_by_event must be a mapping.")
+    else:
+        explicit_access_events = {}
+        for event_id, grant_id in explicit_access_event_grant_by_event.items():
+            if (
+                not isinstance(event_id, str)
+                or not event_id
+                or event_id != event_id.strip()
+                or not isinstance(grant_id, str)
+                or not grant_id
+                or grant_id != grant_id.strip()
+            ):
+                raise LegacyGrantMappingError("Explicit access-event selections require non-empty, trimmed event and grant IDs.")
+            if event_id not in access_event_rows:
+                raise LegacyGrantMappingError("An explicit access-event selection references an unknown access event.")
+            if grant_id not in grant_rows:
+                raise LegacyGrantMappingError("An explicit access-event selection references an unknown recipient grant.")
+            explicit_access_events[event_id] = grant_id
 
     grants_by_document: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
     for grant in grant_rows.values():
@@ -708,15 +730,20 @@ def build_legacy_grant_mapping_plan(
         event_id = _id(event, "id", "access_events")
         document_id = event.get("document_id")
         device_id = event.get("device_id")
+        explicit_event_grant = explicit_access_events.get(event_id)
         if device_id is not None:
             if not isinstance(device_id, str) or device_id not in binding_grants:
                 raise LegacyGrantMappingError("access_events references a missing device binding.")
             grant_id = binding_grants[device_id]
+            if explicit_event_grant is not None and explicit_event_grant != grant_id:
+                raise LegacyGrantMappingError("An explicit access-event selection conflicts with its device binding.")
             if document_id != source_document_for_grant[grant_id]:
                 raise LegacyGrantMappingError("access_events device/document relationship is inconsistent.")
             access_event_targets[event_id] = grant_target[grant_id]
             continue
         if not isinstance(document_id, str) or document_id not in document_rows:
+            if explicit_event_grant is not None:
+                raise LegacyGrantMappingError("An explicit access-event selection references no live source document.")
             # Preserve a historical snapshot that no longer references a live source document.
             access_event_targets[event_id] = None
             continue
@@ -729,12 +756,27 @@ def build_legacy_grant_mapping_plan(
             ]
         else:
             matches = []
-        if len(matches) == 1:
+        if explicit_event_grant is not None:
+            if explicit_event_grant not in {
+                _id(grant, "id", "recipient_grants") for grant in grants
+            }:
+                raise LegacyGrantMappingError(
+                    "An explicit access-event selection must identify a grant belonging to its source document."
+                )
+            if len(matches) == 1 and _id(matches[0], "id", "recipient_grants") != explicit_event_grant:
+                raise LegacyGrantMappingError(
+                    "An explicit access-event selection conflicts with the unique recipient-label match."
+                )
+            grant_id = explicit_event_grant
+        elif len(matches) == 1:
             grant_id = _id(matches[0], "id", "recipient_grants")
         elif len(matches) == 0 and len(grants) == 1:
             grant_id = _id(grants[0], "id", "recipient_grants")
         else:
-            raise LegacyGrantMappingError("access_events snapshot cannot be attributed to exactly one recipient grant.")
+            raise LegacyGrantMappingError(
+                "access_events snapshot cannot be attributed to exactly one recipient grant; "
+                "provide an explicit_access_event_grant_by_event selection; do not guess."
+            )
         access_event_targets[event_id] = grant_target[grant_id]
 
     allocations.sort(key=lambda item: (item.legacy_document_id, item.legacy_grant_id))

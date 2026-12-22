@@ -304,13 +304,18 @@ def test_duplicate_recipient_labels_require_explicit_keeper_selection():
     with pytest.raises(LegacyGrantMappingError, match="explicit_keeper_grant_by_document"):
         _plan(data)
 
+    with pytest.raises(LegacyGrantMappingError, match="explicit_access_event_grant_by_event"):
+        _plan(data, explicit_keeper_grant_by_document={"doc-1": "grant-alice"})
+
     alice_keeps_source = _plan(
         data,
         explicit_keeper_grant_by_document={"doc-1": "grant-alice"},
+        explicit_access_event_grant_by_event={"event-label-alice": "grant-alice"},
     )
     bob_keeps_source = _plan(
         data,
         explicit_keeper_grant_by_document={"doc-1": "grant-bob"},
+        explicit_access_event_grant_by_event={"event-label-alice": "grant-bob"},
     )
     assert alice_keeps_source.keeper_grant_by_document == (("doc-1", "grant-alice"),)
     assert bob_keeps_source.keeper_grant_by_document == (("doc-1", "grant-bob"),)
@@ -319,6 +324,16 @@ def test_duplicate_recipient_labels_require_explicit_keeper_selection():
 
     with pytest.raises(LegacyGrantMappingError, match="belonging to its source document"):
         _plan(data, explicit_keeper_grant_by_document={"doc-1": "grant-not-in-this-document"})
+
+    with pytest.raises(LegacyGrantMappingError, match="belonging to its source document"):
+        _plan(
+            data,
+            explicit_keeper_grant_by_document={"doc-1": "grant-alice"},
+            explicit_access_event_grant_by_event={"event-label-alice": "grant-not-in-this-document"},
+        )
+
+    with pytest.raises(LegacyGrantMappingError, match="conflicts with its device binding"):
+        _plan(data, explicit_access_event_grant_by_event={"event-device-bob": "grant-alice"})
 
 
 def test_explicit_keeper_selection_cannot_override_a_unique_label_match():

@@ -180,6 +180,7 @@ def test_materializer_replays_explicit_keeper_choice_for_duplicate_recipient_lab
     plan = build_legacy_grant_mapping_plan(
         **snapshot,
         explicit_keeper_grant_by_document={"legacy-doc": "grant-bob"},
+        explicit_access_event_grant_by_event={"event-alice": "grant-bob"},
     )
     target = build_legacy_grant_target_rows(
         plan=plan,
