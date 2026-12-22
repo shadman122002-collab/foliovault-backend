@@ -2069,3 +2069,19 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [ ] Full live authenticated Owner real-PDF upload → server page preparation → Recipient activation → signed protected-page read.
 - [ ] Production bridge/data reconciliation/rehearsal; keep production untouched until ambiguous keeper/event/object choices and restore proof are complete.
 - Staging 0025 preflight checks: grant table 0 rows; canonical docs, activations, devices, challenges and used nonces remain 0; legacy grant_id columns nullable; only existing private debug APK remains in uploads.
+
+
+## 23 December 2026 — final Main Validation result and staging 0025 state
+
+- [x] Exact-head Main Validation #51139798920 terminal SUCCESS on source head `0d51901fc8d89414131d4e6832b52f7d395ed904`.
+- [x] SQLite backend: 565 passed / 9 skipped / 3 warnings.
+- [x] PostgreSQL 18 backend: 574 passed / 3 warnings.
+- [x] SQLite + PostgreSQL migration chains through restored legacy merge and `0025_legacy_lineage_schema_reconciliation`.
+- [x] Docker image startup/Alembic/API health HTTP 200.
+- [x] Android lint, Robolectric, Android-test Kotlin compilation and Debug APK assembly.
+- [x] Android API 36 security-runtime process-death acceptance.
+- [x] Staging Render deploy `dep-dclcd25g1s2s73ahbls0` LIVE on `0d51901f`; Neon stamp 0025; compatibility table/nullable columns verified; data counts remain 0.
+- [ ] Full authenticated staging real-PDF Owner → Recipient E2E.
+- [ ] Production-specific data bridge, explicit keeper/event choices, unclassified-object review and sanitized restore rehearsal; production remains untouched.
+- GitHub Actions artifact quota prevented Android APK/diagnostics artifacts from being published. Existing private staging debug APK is verified and uses the same Android app source (no Android source changes since its build), but it is ephemeral-debug-signed, not release-signed.
+- UI/design and AI PDF assistant remain OFF.
