@@ -114,9 +114,10 @@ def record_verified_legacy_grant_provenance(
     same SQL transaction as the target-row remapping and commit only after all
     destination rows, reference checks and archive inserts have succeeded.
 
-    The input result set and target-digest map must match every allocation in
-    the plan exactly. A missing, duplicated, unexpected, or failed result aborts
-    before the first INSERT. Re-running an identical batch is safe; reusing a
+    The input result set must match every allocation in the plan exactly, and
+    each typed result carries the checksum produced by authenticated read-back.
+    A missing, duplicated, unexpected, or failed result aborts before the first
+    INSERT. Re-running an identical batch is safe; reusing a
     legacy grant ID with different provenance evidence is a hard conflict.
     """
     from app.models import LegacyGrantProvenance
@@ -155,9 +156,6 @@ def record_verified_legacy_grant_provenance(
     expected_grants = set(allocations)
     if set(results_by_grant) != expected_grants:
         raise LegacyGrantProvenanceError("The copy result set does not exactly cover the complete mapping plan.")
-    if set(verified_target_ciphertext_sha256) != expected_grants:
-        raise LegacyGrantProvenanceError("The verified target digest map does not exactly cover the complete mapping plan.")
-
     archive_rows: list[dict[str, Any]] = []
     for grant_id in sorted(expected_grants):
         allocation = allocations[grant_id]

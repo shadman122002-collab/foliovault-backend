@@ -149,6 +149,7 @@ def test_provenance_writer_rejects_partial_duplicate_or_mismatched_evidence_befo
                     target_document_id="wrong-document",
                     target_blob_key=results[0].target_blob_key,
                     status=results[0].status,
+                    target_ciphertext_sha256=results[0].target_ciphertext_sha256,
                 ),
                 results[1],
             )
