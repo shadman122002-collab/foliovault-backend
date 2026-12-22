@@ -1418,8 +1418,16 @@ def test_quota_batch_retry_resumes_after_later_clone_failure_with_durable_checkp
         max_managed_bytes=20_000,
     )
     engine, factory = _legacy_copy_quota_database(tmp_path)
-    LegacyGrantCopyCheckpoint.__table__.create(engine)
-    checkpoint_factory = sessionmaker(bind=engine, expire_on_commit=False)
+    # SQLite allows only one writer per database file. The quota wrapper keeps
+    # its quota-row write transaction open while the independently durable
+    # checkpoint adapter commits lease/state transitions, so isolate those two
+    # SQLite test stores. The checkpoint adapter's configured PostgreSQL path
+    # is exercised separately by test_database_checkpoint_runs_against... .
+    checkpoint_engine = create_engine(
+        f"sqlite:///{tmp_path / 'legacy-copy-durable-checkpoints.db'}"
+    )
+    LegacyGrantCopyCheckpoint.__table__.create(checkpoint_engine)
+    checkpoint_factory = sessionmaker(bind=checkpoint_engine, expire_on_commit=False)
 
     def new_checkpoint_store():
         # Reconstruct the adapter before retry to model a worker/process restart.
@@ -1500,4 +1508,5 @@ def test_quota_batch_retry_resumes_after_later_clone_failure_with_durable_checkp
             assert charlie_state.attempt_count == 2
         assert store.put_calls == 2
     finally:
+        checkpoint_engine.dispose()
         engine.dispose()
