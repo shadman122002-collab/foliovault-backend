@@ -64,6 +64,9 @@ class LegacyGrantMappingPlan:
     chat_report_conversation_targets: Mapping[str, str]
     preserved_nonce_device_ids: tuple[str, ...]
     access_event_targets: Mapping[str, str | None]
+    # Exact source-document -> keeper-grant choice, including any explicit
+    # caller-reviewed resolution of duplicate/missing recipient-label matches.
+    keeper_grant_by_document: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -354,6 +357,7 @@ def build_legacy_grant_mapping_plan(
     access_events: Iterable[Mapping[str, Any]] = (),
     existing_blob_keys: Iterable[str] = (),
     existing_document_ids: Iterable[str] = (),
+    explicit_keeper_grant_by_document: Mapping[str, str] | None = None,
 ) -> LegacyGrantMappingPlan:
     """Build a deterministic per-grant document map or fail before any writes.
 
@@ -362,6 +366,25 @@ def build_legacy_grant_mapping_plan(
     """
     document_rows = _index(documents, "documents")
     grant_rows = _index(recipient_grants, "recipient_grants")
+    if explicit_keeper_grant_by_document is None:
+        explicit_keepers: dict[str, str] = {}
+    elif not isinstance(explicit_keeper_grant_by_document, Mapping):
+        raise LegacyGrantMappingError("explicit_keeper_grant_by_document must be a mapping.")
+    else:
+        explicit_keepers = {}
+        for source_document_id, grant_id in explicit_keeper_grant_by_document.items():
+            if (
+                not isinstance(source_document_id, str)
+                or not source_document_id
+                or source_document_id != source_document_id.strip()
+                or not isinstance(grant_id, str)
+                or not grant_id
+                or grant_id != grant_id.strip()
+            ):
+                raise LegacyGrantMappingError("Explicit keeper selections require non-empty, trimmed document and grant IDs.")
+            if source_document_id not in document_rows:
+                raise LegacyGrantMappingError("An explicit keeper selection references an unknown source document.")
+            explicit_keepers[source_document_id] = grant_id
     activation_rows = _index(activation_codes, "activation_codes")
     binding_rows = _index(device_bindings, "device_bindings")
     challenge_rows = _index(auth_challenges, "auth_challenges")
@@ -399,6 +422,7 @@ def build_legacy_grant_mapping_plan(
             raise LegacyGrantMappingError("A legacy document has no recipient grant; preserve or archive it explicitly.")
 
     allocations: list[GrantDocumentAllocation] = []
+    resolved_keepers: dict[str, str] = {}
     grant_target: dict[str, str] = {}
     source_document_for_grant: dict[str, str] = {}
     allocated_blob_keys: set[str] = set()
@@ -414,17 +438,35 @@ def build_legacy_grant_mapping_plan(
             grant for grant in grants
             if str(grant.get("recipient_label", "")).strip().casefold() == document_label.strip().casefold()
         ]
-        if len(matching_label) != 1:
+        explicit_keeper_id = explicit_keepers.get(source_document_id)
+        if explicit_keeper_id is not None:
+            explicit_matches = [
+                grant for grant in grants
+                if _id(grant, "id", "recipient_grants") == explicit_keeper_id
+            ]
+            if len(explicit_matches) != 1:
+                raise LegacyGrantMappingError(
+                    "An explicit keeper selection must identify exactly one grant belonging to its source document."
+                )
+            if len(matching_label) == 1 and _id(matching_label[0], "id", "recipient_grants") != explicit_keeper_id:
+                raise LegacyGrantMappingError(
+                    "An explicit keeper selection conflicts with the unique recipient-label match."
+                )
+            keeper = explicit_matches[0]
+        elif len(matching_label) == 1:
+            keeper = matching_label[0]
+        else:
             raise LegacyGrantMappingError(
-                "documents.recipient_label must match exactly one legacy recipient grant; do not guess."
+                "documents.recipient_label must match exactly one legacy recipient grant; "
+                "provide an explicit_keeper_grant_by_document selection for ambiguous or unmatched labels; do not guess."
             )
-        keeper = matching_label[0]
         (
             document_title, owner_note, file_size_bytes, page_count, plaintext_sha256,
             wrapped_dek_b64, dek_nonce_b64, pdf_nonce_b64,
             document_is_enabled, document_created_at,
         ) = _document_metadata(document)
         keeper_id = _id(keeper, "id", "recipient_grants")
+        resolved_keepers[source_document_id] = keeper_id
 
         for grant in sorted(grants, key=lambda row: _created_sort_key(row, "recipient_grants")):
             grant_id = _id(grant, "id", "recipient_grants")
@@ -714,4 +756,5 @@ def build_legacy_grant_mapping_plan(
         chat_report_conversation_targets=chat_report_conversation_targets,
         preserved_nonce_device_ids=tuple(sorted(nonce_devices)),
         access_event_targets=access_event_targets,
+        keeper_grant_by_document=tuple(sorted(resolved_keepers.items())),
     )

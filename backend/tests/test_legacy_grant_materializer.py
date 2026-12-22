@@ -174,6 +174,28 @@ def test_materializer_preserves_each_grant_and_all_core_security_history():
     }
 
 
+def test_materializer_replays_explicit_keeper_choice_for_duplicate_recipient_labels():
+    snapshot = _snapshot()
+    snapshot["recipient_grants"][1]["recipient_label"] = "Alice"
+    plan = build_legacy_grant_mapping_plan(
+        **snapshot,
+        explicit_keeper_grant_by_document={"legacy-doc": "grant-bob"},
+    )
+    target = build_legacy_grant_target_rows(
+        plan=plan,
+        source_rows=snapshot,
+        copy_results=_copy_results(plan),
+    )
+
+    assert plan.keeper_grant_by_document == (("legacy-doc", "grant-bob"),)
+    keeper = next(item for item in plan.allocations if item.legacy_grant_id == "grant-bob")
+    clone = next(item for item in plan.allocations if item.legacy_grant_id == "grant-alice")
+    assert keeper.requires_reencryption is False
+    assert clone.requires_reencryption is True
+    assert any(row["id"] == "legacy-doc" for row in target.documents)
+    assert any(row["id"] == clone.target_document_id for row in target.documents)
+
+
 def test_materializer_rejects_partial_or_duplicate_copy_evidence_before_returning_rows():
     snapshot = _snapshot()
     plan = build_legacy_grant_mapping_plan(**snapshot)

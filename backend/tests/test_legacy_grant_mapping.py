@@ -296,6 +296,37 @@ def test_duplicate_matching_recipient_labels_are_ambiguous_and_abort():
         _plan(data)
 
 
+def test_duplicate_recipient_labels_require_explicit_keeper_selection():
+    data = _fixture()
+    data["recipient_grants"][0]["recipient_label"] = "Alice"
+    data["recipient_grants"][1]["recipient_label"] = " alice "
+
+    with pytest.raises(LegacyGrantMappingError, match="explicit_keeper_grant_by_document"):
+        _plan(data)
+
+    alice_keeps_source = _plan(
+        data,
+        explicit_keeper_grant_by_document={"doc-1": "grant-alice"},
+    )
+    bob_keeps_source = _plan(
+        data,
+        explicit_keeper_grant_by_document={"doc-1": "grant-bob"},
+    )
+    assert alice_keeps_source.keeper_grant_by_document == (("doc-1", "grant-alice"),)
+    assert bob_keeps_source.keeper_grant_by_document == (("doc-1", "grant-bob"),)
+    assert next(item for item in alice_keeps_source.allocations if item.legacy_grant_id == "grant-alice").requires_reencryption is False
+    assert next(item for item in bob_keeps_source.allocations if item.legacy_grant_id == "grant-bob").requires_reencryption is False
+
+    with pytest.raises(LegacyGrantMappingError, match="belonging to its source document"):
+        _plan(data, explicit_keeper_grant_by_document={"doc-1": "grant-not-in-this-document"})
+
+
+def test_explicit_keeper_selection_cannot_override_a_unique_label_match():
+    data = _fixture()
+    with pytest.raises(LegacyGrantMappingError, match="conflicts with the unique recipient-label match"):
+        _plan(data, explicit_keeper_grant_by_document={"doc-1": "grant-bob"})
+
+
 @pytest.mark.parametrize(
     ("field", "value"),
     [

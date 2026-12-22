@@ -298,7 +298,10 @@ def build_legacy_grant_target_rows(
     }
     source_snapshot_sha256 = _fingerprint_indexed_source_rows(rows)
     try:
-        current_plan = build_legacy_grant_mapping_plan(**snapshot_for_replan)
+        current_plan = build_legacy_grant_mapping_plan(
+            **snapshot_for_replan,
+            explicit_keeper_grant_by_document=dict(plan.keeper_grant_by_document),
+        )
     except Exception as exc:
         raise LegacyGrantMaterializationError(
             "The supplied source snapshot no longer satisfies the legacy mapping planner."
