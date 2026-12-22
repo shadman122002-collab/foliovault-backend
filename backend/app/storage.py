@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 import os
 from pathlib import Path
 import re
@@ -87,15 +88,32 @@ def _s3_inventory(client, bucket: str, prefixes: tuple[str, ...]) -> dict[str, t
             if continuation_token:
                 request["ContinuationToken"] = continuation_token
             page = client.list_objects_v2(**request)
-            for item in page.get("Contents", []):
+            if not isinstance(page, Mapping):
+                raise RuntimeError("Object storage returned a malformed inventory page.")
+            contents = page.get("Contents", [])
+            if not isinstance(contents, list):
+                raise RuntimeError("Object storage returned a malformed inventory object list.")
+            for item in contents:
+                if not isinstance(item, Mapping):
+                    raise RuntimeError("Object storage returned a malformed inventory object entry.")
+                size = item.get("Size")
+                if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+                    raise RuntimeError("Object storage returned an invalid inventory object size.")
                 object_count += 1
-                stored_bytes += int(item.get("Size", 0))
-            if not page.get("IsTruncated", False):
+                stored_bytes += size
+            is_truncated = page.get("IsTruncated", False)
+            if not isinstance(is_truncated, bool):
+                raise RuntimeError("Object storage returned an invalid inventory pagination flag.")
+            if not is_truncated:
                 break
             next_token = page.get("NextContinuationToken")
             # A broken or incompatible S3 endpoint must not be able to keep
             # quota reconciliation in an endless pagination cycle.
-            if not next_token or next_token in seen_continuation_tokens:
+            if (
+                not isinstance(next_token, str)
+                or not next_token
+                or next_token in seen_continuation_tokens
+            ):
                 raise RuntimeError("Object storage returned an invalid inventory continuation token.")
             seen_continuation_tokens.add(next_token)
             continuation_token = next_token

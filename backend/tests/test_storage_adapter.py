@@ -137,3 +137,33 @@ def test_local_encrypted_blob_store_rejects_symlink_escape(tmp_path: Path):
         store.put_encrypted_blob("escape/secret.enc", b"ciphertext")
 
     assert not (outside / "secret.enc").exists()
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        {"Contents": [{"Size": True}]},
+        {"Contents": [{"Size": 1.5}]},
+        {"Contents": [{"Size": -1}]},
+        {"Contents": [{}]},
+        {"Contents": ["not-an-object-entry"]},
+        {"Contents": {"unexpected": {"Size": 10}}},
+        {"Contents": [], "IsTruncated": "false"},
+        {"Contents": [], "IsTruncated": 1},
+    ],
+    ids=[
+        "boolean-size",
+        "fractional-size",
+        "negative-size",
+        "missing-size",
+        "invalid-object-entry",
+        "invalid-contents-container",
+        "string-pagination-flag",
+        "integer-pagination-flag",
+    ],
+)
+def test_s3_inventory_fails_closed_on_malformed_provider_metadata(page):
+    client = FakeS3Client([page])
+
+    with pytest.raises(RuntimeError, match="invalid|malformed"):
+        _s3_inventory(client, "private-bucket", ("documents/",))
