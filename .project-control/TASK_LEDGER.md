@@ -2141,3 +2141,9 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Android lint, Robolectric/unit tests, Android-test Kotlin compilation and Debug APK assembly: `BUILD SUCCESSFUL`.
 - Android security-runtime workflow job completed SUCCESS. The full UI/instrumented test suite remains skipped by workflow design while UI/design is OFF.
 - GitHub Actions APK/diagnostic uploads in this run hit the artifact storage quota; the existing private staging APK object is available as a separate handoff candidate.
+
+### 2026-12-23 APK delivery retry
+- Updated `.github/workflows/debug-apk-candidate.yml` with a comment-only trigger commit `ea4ef57e98d39ac30cf9b2b572731f0ca43ca15a` to republish the validated Android source APK; no application source was changed by this delivery commit.
+- GitHub Actions run `51202369854` failed before job steps in both attempts; the job API exposed no steps or logs and no new artifact was produced.
+- Existing GitHub artifact `17461332337` is from source `7dc6eca9595e6e41bf04d8a0776a8ab2c249d881`; comparison to the approved Android source `1e779aae7079f2514656d6c5afd0ed35281110ca` shows Android app changes (`app/build.gradle.kts`, `VaultRepository.kt`, and Android tests). Do not hand that older APK to the user as the current physical-test candidate.
+- The approved-source APK remains present in private Neon staging storage, but the generated presigned GET URLs have repeatedly returned `SignatureDoesNotMatch`. No verified downloadable current APK is available yet.
