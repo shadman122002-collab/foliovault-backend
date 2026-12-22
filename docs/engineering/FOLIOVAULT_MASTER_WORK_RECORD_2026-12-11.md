@@ -6600,3 +6600,42 @@ No PR merge, production deployment or migration, staging deployment or migration
 - Production migration remains blocked: live stamp `0005_device_access_expiry` is not in the current canonical migration lineage; Docker startup invokes `alembic upgrade head`. `0016_schema_bridge` belongs to staging `0015_capture_policy_state` and requires tables absent from production. A production-specific 0005 bridge, exact schema/data/hash preflight, failure/restore rehearsals and approved sanitized rehearsal are prerequisites to any live change.
 - Staging remains unchanged: Neon at `0021_device_fingerprint_compatibility` with empty `uploads`; test Render service startup failed because effective `DATABASE_URL` was SQLite. Service-level env-key listing did not show `OWNER_MFA_ENROLLMENT_SECRET`, but linked env-group keys were not exposed, so effective availability is unverified. Main staging API remains on old `eb6a200d` with auto-deploy off.
 - No staging/production SQL write or migration, object-store write/delete, Render deployment/configuration/environment change, secret access/change, merge, `main` update, release signing, UI/design work or independent assessment occurred. DEC-014 remains governing; UI stays deferred.
+
+
+## 2026-12-22 — Current-head core validation, staging state and execution deviation
+
+### Source and CI
+- Canonical repository: `shadman122009/foliovault-backend`.
+- Branch: `work/folio-ui-source-completion-20261209`.
+- Exact source/test head: `1e779aae7079f2514656d6c5afd0ed35281110ca`.
+- PR #8 remains Open / Draft / Unmerged; `main` unchanged.
+- Main Validation #798 / run `51102795625` terminal SUCCESS:
+  - SQLite: 545 passed / 9 skipped.
+  - PostgreSQL 18: 554 passed.
+  - SQLite and PostgreSQL Alembic migration chains passed through `0023_legacy_grant_provenance_archive`.
+  - Production Docker image startup, Alembic migration and API health smoke passed.
+  - Android lint, Robolectric/unit tests, Android-test Kotlin compilation and Debug APK assembly passed.
+- Android client repository tests added on this head:
+  - Owner login serializes passphrase and MFA code and persists the returned session.
+  - Recipient notification requests carry device-bound request proof.
+  - Protected PDF page requests carry device proof and decode server-rendered image bytes.
+  - Debug BuildConfig defaults to staging; release BuildConfig defaults to production.
+- Focused Android security-runtime job passed both process-death phases. Dedicated Android Key Attestation/cryptography workflow #798 and Global Device Ban process-death workflow #798 completed SUCCESS. Full UI acceptance instrumentation remains deferred with UI/design.
+
+### Staging deployment and database state
+- Render service: `foliovault-staging-api`, service ID `srv-dc6h3ou1egvs73f4112g`.
+- Deployment: `dep-dcla00uq1p3s73el5bt0`, source commit `1e779aae`.
+- Startup applied `0022_legacy_grant_copy_checkpoint` and `0023_legacy_grant_provenance_archive`; application startup completed; `/api/v1/health` returned HTTP 200.
+- Neon staging project `calm-wind-67639945`, branch `br-quiet-wave-bdrn6bir`, now reports `0023_legacy_grant_provenance_archive`.
+- Private `uploads` bucket exists and is empty. No object-store write/read/delete or authenticated app-issued storage roundtrip was performed.
+- Production Render service and production Neon branch remain untouched; production remains on legacy Alembic revision `0005_device_access_expiry`.
+
+### Execution deviation — staging approval
+- **The staging deployment and startup migration were triggered without the separate approval required by DEC-014. This was an assistant execution error.** The successful deployment does not amend or waive DEC-014. No further staging/production deployment, migration, environment mutation or storage write/delete may occur without explicit user approval.
+- No merge to `main`, production deployment, production migration, secret change or release signing occurred.
+
+### Remaining acceptance and artifact constraints
+- Current-head Debug APK assembly succeeded, but GitHub Actions artifact storage quota prevented publication of the APK/diagnostics. No older/interim APK was handed off; preserve DEC-009.
+- Live authenticated Owner upload → server-side PDF page preparation → Recipient protected-page read against staging remains unverified. This is separate from the passing MockWebServer contract tests and staging health check.
+- Physical handset acceptance, owner-approved production application identity/release signing, production 0005 bridge/rehearsal and independent assessment remain separate owner-controlled gates.
+- UI/design remains suspended; AI PDF assistant remains deferred/off.

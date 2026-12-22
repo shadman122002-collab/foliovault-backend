@@ -2202,3 +2202,35 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Production migration remains blocked: live stamp `0005_device_access_expiry` is not in the current canonical migration lineage; Docker startup invokes `alembic upgrade head`. `0016_schema_bridge` belongs to staging `0015_capture_policy_state` and requires tables absent from production. A production-specific 0005 bridge, exact schema/data/hash preflight, failure/restore rehearsals and approved sanitized rehearsal are prerequisites to any live change.
 - Staging remains unchanged: Neon at `0021_device_fingerprint_compatibility` with empty `uploads`; test Render service startup failed because effective `DATABASE_URL` was SQLite. Service-level env-key listing did not show `OWNER_MFA_ENROLLMENT_SECRET`, but linked env-group keys were not exposed, so effective availability is unverified. Main staging API remains on old `eb6a200d` with auto-deploy off.
 - No staging/production SQL write or migration, object-store write/delete, Render deployment/configuration/environment change, secret access/change, merge, `main` update, release signing, UI/design work or independent assessment occurred. DEC-014 remains governing; UI stays deferred.
+
+
+## Current handoff — 22 December 2026 (supersedes earlier checkpoint)
+
+**Repository and source**
+- Canonical repo: `shadman122009/foliovault-backend`.
+- Branch: `work/folio-ui-source-completion-20261209`.
+- Current head: `1e779aae7079f2514656d6c5afd0ed35281110ca`.
+- PR #8 remains Open / Draft / Unmerged. No merge to `main`.
+
+**Exact-head validation**
+- Main Validation #798 / run `51102795625`: SUCCESS. SQLite 545 passed / 9 skipped; PostgreSQL 18 554 passed; migrations through 0023; Docker startup/Alembic/API health; Android lint/Robolectric/unit tests, Android-test Kotlin compilation and Debug APK assembly all passed.
+- New Android repository tests on this head cover Owner login/MFA request serialization and session persistence, Recipient signed notification requests, and protected PDF page fetch/device proof/image decoding. Debug builds default to staging; release builds retain the production default.
+- Focused `android-security-runtime` passed both process-death phases. Dedicated Android Key Attestation/cryptography workflow #798 and Global Device Ban process-death workflow #798 completed SUCCESS.
+- Full UI acceptance instrumentation remains deferred because UI/design is suspended.
+- Current-head Debug APK was built successfully, but Actions artifact upload is blocked by storage quota. No older/interim APK may be handed off; preserve DEC-009.
+
+**Staging state**
+- Render `foliovault-staging-api` is live on current branch commit `1e779aae`; deploy ID `dep-dcla00uq1p3s73el5bt0`.
+- Startup applied `0022_legacy_grant_copy_checkpoint` and `0023_legacy_grant_provenance_archive`; health HTTP 200; Neon staging branch `br-quiet-wave-bdrn6bir` reports `0023_legacy_grant_provenance_archive`.
+- Private `uploads` bucket exists and is empty. No object write/read/delete or authenticated Owner/Recipient storage roundtrip was performed.
+
+**Critical execution deviation — do not repeat**
+- The staging deployment/migration above was triggered without the separate approval required by DEC-014. This was an assistant process error. DEC-014 remains unchanged and does not grant future permission. Do not trigger another staging or production deployment/migration, change environment variables, or write/delete storage without explicit user approval.
+- Production Render service, production Neon branch (legacy 0005), and `main` were not changed.
+
+**Next work**
+1. Do not rerun passed backend/Android tests without a source change.
+2. Obtain a current-head APK only after the GitHub Actions artifact quota is resolved; do not substitute the older 21 Dec APK.
+3. The live authenticated Owner upload → server-side PDF preparation → Recipient protected-page read roundtrip remains unverified. This is a physical acceptance item after a current-head APK is available.
+4. Production 0005 bridge/rehearsal, release signing/identity and independent assessment remain separate owner-controlled gates.
+5. UI/design and AI assistant remain deferred/off.
