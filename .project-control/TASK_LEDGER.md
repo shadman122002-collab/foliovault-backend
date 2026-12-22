@@ -2099,3 +2099,20 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [ ] Include preserved Owner credentials/sessions/MFA/security-table fingerprints in the source snapshot digest before treating the new dry-run manifest as a complete production evidence bundle.
 - [ ] Full authenticated staging Owner PDF → server preparation → Recipient activation → signed page read remains open.
 - [ ] Production data bridge/restore rehearsal and explicit keeper/event/object decisions remain open; no production changes.
+
+
+## 23 December 2026 — latest exact-head validation reconciliation
+
+- [x] PR #8 head 92a962914e63c971feab92dcbe26d44faeb36f44; PR remains Open/Draft/Unmerged.
+- [x] Main Validation run #857 / 51148040024 on that head: terminal SUCCESS.
+- [x] PostgreSQL 18 backend tests and Alembic validation passed; SQLite backend tests and Alembic validation passed; Docker image startup/migration/API smoke passed.
+- [x] Android lint, Robolectric/unit tests, and Debug APK assembly passed.
+- [x] Android API 36 security-runtime process-death acceptance passed.
+- [ ] Full Android instrumented/UI acceptance remains intentionally skipped while UI/design is OFF; do not describe it as passed.
+- [ ] GitHub Actions artifact listing for run 51148040024 is empty. A successful build/upload step is not sufficient evidence that a downloadable artifact is available.
+- [x] Staging remains LIVE on commit 0d51901fc8d89414131d4e6832b52f7d395ed904; Neon staging migration stamp 0025_legacy_lineage_schema_reconciliation; API health previously verified HTTP 200.
+- [x] Private staging uploads bucket contains the verified debug APK object from Android app source SHA 1e779aae; 58,153,768 bytes, SHA-256 137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa. Android source/Gradle files are unchanged through the currently deployed app source; this remains ephemeral-debug-signed, not a release-signed APK.
+- [ ] Live authenticated Owner real-PDF upload → server page preparation → Recipient activation → signed protected-page read remains OPEN. Previous Owner session expired; only a fresh normal Owner login can authorize the real flow. Do not bypass MFA or reset credentials.
+- [ ] Add preserved-only credential/session/MFA/recovery/device-attestation/global-ban table fingerprints to the dry-run production manifest before using it as a complete preservation evidence bundle.
+- [ ] Production legacy bridge/reconciliation still blocked by explicit keeper/event/object review and sanitized copy/rollback rehearsal. Production remains untouched.
+- UI/design OFF; AI PDF Assistant OFF; no paid spend or personal 24/7 server.
