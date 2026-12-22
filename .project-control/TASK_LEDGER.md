@@ -2147,3 +2147,12 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - GitHub Actions run `51202369854` failed before job steps in both attempts; the job API exposed no steps or logs and no new artifact was produced.
 - Existing GitHub artifact `17461332337` is from source `7dc6eca9595e6e41bf04d8a0776a8ab2c249d881`; comparison to the approved Android source `1e779aae7079f2514656d6c5afd0ed35281110ca` shows Android app changes (`app/build.gradle.kts`, `VaultRepository.kt`, and Android tests). Do not hand that older APK to the user as the current physical-test candidate.
 - The approved-source APK remains present in private Neon staging storage, but the generated presigned GET URLs have repeatedly returned `SignatureDoesNotMatch`. No verified downloadable current APK is available yet.
+
+## 23 December 2026 — APK runner provisioning diagnosis
+
+- Inspected debug APK workflow runs `51200123749`, `51202369854`, `51202859351`, and `51202966248` on the current branch.
+- Each failed job was created but exposed `steps: null`, `logs_url: null`; fetching job logs returned GitHub's `BlobNotFound`. This proves the runner never began workflow steps; it is not evidence of a Gradle, Android SDK, signing, or APK-source failure.
+- Updated candidate workflow to support `workflow_dispatch` and pin `runs-on: ubuntu-24.04` (commits `17277db095552af5ac2290dc66a0785c40c5e0d5`, `77865843ea8e5f9302a32f7b1ea078d58a0ba1b5`). A new run `51202966248` was created but failed with the same pre-step/no-log condition. Thus changing runner image did not fix the current GitHub runner provisioning failure.
+- Existing Neon private staging APK is still present but download links repeatedly returned SignatureDoesNotMatch; it has not been verified as a user-downloadable artifact.
+- Do not hand off the older GitHub artifact `17461332337`: source comparison shows Android source differences from the approved candidate.
+- Current blocker is GitHub Actions runner provisioning/account-side capacity or service availability. No reliable evidence identifies which account-side cause; no speculative claim of a billing/quota issue. APK delivery remains blocked pending a runner that starts or a verified alternative artifact retrieval route.
