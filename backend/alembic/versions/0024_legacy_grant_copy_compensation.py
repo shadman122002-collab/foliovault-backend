@@ -6,6 +6,7 @@ Revises: 0023_legacy_grant_provenance_archive
 from __future__ import annotations
 
 from typing import Sequence, Union
+import re
 
 from alembic import op
 import sqlalchemy as sa
@@ -22,8 +23,14 @@ _OLD_STATUS_CHECK = "status IN ('planned', 'pending_upload', 'complete')"
 _NEW_STATUS_CHECK = "status IN ('planned', 'pending_upload', 'complete', 'compensated')"
 
 
-def _normalized_expression(value: str) -> str:
-    return "".join(character.lower() for character in value if not character.isspace() and character not in '"`')
+def _status_values(expression: str) -> set[str] | None:
+    """Extract the literal status allow-list across SQLite/PostgreSQL renderings."""
+    if not re.search(r"\\bstatus\\b", expression, flags=re.IGNORECASE):
+        return None
+    values = set(re.findall(r"'((?:''|[^'])*)'", expression))
+    if not values:
+        return None
+    return values
 
 
 def upgrade() -> None:
@@ -39,10 +46,12 @@ def upgrade() -> None:
     if not isinstance(current, str) or not current.strip():
         raise RuntimeError("Refusing 0024 because the named checkpoint status constraint is missing or malformed.")
 
-    normalized = _normalized_expression(current)
-    if normalized == _normalized_expression(_NEW_STATUS_CHECK):
+    current_values = _status_values(current)
+    old_values = _status_values(_OLD_STATUS_CHECK)
+    new_values = _status_values(_NEW_STATUS_CHECK)
+    if current_values == new_values:
         return
-    if normalized != _normalized_expression(_OLD_STATUS_CHECK):
+    if current_values != old_values:
         raise RuntimeError(
             "Refusing 0024 because the existing checkpoint status constraint has an unexpected expression."
         )
