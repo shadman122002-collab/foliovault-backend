@@ -84,13 +84,13 @@ def _snapshot():
         "device_attestation_challenges": [{
             "id": "attestation-challenge-1",
             "activation_code_id": "activation-1",
-            "challenge_hash": "a" * 64,
+            "challenge_hash": "7" * 64,
             "is_consumed": False,
             "expires_at": "2026-01-02T00:00:00Z",
         }],
         "global_device_bans": [{
             "id": "global-ban-1",
-            "key_fingerprint": "b" * 64,
+            "key_fingerprint": "9" * 64,
             "reason": "fixture",
             "banned_at": "2026-01-01T00:00:00Z",
             "unbanned_at": None,
@@ -266,7 +266,7 @@ def test_preserved_owner_and_device_security_rows_are_hashed_but_never_returned_
         "encrypted-fixture-secret",
         "e" * 64,
         "f" * 64,
-        "a" * 64,
-        "b" * 64,
+        "7" * 64,
+        "9" * 64,
     ):
         assert secretish_fixture not in report
