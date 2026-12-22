@@ -6804,3 +6804,10 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - Private staging bucket still contains the verified ephemeral-debug APK from app source SHA 1e779aae (58,153,768 bytes; SHA-256 137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa). Android source/Gradle files have not changed since that APK build through deployed app source; it is not release-signed and its private object presence is not user handoff.
 - Mandatory live acceptance remains OPEN: fresh normal Owner login, real PDF upload, server-side page preparation, Recipient activation and signed protected-page retrieval. Previous Owner session expired 22 Dec; do not bypass MFA or reset credentials.
 - Production migration remains blocked by unresolved keeper-grant/event/object reconciliation and sanitized restore rehearsal; production remains untouched. UI/design and AI PDF Assistant remain OFF; no paid spend or personal server.
+
+
+## 23 December 2026 — preservation fingerprint status correction
+
+- The prior preflight addendum's scope limitation is superseded by the current source: preserved-only Owner credentials, Owner sessions, MFA recovery codes, device-attestation challenges and global-device-ban rows are included in the source snapshot digest and preserved-row count summary. They are excluded from the grant mapping plan and raw report output.
+- Regression test `test_preserved_owner_and_device_security_rows_are_hashed_but_never_returned_raw` verifies that changes to those rows change the source snapshot digest, leave the grant mapping plan unchanged, report only counts and do not expose secret-like fixture values.
+- Exact-head Main Validation #857 / `51148040024` passed on code head `92a962914e63c971feab92dcbe26d44faeb36f44`, including the backend test suite containing this regression.
