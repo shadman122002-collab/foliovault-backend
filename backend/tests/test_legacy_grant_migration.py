@@ -8,9 +8,10 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.orm import sessionmaker
 
-from app.database import Base
+from app.database import Base, engine as configured_engine
 from app.legacy_grant_copy import (
     LegacyGrantCopyResult,
+    lock_legacy_grant_object_lifecycle,
     SqlAlchemyLegacyGrantCopyCheckpointStore,
     _checkpoint_key,
     _plan_fingerprint,
@@ -452,3 +453,29 @@ def test_verified_batch_refuses_compensated_clone_checkpoint_without_sql_writes(
             ) == 0
     finally:
         engine.dispose()
+
+
+def test_shared_object_lifecycle_lock_uses_the_configured_ci_database():
+    StorageQuotaLock.__table__.create(configured_engine, checkfirst=True)
+    factory = sessionmaker(bind=configured_engine, expire_on_commit=False)
+    try:
+        with factory() as db:
+            quota = db.get(StorageQuotaLock, 1)
+            if quota is None:
+                now = datetime.now(timezone.utc)
+                db.add(StorageQuotaLock(
+                    id=1,
+                    managed_bytes=0,
+                    last_reconciled_at=now,
+                    updated_at=now,
+                ))
+                db.flush()
+
+            lock_legacy_grant_object_lifecycle(db)
+            assert db.in_transaction()
+            assert db.get(StorageQuotaLock, 1) is not None
+            # The caller controls the outer transaction; the helper must not
+            # commit the shared lock or any caller-owned SQL changes.
+            db.rollback()
+    finally:
+        configured_engine.dispose()
