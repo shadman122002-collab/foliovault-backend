@@ -101,7 +101,7 @@ def _s3_inventory(client, bucket: str, prefixes: tuple[str, ...]) -> dict[str, t
                     raise RuntimeError("Object storage returned an invalid inventory object size.")
                 object_count += 1
                 stored_bytes += size
-            is_truncated = page.get("IsTruncated", False)
+            is_truncated = page.get("IsTruncated")
             if not isinstance(is_truncated, bool):
                 raise RuntimeError("Object storage returned an invalid inventory pagination flag.")
             if not is_truncated:

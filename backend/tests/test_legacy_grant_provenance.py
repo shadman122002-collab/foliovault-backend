@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from dataclasses import replace
 import uuid
 
 import pytest
@@ -14,11 +15,12 @@ from app.models import LegacyGrantProvenance
 from app.legacy_grant_provenance import (
     LegacyGrantProvenanceConflict,
     LegacyGrantProvenanceError,
+    fingerprint_legacy_grant_mapping_plan,
     record_verified_legacy_grant_provenance,
 )
 
 
-def _plan():
+def _plan(reverse: bool = False):
     documents = [{
         "id": "legacy-doc",
         "title": "Contract.pdf",
@@ -52,6 +54,9 @@ def _plan():
             "created_at": "2026-01-02T00:00:00+00:00",
         },
     ]
+    if reverse:
+        documents.reverse()
+        grants.reverse()
     return build_legacy_grant_mapping_plan(
         documents=documents,
         recipient_grants=grants,
@@ -67,11 +72,13 @@ def _evidence(plan):
     digests = {}
     for allocation in plan.allocations:
         status = "copied_and_verified" if allocation.requires_reencryption else "source_retained_and_verified"
+        digest = "b" * 64 if allocation.requires_reencryption else "c" * 64
         results.append(LegacyGrantCopyResult(
             legacy_grant_id=allocation.legacy_grant_id,
             target_document_id=allocation.target_document_id,
             target_blob_key=allocation.target_blob_key,
             status=status,
+            target_ciphertext_sha256=digest,
         ))
         digests[allocation.legacy_grant_id] = "b" * 64 if allocation.requires_reencryption else "c" * 64
     return tuple(results), digests
@@ -89,7 +96,7 @@ def _write(db, plan, results, digests, **overrides):
         "source_revision": "0005_device_access_expiry",
         "source_schema_sha256": "1" * 64,
         "source_snapshot_sha256": "2" * 64,
-        "mapping_plan_sha256": "3" * 64,
+        "mapping_plan_sha256": fingerprint_legacy_grant_mapping_plan(plan),
         "verified_at": datetime(2026, 12, 22, tzinfo=timezone.utc),
     }
     values.update(overrides)
@@ -97,7 +104,6 @@ def _write(db, plan, results, digests, **overrides):
         db,
         plan=plan,
         copy_results=results,
-        verified_target_ciphertext_sha256=digests,
         **values,
     )
 
@@ -164,10 +170,14 @@ def test_provenance_writer_rejects_a_conflicting_retry_without_overwriting_origi
             assert first.inserted_count == 2
             db.commit()
 
-        changed_digests = {**digests, "grant-bob": "f" * 64}
+        changed_results = tuple(
+            replace(result, target_ciphertext_sha256="f" * 64)
+            if result.legacy_grant_id == "grant-bob" else result
+            for result in results
+        )
         with factory() as db:
             with pytest.raises(LegacyGrantProvenanceConflict, match="different provenance"):
-                _write(db, plan, results, changed_digests, migration_batch_id=batch_id)
+                _write(db, plan, changed_results, digests, migration_batch_id=batch_id)
             db.rollback()
 
         with factory() as db:
@@ -213,5 +223,59 @@ def test_provenance_writer_does_not_commit_callers_transaction():
 
         with factory() as db:
             assert db.scalar(sa.select(sa.func.count(LegacyGrantProvenance.legacy_grant_id))) == 0
+    finally:
+        engine.dispose()
+
+
+
+def test_mapping_plan_fingerprint_is_stable_when_source_row_order_changes():
+    assert fingerprint_legacy_grant_mapping_plan(_plan()) == fingerprint_legacy_grant_mapping_plan(_plan(reverse=True))
+
+
+def test_provenance_writer_rejects_a_mapping_hash_for_a_different_plan():
+    plan = _plan()
+    results, digests = _evidence(plan)
+    engine, factory = _store()
+    try:
+        with factory() as db:
+            with pytest.raises(LegacyGrantProvenanceError, match="does not match"):
+                _write(db, plan, results, digests, mapping_plan_sha256="d" * 64)
+            assert db.scalar(sa.select(sa.func.count(LegacyGrantProvenance.legacy_grant_id))) == 0
+    finally:
+        engine.dispose()
+
+
+def test_conflicting_late_archive_row_rolls_back_earlier_inserts_to_savepoint():
+    plan = _plan()
+    results, digests = _evidence(plan)
+    batch_id = str(uuid.uuid4())
+    verified_at = datetime(2026, 12, 22, tzinfo=timezone.utc)
+    bob = next(item for item in plan.allocations if item.legacy_grant_id == "grant-bob")
+    engine, factory = _store()
+    try:
+        with factory() as db:
+            db.add(LegacyGrantProvenance(
+                legacy_grant_id=bob.legacy_grant_id,
+                legacy_document_id=bob.legacy_document_id,
+                target_document_id=bob.target_document_id,
+                source_blob_key=bob.source_blob_key,
+                target_blob_key=bob.target_blob_key,
+                migration_batch_id=batch_id,
+                source_revision="0005_device_access_expiry",
+                source_schema_sha256="1" * 64,
+                source_snapshot_sha256="2" * 64,
+                mapping_plan_sha256=fingerprint_legacy_grant_mapping_plan(plan),
+                target_ciphertext_sha256="f" * 64,
+                created_at=verified_at,
+                verified_at=verified_at,
+            ))
+            db.commit()
+
+        with factory() as db:
+            with pytest.raises(LegacyGrantProvenanceConflict):
+                _write(db, plan, results, digests, migration_batch_id=batch_id)
+            assert db.get(LegacyGrantProvenance, "grant-alice") is None
+            assert db.get(LegacyGrantProvenance, "grant-bob").target_ciphertext_sha256 == "f" * 64
+            db.commit()
     finally:
         engine.dispose()

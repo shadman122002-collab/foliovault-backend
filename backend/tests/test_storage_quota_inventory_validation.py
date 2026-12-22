@@ -7,7 +7,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.models import StorageQuotaLock
-from app.source_blob_cleanup import StorageQuotaUnavailable, lock_storage_capacity
+from app.source_blob_cleanup import (
+    StorageQuotaUnavailable,
+    lock_storage_capacity,
+    process_source_blob_cleanup,
+)
 
 
 class StaticInventoryStore:
@@ -101,3 +105,14 @@ def test_storage_quota_uses_exact_validated_inventory_total():
             db.rollback()
     finally:
         engine.dispose()
+
+
+
+@pytest.mark.parametrize(
+    "limit",
+    [True, 1.0, "1", None, 0, 26],
+    ids=["boolean", "float", "string", "null", "zero", "over-batch-cap"],
+)
+def test_source_cleanup_rejects_invalid_batch_limits_before_database_or_storage_access(limit):
+    with pytest.raises(ValueError, match="integer between 1"):
+        process_source_blob_cleanup(None, None, limit=limit)

@@ -220,8 +220,12 @@ def process_source_blob_cleanup(
     retain the exact key with bounded exponential retry; provider error details
     are never copied into the database or returned to the caller.
     """
-    if limit < 1 or limit > CLEANUP_BATCH_LIMIT:
-        raise ValueError(f"Cleanup batch limit must be between 1 and {CLEANUP_BATCH_LIMIT}.")
+    if (
+        isinstance(limit, bool)
+        or not isinstance(limit, int)
+        or not 1 <= limit <= CLEANUP_BATCH_LIMIT
+    ):
+        raise ValueError(f"Cleanup batch limit must be an integer between 1 and {CLEANUP_BATCH_LIMIT}.")
 
     current = now or datetime.now(timezone.utc)
     candidates = db.scalars(

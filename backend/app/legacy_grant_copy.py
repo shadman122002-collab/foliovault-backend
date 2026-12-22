@@ -433,6 +433,13 @@ class LegacyGrantCopyResult:
     target_document_id: str
     target_blob_key: str
     status: str
+    target_ciphertext_sha256: str
+
+
+@dataclass(frozen=True)
+class VerifiedLegacySourcePdf:
+    plaintext: bytes
+    ciphertext_sha256: str
 
 
 def _plan_fingerprint(allocation: GrantDocumentAllocation) -> str:
@@ -575,7 +582,7 @@ def _load_verified_source_plaintext(
     source_store: EncryptedObjectStore,
     master_key: bytes,
     page_count_verifier: Callable[[bytes], int],
-) -> bytes:
+) -> VerifiedLegacySourcePdf:
     _validate_source_manifest(allocation)
     source_ciphertext = source_store.get_encrypted_blob(allocation.source_blob_key)
     if not isinstance(source_ciphertext, bytes):
@@ -605,7 +612,10 @@ def _load_verified_source_plaintext(
         raise LegacyGrantCopyError("Source PDF page-count verification failed.") from exc
     if isinstance(actual_pages, bool) or actual_pages != allocation.page_count:
         raise LegacyGrantCopyError("Source PDF page count does not match the source document record.")
-    return plaintext
+    return VerifiedLegacySourcePdf(
+        plaintext=plaintext,
+        ciphertext_sha256=hashlib.sha256(source_ciphertext).hexdigest(),
+    )
 
 
 def _verify_target(
@@ -691,14 +701,17 @@ def copy_legacy_grant_object(
     if not callable(page_count_verifier):
         raise LegacyGrantCopyError("A bounded PDF page-count verifier is required.")
     if not allocation.requires_reencryption:
-        source_plaintext = _load_verified_source_plaintext(
+        source = _load_verified_source_plaintext(
             allocation=allocation, source_store=source_store,
             master_key=master_key, page_count_verifier=page_count_verifier,
         )
-        del source_plaintext
+        source_plaintext = source.plaintext
+        source_ciphertext_sha256 = source.ciphertext_sha256
+        del source, source_plaintext
         return LegacyGrantCopyResult(
             allocation.legacy_grant_id, allocation.target_document_id,
             allocation.source_blob_key, "source_retained_and_verified",
+            source_ciphertext_sha256,
         )
     if preflight.clone_object_count < 1:
         raise LegacyGrantCopyError("Storage preflight does not authorize any encrypted clone.")
@@ -751,6 +764,7 @@ def copy_legacy_grant_object(
             return LegacyGrantCopyResult(
                 allocation.legacy_grant_id, allocation.target_document_id,
                 allocation.target_blob_key, "already_verified",
+                str(state["target_ciphertext_sha256"]),
             )
 
         if state["status"] == "planned" and existing_target is not None:
@@ -769,15 +783,18 @@ def copy_legacy_grant_object(
             return LegacyGrantCopyResult(
                 allocation.legacy_grant_id, allocation.target_document_id,
                 allocation.target_blob_key, "resumed_and_verified",
+                str(state["target_ciphertext_sha256"]),
             )
 
         if not checkpoints.renew(key, lease_token):
             raise LegacyGrantCopyLeaseLost("Legacy object-copy lease expired before source read.")
-        source_plaintext = _load_verified_source_plaintext(
+        source = _load_verified_source_plaintext(
             allocation=allocation, source_store=source_store,
             master_key=master_key, page_count_verifier=page_count_verifier,
         )
+        source_plaintext = source.plaintext
         source_digest = hashlib.sha256(source_plaintext).hexdigest()
+        del source
 
         envelope = encrypt_pdf_envelope(
             source_plaintext, master_key, allocation.target_document_id
@@ -811,6 +828,7 @@ def copy_legacy_grant_object(
         return LegacyGrantCopyResult(
             allocation.legacy_grant_id, allocation.target_document_id,
             allocation.target_blob_key, "copied_and_verified",
+            pending["target_ciphertext_sha256"],
         )
     finally:
         checkpoints.release(key, lease_token)

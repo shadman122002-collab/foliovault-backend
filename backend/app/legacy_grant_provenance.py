@@ -7,8 +7,10 @@ phase and pass the exact ciphertext digests returned by that verification.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timezone
+from dataclasses import dataclass, fields, is_dataclass
+from datetime import date, datetime, timezone
+import hashlib
+import json
 import re
 from typing import Any, Mapping
 import uuid
@@ -38,6 +40,35 @@ class LegacyGrantProvenanceConflict(RuntimeError):
 class LegacyGrantProvenanceWriteResult:
     inserted_count: int
     already_present_count: int
+
+
+def _canonical_plan_value(value: Any) -> Any:
+    if is_dataclass(value):
+        return {item.name: _canonical_plan_value(getattr(value, item.name)) for item in fields(value)}
+    if isinstance(value, Mapping):
+        if any(not isinstance(key, str) for key in value):
+            raise LegacyGrantProvenanceError("Mapping-plan fingerprint contains a non-string mapping key.")
+        return {key: _canonical_plan_value(value[key]) for key in sorted(value)}
+    if isinstance(value, (tuple, list)):
+        return [_canonical_plan_value(item) for item in value]
+    if isinstance(value, datetime):
+        return {"__datetime__": value.isoformat()}
+    if isinstance(value, date):
+        return {"__date__": value.isoformat()}
+    if value is None or type(value) in (str, int, bool):
+        return value
+    raise LegacyGrantProvenanceError(
+        f"Mapping-plan fingerprint cannot encode value type {type(value).__name__}."
+    )
+
+
+def fingerprint_legacy_grant_mapping_plan(plan: LegacyGrantMappingPlan) -> str:
+    """Return a stable SHA-256 over every allocation and relationship mapping."""
+    if not isinstance(plan, LegacyGrantMappingPlan):
+        raise LegacyGrantProvenanceError("A validated legacy grant mapping plan is required.")
+    payload = _canonical_plan_value(plan)
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def _require_sha256(value: Any, field: str) -> str:
@@ -70,7 +101,6 @@ def record_verified_legacy_grant_provenance(
     *,
     plan: LegacyGrantMappingPlan,
     copy_results: tuple[LegacyGrantCopyResult, ...],
-    verified_target_ciphertext_sha256: Mapping[str, str],
     migration_batch_id: str,
     source_revision: str,
     source_schema_sha256: str,
@@ -97,14 +127,13 @@ def record_verified_legacy_grant_provenance(
         raise LegacyGrantProvenanceError("A validated legacy grant mapping plan is required.")
     if not isinstance(copy_results, tuple):
         raise LegacyGrantProvenanceError("Copy results must be the complete ordered result tuple.")
-    if not isinstance(verified_target_ciphertext_sha256, Mapping):
-        raise LegacyGrantProvenanceError("Verified target ciphertext digests must be supplied as a mapping.")
-
     batch_id = _require_uuid(migration_batch_id, "migration_batch_id")
     revision = _require_nonempty_text(source_revision, "source_revision", 128)
     source_schema_digest = _require_sha256(source_schema_sha256, "source_schema_sha256")
     source_snapshot_digest = _require_sha256(source_snapshot_sha256, "source_snapshot_sha256")
     plan_digest = _require_sha256(mapping_plan_sha256, "mapping_plan_sha256")
+    if plan_digest != fingerprint_legacy_grant_mapping_plan(plan):
+        raise LegacyGrantProvenanceError("mapping_plan_sha256 does not match the deterministic mapping plan.")
 
     timestamp = verified_at or datetime.now(timezone.utc)
     if not isinstance(timestamp, datetime) or timestamp.tzinfo is None or timestamp.utcoffset() is None:
@@ -146,7 +175,7 @@ def record_verified_legacy_grant_provenance(
             raise LegacyGrantProvenanceError("A retained source grant does not have a successful source-verification result.")
 
         target_digest = _require_sha256(
-            verified_target_ciphertext_sha256[grant_id],
+            result.target_ciphertext_sha256,
             f"target ciphertext SHA-256 for legacy grant {grant_id}",
         )
         archive_rows.append({
@@ -188,32 +217,36 @@ def record_verified_legacy_grant_provenance(
         "target_ciphertext_sha256",
     )
 
-    for values in archive_rows:
-        statement = (
-            insert_factory(LegacyGrantProvenance)
-            .values(**values)
-            .on_conflict_do_nothing(index_elements=[LegacyGrantProvenance.legacy_grant_id])
-            .returning(LegacyGrantProvenance.legacy_grant_id)
-        )
-        created_id = db.execute(statement).scalar_one_or_none()
-        if created_id is not None:
-            inserted += 1
-            continue
-
-        existing = db.execute(
-            select(LegacyGrantProvenance)
-            .where(LegacyGrantProvenance.legacy_grant_id == values["legacy_grant_id"])
-            .execution_options(populate_existing=True)
-        ).scalar_one_or_none()
-        if existing is None:
-            raise LegacyGrantProvenanceConflict("A provenance insert conflicted but its existing archive row is missing.")
-        if any(getattr(existing, field) != values[field] for field in compare_fields):
-            raise LegacyGrantProvenanceConflict(
-                "A legacy grant already has a different provenance mapping or verification digest."
+    # Keep this archive batch atomic even when a later grant conflicts with an
+    # existing provenance row. The caller's outer migration transaction remains
+    # open and is responsible for committing/rolling back the target row set.
+    with db.begin_nested():
+        for values in archive_rows:
+            statement = (
+                insert_factory(LegacyGrantProvenance)
+                .values(**values)
+                .on_conflict_do_nothing(index_elements=[LegacyGrantProvenance.legacy_grant_id])
+                .returning(LegacyGrantProvenance.legacy_grant_id)
             )
-        already_present += 1
+            created_id = db.execute(statement).scalar_one_or_none()
+            if created_id is not None:
+                inserted += 1
+                continue
 
-    db.flush()
+            existing = db.execute(
+                select(LegacyGrantProvenance)
+                .where(LegacyGrantProvenance.legacy_grant_id == values["legacy_grant_id"])
+                .execution_options(populate_existing=True)
+            ).scalar_one_or_none()
+            if existing is None:
+                raise LegacyGrantProvenanceConflict("A provenance insert conflicted but its existing archive row is missing.")
+            if any(getattr(existing, field) != values[field] for field in compare_fields):
+                raise LegacyGrantProvenanceConflict(
+                    "A legacy grant already has a different provenance mapping or verification digest."
+                )
+            already_present += 1
+
+        db.flush()
     return LegacyGrantProvenanceWriteResult(
         inserted_count=inserted,
         already_present_count=already_present,
