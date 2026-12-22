@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 import hashlib
+import hmac
 import json
 import re
 from typing import Any
@@ -148,6 +149,11 @@ def _validate_digest(value: Any, field: str) -> str:
             f"{field} must be a lowercase 64-character SHA-256 digest."
         )
     return value
+
+
+def hmac_compare_digest(left: str, right: str) -> bool:
+    """Constant-time compare for supplied public schema digests."""
+    return hmac.compare_digest(left.encode("ascii"), right.encode("ascii"))
 
 
 def _validate_revision(value: Any) -> str:
@@ -387,7 +393,8 @@ def _object_inventory_digest(source_object_sizes: Mapping[str, int]) -> str:
 def build_legacy_grant_reconciliation_preflight(
     *,
     source_revision: str,
-    source_schema_sha256: str,
+    source_schema_sha256: str | None = None,
+    source_schema_metadata: Mapping[str, Mapping[str, Any]] | None = None,
     source_rows: Mapping[str, Iterable[Mapping[str, Any]]],
     source_object_sizes: Mapping[str, int],
     current_managed_bytes: int,
@@ -414,7 +421,17 @@ def build_legacy_grant_reconciliation_preflight(
     It does not read, decrypt, copy, write, delete or migrate any object or row.
     """
     revision = _validate_revision(source_revision)
-    schema_digest = _validate_digest(source_schema_sha256, "source_schema_sha256")
+    if source_schema_metadata is not None:
+        calculated_schema_digest = fingerprint_legacy_schema_metadata(source_schema_metadata)
+        if source_schema_sha256 is not None:
+            supplied_schema_digest = _validate_digest(source_schema_sha256, "source_schema_sha256")
+            if not hmac_compare_digest(calculated_schema_digest, supplied_schema_digest):
+                raise LegacyGrantReconciliationPreflightError(
+                    "source_schema_sha256 does not match the supplied canonical schema metadata."
+                )
+        schema_digest = calculated_schema_digest
+    else:
+        schema_digest = _validate_digest(source_schema_sha256, "source_schema_sha256")
     rows = _validated_source_rows(source_rows)
 
     try:
