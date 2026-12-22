@@ -212,6 +212,9 @@ def test_verified_batch_does_not_commit_callers_transaction():
     try:
         with factory() as db:
             _seed_keeper(db, snapshot)
+            # The keeper is pre-existing source state, not part of the caller's
+            # migration transaction. Commit the fixture before testing rollback.
+            db.commit()
             _run(db, snapshot, plan, results, str(uuid.uuid4()))
             db.rollback()
         with factory() as db:
