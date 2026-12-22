@@ -2053,3 +2053,19 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [ ] Production-specific legacy 0005 bridge, keeper selection, data/hash preflight and sanitized restore rehearsal remain open. Production untouched.
 - GitHub artifact/diagnostic upload remains blocked by storage quota; do not treat that upload warning as a test failure or claim an Actions artifact is available.
 - The previous Owner session expired 22 Dec. Do not reuse or expose secrets; do not modify Owner credentials/MFA merely to bypass the live acceptance authentication gate.
+
+
+## 23 December 2026 — restored legacy graph and staging 0025
+
+- [x] Added legacy RecipientGrant migration branch revisions 0003–0005 and merge revision 0006.
+- [x] Made current 0004 and legacy 0005 expiry-column migration mutually idempotent and value-preserving.
+- [x] Added 0025 schema-only compatibility reconciliation (empty legacy grant table + nullable legacy grant_id/FKs/indexes; no row mapping).
+- [x] Added preflight guard to block any populated legacy grant rows/non-null legacy grant references before startup DDL, even after branch merge.
+- [x] PostgreSQL 18: 574 passed; PostgreSQL Alembic chain through 0025 passed.
+- [x] SQLite backend suite and migration chain through 0025 passed.
+- [x] Docker image startup/Alembic/API health smoke passed.
+- [x] Staging Render deploy `dep-dclcd25g1s2s73ahbls0` LIVE on `0d51901fc8d89414131d4e6832b52f7d395ed904`; Neon staging stamp 0025; health HTTP 200.
+- [ ] Android lint/Robolectric/debug build and API 36 security-runtime process-death lane were still running in run #51139798920; record final terminal results.
+- [ ] Full live authenticated Owner real-PDF upload → server page preparation → Recipient activation → signed protected-page read.
+- [ ] Production bridge/data reconciliation/rehearsal; keep production untouched until ambiguous keeper/event/object choices and restore proof are complete.
+- Staging 0025 preflight checks: grant table 0 rows; canonical docs, activations, devices, challenges and used nonces remain 0; legacy grant_id columns nullable; only existing private debug APK remains in uploads.
