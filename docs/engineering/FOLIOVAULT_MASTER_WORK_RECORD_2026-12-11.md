@@ -6829,3 +6829,10 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - GitHub Actions run `51202369854` failed before job steps in both attempts; the job API exposed no steps or logs and no new artifact was produced.
 - Existing GitHub artifact `17461332337` is from source `7dc6eca9595e6e41bf04d8a0776a8ab2c249d881`; comparison to the approved Android source `1e779aae7079f2514656d6c5afd0ed35281110ca` shows Android app changes (`app/build.gradle.kts`, `VaultRepository.kt`, and Android tests). Do not hand that older APK to the user as the current physical-test candidate.
 - The approved-source APK remains present in private Neon staging storage, but the generated presigned GET URLs have repeatedly returned `SignatureDoesNotMatch`. No verified downloadable current APK is available yet.
+
+## 23 December 2026 — exact APK handoff blocker diagnosis
+
+- Four candidate workflow attempts (`51200123749`, `51202369854`, `51202859351`, `51202966248`) failed before job steps. The GitHub jobs API returned null steps and null log URLs; job-log retrieval returned BlobNotFound. This is runner provisioning/startup failure, not a source/Gradle/Android SDK/signing failure observed in logs.
+- Candidate workflow now offers manual dispatch and pins Ubuntu 24.04 (`17277db0`, `77865843`), but latest run `51202966248` still fails before steps.
+- Private staging APK's presigned Neon download remains SignatureDoesNotMatch. Existing older GitHub APK artifact `17461332337` differs in Android source from approved candidate `1e779aae` and is not acceptable for handoff.
+- Current APK handoff is not complete. Do not claim success until a newly built APK is artifact-downloaded and checksum/signature/package metadata are verified.
