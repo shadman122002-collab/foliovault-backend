@@ -141,6 +141,11 @@ def test_manifest_is_deterministic_and_reports_exact_storage_and_row_counts():
     assert first.storage.current_managed_bytes == 3064
     assert first.storage.projected_managed_bytes == 5128
     assert first.storage.remaining_bytes_after_headroom == 3872
+    redacted_repr = repr(first)
+    assert "Contract.pdf" not in redacted_repr
+    assert "For review" not in redacted_repr
+    assert "documents/doc-1.enc" not in redacted_repr
+    assert "$argon2id$redacted-fixture-hash" not in redacted_repr
     assert rows == original  # no input collection or row is mutated
 
 
