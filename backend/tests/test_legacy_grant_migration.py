@@ -477,5 +477,3 @@ def test_shared_object_lifecycle_lock_uses_the_configured_ci_database():
             # The caller controls the outer transaction; the helper must not
             # commit the shared lock or any caller-owned SQL changes.
             db.rollback()
-    finally:
-        configured_engine.dispose()
