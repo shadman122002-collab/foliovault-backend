@@ -1988,3 +1988,32 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Read-only Render log query on `foliovault-staging-api` found **no HTTP 5xx request records** in the available log window (15–22 Dec 2026).
 - App-level error records are historical and confined to the 20 Dec failed rollout/startup period, including the old/new-instance Alembic revision lookup issue. No later app error entries were returned. Current deploy remains LIVE and health probes return HTTP 200.
 - This is service-health evidence only; it does not prove the authenticated real-PDF Owner → Recipient workflow. The small authenticated storage-check upload/read/delete cleanup remains the only live object roundtrip proven so far.
+
+
+## 22 December 2026 — resumed execution: WS4 compensation and APK handoff
+
+**Current checkpoint**
+- Branch head: `5b8fa62f16a7963c0a448fc2ec96fe362559ce4f`; current application/test source: `7463ca55009ff7cd576e7ac983a09b4e4544a0a2` (subsequent commits were workflow/control-only).
+- PR #8 remains Open / Draft / Unmerged; `main` untouched.
+- Main Validation #51128651364 is running on the latest branch head; no pass is claimed yet.
+
+**WS4 work added**
+- [x] Implemented safe, exact-key compensation for newly copied but uncommitted per-grant encrypted objects.
+- [x] Added terminal durable checkpoint state `compensated` and forward-only Alembic revision `0024_legacy_grant_copy_compensation`.
+- [x] Added source-preservation, target-reference refusal, checkpoint audit, idempotency and lost-delete-response tests.
+- [ ] Await exact-head SQLite/PostgreSQL/Android CI for the new code and migration.
+- [ ] Apply migration 0024 to staging only after CI pass; DEC-015 authorizes ordinary staging work.
+- [ ] Complete sanitized batch/restore rehearsal and the live production-history bridge review; production data mapping remains blocked by unresolved keeper choices.
+
+**APK handoff**
+- [x] Run #51126770200 built and signature/package-verified a debug-only APK from source SHA `1e779aae7079f2514656d6c5afd0ed35281110ca`.
+- [x] Exact private staging object read-back verified (58,153,768 bytes; SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`).
+- [ ] Rebuild/handoff from the latest app source after core changes are validated; do not mislabel the existing `1e779aae` artifact as current-head.
+- GitHub Release API rejected creation with HTTP 403. The private file is in Neon staging `uploads/builds/foliovault-debug-1e779aae.apk`; not production-signed.
+- APK workflow is now manual-only and has no automatic storage fallback or embedded presigned URLs.
+
+**Remaining highest-priority acceptance**
+- [ ] Full authenticated staging flow: Owner uploads a real PDF → server prepares pages → Recipient activates → signed protected-page retrieval succeeds.
+- [ ] Verify migration 0024 and current app source on staging after the exact-head CI result.
+- [ ] Keep production migration, release signer custody, physical handset acceptance and independent WS9 assessment separate.
+- DEC-015 is the current execution authority for ordinary project work and staging operations. It does not authorize guessed production mappings or production migration/deployment.
