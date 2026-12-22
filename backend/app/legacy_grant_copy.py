@@ -10,10 +10,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import asyncio
+import base64
+import binascii
 from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
 import json
+import re
 from typing import Any, Callable, Mapping, Protocol
 from uuid import uuid4
 
@@ -129,6 +132,38 @@ def _validate_storage_preflight(preflight: LegacyGrantStoragePreflight) -> None:
         raise LegacyGrantCopyError("Storage preflight remaining-capacity arithmetic is inconsistent.")
 
 
+
+def _validate_checkpoint_key(checkpoint_key: str) -> None:
+    if not isinstance(checkpoint_key, str) or re.fullmatch(r"[0-9a-f]{64}", checkpoint_key) is None:
+        raise LegacyGrantCopyError("Checkpoint key must be a lowercase SHA-256 digest.")
+
+
+def _validate_target_checkpoint_metadata(state: Mapping[str, Any]) -> None:
+    fingerprint = state.get("plan_fingerprint")
+    if not isinstance(fingerprint, str) or re.fullmatch(r"[0-9a-f]{64}", fingerprint) is None:
+        raise LegacyGrantCopyError("Checkpoint plan fingerprint must be a lowercase SHA-256 digest.")
+
+    ciphertext_digest = state.get("target_ciphertext_sha256")
+    if not isinstance(ciphertext_digest, str) or re.fullmatch(r"[0-9a-f]{64}", ciphertext_digest) is None:
+        raise LegacyGrantCopyError("Checkpoint target ciphertext digest must be a lowercase SHA-256 digest.")
+
+    fields = (
+        ("target_wrapped_dek_b64", 48, "wrapped DEK"),
+        ("target_dek_nonce_b64", 12, "DEK nonce"),
+        ("target_pdf_nonce_b64", 12, "PDF nonce"),
+    )
+    for field, expected_length, label in fields:
+        value = state.get(field)
+        if not isinstance(value, str) or not value or value != value.strip() or len(value) > 1024:
+            raise LegacyGrantCopyError(f"Checkpoint {label} metadata is missing or outside its size bound.")
+        try:
+            decoded = base64.b64decode(value, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise LegacyGrantCopyError(f"Checkpoint {label} metadata is not valid Base64.") from exc
+        if len(decoded) != expected_length or base64.b64encode(decoded).decode("ascii") != value:
+            raise LegacyGrantCopyError(f"Checkpoint {label} metadata has an invalid encoded length or form.")
+
+
 class SqlAlchemyLegacyGrantCopyCheckpointStore:
     """PostgreSQL/SQLite durable checkpoint store with token-guarded leases.
 
@@ -147,6 +182,9 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
     def acquire(self, checkpoint_key: str, initial_state: Mapping[str, Any]) -> str | None:
         from app.models import LegacyGrantCopyCheckpoint
 
+        _validate_checkpoint_key(checkpoint_key)
+        if not isinstance(initial_state, Mapping):
+            raise LegacyGrantCopyError("Initial checkpoint state must be a mapping.")
         required = (
             "legacy_document_id", "legacy_grant_id", "target_document_id",
             "source_blob_key", "target_blob_key", "plan_fingerprint",
@@ -243,6 +281,9 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
     def load(self, checkpoint_key: str, lease_token: str) -> Mapping[str, Any] | None:
         from app.models import LegacyGrantCopyCheckpoint
 
+        _validate_checkpoint_key(checkpoint_key)
+        if not isinstance(lease_token, str) or not lease_token:
+            raise LegacyGrantCopyError("A checkpoint lease token is required.")
         session = self._session_factory()
         try:
             row = session.get(LegacyGrantCopyCheckpoint, checkpoint_key)
@@ -275,6 +316,11 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
     ) -> None:
         from app.models import LegacyGrantCopyCheckpoint
 
+        _validate_checkpoint_key(checkpoint_key)
+        if not isinstance(lease_token, str) or not lease_token:
+            raise LegacyGrantCopyError("A checkpoint lease token is required.")
+        if not isinstance(state, Mapping):
+            raise LegacyGrantCopyError("Checkpoint state must be a mapping.")
         status_value = state.get("status")
         allowed_previous = {
             "pending_upload": ("planned", "pending_upload"),
@@ -282,6 +328,7 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
         }
         if status_value not in allowed_previous:
             raise LegacyGrantCopyError("Invalid legacy object-copy checkpoint state transition.")
+        _validate_target_checkpoint_metadata(state)
         now = datetime.now(timezone.utc)
         values = {
             "status": status_value,
@@ -322,6 +369,9 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
     def renew(self, checkpoint_key: str, lease_token: str) -> bool:
         from app.models import LegacyGrantCopyCheckpoint
 
+        _validate_checkpoint_key(checkpoint_key)
+        if not isinstance(lease_token, str) or not lease_token:
+            raise LegacyGrantCopyError("A checkpoint lease token is required.")
         now = datetime.now(timezone.utc)
         session = self._session_factory()
         try:
@@ -348,6 +398,9 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
     def release(self, checkpoint_key: str, lease_token: str) -> None:
         from app.models import LegacyGrantCopyCheckpoint
 
+        _validate_checkpoint_key(checkpoint_key)
+        if not isinstance(lease_token, str) or not lease_token:
+            raise LegacyGrantCopyError("A checkpoint lease token is required.")
         now = datetime.now(timezone.utc)
         session = self._session_factory()
         try:

@@ -1,3 +1,4 @@
+import base64
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -15,6 +16,15 @@ def _store(tmp_path, lease_seconds=600):
     LegacyGrantCopyCheckpoint.__table__.create(engine)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     return engine, factory, SqlAlchemyLegacyGrantCopyCheckpointStore(factory, lease_seconds)
+
+
+def _valid_target_metadata(digest="c" * 64):
+    return {
+        "target_ciphertext_sha256": digest,
+        "target_wrapped_dek_b64": base64.b64encode(b"w" * 48).decode("ascii"),
+        "target_dek_nonce_b64": base64.b64encode(b"d" * 12).decode("ascii"),
+        "target_pdf_nonce_b64": base64.b64encode(b"p" * 12).decode("ascii"),
+    }
 
 
 def _initial_state():
@@ -42,10 +52,7 @@ def test_database_checkpoint_survives_store_recreation_and_completes(tmp_path):
     pending = {
         **state,
         "status": "pending_upload",
-        "target_ciphertext_sha256": "c" * 64,
-        "target_wrapped_dek_b64": "wrapped-dek",
-        "target_dek_nonce_b64": "dek-nonce",
-        "target_pdf_nonce_b64": "pdf-nonce",
+        **_valid_target_metadata(),
     }
     first_store.save("b" * 64, pending, token)
     first_store.release("b" * 64, token)
@@ -111,7 +118,7 @@ def test_database_checkpoint_rejects_invalid_state_transitions_and_foreign_token
         store.save("b" * 64, {
             **_initial_state(),
             "status": "complete",
-            "target_ciphertext_sha256": "c" * 64,
+            **_valid_target_metadata(),
         }, token)
 
     # A token that was never issued cannot change or release checkpoint state.
@@ -204,10 +211,7 @@ def test_checkpoint_store_runs_against_the_configured_ci_database():
         pending = {
             **loaded,
             "status": "pending_upload",
-            "target_ciphertext_sha256": "d" * 64,
-            "target_wrapped_dek_b64": "wrapped-target-dek",
-            "target_dek_nonce_b64": "target-dek-nonce",
-            "target_pdf_nonce_b64": "target-pdf-nonce",
+            **_valid_target_metadata("d" * 64),
         }
         store.save(checkpoint_key, pending, token)
         store.release(checkpoint_key, token)
@@ -229,3 +233,49 @@ def test_checkpoint_store_runs_against_the_configured_ci_database():
                 )
             )
             session.commit()
+
+
+@pytest.mark.parametrize(
+    ("field", "replacement", "message"),
+    [
+        ("target_ciphertext_sha256", "not-a-digest", "ciphertext digest"),
+        ("target_wrapped_dek_b64", "not-base64!", "Base64"),
+        ("target_wrapped_dek_b64", base64.b64encode(b"short").decode("ascii"), "encoded length"),
+        ("target_dek_nonce_b64", base64.b64encode(b"short").decode("ascii"), "encoded length"),
+        ("target_pdf_nonce_b64", " " + base64.b64encode(b"p" * 12).decode("ascii"), "size bound"),
+    ],
+)
+def test_checkpoint_save_rejects_malformed_target_metadata_before_state_transition(
+    tmp_path, field, replacement, message
+):
+    from app.legacy_grant_copy import LegacyGrantCopyError
+
+    engine, factory, store = _store(tmp_path)
+    token = store.acquire("b" * 64, _initial_state())
+    assert token
+    malformed = {
+        **_initial_state(),
+        **_valid_target_metadata(),
+        "status": "pending_upload",
+        field: replacement,
+    }
+
+    with pytest.raises(LegacyGrantCopyError, match=message):
+        store.save("b" * 64, malformed, token)
+
+    session = factory()
+    row = session.get(LegacyGrantCopyCheckpoint, "b" * 64)
+    assert row.status == "planned"
+    assert row.target_ciphertext_sha256 is None
+    session.close()
+    store.release("b" * 64, token)
+    engine.dispose()
+
+
+def test_checkpoint_store_rejects_non_sha256_checkpoint_keys(tmp_path):
+    from app.legacy_grant_copy import LegacyGrantCopyError
+
+    engine, _factory, store = _store(tmp_path)
+    with pytest.raises(LegacyGrantCopyError, match="lowercase SHA-256"):
+        store.acquire("not-a-digest", _initial_state())
+    engine.dispose()
