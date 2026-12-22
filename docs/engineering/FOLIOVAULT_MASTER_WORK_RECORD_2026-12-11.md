@@ -6711,3 +6711,22 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - Latest Main Validation run: #51132331804, queued against exact head `dc03a7c5cf8810db530447aee7f369560c451b92`. All earlier runs were superseded/cancelled by source/test follow-up commits; they are not final evidence for this exact head.
 - The current implementation uses a common storage quota row lock for object compensation and SQL remapping. The SQL batch additionally rejects missing, mismatched or terminal `compensated` clone checkpoints before writing Document/provenance rows.
 - No code further changes should be made until run #51132331804 reaches a terminal result, unless a real defect is discovered.
+
+
+## 23 December 2026 — exact-head WS4 validation and staging 0024 deployment
+
+- Current branch / PR head: `b48764cc8e8e068567eb0fdd0d3f55edba357c80`; PR #8 remains Open / Draft / Unmerged. `main` and production remain untouched.
+- Main Validation #811 / run `51132661558` completed SUCCESS on this exact head:
+  - PostgreSQL 18 backend: 564 passed.
+  - SQLite backend: 555 passed / 9 skipped.
+  - PostgreSQL and SQLite Alembic migration validation both reached `0024_legacy_grant_copy_compensation`.
+  - Production Docker image built and booted; startup Alembic and API health smoke passed (HTTP 200).
+  - Android lint, Robolectric/unit tests, Android-test Kotlin compilation and Debug APK assembly passed.
+  - Focused Android security-runtime process-death job completed SUCCESS on Android API 36.
+  - Full UI acceptance/instrumentation remains skipped by design while UI/design is suspended. Artifact upload for diagnostics/APKs was blocked by GitHub Actions storage quota; this does not change the successful test/build results.
+- The exact-head CI confirms the new WS4 shared object-lifecycle lock, durable completed-checkpoint validation, compensation terminal-state refusal, lost-delete-response recovery, source-preservation and provenance rollback tests.
+- Render staging service `foliovault-staging-api` was deployed from exact branch head `b48764cc` using deployment `dep-dclc2c3ncjis73fl97l0`; deployment status LIVE/SUCCEEDED.
+- Staging Neon branch `br-quiet-wave-bdrn6bir` migrated from `0023_legacy_grant_provenance_archive` to `0024_legacy_grant_copy_compensation`. Constraint preflight matched the expected old state; checkpoint rows were zero before migration. Application startup completed and Render health-check requests returned HTTP 200 after deployment.
+- Private staging object `uploads/builds/foliovault-debug-1e779aae.apk` remains the verified debug-only APK built from app-source SHA `1e779aae7079f2514656d6c5afd0ed35281110ca`; size 58,153,768 bytes; SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`. App source has not changed since that build; backend/server code has. The APK is ephemeral-debug-signed, not production-signed. Do not claim it is a release APK.
+- Highest-priority remaining live acceptance is still real authenticated Owner PDF upload → server-side page preparation → Recipient activation → signed protected-page retrieval. The prior authenticated storage-check roundtrip is not equivalent. The prior Owner session expired on 22 December 2026; do not reuse it or expose/read credential material. Do not alter the Owner's password/MFA state as a shortcut. Use a fresh authorized Owner session through the normal authentication flow when available.
+- Production remains on the distinct legacy `0005_device_access_expiry` lineage. Production keeper choices and orphan objects remain unresolved; no production migration/deployment/data mutation was run.
