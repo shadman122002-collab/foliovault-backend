@@ -138,3 +138,14 @@ def test_compensation_migration_downgrade_is_forward_only():
         assert sa.inspect(engine).has_table("legacy_grant_copy_checkpoints")
     finally:
         engine.dispose()
+
+
+def test_status_constraint_allowlist_parser_accepts_sqlite_and_postgresql_renderings():
+    expected = {"planned", "pending_upload", "complete"}
+    sqlite_expression = "status IN ('planned', 'pending_upload', 'complete')"
+    postgresql_expression = (
+        "((status)::text = ANY (ARRAY[('planned'::character varying)::text, "
+        "('pending_upload'::character varying)::text, ('complete'::character varying)::text]))"
+    )
+    assert MIGRATION_0024._status_values(sqlite_expression) == expected
+    assert MIGRATION_0024._status_values(postgresql_expression) == expected
