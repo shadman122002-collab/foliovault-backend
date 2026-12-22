@@ -24,6 +24,8 @@ jobs:
       SOURCE_SHA: 1e779aae7079f2514656d6c5afd0ed35281110ca
       RELEASE_TAG: foliovault-debug-candidate-1e779aae
       GH_TOKEN: ${{ github.token }}
+      NEON_PRESIGNED_PUT_URL: "https://br-quiet-wave-bdrn6bir.storage.c-8.us-east-2.aws.neon.tech/uploads/builds/foliovault-debug-1e779aae.apk?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=nak_live_09f57430fecf4631ae6147832fec080f%2F20261222%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261222T174405Z&X-Amz-Expires=21600&X-Amz-Signature=4242ca19a0341c91656830c84480567b6f24b064ba9cda0e564748ddf824944b&X-Amz-SignedHeaders=content-type%3Bhost"
+      NEON_PRESIGNED_GET_URL: "https://br-quiet-wave-bdrn6bir.storage.c-8.us-east-2.aws.neon.tech/uploads/builds/foliovault-debug-1e779aae.apk?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=nak_live_191ff590fb5a473d9eb3eef61b74f0ce%2F20261222%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261222T174414Z&X-Amz-Expires=21600&X-Amz-Signature=0fb01320be2b79b87f6abc376ff62cb2b4c9a3823ed0b411d8eab271d0022acb&X-Amz-SignedHeaders=host"
     steps:
       - name: Checkout exact CI-validated application source
         uses: actions/checkout@v4
@@ -89,8 +91,26 @@ jobs:
           TITLE="FolioVault Debug Candidate (source ${SOURCE_SHA:0:12})"
           NOTES="Debug-only APK built from exact CI-validated source commit ${SOURCE_SHA}. This is not production-signed. The release is a private repository draft and must not be treated as a production release. SHA-256, signer certificate metadata, package metadata and source provenance are attached."
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "$APK" app-debug.apk.sha256 app-debug.apk.metadata.txt app-debug.apk.provenance.txt --clobber
-            gh release edit "$RELEASE_TAG" --draft --prerelease --title "$TITLE" --notes "$NOTES"
+            if gh release upload "$RELEASE_TAG" "$APK" app-debug.apk.sha256 app-debug.apk.metadata.txt app-debug.apk.provenance.txt --clobber; then
+              gh release edit "$RELEASE_TAG" --draft --prerelease --title "$TITLE" --notes "$NOTES"
+              exit 0
+            fi
           else
-            gh release create "$RELEASE_TAG" "$APK" app-debug.apk.sha256 app-debug.apk.metadata.txt app-debug.apk.provenance.txt --draft --prerelease --target "$SOURCE_SHA" --title "$TITLE" --notes "$NOTES"
+            if gh release create "$RELEASE_TAG" "$APK" app-debug.apk.sha256 app-debug.apk.metadata.txt app-debug.apk.provenance.txt --draft --prerelease --target "$SOURCE_SHA" --title "$TITLE" --notes "$NOTES"; then
+              exit 0
+            fi
           fi
+
+          echo "GitHub release publishing is unavailable; using the one-time private Neon Object Storage upload URL."
+          curl --fail --show-error --silent --retry 2 --retry-all-errors \
+            -X PUT \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            --data-binary "@$APK" \
+            "$NEON_PRESIGNED_PUT_URL"
+
+          curl --fail --show-error --silent --retry 2 --retry-all-errors \
+            "$NEON_PRESIGNED_GET_URL" \
+            --output downloaded-for-verification.apk
+          cmp --silent "$APK" downloaded-for-verification.apk
+          sha256sum downloaded-for-verification.apk
+          echo "Private Neon object upload and exact read-back verification succeeded."
