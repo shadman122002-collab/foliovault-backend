@@ -1,5 +1,6 @@
 name: FolioVault debug APK artifact handoff (quota-safe)
 # Re-triggered to publish a fresh artifact for the already validated Android source.
+# Pin the stable 24.04 hosted image to avoid latest-image provisioning drift.
 
 on:
   workflow_dispatch:
