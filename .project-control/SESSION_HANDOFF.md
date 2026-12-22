@@ -2234,3 +2234,15 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 3. The live authenticated Owner upload → server-side PDF preparation → Recipient protected-page read roundtrip remains unverified. This is a physical acceptance item after a current-head APK is available.
 4. Production 0005 bridge/rehearsal, release signing/identity and independent assessment remain separate owner-controlled gates.
 5. UI/design and AI assistant remain deferred/off.
+
+
+## 22 December 2026 — current continuation handoff
+
+- User explicitly granted full execution authority for remaining FolioVault work; see DEC-015. Do not ask for repetitive approval for ordinary project operations. Preserve no paid spend/personal server, UI/design OFF, AI PDF Assistant OFF. Production data mapping, release identity/signing and physical/security acceptance still require evidence and must not be guessed.
+- Canonical repo: `shadman122009/foliovault-backend`; branch `work/folio-ui-source-completion-20261209`; PR #8 Open / Draft / Unmerged. `main` is untouched.
+- Application/test source SHA: `1e779aae7079f2514656d6c5afd0ed35281110ca`. Exact-source Main Validation #798 and dedicated Key Attestation/Global Device Ban process-death workflows passed.
+- Staging: Render `foliovault-staging-api` live on `1e779aae`, health HTTP 200; Neon `br-quiet-wave-bdrn6bir` at migration 0023. Owner MFA/login and the small authenticated storage-check round-trip (upload/read/delete cleanup) were already verified on 21 Dec. This is not the full PDF/Recipient flow. Staging bucket is private and empty after cleanup. Do not use the separate staging-test API; it remains unaccepted.
+- APK: Actions artifact quota blocks direct artifact publication. A private draft GitHub release handoff workflow now builds the exact validated source and bypasses artifact storage. Latest run `51118638342` is in progress; verify terminal success, release asset, SHA-256 checksum and tag before offering any APK. Earlier attempts failed only because sdkmanager PATH was scoped to a later step; the workflow now separates SDK path setup and installation.
+- Highest-priority remaining core gate: prove Owner PDF upload → server-side preparation → Recipient activation and signed protected-page retrieval against staging. Current source tests cover Android request serialization/proof and backend logic, but do not substitute for this live flow.
+- WS4: process-exit/restart and PostgreSQL parallel lease tests passed at #798; whole-batch object compensation/restore, production legacy 0005 bridge and sanitized rehearsal remain open.
+- Keep production untouched until the production-specific bridge, exact schema/data/hash preflight and data-preservation rehearsal are safe. WS6 production app identity/signing, WS7 physical handset acceptance and WS9 independent assessment remain separate gates.
