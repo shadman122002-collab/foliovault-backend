@@ -2381,3 +2381,10 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - GitHub Actions run `51202369854` failed before job steps in both attempts; the job API exposed no steps or logs and no new artifact was produced.
 - Existing GitHub artifact `17461332337` is from source `7dc6eca9595e6e41bf04d8a0776a8ab2c249d881`; comparison to the approved Android source `1e779aae7079f2514656d6c5afd0ed35281110ca` shows Android app changes (`app/build.gradle.kts`, `VaultRepository.kt`, and Android tests). Do not hand that older APK to the user as the current physical-test candidate.
 - The approved-source APK remains present in private Neon staging storage, but the generated presigned GET URLs have repeatedly returned `SignatureDoesNotMatch`. No verified downloadable current APK is available yet.
+
+## 23 December 2026 — APK delivery diagnosis update
+
+- Inspected runs `51200123749`, `51202369854`, `51202859351`, `51202966248`. All candidate build jobs ended before steps: GitHub job API had `steps=null` and `logs_url=null`; job-log retrieval returned `BlobNotFound`. Therefore the failure is runner provisioning/startup, not an observed Gradle/SDK/signing error.
+- Workflow now includes `workflow_dispatch` and uses `ubuntu-24.04` (commits `17277db0`, `77865843`). Run `51202966248` still failed before steps, so runner-image pinning did not resolve it.
+- Neon staging APK download remains blocked by SignatureDoesNotMatch; no verified download URL has been obtained. Old artifact `17461332337` is stale relative to approved Android source and must not be handed off.
+- Do not state APK created/delivered. Next action: restore a working GitHub runner or use another verifiable build/transfer route; keep production/main untouched.
