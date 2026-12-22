@@ -2281,3 +2281,16 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Hold source unchanged until #51132331804 finishes, then inspect all four lanes and logs.
 - If exact-head CI passes: deploy current branch to staging under DEC-015, let startup apply 0024, verify deployment health and Neon revision 0024, then proceed to authenticated live PDF acceptance.
 - Staging Owner password/MFA values are not accessible through the read-only environment-name audit and must not be read or bypassed; real Owner upload acceptance still needs a properly authenticated staging Owner session.
+
+
+## 23 December 2026 — latest verified resume point
+
+- Canonical repo/branch: `shadman122009/foliovault-backend` / `work/folio-ui-source-completion-20261209`.
+- Current PR #8 head: `b48764cc8e8e068567eb0fdd0d3f55edba357c80`; PR remains Open/Draft/Unmerged; `main` and production untouched.
+- Exact-head Main Validation #811 / run `51132661558`: SUCCESS. PostgreSQL 18 564 passed; SQLite 555 passed / 9 skipped; both migration chains through 0024; Docker startup/Alembic/API health pass; Android lint/Robolectric/Android-test compile/Debug APK assembly pass; focused Android API 36 security-runtime process-death job pass. Full UI acceptance/instrumentation remains deferred/off. Actions artifact upload still fails due quota; no current Actions artifact available.
+- WS4 object compensation and SQL remapping now share the durable storage-quota lifecycle row lock. SQL materialization validates each cloned grant's exact complete checkpoint and immutable ciphertext/envelope metadata. A compensated allocation cannot be materialized. Compensation only removes newly created, uncommitted clones after source and target verification; source objects remain untouched.
+- Staging Render `foliovault-staging-api` deployment `dep-dclc2c3ncjis73fl97l0` is LIVE on `b48764cc`; Neon staging `br-quiet-wave-bdrn6bir` is at `0024_legacy_grant_copy_compensation`. Application startup completed; health GET returned HTTP 200.
+- Private staging APK exists at `uploads/builds/foliovault-debug-1e779aae.apk`, from app-source SHA `1e779aae`, size 58,153,768 bytes, SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`. It is debug-only/ephemeral-signed, not production-signed. Android app source is unchanged since its build, but backend source changed. Do not pass it off as a release APK.
+- Next critical gate: full authenticated staging Owner real-PDF upload → server page preparation → Recipient activation → signed protected-page retrieval. The small storage-check route and API health are not substitutes. The prior Owner session expired on 22 Dec; do not reuse it, retrieve secrets, or change Owner password/MFA as a shortcut. Use a fresh normal Owner session when available.
+- Production is still on the distinct legacy `0005_device_access_expiry` lineage. Production keeper choices, 9 unclassified object keys and ambiguous historical AccessEvents remain unresolved. Do not infer mappings or run production migration/deployment.
+- DEC-015 continues to authorize ordinary work and staging deployments/migrations/test-storage operations. Preserve no paid spend, no personal 24/7 server, UI/design OFF, AI PDF Assistant OFF.
