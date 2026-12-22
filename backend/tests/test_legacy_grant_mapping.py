@@ -1371,7 +1371,11 @@ def test_legacy_copy_quota_wrapper_refuses_caller_owned_transaction(tmp_path):
 def test_quota_batch_retry_resumes_after_later_clone_failure(tmp_path):
     from dataclasses import replace
 
-    from app.legacy_grant_copy import copy_legacy_grant_objects_with_quota, _checkpoint_key
+    from app.legacy_grant_copy import (
+        LegacyGrantCopyError,
+        copy_legacy_grant_objects_with_quota,
+        _checkpoint_key,
+    )
     from app.models import StorageQuotaLock
 
     allocation, source, store, checkpoints, _run = _copy_executor_fixture()
@@ -1424,7 +1428,10 @@ def test_quota_batch_retry_resumes_after_later_clone_failure(tmp_path):
 
     try:
         with factory() as db:
-            with pytest.raises(RuntimeError, match="later-clone verification failure"):
+            with pytest.raises(
+                LegacyGrantCopyError,
+                match="Source PDF page-count verification failed",
+            ) as failure:
                 copy_legacy_grant_objects_with_quota(
                     db=db, plan=plan, preflight=preflight,
                     source_store=store, target_store=store, checkpoints=checkpoints,
@@ -1432,6 +1439,8 @@ def test_quota_batch_retry_resumes_after_later_clone_failure(tmp_path):
                     page_count_verifier=fail_once_on_second_clone_source,
                     max_managed_bytes=20_000,
                 )
+            assert isinstance(failure.value.__cause__, RuntimeError)
+            assert "simulated later-clone verification failure" in str(failure.value.__cause__)
 
         bob_state = checkpoints.states[_checkpoint_key(bob)]
         charlie_state = checkpoints.states[_checkpoint_key(charlie)]
