@@ -15,6 +15,7 @@ on:
       - "app/src/main/java/com/example/security/KeySecurityLevel.kt"
       - "app/src/androidTest/java/com/example/FolioVaultCryptographyInstrumentedTest.kt"
       - ".github/workflows/android-attestation-instrumented-validation.yml"
+      - ".github/workflows/main-validation.yml"
 
 permissions:
   contents: read
