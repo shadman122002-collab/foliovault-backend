@@ -59,6 +59,42 @@ def _snapshot():
         "access_events": [],
         "vault_notifications": [],
         "security_audit_events": [],
+        # Preserved-only rows are hashed for exact pre/post comparison, never
+        # added to the grant mapping plan or emitted in the report.
+        "owner_credentials": [{
+            "id": "owner-1",
+            "version": 1,
+            "password_hash": "$argon2id$redacted-fixture-hash",
+            "mfa_secret_encrypted": "encrypted-fixture-secret",
+            "mfa_enabled": True,
+        }],
+        "owner_sessions": [{
+            "id": "owner-session-1",
+            "credential_id": "owner-1",
+            "token_hash": "e" * 64,
+            "is_revoked": False,
+            "expires_at": "2026-01-02T00:00:00Z",
+        }],
+        "owner_mfa_recovery_codes": [{
+            "id": "owner-recovery-1",
+            "owner_credential_id": "owner-1",
+            "code_hash": "f" * 64,
+            "used_at": None,
+        }],
+        "device_attestation_challenges": [{
+            "id": "attestation-challenge-1",
+            "activation_code_id": "activation-1",
+            "challenge_hash": "a" * 64,
+            "is_consumed": False,
+            "expires_at": "2026-01-02T00:00:00Z",
+        }],
+        "global_device_bans": [{
+            "id": "global-ban-1",
+            "key_fingerprint": "b" * 64,
+            "reason": "fixture",
+            "banned_at": "2026-01-01T00:00:00Z",
+            "unbanned_at": None,
+        }],
     }
 
 
@@ -201,3 +237,36 @@ def test_manifest_object_inventory_hash_changes_when_an_unreferenced_object_is_p
     assert extended.manifest_sha256 != base.manifest_sha256
     assert extended.storage.source_object_count == 1
     assert extended.storage.current_managed_bytes == 3576
+
+
+def test_preserved_owner_and_device_security_rows_are_hashed_but_never_returned_raw():
+    rows = _snapshot()
+    base = _build(rows)
+    changed = deepcopy(rows)
+    changed["owner_credentials"][0]["password_hash"] = "$argon2id$changed-fixture-hash"
+    changed["owner_sessions"][0]["token_hash"] = "9" * 64
+    changed["owner_mfa_recovery_codes"][0]["code_hash"] = "8" * 64
+    changed["device_attestation_challenges"][0]["challenge_hash"] = "7" * 64
+    changed["global_device_bans"][0]["reason"] = "changed fixture reason"
+
+    after = _build(changed)
+    assert base.source_snapshot_sha256 != after.source_snapshot_sha256
+    assert base.mapping_plan_sha256 == after.mapping_plan_sha256
+    assert base.object_inventory_sha256 == after.object_inventory_sha256
+    assert dict(base.preserved_table_row_counts) == {
+        "owner_credentials": 1,
+        "owner_sessions": 1,
+        "owner_mfa_recovery_codes": 1,
+        "device_attestation_challenges": 1,
+        "global_device_bans": 1,
+    }
+    report = repr(base)
+    for secretish_fixture in (
+        "$argon2id$redacted-fixture-hash",
+        "encrypted-fixture-secret",
+        "e" * 64,
+        "f" * 64,
+        "a" * 64,
+        "b" * 64,
+    ):
+        assert secretish_fixture not in report
