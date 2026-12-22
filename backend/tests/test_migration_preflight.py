@@ -126,7 +126,7 @@ def test_lineage_preflight_still_rejects_a_revision_unknown_to_all_branches():
 
 def test_legacy_recipient_grant_and_current_preparation_revisions_merge_to_one_head():
     script_directory = _script_directory()
-    assert script_directory.get_heads() == ["0024_legacy_grant_copy_compensation"]
+    assert script_directory.get_heads() == ["0025_legacy_lineage_schema_reconciliation"]
 
     merge = script_directory.get_revision("0006_merge_legacy_and_preparation_lineages")
     assert merge is not None
@@ -142,3 +142,59 @@ def test_legacy_recipient_grant_and_current_preparation_revisions_merge_to_one_h
         "0005_document_preparation",
     ):
         assert script_directory.get_revision(revision) is not None
+
+
+def test_lineage_preflight_rejects_legacy_grant_rows_even_after_graph_merge():
+    engine = create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            _create_version_table(connection, ["0015_capture_policy_state"])
+            connection.exec_driver_sql(
+                "CREATE TABLE recipient_grants (id VARCHAR(36) PRIMARY KEY)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE activation_codes (id VARCHAR(36) PRIMARY KEY, grant_id VARCHAR(36))"
+            )
+            connection.exec_driver_sql("INSERT INTO recipient_grants(id) VALUES ('legacy-grant')")
+            connection.exec_driver_sql(
+                "INSERT INTO activation_codes(id, grant_id) VALUES ('activation-1', 'legacy-grant')"
+            )
+        with engine.connect() as connection:
+            with pytest.raises(
+                UnsupportedDatabaseLineage,
+                match="contains data from the restored legacy RecipientGrant migration lineage.*recipient_grants=1",
+            ):
+                verify_supported_database_lineage(connection, _script_directory())
+            assert connection.execute(
+                text("SELECT version_num FROM alembic_version")
+            ).scalar_one() == "0015_capture_policy_state"
+            assert connection.execute(
+                text("SELECT grant_id FROM activation_codes WHERE id='activation-1'")
+            ).scalar_one() == "legacy-grant"
+    finally:
+        engine.dispose()
+
+
+def test_lineage_preflight_allows_canonical_documents_with_empty_legacy_compatibility_schema():
+    engine = create_engine("sqlite:///:memory:")
+    try:
+        with engine.begin() as connection:
+            _create_version_table(connection, ["0025_legacy_lineage_schema_reconciliation"])
+            connection.exec_driver_sql(
+                "CREATE TABLE documents (id VARCHAR(36) PRIMARY KEY)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE recipient_grants (id VARCHAR(36) PRIMARY KEY)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE activation_codes (id VARCHAR(36) PRIMARY KEY, grant_id VARCHAR(36) NULL)"
+            )
+            connection.exec_driver_sql("INSERT INTO documents(id) VALUES ('current-doc')")
+        with engine.connect() as connection:
+            assert verify_supported_database_lineage(connection, _script_directory()) == (
+                "0025_legacy_lineage_schema_reconciliation",
+            )
+            assert connection.execute(text("SELECT COUNT(*) FROM documents")).scalar_one() == 1
+            assert connection.execute(text("SELECT COUNT(*) FROM recipient_grants")).scalar_one() == 0
+    finally:
+        engine.dispose()
