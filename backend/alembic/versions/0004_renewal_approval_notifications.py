@@ -3,6 +3,7 @@
 Revision ID: 0004_renewal_approval_notifications
 Revises: 0003a_version_width
 """
+from datetime import datetime, timedelta, timezone
 from typing import Sequence, Union
 
 from alembic import op
@@ -14,8 +15,43 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
+def _ensure_access_expiry_column() -> None:
+    """Add/backfill the 24-hour expiry across both historical migration paths."""
+    inspector = sa.inspect(op.get_bind())
+    columns = {item["name"]: item for item in inspector.get_columns("device_bindings")}
+    if "access_expires_at" not in columns:
+        op.add_column(
+            "device_bindings",
+            sa.Column("access_expires_at", sa.DateTime(timezone=True), nullable=True),
+        )
+        columns = {
+            item["name"]: item
+            for item in sa.inspect(op.get_bind()).get_columns("device_bindings")
+        }
+
+    expiry_column = columns["access_expires_at"]
+    if expiry_column["nullable"]:
+        bind = op.get_bind()
+        bind.execute(
+            sa.text(
+                "UPDATE device_bindings SET access_expires_at = :expiry "
+                "WHERE access_expires_at IS NULL"
+            ),
+            {"expiry": datetime.now(timezone.utc) + timedelta(hours=24)},
+        )
+        with op.batch_alter_table("device_bindings") as batch:
+            batch.alter_column(
+                "access_expires_at",
+                existing_type=expiry_column["type"],
+                existing_nullable=True,
+                nullable=False,
+            )
+
+
 def upgrade() -> None:
-    op.add_column("device_bindings", sa.Column("access_expires_at", sa.DateTime(timezone=True), nullable=True))
+    # Production's old 0005_device_access_expiry branch already created and
+    # backfilled this column. Never add it a second time or overwrite values.
+    _ensure_access_expiry_column()
     op.create_table(
         "renewal_requests",
         sa.Column("id", sa.String(length=36), primary_key=True),
