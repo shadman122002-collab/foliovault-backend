@@ -6657,3 +6657,36 @@ Remaining core acceptance: live authenticated Owner PDF upload, server-side prep
 ## 22 December 2026 — staging log health audit
 
 Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5xx request records in the available 15–22 December window. App-level error entries were confined to the historical 20 December failed rollout/startup period, including the prior Alembic revision lookup errors. No later app-error entries were returned. Current staging deploy remains LIVE with HTTP 200 health probes. This confirms current service health only; it does not substitute for the full authenticated Owner PDF upload → server page preparation → Recipient protected-page read. The 21 December authenticated storage-check upload/read/delete cleanup is still the only live object roundtrip accepted.
+
+
+## 22 December 2026 — WS4 compensation, latest validation and private APK handoff
+
+### Source and validation checkpoint
+- Canonical repository: `shadman122009/foliovault-backend`; working branch: `work/folio-ui-source-completion-20261209`.
+- PR #8 remains Open / Draft / Unmerged. `main` and production remain unchanged.
+- Current branch head at this record: `5b8fa62f16a7963c0a448fc2ec96fe362559ce4f`. The latest application/test-source commit is `7463ca55009ff7cd576e7ac983a09b4e4544a0a2`; subsequent commits were workflow/control-only.
+- Main Validation run #51128651364 is running against branch head `5b8fa62f16a7963c0a448fc2ec96fe362559ce4f`. It has not yet reached a terminal result. Do not mark the new WS4 work verified until SQLite, PostgreSQL 18, Alembic, Docker and Android lanes have terminal evidence.
+- The prior run exposed three SQLite test failures (two missing test imports and one malformed constraint-drift fixture) and a PostgreSQL migration-check failure caused by an incorrectly escaped word-boundary regex. Test imports, Alembic batch fixture setup and the dialect-compatible status-constraint parser were corrected in commits `d42770085e1edfc8e2480d6fe93a4aaa1c5164ec`, `9b3069ed4451b35fa4d86fcd492d781e2f377d7e` and `7463ca55009ff7cd576e7ac983a09b4e4544a0a2`. The current run is the validation evidence for these corrections.
+
+### WS4 — checkpointed object compensation
+- Added `LegacyGrantCompensationResult` and `compensate_uncommitted_legacy_grant_objects` in `backend/app/legacy_grant_copy.py`.
+- Compensation accepts only a complete typed copy-result set matching the exact mapping plan and preflight. It only considers clones newly copied by that invocation; previously existing/resumed objects are skipped.
+- Before deleting a clone, it verifies the source object still authenticates and matches its plaintext hash/page count, confirms no target `Document` or `LegacyGrantProvenance` row references the target, obtains the exact durable checkpoint lease, checks the target ciphertext digest, decrypts/verifies the target under its target-document identity, and confirms absence after exact-key deletion.
+- Source objects are never deleted. Successfully compensated checkpoints retain digest/envelope provenance and move to terminal state `compensated`; that target identity cannot be reused for an automatic re-upload. A lost DELETE response is retryable. Storage inventory is invalidated after compensation so quota is reconciled against actual object inventory.
+- Added forward-only Alembic revision `0024_legacy_grant_copy_compensation` to allow the terminal checkpoint state. Its check-constraint parser accepts SQLite/PostgreSQL renderings and refuses unrecognized constraint drift.
+- Added tests covering target-reference refusal, source preservation, compensation audit state, idempotency and lost-delete-response recovery, plus migration preservation/idempotency and dialect expression parsing.
+- Status: implementation committed; exact-head CI is pending under run #51128651364. No staging migration to 0024 has yet been applied.
+
+### Private debug APK handoff artifact
+- Workflow run #51126770200 completed SUCCESS. It checked out the previously CI-validated app source SHA `1e779aae7079f2514656d6c5afd0ed35281110ca`, assembled a debug APK, verified its Android signature, and checked the expected package identifier `com.aistudio.foliovault.x7m4k9`.
+- APK: `builds/foliovault-debug-1e779aae.apk` in the private Neon staging `uploads` bucket; size 58,153,768 bytes; SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`.
+- The CI job uploaded the APK and downloaded it again; byte-for-byte `cmp` succeeded and the downloaded SHA-256 matched. The APK uses an ephemeral CI debug signer and is **not production/release-signed**. It is a debug handoff artifact from source SHA `1e779aae`, not evidence of the later WS4 server changes or the full live PDF/Recipient workflow.
+- GitHub draft-release publishing returned HTTP 403 (`Resource not accessible by integration`), so no GitHub release was created. The private staging object path above contains the verified file.
+- DEC-015 grants full execution authority for ordinary FolioVault operations, including staging actions and staging test-storage operations needed for acceptance. The staging APK object upload is recorded as a private handoff artifact under that authority; it does not constitute the real PDF upload/Recipient acceptance test.
+- The APK workflow was subsequently changed to manual-only (`workflow_dispatch`), the presigned URLs were removed, and the automatic Neon storage fallback was removed. Do not repeat the storage upload automatically.
+
+### Migration and live acceptance boundaries
+- Staging Neon remains at `0023_legacy_grant_provenance_archive`; migration `0024` has not been applied, and the current staging API has not yet been updated to the new compensation source. DEC-015 authorizes the required staging deployment/migration after exact-head validation and a preflight.
+- The core live acceptance flow remains unverified: authenticated Owner PDF upload → server-side preparation/rendering → Recipient activation → signed protected-page retrieval. API health, MockWebServer tests and the earlier small storage-check upload/read/delete do not substitute for this end-to-end flow.
+- Production remains on the legacy `0005_device_access_expiry` lineage, which is distinct from the current canonical migration ancestry. Existing production data has multiple-grant documents with unresolved keeper choices. Do not stamp/migrate production or infer those choices; production bridge, exact preflight and sanitized restore rehearsal remain separate gates.
+- Do not claim the app ready for physical handset testing until the live staging Owner-to-Recipient flow and current-source debug APK handoff are reconciled. UI/design and AI PDF Assistant remain OFF.
