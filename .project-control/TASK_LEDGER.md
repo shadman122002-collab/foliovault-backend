@@ -1981,3 +1981,10 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Main Validation #798 remains the authoritative exact application/test-source pass: SQLite 545 passed / 9 skipped; PostgreSQL 18 554 passed; migration chains through 0023; Docker/API health; Android lint/Robolectric/Android-test compilation/Debug APK assembly; focused Android security-runtime, Key Attestation and Global Device Ban process-death workflows passed. The newer workflow-only commits do not change app source. A workflow-only Main Validation run was triggered and is tracked separately.
 - WS4 current source/process evidence remains verified for durable checkpoints, abrupt worker-process exit/restart, lease expiry and PostgreSQL cross-process exclusive lease. Whole-batch object compensation/restore, production legacy `0005_device_access_expiry` bridge and sanitized rehearsal remain open.
 - Still open for core app acceptance: full authenticated Owner PDF upload → server page preparation → Recipient activation/protected-page read against staging. Separate owner-controlled gates remain production applicationId/release signer custody, physical handset TEE/StrongBox acceptance and independent WS9 assessment. No production database/service, `main`, PR merge or production object store was changed.
+
+
+### 22 December 2026 — staging request/error log audit
+
+- Read-only Render log query on `foliovault-staging-api` found **no HTTP 5xx request records** in the available log window (15–22 Dec 2026).
+- App-level error records are historical and confined to the 20 Dec failed rollout/startup period, including the old/new-instance Alembic revision lookup issue. No later app error entries were returned. Current deploy remains LIVE and health probes return HTTP 200.
+- This is service-health evidence only; it does not prove the authenticated real-PDF Owner → Recipient workflow. The small authenticated storage-check upload/read/delete cleanup remains the only live object roundtrip proven so far.
