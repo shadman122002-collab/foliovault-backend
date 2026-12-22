@@ -1776,6 +1776,7 @@ def test_compensation_refuses_target_referenced_by_a_document(tmp_path):
 
     import sqlalchemy as sa
 
+    from app.models import LegacyGrantCopyCheckpoint
     from app.legacy_grant_copy import (
         LegacyGrantCopyError,
         compensate_uncommitted_legacy_grant_objects,
@@ -1841,6 +1842,8 @@ def test_compensation_refuses_target_referenced_by_a_document(tmp_path):
 
 
 def test_compensation_recovers_when_delete_succeeds_but_response_is_lost(tmp_path):
+    import sqlalchemy as sa
+
     from app.legacy_grant_copy import compensate_uncommitted_legacy_grant_objects
     from app.models import LegacyGrantCopyCheckpoint
 
