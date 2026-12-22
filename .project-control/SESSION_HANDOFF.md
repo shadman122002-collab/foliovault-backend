@@ -2366,3 +2366,12 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Updated `.github/workflows/debug-apk-candidate.yml` to remove its stale-artifact deletion loop (it required 300 deletions while only 7 artifacts remained). Commit `8715c21f`; workflow did not auto-run from the API commit.
 - Core API upload/activation/signed-page/recipient preparation integration tests are included in the successful current-head CI. Real authenticated staging Owner upload → Recipient page retrieval is still unverified because no valid staging Owner session exists. Never reset/bypass Owner MFA or password.
 - Production bridge remains a separate blocked release gate. UI/design and AI PDF Assistant stay OFF; no paid spend/personal server.
+
+
+## 23 December 2026 — test log totals from Main Validation #857
+
+- PostgreSQL: 586 passed / 3 warnings; SQLite: 577 passed / 9 skipped / 3 warnings.
+- Docker startup/Alembic/API health smoke passed.
+- Android lint + Robolectric/unit tests + Android-test Kotlin compilation + Debug APK assembly ended `BUILD SUCCESSFUL`.
+- Android security-runtime job concluded SUCCESS. Full UI instrumentation was skipped while UI/design remains OFF.
+- Actions APK/diagnostics upload still hit storage quota; private staging APK remains the handoff source.
