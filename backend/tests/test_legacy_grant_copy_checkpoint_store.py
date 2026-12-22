@@ -279,3 +279,36 @@ def test_checkpoint_store_rejects_non_sha256_checkpoint_keys(tmp_path):
     with pytest.raises(LegacyGrantCopyError, match="lowercase SHA-256"):
         store.acquire("not-a-digest", _initial_state())
     engine.dispose()
+
+
+def test_completed_checkpoint_is_immutable_under_a_new_or_reused_lease(tmp_path):
+    from app.legacy_grant_copy import LegacyGrantCopyLeaseLost
+
+    engine, factory, store = _store(tmp_path)
+    checkpoint_key = "b" * 64
+    token = store.acquire(checkpoint_key, _initial_state())
+    assert token
+    initial = store.load(checkpoint_key, token)
+    completed = {
+        **initial,
+        "status": "pending_upload",
+        **_valid_target_metadata(),
+    }
+    store.save(checkpoint_key, completed, token)
+    store.save(checkpoint_key, {**completed, "status": "complete"}, token)
+
+    # A second save with changed target metadata must not rewrite the
+    # durable proof that the already-uploaded object was verified.
+    altered = {
+        **completed,
+        "status": "complete",
+        **_valid_target_metadata("d" * 64),
+    }
+    with pytest.raises(LegacyGrantCopyLeaseLost, match="lease or state changed"):
+        store.save(checkpoint_key, altered, token)
+
+    persisted = store.load(checkpoint_key, token)
+    assert persisted["status"] == "complete"
+    assert persisted["target_ciphertext_sha256"] == "c" * 64
+    store.release(checkpoint_key, token)
+    engine.dispose()

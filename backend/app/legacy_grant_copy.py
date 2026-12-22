@@ -322,9 +322,12 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
         if not isinstance(state, Mapping):
             raise LegacyGrantCopyError("Checkpoint state must be a mapping.")
         status_value = state.get("status")
+        # A completed checkpoint is immutable. Re-verification is read-only;
+        # changing its envelope metadata would erase the audit trail of the
+        # ciphertext that was already verified in object storage.
         allowed_previous = {
             "pending_upload": ("planned", "pending_upload"),
-            "complete": ("pending_upload", "complete"),
+            "complete": ("pending_upload",),
         }
         if status_value not in allowed_previous:
             raise LegacyGrantCopyError("Invalid legacy object-copy checkpoint state transition.")
