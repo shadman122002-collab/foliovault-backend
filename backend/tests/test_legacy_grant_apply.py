@@ -25,7 +25,7 @@ def _source_snapshot():
         "recipient_label": "Alice",
         "owner_note": "Source note",
         "blob_key": "documents/legacy-doc.enc",
-        "wrapped_dek_b64": "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFh",
+        "wrapped_dek_b64": "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFh",
         "dek_nonce_b64": "MDEyMzQ1Njc4OWFi",
         "pdf_nonce_b64": "MDEyMzQ1Njc4OWFi",
         "file_size_bytes": 128,
@@ -200,6 +200,28 @@ def test_apply_rejects_active_device_collisions_before_sql_writes():
     bad = target.__class__(
         **{
             **target.__dict__,
+            "activation_codes": (
+                {
+                    "id": "missing-code",
+                    "document_id": target.documents[0]["id"],
+                    "code_hash": "a" * 64,
+                    "activation_ref": "REF-MISSING-1",
+                    "is_consumed": False,
+                    "is_invalidated": False,
+                    "expires_at": datetime(2026, 12, 23, tzinfo=timezone.utc),
+                    "created_at": datetime(2026, 12, 22, tzinfo=timezone.utc),
+                },
+                {
+                    "id": "missing-code-2",
+                    "document_id": target.documents[0]["id"],
+                    "code_hash": "b" * 64,
+                    "activation_ref": "REF-MISSING-2",
+                    "is_consumed": False,
+                    "is_invalidated": False,
+                    "expires_at": datetime(2026, 12, 23, tzinfo=timezone.utc),
+                    "created_at": datetime(2026, 12, 22, tzinfo=timezone.utc),
+                },
+            ),
             "device_bindings": (
                 {
                     "id": str(uuid.uuid4()),

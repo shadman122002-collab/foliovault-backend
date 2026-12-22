@@ -212,9 +212,16 @@ def apply_legacy_grant_target_rows(
     expected_digest = target_rows.source_snapshot_sha256
     if not isinstance(expected_digest, str) or _SHA256_RE.fullmatch(expected_digest) is None:
         raise LegacyGrantApplyError("The materialized source snapshot SHA-256 is invalid.")
+    normalized_source_rows: dict[str, tuple[Mapping[str, Any], ...]] = {}
     try:
-        actual_digest = fingerprint_legacy_grant_source_snapshot(current_source_rows)
-    except LegacyGrantMaterializationError as exc:
+        for table, table_rows in current_source_rows.items():
+            if isinstance(table_rows, (str, bytes, Mapping)):
+                raise LegacyGrantApplyError(f"Current source table {table} must be an iterable of row mappings.")
+            normalized_source_rows[table] = tuple(table_rows)
+        actual_digest = fingerprint_legacy_grant_source_snapshot(normalized_source_rows)
+    except LegacyGrantApplyError:
+        raise
+    except (LegacyGrantMaterializationError, TypeError) as exc:
         raise LegacyGrantApplyError("The current source snapshot cannot be validated.") from exc
     if actual_digest != expected_digest:
         raise LegacyGrantApplyError("The current source snapshot changed after materialization; rebuild the mapping plan.")
@@ -222,7 +229,7 @@ def apply_legacy_grant_target_rows(
     collections = _validate_relationships(target_rows)
     legacy_document_ids = {
         row.get("id")
-        for row in current_source_rows.get("documents", ())
+        for row in normalized_source_rows.get("documents", ())
         if isinstance(row, Mapping)
     }
     if not legacy_document_ids:
