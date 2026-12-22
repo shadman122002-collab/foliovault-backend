@@ -2028,3 +2028,11 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [ ] Exact-head CI #51131070994 on `8f0e251d9a84d544e68a0c07c234ea7aca48cbbc` must finish successfully; do not reuse results from superseded runs.
 - [ ] After exact-head CI passes, deploy current source to staging and apply migration 0024 under DEC-015; verify health and Neon revision.
 - [ ] Complete authenticated real-PDF Owner upload → server preparation → Recipient activation → signed page read. Existing health/storage-check tests are not a substitute; do not read secret values or bypass Owner MFA to create a synthetic live session.
+
+
+## 22 December 2026 — latest CI/test checkpoint
+
+- Current source/test head: `dc03a7c5cf8810db530447aee7f369560c451b92`.
+- Added a configured-CI-database exercise for the shared PostgreSQL/SQLite object lifecycle lock helper. Removed disposal of the globally shared test engine.
+- Latest exact-head validation: #51132331804, currently queued. Treat all prior validation runs as superseded until this one finishes.
+- No additional source edits are planned while this exact-head run is active unless CI exposes a defect.
