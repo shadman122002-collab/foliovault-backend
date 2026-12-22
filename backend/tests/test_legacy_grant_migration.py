@@ -427,6 +427,9 @@ def test_verified_batch_refuses_compensated_clone_checkpoint_without_sql_writes(
                 results,
                 status_overrides={clone.legacy_grant_id: "compensated"},
             )
+            # The compensated marker and keeper Document represent committed
+            # state from a previous object lifecycle operation.
+            db.commit()
             with pytest.raises(
                 LegacyGrantMigrationBatchError,
                 match="durable complete checkpoint",
