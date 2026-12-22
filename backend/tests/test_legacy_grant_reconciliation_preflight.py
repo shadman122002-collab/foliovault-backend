@@ -392,3 +392,29 @@ def test_schema_metadata_fingerprint_rejects_incomplete_or_malformed_catalog_sha
     malformed["documents"]["columns"][0]["nullable"] = "NO"
     with pytest.raises(LegacyGrantReconciliationPreflightError, match="nullable must be boolean"):
         fingerprint_legacy_schema_metadata(malformed)
+
+
+def test_manifest_can_derive_schema_digest_and_refuses_a_mismatched_supplied_digest():
+    from app.legacy_grant_reconciliation import (
+        LegacyGrantReconciliationPreflightError,
+        fingerprint_legacy_schema_metadata,
+    )
+
+    schema = _schema_metadata()
+    expected = fingerprint_legacy_schema_metadata(schema)
+    result = _build(
+        _snapshot(),
+        source_schema_sha256=None,
+        source_schema_metadata=schema,
+    )
+    assert result.source_schema_sha256 == expected
+
+    with pytest.raises(
+        LegacyGrantReconciliationPreflightError,
+        match="does not match the supplied canonical schema metadata",
+    ):
+        _build(
+            _snapshot(),
+            source_schema_sha256="c" * 64,
+            source_schema_metadata=schema,
+        )
