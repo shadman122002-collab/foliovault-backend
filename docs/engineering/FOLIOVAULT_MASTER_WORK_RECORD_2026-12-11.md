@@ -6639,3 +6639,16 @@ No PR merge, production deployment or migration, staging deployment or migration
 - Live authenticated Owner upload → server-side PDF page preparation → Recipient protected-page read against staging remains unverified. This is separate from the passing MockWebServer contract tests and staging health check.
 - Physical handset acceptance, owner-approved production application identity/release signing, production 0005 bridge/rehearsal and independent assessment remain separate owner-controlled gates.
 - UI/design remains suspended; AI PDF assistant remains deferred/off.
+
+
+## 22 December 2026 — full authority and current APK handoff status
+
+The user has now granted full execution authority to complete remaining FolioVault work without separate permission requests for ordinary project operations. DEC-015 in the project Decision Log records the scope. This includes required staging deployments/migrations, staging configuration and staging test-storage actions. The no-paid-spend/no-personal-server constraint remains; UI/design and AI PDF Assistant remain off. Do not invent production data mappings or claim owner-controlled release identity/signing, physical handset or independent assessment evidence.
+
+The current application/test source remains `1e779aae7079f2514656d6c5afd0ed35281110ca`, with Main Validation #798 and focused Android security-runtime, Key Attestation and Global Device Ban process-death workflows passing. PR #8 is still Open/Draft/Unmerged; main and production are unchanged.
+
+Staging Render API is live on the tested branch commit and health probes return HTTP 200. Neon staging is at `0023_legacy_grant_provenance_archive`. Owner MFA/login and the small authenticated storage-check object upload/read/delete cleanup were verified on 21 Dec. The bucket is empty after cleanup. These results do not prove the full real-PDF Owner upload → page preparation → Recipient protected-page flow.
+
+Actions artifact storage quota prevents publication of the current APK through normal workflow artifacts. A separate private-draft GitHub release workflow builds the exact validated source and publishes a debug-only APK plus SHA-256 checksum. Runs `51117813523` and `51118347249` exposed an SDK PATH-scope configuration error; the workflow was corrected to register SDK PATH in a separate step. Run `51118638342` is currently in progress. No APK is considered delivered until its terminal success and exact release asset/checksum are verified.
+
+Remaining core acceptance: live authenticated Owner PDF upload, server-side preparation, Recipient activation and signed protected-page read against staging. WS4 whole-batch object compensation/restore and production legacy 0005 migration bridge/rehearsal remain open. WS6 production applicationId/release signer custody, WS7 physical handset TEE/StrongBox acceptance and WS9 independent assessment remain separate owner-controlled gates. No production migration/deployment, PR merge or main update has occurred.
