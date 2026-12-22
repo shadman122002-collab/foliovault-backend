@@ -122,3 +122,23 @@ def test_lineage_preflight_still_rejects_a_revision_unknown_to_all_branches():
                 verify_supported_database_lineage(connection, _script_directory())
     finally:
         engine.dispose()
+
+
+def test_legacy_recipient_grant_and_current_preparation_revisions_merge_to_one_head():
+    script_directory = _script_directory()
+    assert script_directory.get_heads() == ["0024_legacy_grant_copy_compensation"]
+
+    merge = script_directory.get_revision("0006_merge_legacy_and_preparation_lineages")
+    assert merge is not None
+    assert set(merge.down_revision) == {
+        "0005_document_preparation",
+        "0005_device_access_expiry",
+    }
+
+    for revision in (
+        "0003_recipient_grants",
+        "0004_access_events",
+        "0005_device_access_expiry",
+        "0005_document_preparation",
+    ):
+        assert script_directory.get_revision(revision) is not None
