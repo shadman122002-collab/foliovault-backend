@@ -1,5 +1,6 @@
 """Durable, exact-key cleanup for source PDF objects orphaned by failed SQL commits."""
 
+from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
 import re
 
@@ -24,6 +25,32 @@ class StorageQuotaExceeded(RuntimeError):
 
 class StorageQuotaUnavailable(RuntimeError):
     """The live managed-object inventory could not be measured safely."""
+
+
+
+def _measure_managed_storage_inventory(inventory: Mapping[str, tuple[int, int]]) -> int:
+    """Validate the complete managed-prefix inventory before trusting quota totals."""
+    required_prefixes = {"documents/", "prepared-pages/"}
+    if not isinstance(inventory, Mapping) or set(inventory.keys()) != required_prefixes:
+        raise ValueError("Object inventory must contain exactly the managed storage prefixes.")
+
+    total_bytes = 0
+    for prefix in sorted(required_prefixes):
+        measurement = inventory[prefix]
+        if not isinstance(measurement, tuple) or len(measurement) != 2:
+            raise ValueError(f"Object inventory measurement for {prefix} must be an (object_count, stored_bytes) tuple.")
+        object_count, stored_bytes = measurement
+        if (
+            isinstance(object_count, bool)
+            or not isinstance(object_count, int)
+            or object_count < 0
+            or isinstance(stored_bytes, bool)
+            or not isinstance(stored_bytes, int)
+            or stored_bytes < 0
+        ):
+            raise ValueError(f"Object inventory measurement for {prefix} contains an invalid count or byte total.")
+        total_bytes += stored_bytes
+    return total_bytes
 
 
 def lock_storage_capacity(
@@ -82,7 +109,7 @@ def lock_storage_capacity(
     if refresh_required:
         try:
             inventory = store.get_inventory(("documents/", "prepared-pages/"))
-            measured_bytes = sum(max(0, int(byte_count)) for _, byte_count in inventory.values())
+            measured_bytes = _measure_managed_storage_inventory(inventory)
         except Exception as exc:
             raise StorageQuotaUnavailable("Managed object storage usage could not be measured.") from exc
         quota_lock.managed_bytes = measured_bytes
