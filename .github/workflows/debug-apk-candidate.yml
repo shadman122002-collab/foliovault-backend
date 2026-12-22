@@ -1,4 +1,5 @@
 name: FolioVault debug APK artifact handoff (quota-safe)
+# Re-triggered to publish a fresh artifact for the already validated Android source.
 
 on:
   push:
