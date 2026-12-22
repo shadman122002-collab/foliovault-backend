@@ -2085,3 +2085,17 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [ ] Production-specific data bridge, explicit keeper/event choices, unclassified-object review and sanitized restore rehearsal; production remains untouched.
 - GitHub Actions artifact quota prevented Android APK/diagnostics artifacts from being published. Existing private staging debug APK is verified and uses the same Android app source (no Android source changes since its build), but it is ephemeral-debug-signed, not release-signed.
 - UI/design and AI PDF assistant remain OFF.
+
+
+## 23 December 2026 — read-only legacy reconciliation preflight helper
+
+- [x] Added pure manifest builder `backend/app/legacy_grant_reconciliation.py`: source/schema/plan/object/manifest hashes, row counts, keeper/clone/event counts and storage quota projection.
+- [x] No DB/session, storage client, secrets, file/network access or write capability in the helper.
+- [x] Added tests for deterministic hashes, order independence, explicit keeper/event mapping, missing source blob, ciphertext-size mismatch, cap/headroom overflow, unknown tables and input immutability.
+- [x] Current run #51143351612 PostgreSQL: 581 passed / 3 warnings.
+- [x] Current run #51143351612 SQLite: 572 passed / 9 skipped / 3 warnings; migrations through 0025.
+- [x] Current run #51143351612 Docker startup/Alembic/API health passed; Android lint/Robolectric/Android-test Kotlin compilation/Debug APK assembly passed. Artifact upload still quota-blocked.
+- [ ] Current run #51143351612 Android API 36 process-death repeated confirmation remains in progress. Previous run #51139798920 passed the same security-runtime gate on unchanged Android source.
+- [ ] Include preserved Owner credentials/sessions/MFA/security-table fingerprints in the source snapshot digest before treating the new dry-run manifest as a complete production evidence bundle.
+- [ ] Full authenticated staging Owner PDF → server preparation → Recipient activation → signed page read remains open.
+- [ ] Production data bridge/restore rehearsal and explicit keeper/event/object decisions remain open; no production changes.
