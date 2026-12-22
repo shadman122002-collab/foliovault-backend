@@ -94,6 +94,18 @@ def _snapshot():
     }
 
 
+def _plan(snapshot):
+    planner_tables = {
+        "documents", "recipient_grants", "activation_codes", "device_bindings",
+        "auth_challenges", "used_request_nonces", "chat_conversations",
+        "chat_moderation_states", "chat_message_requests", "chat_messages",
+        "chat_reports", "renewal_requests", "access_events",
+    }
+    return build_legacy_grant_mapping_plan(**{
+        key: value for key, value in snapshot.items() if key in planner_tables
+    })
+
+
 def _copy_results(plan):
     results = []
     for allocation in plan.allocations:
@@ -112,14 +124,14 @@ def _copy_results(plan):
 
 
 def _build(snapshot, plan=None, results=None):
-    plan = plan or build_legacy_grant_mapping_plan(**snapshot)
+    plan = plan or _plan(snapshot)
     results = results or _copy_results(plan)
     return build_legacy_grant_target_rows(plan=plan, source_rows=snapshot, copy_results=results)
 
 
 def test_materializer_preserves_each_grant_and_all_core_security_history():
     snapshot = _snapshot()
-    plan = build_legacy_grant_mapping_plan(**snapshot)
+    plan = _plan(snapshot)
     target = _build(snapshot, plan)
 
     docs = {row["recipient_label"]: row for row in target.documents}
@@ -224,3 +236,107 @@ def test_materializer_rejects_a_stale_plan_when_source_authorization_state_chang
             source_rows=changed,
             copy_results=_copy_results(plan),
         )
+
+
+
+def test_materializer_preserves_notifications_and_immutable_security_audit_subjects():
+    snapshot = _snapshot()
+    plan = _plan(snapshot)
+    now = datetime(2026, 12, 22, tzinfo=timezone.utc)
+    snapshot["vault_notifications"] = [
+        {
+            "id": "notification-bob",
+            "device_id": "device-bob",
+            "audience": "recipient",
+            "notification_type": "DOCUMENT_REVOKED",
+            "title": "Access updated",
+            "body": "The owner changed access.",
+            "related_id": "legacy-doc",
+            "read_at": None,
+            "created_at": now,
+        }
+    ]
+    snapshot["security_audit_events"] = [
+        {
+            "id": "audit-bob",
+            "event_type": "DEVICE_BANNED",
+            "subject_type": "recipient_grant",
+            "subject_id": "grant-bob",
+            "key_fingerprint": "b" * 64,
+            "reason": "Legacy device revocation",
+            "owner_session_id": None,
+            "created_at": now,
+        }
+    ]
+
+    result = build_legacy_grant_target_rows(
+        plan=plan,
+        source_rows=snapshot,
+        copy_results=_copy_results(plan),
+    )
+    assert result.vault_notifications[0]["id"] == "notification-bob"
+    assert result.vault_notifications[0]["device_id"] == "device-bob"
+    assert result.vault_notifications[0]["related_id"] == plan.device_binding_targets["device-bob"]
+    assert result.security_audit_events[0]["subject_id"] == "grant-bob"
+    assert result.security_audit_events[0]["subject_type"] == "recipient_grant"
+
+
+def test_notification_grant_reference_must_match_the_exact_device_grant():
+    snapshot = _snapshot()
+    plan = _plan(snapshot)
+    now = datetime(2026, 12, 22, tzinfo=timezone.utc)
+    snapshot["vault_notifications"] = [
+        {
+            "id": "notification-bob",
+            "device_id": "device-alice",
+            "audience": "owner",
+            "notification_type": "RENEWAL",
+            "title": "Renewal",
+            "body": "A renewal is pending.",
+            "related_id": "grant-bob",
+            "read_at": None,
+            "created_at": now,
+        }
+    ]
+    with pytest.raises(LegacyGrantMaterializationError, match="does not match its exact DeviceBinding"):
+        build_legacy_grant_target_rows(
+            plan=plan,
+            source_rows=snapshot,
+            copy_results=_copy_results(plan),
+        )
+
+
+def test_source_snapshot_fingerprint_is_stable_and_covers_optional_history_rows():
+    from app.legacy_grant_materializer import fingerprint_legacy_grant_source_snapshot
+
+    snapshot = _snapshot()
+    now = datetime(2026, 12, 22, tzinfo=timezone.utc)
+    snapshot["vault_notifications"] = [
+        {
+            "id": "notification-a",
+            "device_id": "device-alice",
+            "audience": "owner",
+            "notification_type": "NEW_CHAT",
+            "title": "New chat",
+            "body": "A request arrived.",
+            "related_id": None,
+            "read_at": None,
+            "created_at": now,
+        }
+    ]
+    first = fingerprint_legacy_grant_source_snapshot(snapshot)
+    reordered = dict(snapshot)
+    reordered["documents"] = list(reversed(snapshot["documents"]))
+    reordered["recipient_grants"] = list(reversed(snapshot["recipient_grants"]))
+    assert fingerprint_legacy_grant_source_snapshot(reordered) == first
+
+    changed = deepcopy(snapshot)
+    changed["vault_notifications"][0]["read_at"] = now
+    assert fingerprint_legacy_grant_source_snapshot(changed) != first
+
+
+def test_materialized_result_contains_full_snapshot_fingerprint():
+    snapshot = _snapshot()
+    result = _build(snapshot)
+    from app.legacy_grant_materializer import fingerprint_legacy_grant_source_snapshot
+    assert result.source_snapshot_sha256 == fingerprint_legacy_grant_source_snapshot(snapshot)

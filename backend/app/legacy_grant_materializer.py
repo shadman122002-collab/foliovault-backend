@@ -13,8 +13,14 @@ import base64
 import binascii
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from datetime import date, datetime
+from decimal import Decimal
+import hashlib
+import json
+import math
 import re
 from typing import Any
+from uuid import UUID
 
 from app.legacy_grant_copy import LegacyGrantCopyResult
 from app.legacy_grant_mapping import LegacyGrantMappingPlan, build_legacy_grant_mapping_plan
@@ -32,6 +38,17 @@ _REQUIRED_TABLES = {
     "used_request_nonces",
 }
 _OPTIONAL_TABLES = {
+    "chat_conversations",
+    "chat_moderation_states",
+    "chat_message_requests",
+    "chat_messages",
+    "chat_reports",
+    "renewal_requests",
+    "access_events",
+    "vault_notifications",
+    "security_audit_events",
+}
+_PLANNER_TABLES = _REQUIRED_TABLES | {
     "chat_conversations",
     "chat_moderation_states",
     "chat_message_requests",
@@ -61,6 +78,68 @@ class LegacyGrantTargetRows:
     chat_reports: tuple[Mapping[str, Any], ...]
     renewal_requests: tuple[Mapping[str, Any], ...]
     access_events: tuple[Mapping[str, Any], ...]
+    vault_notifications: tuple[Mapping[str, Any], ...]
+    security_audit_events: tuple[Mapping[str, Any], ...]
+    source_snapshot_sha256: str
+
+
+def _canonical_snapshot_value(value: Any) -> Any:
+    if value is None or type(value) in (str, int, bool):
+        return value
+    if isinstance(value, datetime):
+        return {"__datetime__": value.isoformat()}
+    if isinstance(value, date):
+        return {"__date__": value.isoformat()}
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            raise LegacyGrantMaterializationError("Source snapshot contains a non-finite decimal value.")
+        return {"__decimal__": str(value)}
+    if isinstance(value, UUID):
+        return {"__uuid__": str(value)}
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return {"__bytes_b64__": base64.b64encode(bytes(value)).decode("ascii")}
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise LegacyGrantMaterializationError("Source snapshot contains a non-finite floating-point value.")
+        return {"__float__": value.hex()}
+    if isinstance(value, Mapping):
+        if any(not isinstance(key, str) for key in value):
+            raise LegacyGrantMaterializationError("Source snapshot contains a non-string mapping key.")
+        return {key: _canonical_snapshot_value(value[key]) for key in sorted(value)}
+    if isinstance(value, (tuple, list)):
+        return [_canonical_snapshot_value(item) for item in value]
+    raise LegacyGrantMaterializationError(
+        f"Source snapshot contains unsupported value type {type(value).__name__}."
+    )
+
+
+def _fingerprint_indexed_source_rows(
+    rows: Mapping[str, Mapping[str, Mapping[str, Any]]],
+) -> str:
+    payload = {
+        table: [
+            {
+                key: _canonical_snapshot_value(value)
+                for key, value in sorted(row.items())
+            }
+            for _row_id, row in sorted(table_rows.items())
+        ]
+        for table, table_rows in sorted(rows.items())
+    }
+    encoded = json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def fingerprint_legacy_grant_source_snapshot(
+    source_rows: Mapping[str, Iterable[Mapping[str, Any]]],
+) -> str:
+    """Return a deterministic SHA-256 for every supplied source row/table."""
+    return _fingerprint_indexed_source_rows(_source_rows(source_rows))
 
 
 def _text(value: Any, field: str, maximum: int | None = None) -> str:
@@ -196,11 +275,11 @@ def build_legacy_grant_target_rows(
     target Document plus a separate provenance row written by
     `record_verified_legacy_grant_provenance`.
 
-    No absent chat/renewal/access-event table is invented. If one is present in
-    the supplied snapshot, its rows must be fully represented by the plan.
-    Unrecognized tables (including unplanned notification/audit tables) abort:
-    their identity/reference policy must be designed rather than silently
-    dropping them.
+    No absent chat/renewal/access-event/notification/audit table is invented.
+    If one is present, every row is preserved. Notification device/document
+    references are resolved from the exact binding; security-audit subjects are
+    preserved as immutable snapshots. Unrecognized tables abort rather than
+    being silently dropped.
     """
     if not isinstance(plan, LegacyGrantMappingPlan):
         raise LegacyGrantMaterializationError("A validated legacy grant mapping plan is required.")
@@ -215,8 +294,9 @@ def build_legacy_grant_target_rows(
     # before any target rows are returned for SQL insertion.
     snapshot_for_replan = {
         table: tuple(rows[table].values())
-        for table in sorted(_ALLOWED_TABLES)
+        for table in sorted(_PLANNER_TABLES)
     }
+    source_snapshot_sha256 = _fingerprint_indexed_source_rows(rows)
     try:
         current_plan = build_legacy_grant_mapping_plan(**snapshot_for_replan)
     except Exception as exc:
@@ -470,6 +550,61 @@ def build_legacy_grant_target_rows(
             "created_at": _required(source, "created_at", "access_events"),
         })
 
+    # Resolve notifications that point at a legacy document through their
+    # exact stable DeviceBinding. If a related_id names a legacy grant instead,
+    # require that its grant owns that notification device; the canonical
+    # related target is then that grant's independently allocated Document.
+    grant_to_target_document = {
+        allocation.legacy_grant_id: allocation.target_document_id
+        for allocation in plan.allocations
+    }
+    binding_to_source_grant = {
+        binding_id: _text(binding.get("grant_id"), "device_bindings.grant_id", 36)
+        for binding_id, binding in rows["device_bindings"].items()
+    }
+    notification_rows: list[Mapping[str, Any]] = []
+    for notification_id, source in rows["vault_notifications"].items():
+        device_id = _text(_required(source, "device_id", "vault_notifications"), "vault_notifications.device_id", 36)
+        if device_id not in plan.device_binding_targets:
+            raise LegacyGrantMaterializationError("A notification references a device outside the exact mapping plan.")
+        related_id = _nullable_text(source.get("related_id"), "vault_notifications.related_id", 36)
+        if related_id in {item.legacy_document_id for item in plan.allocations}:
+            related_id = plan.device_binding_targets[device_id]
+        elif related_id in grant_to_target_document:
+            if binding_to_source_grant.get(device_id) != related_id:
+                raise LegacyGrantMaterializationError(
+                    "A notification grant reference does not match its exact DeviceBinding."
+                )
+            related_id = grant_to_target_document[related_id]
+        notification_rows.append({
+            "id": notification_id,
+            "device_id": device_id,
+            "audience": _text(_required(source, "audience", "vault_notifications"), "vault_notifications.audience", 12),
+            "notification_type": _text(_required(source, "notification_type", "vault_notifications"), "vault_notifications.notification_type", 48),
+            "title": _text(_required(source, "title", "vault_notifications"), "vault_notifications.title", 160),
+            "body": _text(_required(source, "body", "vault_notifications"), "vault_notifications.body", 500),
+            "related_id": related_id,
+            "read_at": source.get("read_at"),
+            "created_at": _required(source, "created_at", "vault_notifications"),
+        })
+
+    # Security audit subjects are immutable historical snapshots. Keep every
+    # subject ID/type verbatim; the provenance archive remains the crosswalk
+    # for any subject that was a legacy grant/document identity.
+    audit_rows: list[Mapping[str, Any]] = []
+    for event_id, source in rows["security_audit_events"].items():
+        key_fingerprint = _nullable_text(source.get("key_fingerprint"), "security_audit_events.key_fingerprint", 64)
+        audit_rows.append({
+            "id": event_id,
+            "event_type": _text(_required(source, "event_type", "security_audit_events"), "security_audit_events.event_type", 48),
+            "subject_type": _text(_required(source, "subject_type", "security_audit_events"), "security_audit_events.subject_type", 24),
+            "subject_id": _text(_required(source, "subject_id", "security_audit_events"), "security_audit_events.subject_id", 36),
+            "key_fingerprint": key_fingerprint,
+            "reason": _text(_required(source, "reason", "security_audit_events"), "security_audit_events.reason", 240),
+            "owner_session_id": _nullable_text(source.get("owner_session_id"), "security_audit_events.owner_session_id", 36),
+            "created_at": _required(source, "created_at", "security_audit_events"),
+        })
+
     return LegacyGrantTargetRows(
         documents=tuple(document_rows),
         activation_codes=tuple(activation_rows),
@@ -483,4 +618,7 @@ def build_legacy_grant_target_rows(
         chat_reports=tuple(report_rows),
         renewal_requests=tuple(renewal_rows),
         access_events=tuple(access_rows),
+        vault_notifications=tuple(notification_rows),
+        security_audit_events=tuple(audit_rows),
+        source_snapshot_sha256=source_snapshot_sha256,
     )
