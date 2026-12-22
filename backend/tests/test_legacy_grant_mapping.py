@@ -254,6 +254,21 @@ def test_access_event_without_unique_recipient_attribution_aborts():
         _plan(data)
 
 
+def test_access_event_for_deleted_document_is_preserved_even_with_stale_device_snapshot():
+    data = _fixture()
+    data["access_events"].append(
+        {
+            "id": "event-deleted-document",
+            "document_id": "deleted-document",
+            "device_id": "deleted-device",
+            "recipient_label": "Former recipient",
+        }
+    )
+
+    plan = _plan(data)
+    assert plan.access_event_targets["event-deleted-document"] is None
+
+
 def test_access_event_with_unknown_device_does_not_fall_back_to_recipient_label():
     data = _fixture()
     data["access_events"].append(
@@ -333,7 +348,11 @@ def test_duplicate_recipient_labels_require_explicit_keeper_selection():
         )
 
     with pytest.raises(LegacyGrantMappingError, match="conflicts with its device binding"):
-        _plan(data, explicit_access_event_grant_by_event={"event-device-bob": "grant-alice"})
+        _plan(
+            data,
+            explicit_keeper_grant_by_document={"doc-1": "grant-alice"},
+            explicit_access_event_grant_by_event={"event-device-bob": "grant-alice"},
+        )
 
 
 def test_explicit_keeper_selection_cannot_override_a_unique_label_match():

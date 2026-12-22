@@ -731,6 +731,15 @@ def build_legacy_grant_mapping_plan(
         document_id = event.get("document_id")
         device_id = event.get("device_id")
         explicit_event_grant = explicit_access_events.get(event_id)
+        if not isinstance(document_id, str) or document_id not in document_rows:
+            if explicit_event_grant is not None:
+                raise LegacyGrantMappingError("An explicit access-event selection references no live source document.")
+            # AccessEvent is a historical snapshot and deliberately has no FK
+            # to the live Document/DeviceBinding. Once its source Document has
+            # been deleted, preserve the snapshot without trying to resolve a
+            # stale device ID into a current recipient grant.
+            access_event_targets[event_id] = None
+            continue
         if device_id is not None:
             if not isinstance(device_id, str) or device_id not in binding_grants:
                 raise LegacyGrantMappingError("access_events references a missing device binding.")
@@ -740,12 +749,6 @@ def build_legacy_grant_mapping_plan(
             if document_id != source_document_for_grant[grant_id]:
                 raise LegacyGrantMappingError("access_events device/document relationship is inconsistent.")
             access_event_targets[event_id] = grant_target[grant_id]
-            continue
-        if not isinstance(document_id, str) or document_id not in document_rows:
-            if explicit_event_grant is not None:
-                raise LegacyGrantMappingError("An explicit access-event selection references no live source document.")
-            # Preserve a historical snapshot that no longer references a live source document.
-            access_event_targets[event_id] = None
             continue
         grants = grants_by_document[document_id]
         label = event.get("recipient_label")
