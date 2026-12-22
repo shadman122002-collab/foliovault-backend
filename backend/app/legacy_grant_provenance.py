@@ -15,7 +15,7 @@ import re
 from typing import Any, Mapping
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
@@ -214,6 +214,18 @@ def record_verified_legacy_grant_provenance(
         "mapping_plan_sha256",
         "target_ciphertext_sha256",
     )
+
+    # Python's sqlite3 legacy transaction mode does not emit BEGIN for a
+    # SELECT. A SAVEPOINT opened before any DML can therefore become the
+    # outermost transaction, and releasing it commits rows independently of a
+    # later Session.rollback(). Force a harmless zero-row DML first so the
+    # savepoint is nested in the caller's real SQLite transaction.
+    if dialect == "sqlite":
+        db.execute(
+            update(LegacyGrantProvenance)
+            .where(LegacyGrantProvenance.legacy_grant_id == "__no_matching_legacy_grant__")
+            .values(created_at=LegacyGrantProvenance.created_at)
+        )
 
     # Keep this archive batch atomic even when a later grant conflicts with an
     # existing provenance row. The caller's outer migration transaction remains

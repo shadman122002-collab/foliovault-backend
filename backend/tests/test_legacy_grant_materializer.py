@@ -192,7 +192,7 @@ def test_materializer_rejects_missing_source_rows_and_unknown_unmapped_tables():
     plan = build_legacy_grant_mapping_plan(**snapshot)
     missing_binding = deepcopy(snapshot)
     missing_binding["device_bindings"] = missing_binding["device_bindings"][:1]
-    with pytest.raises(LegacyGrantMaterializationError, match="does not exactly cover"):
+    with pytest.raises(LegacyGrantMaterializationError, match="no longer satisfies"):
         build_legacy_grant_target_rows(plan=plan, source_rows=missing_binding, copy_results=_copy_results(plan))
 
     with pytest.raises(LegacyGrantMaterializationError, match="explicit mapping/archive policy"):
