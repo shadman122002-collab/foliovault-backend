@@ -2340,3 +2340,17 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Preflight coverage still to add before production use: hashed fingerprints for preserved Owner credentials/sessions/MFA-recovery/device-attestation/global-ban tables (never include raw values in the report).
 - Staging remains live on tested source commit `0d51901f`, Neon revision 0025, health 200. Production remains on old `0005_device_access_expiry`, untouched.
 - Live E2E remains open because the previous Owner session expired. Need normal fresh Owner login; do not bypass/reset MFA or password.
+
+
+## 23 December 2026 — latest continuation handoff
+
+- Canonical repo shadman122009/foliovault-backend; PR #8 branch work/folio-ui-source-completion-20261209; current PR head 92a962914e63c971feab92dcbe26d44faeb36f44; Open/Draft/Unmerged.
+- Main Validation #857 / run 51148040024 completed SUCCESS on current PR head. PostgreSQL 18 and SQLite backend tests/migration checks passed; Docker startup/Alembic/API smoke passed; Android lint/Robolectric/Debug APK assembly passed; Android API 36 security-runtime process-death acceptance passed.
+- UI/instrumented acceptance remains skipped by design while UI/design is OFF. Do not claim rendered UI or full physical-device acceptance.
+- GitHub Actions artifact listing for run 51148040024 returned no artifacts. Do not hand out a fabricated Actions artifact link.
+- Staging Render service foliovault-staging-api remains LIVE on 0d51901fc8d89414131d4e6832b52f7d395ed904; Neon staging branch stamp 0025_legacy_lineage_schema_reconciliation; health HTTP 200 was verified in the prior deployment checks.
+- Private staging APK object exists from app source SHA 1e779aae, size 58,153,768 bytes, SHA-256 137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa. Android source/Gradle files have not changed since that build through deployed app source. It is an ephemeral-debug-signed APK, not production/release-signed. Do not treat presence in private storage as successful user handoff.
+- Still mandatory before calling core flow ready: fresh normal Owner authentication, actual PDF upload to staging, server-side page preparation, Recipient activation, signed protected-page retrieval, and verification of storage/database results. Previous Owner session expired 22 Dec; never reuse expired tokens or bypass MFA/password.
+- Add preserved-only Owner credentials/session/MFA/recovery/device-attestation/global-ban table fingerprints to the production dry-run manifest before claiming full preservation coverage.
+- Production remains at 0005_device_access_expiry, untouched. Keeper-grant selections, ambiguous AccessEvent attribution, unclassified objects and sanitized restore rehearsal remain open. No production migration, merge to main or production deployment.
+- UI/design OFF, AI PDF Assistant OFF, no paid spend/personal server.
