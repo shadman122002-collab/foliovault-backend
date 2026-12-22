@@ -165,3 +165,13 @@ def test_provenance_archive_downgrade_is_forward_only():
         assert sa.inspect(engine).has_table("legacy_grant_provenance")
     finally:
         engine.dispose()
+
+
+
+def test_provenance_orm_metadata_matches_migration_contract():
+    from app.models import LegacyGrantProvenance
+
+    assert {column.name for column in LegacyGrantProvenance.__table__.columns} == set(MIGRATION._COLUMNS)
+    indexes = {index.name: index for index in LegacyGrantProvenance.__table__.indexes}
+    assert list(indexes["ix_legacy_grant_provenance_batch"].columns.keys()) == ["migration_batch_id"]
+    assert list(indexes["ix_legacy_grant_provenance_document"].columns.keys()) == ["legacy_document_id"]

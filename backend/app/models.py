@@ -401,6 +401,7 @@ class LegacyGrantProvenance(Base):
         UniqueConstraint("target_document_id", name="uq_legacy_grant_provenance_target_document"),
         UniqueConstraint("target_blob_key", name="uq_legacy_grant_provenance_target_blob"),
         Index("ix_legacy_grant_provenance_batch", "migration_batch_id"),
+        Index("ix_legacy_grant_provenance_document", "legacy_document_id"),
         CheckConstraint(
             "length(source_schema_sha256) = 64 AND source_schema_sha256 = lower(source_schema_sha256)",
             name="ck_legacy_grant_provenance_source_schema_sha256",
@@ -420,7 +421,7 @@ class LegacyGrantProvenance(Base):
     )
 
     legacy_grant_id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    legacy_document_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    legacy_document_id: Mapped[str] = mapped_column(String(36), nullable=False)
     target_document_id: Mapped[str] = mapped_column(String(36), nullable=False)
     source_blob_key: Mapped[str] = mapped_column(String(255), nullable=False)
     target_blob_key: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -434,45 +435,6 @@ class LegacyGrantProvenance(Base):
     verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
-class LegacyGrantProvenance(Base):
-    """Durable mapping archive for a verified legacy grant-to-document conversion."""
-
-    __tablename__ = "legacy_grant_provenance"
-    __table_args__ = (
-        UniqueConstraint("target_document_id", name="uq_legacy_grant_provenance_target_document"),
-        UniqueConstraint("target_blob_key", name="uq_legacy_grant_provenance_target_blob"),
-        Index("ix_legacy_grant_provenance_batch", "migration_batch_id"),
-        CheckConstraint(
-            "length(source_schema_sha256) = 64 AND source_schema_sha256 = lower(source_schema_sha256)",
-            name="ck_legacy_grant_provenance_source_schema_sha256",
-        ),
-        CheckConstraint(
-            "length(source_snapshot_sha256) = 64 AND source_snapshot_sha256 = lower(source_snapshot_sha256)",
-            name="ck_legacy_grant_provenance_source_snapshot_sha256",
-        ),
-        CheckConstraint(
-            "length(mapping_plan_sha256) = 64 AND mapping_plan_sha256 = lower(mapping_plan_sha256)",
-            name="ck_legacy_grant_provenance_mapping_plan_sha256",
-        ),
-        CheckConstraint(
-            "length(target_ciphertext_sha256) = 64 AND target_ciphertext_sha256 = lower(target_ciphertext_sha256)",
-            name="ck_legacy_grant_provenance_target_ciphertext_sha256",
-        ),
-    )
-
-    legacy_grant_id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    legacy_document_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
-    target_document_id: Mapped[str] = mapped_column(String(36), nullable=False)
-    source_blob_key: Mapped[str] = mapped_column(String(255), nullable=False)
-    target_blob_key: Mapped[str] = mapped_column(String(255), nullable=False)
-    migration_batch_id: Mapped[str] = mapped_column(String(36), nullable=False)
-    source_revision: Mapped[str] = mapped_column(String(128), nullable=False)
-    source_schema_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
-    source_snapshot_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
-    mapping_plan_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
-    target_ciphertext_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
-    verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class StorageQuotaLock(Base):
