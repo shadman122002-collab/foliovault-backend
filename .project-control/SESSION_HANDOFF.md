@@ -2294,3 +2294,20 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Next critical gate: full authenticated staging Owner real-PDF upload → server page preparation → Recipient activation → signed protected-page retrieval. The small storage-check route and API health are not substitutes. The prior Owner session expired on 22 Dec; do not reuse it, retrieve secrets, or change Owner password/MFA as a shortcut. Use a fresh normal Owner session when available.
 - Production is still on the distinct legacy `0005_device_access_expiry` lineage. Production keeper choices, 9 unclassified object keys and ambiguous historical AccessEvents remain unresolved. Do not infer mappings or run production migration/deployment.
 - DEC-015 continues to authorize ordinary work and staging deployments/migrations/test-storage operations. Preserve no paid spend, no personal 24/7 server, UI/design OFF, AI PDF Assistant OFF.
+
+
+## 23 December 2026 — exact latest resume point
+
+- Canonical repo/branch: `shadman122009/foliovault-backend` / `work/folio-ui-source-completion-20261209`; PR #8 Open/Draft/Unmerged; `main` untouched.
+- Exact current validation head: `0d51901fc8d89414131d4e6832b52f7d395ed904`. Main Validation #51139798920:
+  - PostgreSQL 18 574 passed, PostgreSQL migration chain through 0025 passed.
+  - SQLite backend suite and migration chain through 0025 passed.
+  - Production Docker image startup/Alembic/API health HTTP 200 passed.
+  - Android lint/Robolectric/debug build and Android API36 security-runtime process-death still IN PROGRESS at handoff time. Poll terminal status before full validation claim.
+- Staging deploy `dep-dclcd25g1s2s73ahbls0` LIVE on exact head. Neon staging revision `0025_legacy_lineage_schema_reconciliation`. Compatibility table `recipient_grants` exists empty; three legacy grant_id columns exist nullable; zero current Documents, codes, devices, challenges/nonces; API startup complete and health HTTP 200.
+- Source restores legacy production migration graph (0003 recipient grants, 0004 access events, 0005 expiry) and merges it with current preparation/chat branch. Current 0004/legacy 0005 expiry column logic is idempotent and preserves existing values.
+- Critical production safety: migration preflight recognizes old revision IDs, but refuses DDL while legacy grant rows or non-null grant_id references remain. This guard applies even after merge revision. Production remains unchanged at `0005_device_access_expiry`; 8 Documents/11 grants/6 devices/12 activation codes/8 challenges/47 nonces/40 events last checked read-only.
+- Production still has three ambiguous multi-grant keeper choices, two ambiguous live-document/no-device AccessEvent attributions, nine unclassified objects and no sanitized hash/restore rehearsal. Do not infer. No production migration.
+- Live staging E2E still open: real Owner PDF upload → server prep → Recipient activation → signed page retrieval. Previous Owner session expired 22 Dec. Do not reuse expired auth or change Owner password/MFA; use normal fresh login when the app and server are ready.
+- Private debug APK remains from app-source SHA `1e779aae`, ephemeral debug signed, not production signed. App source has not changed through `0d51901f`, but backend source has changed; do not call the APK a production/release binary. Object path `uploads/builds/foliovault-debug-1e779aae.apk`, size 58,153,768 bytes, SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`.
+- DEC-015 remains current authority for ordinary and staging work. Keep no-paid-spend/no-personal-server, UI/design OFF, AI PDF Assistant OFF.
