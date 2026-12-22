@@ -6730,3 +6730,34 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - Private staging object `uploads/builds/foliovault-debug-1e779aae.apk` remains the verified debug-only APK built from app-source SHA `1e779aae7079f2514656d6c5afd0ed35281110ca`; size 58,153,768 bytes; SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`. App source has not changed since that build; backend/server code has. The APK is ephemeral-debug-signed, not production-signed. Do not claim it is a release APK.
 - Highest-priority remaining live acceptance is still real authenticated Owner PDF upload → server-side page preparation → Recipient activation → signed protected-page retrieval. The prior authenticated storage-check roundtrip is not equivalent. The prior Owner session expired on 22 December 2026; do not reuse it or expose/read credential material. Do not alter the Owner's password/MFA state as a shortcut. Use a fresh authorized Owner session through the normal authentication flow when available.
 - Production remains on the distinct legacy `0005_device_access_expiry` lineage. Production keeper choices and orphan objects remain unresolved; no production migration/deployment/data mutation was run.
+
+
+## 23 December 2026 — restored production lineage, 0025 schema parity and staging deployment
+
+### Exact-head backend and migration validation
+- Exact source/test/control head: `0d51901fc8d89414131d4e6832b52f7d395ed904`; PR #8 remains Open / Draft / Unmerged; `main` unchanged.
+- Main Validation run #51139798920:
+  - PostgreSQL 18 backend/API/security/concurrency suite passed: 574 passed, 3 warnings.
+  - PostgreSQL Alembic chain passed from the old `0003_recipient_grants` branch and current chat/preparation branch through their merge and current revisions, ending at `0025_legacy_lineage_schema_reconciliation`.
+  - SQLite backend suite passed; its migration chain through 0025 passed.
+  - Production Docker image build/boot, Alembic migration and API health smoke passed; health HTTP 200.
+  - Android lint/Robolectric/debug build and focused Android API 36 process-death security-runtime were still IN PROGRESS at the time of this addendum. Do not mark overall CI successful until both Android lanes reach terminal success.
+- New production-lineage revisions restore the old grant lineage without guessing live data:
+  - legacy `0003_recipient_grants`, `0004_access_events`, `0005_device_access_expiry`;
+  - merge with the canonical current branch at `0006_merge_legacy_and_preparation_lineages`;
+  - current `0004_renewal_approval_notifications` and old `0005_device_access_expiry` now tolerate either execution order for the shared `device_bindings.access_expires_at` field, preserve non-null expiry values, and avoid duplicate DDL.
+- New `0025_legacy_lineage_schema_reconciliation` adds/validates empty legacy compatibility schema on databases already stamped through 0024. It adds an empty `recipient_grants` table if missing and nullable legacy `grant_id` columns with FKs/indexes; it does not populate or rewrite grant/document/device rows.
+- Migration preflight now recognizes the restored old revision IDs but remains fail-closed: any populated legacy grant table or non-null legacy grant references block startup migration before DDL, including after the branch merge. Unknown revisions still block. This is not a completed production data bridge.
+
+### Staging deployment
+- Render `foliovault-staging-api` service `srv-dc6h3ou1egvs73f4112g` deploy `dep-dclcd25g1s2s73ahbls0` is LIVE/SUCCEEDED on exact commit `0d51901fc8d89414131d4e6832b52f7d395ed904`.
+- Neon staging branch `br-quiet-wave-bdrn6bir` advanced from 0024 to `0025_legacy_lineage_schema_reconciliation`.
+- Verified: `recipient_grants` schema exists with zero rows; `activation_codes.grant_id`, `device_bindings.grant_id` and `auth_challenges.grant_id` exist and are nullable; staging Documents, activation codes, devices, challenges and used nonces remain 0. Service application startup completed and multiple `GET /api/v1/health` checks returned HTTP 200.
+- Private staging uploads inventory is unchanged: only the previously built debug handoff object `builds/foliovault-debug-1e779aae.apk` (58,153,768 bytes). No PDF object was written, read or deleted by this deployment.
+- Production Neon remains at `0005_device_access_expiry`, with 8 Documents, 11 grants, 6 DeviceBindings, 12 ActivationCodes, 8 AuthChallenges, 47 used nonces and 40 AccessEvents in the last read-only aggregate. Production objects and database were not changed.
+
+### Remaining acceptance
+- Full authenticated staging Owner PDF upload → server page preparation → Recipient activation → signed protected-page retrieval remains OPEN. API health and the small storage-check endpoint do not substitute for this E2E.
+- Android CI lanes are still in progress at this checkpoint; re-poll run #51139798920 before claiming full software validation.
+- Production legacy data bridge/rehearsal remains blocked by unresolved three keeper-grant selections, two ambiguous AccessEvent attributions, nine unclassified private objects and the need for exact hash/restore rehearsal. No production changes.
+- Owner’s previous session expired on 22 Dec. Do not reuse an expired token or alter MFA/password as a shortcut. A fresh normal Owner session will be needed for the live E2E.
