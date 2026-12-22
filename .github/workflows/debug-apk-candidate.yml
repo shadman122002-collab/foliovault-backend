@@ -2,6 +2,7 @@ name: FolioVault debug APK artifact handoff (quota-safe)
 # Re-triggered to publish a fresh artifact for the already validated Android source.
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - work/folio-ui-source-completion-20261209
@@ -18,7 +19,7 @@ concurrency:
 
 jobs:
   build-and-upload-debug-apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
