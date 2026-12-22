@@ -1368,17 +1368,20 @@ def test_legacy_copy_quota_wrapper_refuses_caller_owned_transaction(tmp_path):
     finally:
         engine.dispose()
 
-def test_quota_batch_retry_resumes_after_later_clone_failure(tmp_path):
+def test_quota_batch_retry_resumes_after_later_clone_failure_with_durable_checkpoints(tmp_path):
     from dataclasses import replace
+
+    from sqlalchemy.orm import sessionmaker
 
     from app.legacy_grant_copy import (
         LegacyGrantCopyError,
+        SqlAlchemyLegacyGrantCopyCheckpointStore,
         copy_legacy_grant_objects_with_quota,
         _checkpoint_key,
     )
-    from app.models import StorageQuotaLock
+    from app.models import LegacyGrantCopyCheckpoint, StorageQuotaLock
 
-    allocation, source, store, checkpoints, _run = _copy_executor_fixture()
+    allocation, source, store, _memory_checkpoints, _run = _copy_executor_fixture()
     data = _fixture()
     data["recipient_grants"].append({
         "id": "grant-charlie",
@@ -1415,6 +1418,14 @@ def test_quota_batch_retry_resumes_after_later_clone_failure(tmp_path):
         max_managed_bytes=20_000,
     )
     engine, factory = _legacy_copy_quota_database(tmp_path)
+    LegacyGrantCopyCheckpoint.__table__.create(engine)
+    checkpoint_factory = sessionmaker(bind=engine, expire_on_commit=False)
+
+    def new_checkpoint_store():
+        # Reconstruct the adapter before retry to model a worker/process restart.
+        return SqlAlchemyLegacyGrantCopyCheckpointStore(checkpoint_factory)
+
+    checkpoints = new_checkpoint_store()
     verifier_calls = 0
 
     def fail_once_on_second_clone_source(_pdf):
@@ -1442,10 +1453,12 @@ def test_quota_batch_retry_resumes_after_later_clone_failure(tmp_path):
             assert isinstance(failure.value.__cause__, RuntimeError)
             assert "simulated later-clone verification failure" in str(failure.value.__cause__)
 
-        bob_state = checkpoints.states[_checkpoint_key(bob)]
-        charlie_state = checkpoints.states[_checkpoint_key(charlie)]
-        assert bob_state["status"] == "complete"
-        assert charlie_state["status"] == "planned"
+        with checkpoint_factory() as db:
+            bob_state = db.get(LegacyGrantCopyCheckpoint, _checkpoint_key(bob))
+            charlie_state = db.get(LegacyGrantCopyCheckpoint, _checkpoint_key(charlie))
+            assert bob_state is not None and bob_state.status == "complete"
+            assert charlie_state is not None and charlie_state.status == "planned"
+            assert bob_state.lease_token is None and charlie_state.lease_token is None
         assert bob.target_blob_key in store.objects
         assert charlie.target_blob_key not in store.objects
         assert store.objects[allocation.source_blob_key] == source.ciphertext
@@ -1455,6 +1468,7 @@ def test_quota_batch_retry_resumes_after_later_clone_failure(tmp_path):
             quota = db.get(StorageQuotaLock, 1)
             assert quota is not None and quota.last_reconciled_at is None
 
+        checkpoints = new_checkpoint_store()
         with factory() as db:
             resumed = copy_legacy_grant_objects_with_quota(
                 db=db, plan=plan, preflight=preflight,
@@ -1476,8 +1490,14 @@ def test_quota_batch_retry_resumes_after_later_clone_failure(tmp_path):
         assert store.objects[allocation.source_blob_key] == source.ciphertext
         assert bob.target_blob_key in store.objects
         assert charlie.target_blob_key in store.objects
-        assert checkpoints.states[_checkpoint_key(bob)]["status"] == "complete"
-        assert checkpoints.states[_checkpoint_key(charlie)]["status"] == "complete"
+        with checkpoint_factory() as db:
+            bob_state = db.get(LegacyGrantCopyCheckpoint, _checkpoint_key(bob))
+            charlie_state = db.get(LegacyGrantCopyCheckpoint, _checkpoint_key(charlie))
+            assert bob_state is not None and bob_state.status == "complete"
+            assert charlie_state is not None and charlie_state.status == "complete"
+            assert bob_state.lease_token is None and charlie_state.lease_token is None
+            assert bob_state.attempt_count == 2
+            assert charlie_state.attempt_count == 2
         assert store.put_calls == 2
     finally:
         engine.dispose()
