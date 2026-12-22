@@ -2131,3 +2131,13 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [ ] GitHub did not create a workflow run for the workflow-only API commit; private staging APK remains the available handoff candidate.
 - [ ] Real authenticated staging Owner upload → server processing → Recipient activation → signed page read still awaits a fresh normal Owner session. No credential/MFA reset or bypass.
 - [ ] Production migration/restore rehearsal remains blocked by the unresolved keeper, event-attribution and unreferenced-object review. Production untouched.
+
+
+## 23 December 2026 — Main Validation #857 exact test totals
+
+- PostgreSQL backend test log: `586 passed, 3 warnings`.
+- SQLite backend test log: `577 passed, 9 skipped, 3 warnings`.
+- Docker image build/start, Alembic migration check and API health smoke: successful.
+- Android lint, Robolectric/unit tests, Android-test Kotlin compilation and Debug APK assembly: `BUILD SUCCESSFUL`.
+- Android security-runtime workflow job completed SUCCESS. The full UI/instrumented test suite remains skipped by workflow design while UI/design is OFF.
+- GitHub Actions APK/diagnostic uploads in this run hit the artifact storage quota; the existing private staging APK object is available as a separate handoff candidate.
