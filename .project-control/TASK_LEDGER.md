@@ -2116,3 +2116,18 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [x] Preserved-only Owner credentials, sessions, MFA recovery, device-attestation challenge and global-device-ban rows are included in the source snapshot digest and count summary, but excluded from the mapping plan and raw report. Regression test verifies changes alter the digest without exposing fixture secrets.
 - [ ] Production legacy bridge/reconciliation still blocked by explicit keeper/event/object review and sanitized copy/rollback rehearsal. Production remains untouched.
 - UI/design OFF; AI PDF Assistant OFF; no paid spend or personal 24/7 server.
+
+
+## 23 December 2026 — production inventory and physical-test handoff preparation
+
+- [x] Read-only production snapshot reconfirmed legacy revision `0005_device_access_expiry`: 8 documents, 11 grants, 12 activation codes, 6 device bindings, 8 auth challenges, 47 used nonces, 40 access events, 1 Owner credential and 29 Owner sessions.
+- [x] Read-only production private-storage inventory: 17 objects / 1,428,194 bytes; all 8 current document blob keys exist; 9 storage objects are not referenced by current document rows.
+- [x] Read-only reconciliation signals: 3 documents have multiple active grants requiring keeper decisions; 9 access events have no device reference. Existing mapping review identifies unresolved attribution decisions; do not invent mappings or run production migration.
+- [x] Staging snapshot: migration 0025, 1 Owner credential, 0 valid Owner sessions, and zero documents/grants/activation codes/devices/prepared pages.
+- [x] Staging database error-level logs: none returned for the last 24 hours.
+- [x] Confirmed the current debug APK is for staging (`https://foliovault-staging-api.onrender.com`) and its Android source is unchanged since source SHA `1e779aae`; app source comparison through the current code head found no Android or Gradle file changes.
+- [x] Verified private staging APK object metadata: 58,153,768 bytes; SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`; ephemeral CI debug signer; development applicationId `com.aistudio.foliovault.x7m4k9`; not a release-signed binary.
+- [x] Removed the APK-candidate workflow's stale-artifact deletion loop; the previous loop required deleting at least 300 artifacts despite only 7 remaining. Workflow edit commit `8715c21ffeb763b74c5bd25f78ecfa9b7c8689d1`.
+- [ ] GitHub did not create a workflow run for the workflow-only API commit; private staging APK remains the available handoff candidate.
+- [ ] Real authenticated staging Owner upload → server processing → Recipient activation → signed page read still awaits a fresh normal Owner session. No credential/MFA reset or bypass.
+- [ ] Production migration/restore rehearsal remains blocked by the unresolved keeper, event-attribution and unreferenced-object review. Production untouched.
