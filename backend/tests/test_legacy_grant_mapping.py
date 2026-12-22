@@ -1371,6 +1371,7 @@ def test_legacy_copy_quota_wrapper_refuses_caller_owned_transaction(tmp_path):
 def test_quota_batch_retry_resumes_after_later_clone_failure_with_durable_checkpoints(tmp_path):
     from dataclasses import replace
 
+    from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
     from app.legacy_grant_copy import (
@@ -1421,8 +1422,8 @@ def test_quota_batch_retry_resumes_after_later_clone_failure_with_durable_checkp
     # SQLite allows only one writer per database file. The quota wrapper keeps
     # its quota-row write transaction open while the independently durable
     # checkpoint adapter commits lease/state transitions, so isolate those two
-    # SQLite test stores. The checkpoint adapter's configured PostgreSQL path
-    # is exercised separately by test_database_checkpoint_runs_against... .
+    # SQLite test stores. The checkpoint adapter's configured database path
+    # is exercised separately by test_checkpoint_store_runs_against_the_configured_ci_database.
     checkpoint_engine = create_engine(
         f"sqlite:///{tmp_path / 'legacy-copy-durable-checkpoints.db'}"
     )
