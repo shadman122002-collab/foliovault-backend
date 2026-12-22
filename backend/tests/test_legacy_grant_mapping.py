@@ -1324,3 +1324,46 @@ def test_legacy_copy_quota_wrapper_rejects_runtime_cap_above_preflight_before_an
     finally:
         engine.dispose()
 
+
+def test_legacy_copy_quota_wrapper_refuses_caller_owned_transaction(tmp_path):
+    from datetime import datetime, timezone
+
+    from app.legacy_grant_copy import LegacyGrantCopyError, copy_legacy_grant_objects_with_quota
+    from app.models import StorageQuotaLock
+
+    allocation, _source, store, checkpoints, _run = _copy_executor_fixture()
+    plan = _plan_with_copy_fixture_metadata(allocation)
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={allocation.source_blob_key: allocation.file_size_bytes + 16},
+        current_managed_bytes=10_000,
+        max_managed_bytes=20_000,
+    )
+    engine, factory = _legacy_copy_quota_database(tmp_path)
+    try:
+        with factory() as db:
+            caller_row = StorageQuotaLock(
+                id=1,
+                managed_bytes=123,
+                last_reconciled_at=None,
+                updated_at=datetime.now(timezone.utc),
+            )
+            db.add(caller_row)
+            with pytest.raises(LegacyGrantCopyError, match="clean SQLAlchemy Session"):
+                copy_legacy_grant_objects_with_quota(
+                    db=db, plan=plan, preflight=preflight,
+                    source_store=store, target_store=store, checkpoints=checkpoints,
+                    master_key=b"B" * 32,
+                    page_count_verifier=lambda _pdf: allocation.page_count,
+                    max_managed_bytes=20_000,
+                )
+            assert db.in_transaction()
+            assert caller_row in db.new
+            db.rollback()
+
+        assert store.put_calls == 0
+        assert allocation.target_blob_key not in store.objects
+        with factory() as db:
+            assert db.get(StorageQuotaLock, 1) is None
+    finally:
+        engine.dispose()

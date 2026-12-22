@@ -938,6 +938,15 @@ def copy_legacy_grant_objects_with_quota(
     for allocation in plan.allocations:
         _validate_allocation(allocation)
 
+    # This executor commits quota reconciliation on a capacity refusal and
+    # commits/rolls back the quota transaction around object I/O. It must not
+    # accidentally commit or roll back unrelated caller-owned SQL work.
+    transaction_check = getattr(db, "in_transaction", None)
+    if not callable(transaction_check) or transaction_check():
+        raise LegacyGrantCopyError(
+            "Legacy object-copy quota execution requires a clean SQLAlchemy Session with no active transaction."
+        )
+
     source_keys = tuple(sorted({item.source_blob_key for item in plan.allocations}))
     if source_keys != preflight.source_blob_keys:
         raise LegacyGrantCopyError("Storage preflight does not match the complete source-object inventory.")
