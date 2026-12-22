@@ -47,6 +47,13 @@ _OPTIONAL_TABLES = {
     "access_events",
     "vault_notifications",
     "security_audit_events",
+    # Preserved-only identity/security state. These rows contribute to the exact
+    # source snapshot hash but are never materialized or updated by grant mapping.
+    "owner_credentials",
+    "owner_sessions",
+    "owner_mfa_recovery_codes",
+    "device_attestation_challenges",
+    "global_device_bans",
 }
 _PLANNER_TABLES = _REQUIRED_TABLES | {
     "chat_conversations",
