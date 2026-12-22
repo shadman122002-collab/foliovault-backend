@@ -102,4 +102,5 @@ def downgrade() -> None:
     op.drop_index("ix_renewal_requests_document_id", table_name="renewal_requests")
     op.drop_index("ix_renewal_requests_device_id", table_name="renewal_requests")
     op.drop_table("renewal_requests")
-    op.drop_column("device_bindings", "access_expires_at")
+    # access_expires_at is shared with the legacy 0005_device_access_expiry
+    # branch. Its downgrade owns removal after both branches are traversed.
