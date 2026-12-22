@@ -1,10 +1,12 @@
 from logging.config import fileConfig
 
 from alembic import context
+from alembic.script import ScriptDirectory
 from sqlalchemy import engine_from_config, pool
 
 from app.config import get_settings
 from app.database import Base
+from app.migration_preflight import verify_supported_database_lineage
 from app import models  # noqa: F401
 from app import chat_models  # noqa: F401
 
@@ -41,6 +43,17 @@ def run_migrations_online() -> None:
         poolclass=pool.NullPool,
     )
     with connectable.connect() as connection:
+        # Refuse a database stamped by a migration graph absent from this source
+        # before Alembic applies any DDL or data migration. Production's legacy
+        # 0005_device_access_expiry lineage needs its own reviewed bridge.
+        verify_supported_database_lineage(
+            connection,
+            ScriptDirectory.from_config(config),
+            version_table=config.get_main_option("version_table") or "alembic_version",
+        )
+        # The read-only lineage check opens an autobegin transaction; close it
+        # before Alembic starts its migration transaction on this connection.
+        connection.commit()
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
             context.run_migrations()
