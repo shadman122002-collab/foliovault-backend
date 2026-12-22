@@ -9,14 +9,25 @@ import sqlalchemy as sa
 from sqlalchemy.orm import sessionmaker
 
 from app.database import Base
-from app.legacy_grant_copy import LegacyGrantCopyResult
+from app.legacy_grant_copy import (
+    LegacyGrantCopyResult,
+    SqlAlchemyLegacyGrantCopyCheckpointStore,
+    _checkpoint_key,
+    _plan_fingerprint,
+    copy_legacy_grant_objects,
+)
 from app.legacy_grant_mapping import build_legacy_grant_mapping_plan
 from app.legacy_grant_migration import (
     LegacyGrantMigrationBatchError,
     apply_verified_legacy_grant_migration_batch,
 )
 from app.legacy_grant_provenance import fingerprint_legacy_grant_mapping_plan
-from app.models import Document, LegacyGrantProvenance
+from app.models import (
+    Document,
+    LegacyGrantCopyCheckpoint,
+    LegacyGrantProvenance,
+    StorageQuotaLock,
+)
 
 
 def _snapshot():
@@ -106,10 +117,52 @@ def _seed_keeper(db, snapshot):
         plaintext_sha256=source["plaintext_sha256"], is_enabled=source["is_enabled"],
         is_recipient_banned=False, created_at=source["created_at"],
     ))
+    now = datetime.now(timezone.utc)
+    if db.get(StorageQuotaLock, 1) is None:
+        db.add(StorageQuotaLock(
+            id=1,
+            managed_bytes=0,
+            last_reconciled_at=now,
+            updated_at=now,
+        ))
+    db.flush()
+
+
+def _seed_complete_checkpoints(db, plan, results, *, status_overrides=None):
+    status_overrides = status_overrides or {}
+    results_by_grant = {item.legacy_grant_id: item for item in results}
+    now = datetime.now(timezone.utc)
+    for allocation in plan.allocations:
+        if not allocation.requires_reencryption:
+            continue
+        key = _checkpoint_key(allocation)
+        existing = db.get(LegacyGrantCopyCheckpoint, key)
+        if existing is not None:
+            continue
+        result = results_by_grant[allocation.legacy_grant_id]
+        db.add(LegacyGrantCopyCheckpoint(
+            checkpoint_key=key,
+            legacy_document_id=allocation.legacy_document_id,
+            legacy_grant_id=allocation.legacy_grant_id,
+            target_document_id=allocation.target_document_id,
+            source_blob_key=allocation.source_blob_key,
+            target_blob_key=allocation.target_blob_key,
+            plan_fingerprint=_plan_fingerprint(allocation),
+            status=status_overrides.get(allocation.legacy_grant_id, "complete"),
+            target_ciphertext_sha256=result.target_ciphertext_sha256,
+            target_wrapped_dek_b64=result.target_wrapped_dek_b64,
+            target_dek_nonce_b64=result.target_dek_nonce_b64,
+            target_pdf_nonce_b64=result.target_pdf_nonce_b64,
+            attempt_count=1,
+            created_at=now,
+            updated_at=now,
+            completed_at=now,
+        ))
     db.flush()
 
 
 def _run(db, snapshot, plan, results, batch_id):
+    _seed_complete_checkpoints(db, plan, results)
     return apply_verified_legacy_grant_migration_batch(
         db,
         plan=plan,
@@ -227,12 +280,7 @@ def test_verified_batch_does_not_commit_callers_transaction():
 def test_verified_object_copies_survive_sql_rollback_and_resume_without_reupload():
     """A failed SQL batch leaves verified objects/checkpoints resumable, never half-mapped."""
     from app.crypto import encrypt_pdf_envelope
-    from app.legacy_grant_copy import (
-        SqlAlchemyLegacyGrantCopyCheckpointStore,
-        copy_legacy_grant_objects,
-    )
     from app.legacy_grant_mapping import build_legacy_grant_storage_preflight
-    from app.models import LegacyGrantCopyCheckpoint
 
     snapshot = _snapshot()
     master_key = b"B" * 32
@@ -278,11 +326,8 @@ def test_verified_object_copies_survive_sql_rollback_and_resume_without_reupload
             }
 
     object_store = ObjectStore()
-    checkpoint_engine = sa.create_engine("sqlite:///:memory:")
-    LegacyGrantCopyCheckpoint.__table__.create(checkpoint_engine)
-    checkpoint_factory = sessionmaker(bind=checkpoint_engine, expire_on_commit=False)
-    checkpoints = SqlAlchemyLegacyGrantCopyCheckpointStore(checkpoint_factory)
     engine, factory = _db()
+    checkpoints = SqlAlchemyLegacyGrantCopyCheckpointStore(factory)
     batch_id = str(uuid.uuid4())
     try:
         copied = copy_legacy_grant_objects(
@@ -364,5 +409,43 @@ def test_verified_object_copies_survive_sql_rollback_and_resume_without_reupload
             assert db.scalar(sa.select(sa.func.count(Document.id))) == 2
             assert db.scalar(sa.select(sa.func.count(LegacyGrantProvenance.legacy_grant_id))) == 2
     finally:
-        checkpoint_engine.dispose()
+        engine.dispose()
+
+
+
+def test_verified_batch_refuses_compensated_clone_checkpoint_without_sql_writes():
+    snapshot = _snapshot()
+    plan, results = _plan_and_results(snapshot)
+    clone = next(item for item in plan.allocations if item.requires_reencryption)
+    engine, factory = _db()
+    try:
+        with factory() as db:
+            _seed_keeper(db, snapshot)
+            _seed_complete_checkpoints(
+                db,
+                plan,
+                results,
+                status_overrides={clone.legacy_grant_id: "compensated"},
+            )
+            with pytest.raises(
+                LegacyGrantMigrationBatchError,
+                match="durable complete checkpoint",
+            ):
+                _run(db, snapshot, plan, results, str(uuid.uuid4()))
+            assert db.scalar(sa.select(sa.func.count(Document.id))) == 1
+            assert db.scalar(
+                sa.select(sa.func.count(LegacyGrantProvenance.legacy_grant_id))
+            ) == 0
+            db.rollback()
+        with factory() as db:
+            checkpoint = db.get(
+                LegacyGrantCopyCheckpoint,
+                _checkpoint_key(clone),
+            )
+            assert checkpoint is not None and checkpoint.status == "compensated"
+            assert db.scalar(sa.select(sa.func.count(Document.id))) == 1
+            assert db.scalar(
+                sa.select(sa.func.count(LegacyGrantProvenance.legacy_grant_id))
+            ) == 0
+    finally:
         engine.dispose()
