@@ -51,6 +51,38 @@ def _populated_legacy_tables(connection: Connection) -> tuple[tuple[str, int], .
     return tuple(populated)
 
 
+def _populated_legacy_grant_mapping_state(
+    connection: Connection,
+) -> tuple[tuple[str, int], ...]:
+    """Detect unconverted legacy grant identities even after the graph merge."""
+    inspector = inspect(connection)
+    tables = set(inspector.get_table_names())
+    populated: list[tuple[str, int]] = []
+
+    if "recipient_grants" in tables:
+        count = int(
+            connection.execute(text("SELECT COUNT(*) FROM recipient_grants")).scalar_one()
+        )
+        if count:
+            populated.append(("recipient_grants", count))
+
+    for table in ("activation_codes", "device_bindings", "auth_challenges", "renewal_requests"):
+        if table not in tables:
+            continue
+        columns = {item["name"] for item in inspector.get_columns(table)}
+        if "grant_id" not in columns:
+            continue
+        count = int(
+            connection.execute(
+                text(f'SELECT COUNT(*) FROM "{table}" WHERE grant_id IS NOT NULL')
+            ).scalar_one()
+        )
+        if count:
+            populated.append((f"{table}.grant_id", count))
+
+    return tuple(populated)
+
+
 def verify_supported_database_lineage(
     connection: Connection,
     script_directory: ScriptDirectory,
@@ -61,7 +93,11 @@ def verify_supported_database_lineage(
 
     No migration or schema mutation is performed. A missing/empty version table
     is accepted for a new database. A known revision is left to Alembic's normal
-    upgrade planner. An unknown revision is rejected before migration execution.
+    upgrade planner only when no unresolved legacy grant data is present. The old
+    RecipientGrant revision IDs are recognized so production can be diagnosed
+    accurately, but populated legacy tables/foreign-key values are refused before
+    any DDL until a reviewed, hash-verified data bridge and restore rehearsal exist.
+    Unknown revisions are rejected before migration execution.
     """
     if not version_table or not version_table.strip():
         raise ValueError("Alembic version table name must not be blank.")
@@ -89,13 +125,19 @@ def verify_supported_database_lineage(
             f"{rendered}. Refusing to run migrations; this database needs a separately reviewed lineage bridge."
         )
 
-    if set(current_heads) & _LEGACY_GRANT_REVISIONS:
-        populated = _populated_legacy_tables(connection)
+    legacy_revision = bool(set(current_heads) & _LEGACY_GRANT_REVISIONS)
+    legacy_mapping_state = _populated_legacy_grant_mapping_state(connection)
+    if legacy_revision or legacy_mapping_state:
+        populated = (
+            _populated_legacy_tables(connection)
+            if legacy_revision
+            else legacy_mapping_state
+        )
         if populated:
             rendered = ", ".join(f"{table}={count}" for table, count in populated)
             raise UnsupportedDatabaseLineage(
-                "Database is on the restored legacy RecipientGrant migration lineage and contains "
-                f"live legacy data ({rendered}). Refusing to run any schema migration before DDL; "
+                "Database is on or contains data from the restored legacy RecipientGrant migration lineage "
+                f"({rendered}). Refusing to run any schema migration before DDL; "
                 "a reviewed, hash-verified object and SQL data bridge plus restore rehearsal is required."
             )
     return current_heads
