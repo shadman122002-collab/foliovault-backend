@@ -93,7 +93,7 @@ def test_lineage_preflight_rejects_populated_legacy_production_before_any_ddl():
         with engine.connect() as connection:
             with pytest.raises(
                 UnsupportedDatabaseLineage,
-                match="legacy RecipientGrant migration lineage.*documents=1.*recipient_grants=1",
+                match="legacy RecipientGrant migration lineage.*recipient_grants=1.*documents=1",
             ):
                 verify_supported_database_lineage(connection, _script_directory())
             # The guard remains strictly read-only, before the first migration DDL.
