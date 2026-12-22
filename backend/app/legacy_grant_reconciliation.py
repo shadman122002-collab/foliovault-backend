@@ -248,7 +248,7 @@ def fingerprint_legacy_schema_metadata(
                 raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} contains duplicate column names.")
             return names
 
-        primary_key = _column_sequence(metadata["primary_key"], "primary_key")
+        primary_key = _column_sequence(metadata["primary_key"], "primary_key", allow_empty=False)
         normalized_constraints = {}
         for field in ("unique_constraints", "foreign_keys", "indexes", "check_constraints"):
             entries = metadata[field]
@@ -294,15 +294,27 @@ def fingerprint_legacy_schema_metadata(
                         "ondelete": ondelete,
                     }
                 elif field == "indexes":
-                    if set(item) - {"name", "columns", "unique", "where"} or not {"name", "columns", "unique"} <= set(item):
+                    if set(item) - {"name", "columns", "expressions", "unique", "where"} or not {
+                        "name", "columns", "expressions", "unique"
+                    } <= set(item):
                         raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} item has an invalid shape.")
                     unique = item["unique"]
                     where = item.get("where")
+                    raw_expressions = item["expressions"]
                     if not isinstance(unique, bool) or (where is not None and (not isinstance(where, str) or where != where.strip())):
                         raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} has invalid unique/where metadata.")
+                    if not isinstance(raw_expressions, (tuple, list)):
+                        raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} expressions must be a sequence.")
+                    expressions = tuple(raw_expressions)
+                    if any(not isinstance(expression, str) or not expression or expression != expression.strip() for expression in expressions):
+                        raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} contains a non-canonical expression.")
+                    index_columns = _column_sequence(item["columns"], field)
+                    if not index_columns and not expressions:
+                        raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} must contain a column or expression.")
                     entry = {
                         "name": name,
-                        "columns": _column_sequence(item["columns"], field),
+                        "columns": index_columns,
+                        "expressions": expressions,
                         "unique": unique,
                         "where": where,
                     }
@@ -322,6 +334,13 @@ def fingerprint_legacy_schema_metadata(
             "primary_key": primary_key,
             **normalized_constraints,
         }
+
+    for table_name, metadata in normalized_tables.items():
+        for foreign_key in metadata["foreign_keys"]:
+            if foreign_key["referred_table"] not in normalized_tables:
+                raise LegacyGrantReconciliationPreflightError(
+                    f"{table_name} foreign key {foreign_key['name']} refers to a table absent from the schema snapshot."
+                )
 
     encoded = json.dumps(
         normalized_tables,
