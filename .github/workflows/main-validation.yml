@@ -17,6 +17,8 @@ on:
       - 'docs/**'
       - '.project-control/**'
       - '.github/workflows/runner-allocation-probe.yml'
+      - '.github/workflows/main-validation.yml'
+      - '.github/workflows/debug-apk-candidate.yml'
   workflow_dispatch:
     inputs:
       run_backend_tests:
