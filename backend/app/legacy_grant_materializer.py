@@ -17,7 +17,7 @@ import re
 from typing import Any
 
 from app.legacy_grant_copy import LegacyGrantCopyResult
-from app.legacy_grant_mapping import LegacyGrantMappingPlan
+from app.legacy_grant_mapping import LegacyGrantMappingPlan, build_legacy_grant_mapping_plan
 
 
 _SHA256_RE = re.compile(r"[0-9a-f]{64}")
@@ -208,6 +208,26 @@ def build_legacy_grant_target_rows(
         raise LegacyGrantMaterializationError("copy_results must be the complete ordered result tuple.")
 
     rows = _source_rows(source_rows)
+
+    # Re-run the pure planner against the exact supplied table snapshot. This
+    # catches a stale/tampered plan (for example a changed grant revocation,
+    # activation state, device link, nonce reference or chat attribution)
+    # before any target rows are returned for SQL insertion.
+    snapshot_for_replan = {
+        table: tuple(rows[table].values())
+        for table in sorted(_ALLOWED_TABLES)
+    }
+    try:
+        current_plan = build_legacy_grant_mapping_plan(**snapshot_for_replan)
+    except Exception as exc:
+        raise LegacyGrantMaterializationError(
+            "The supplied source snapshot no longer satisfies the legacy mapping planner."
+        ) from exc
+    if current_plan != plan:
+        raise LegacyGrantMaterializationError(
+            "The supplied source snapshot does not match the exact mapping plan that was reviewed."
+        )
+
     allocations = {item.legacy_grant_id: item for item in plan.allocations}
     if not allocations or len(allocations) != len(plan.allocations):
         raise LegacyGrantMaterializationError("The mapping plan is empty or contains duplicate legacy grant IDs.")

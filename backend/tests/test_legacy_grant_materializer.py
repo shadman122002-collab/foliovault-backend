@@ -208,3 +208,19 @@ def test_materializer_does_not_mutate_the_source_snapshot():
     before = deepcopy(snapshot)
     _build(snapshot)
     assert snapshot == before
+
+
+
+def test_materializer_rejects_a_stale_plan_when_source_authorization_state_changes():
+    snapshot = _snapshot()
+    plan = build_legacy_grant_mapping_plan(**snapshot)
+    changed = deepcopy(snapshot)
+    changed["recipient_grants"][1]["is_revoked"] = False
+    changed["recipient_grants"][1]["revoked_at"] = None
+
+    with pytest.raises(LegacyGrantMaterializationError, match="does not match the exact mapping plan"):
+        build_legacy_grant_target_rows(
+            plan=plan,
+            source_rows=changed,
+            copy_results=_copy_results(plan),
+        )
