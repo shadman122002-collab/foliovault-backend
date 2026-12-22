@@ -93,7 +93,7 @@ def test_current_0004_preserves_column_created_by_legacy_0005():
             ).all())
         assert values["already-bound"].replace(tzinfo=timezone.utc) == original_expiry
         assert values["needs-backfill"] is not None
-        assert values["needs-backfill"] > datetime.now(timezone.utc) - timedelta(minutes=1)
+        assert values["needs-backfill"].replace(tzinfo=timezone.utc) > datetime.now(timezone.utc) - timedelta(minutes=1)
         assert sa.inspect(engine).has_table("renewal_requests")
         assert sa.inspect(engine).has_table("vault_notifications")
     finally:
