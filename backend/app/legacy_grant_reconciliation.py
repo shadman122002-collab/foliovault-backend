@@ -42,6 +42,18 @@ _SOURCE_TABLES = (
     "access_events",
     "vault_notifications",
     "security_audit_events",
+    "owner_credentials",
+    "owner_sessions",
+    "owner_mfa_recovery_codes",
+    "device_attestation_challenges",
+    "global_device_bans",
+)
+_PRESERVED_ONLY_TABLES = (
+    "owner_credentials",
+    "owner_sessions",
+    "owner_mfa_recovery_codes",
+    "device_attestation_challenges",
+    "global_device_bans",
 )
 _REQUIRED_TABLES = {
     "documents",
@@ -69,6 +81,7 @@ class LegacyGrantReconciliationPreflight:
     object_inventory_sha256: str
     manifest_sha256: str
     table_row_counts: tuple[tuple[str, int], ...]
+    preserved_table_row_counts: tuple[tuple[str, int], ...]
     allocation_count: int
     keeper_count: int
     clone_count: int
@@ -197,8 +210,11 @@ def build_legacy_grant_reconciliation_preflight(
     pages and any other managed prefix.
 
     Ambiguous keeper or access-event attribution fails in the pure planner unless
-    the caller supplies the reviewed explicit choices. The result contains only
-    counts and hashes for reporting, plus the exact plan/preflight in memory.
+    the caller supplies the reviewed explicit choices. Preserved-only Owner
+    credentials, sessions, MFA recovery, attestation-challenge and global-ban rows
+    are included in the source snapshot hash and count summary, but are never
+    placed in the mapping plan or returned as raw row values. The result contains
+    only counts and hashes for reporting, plus the exact plan/preflight in memory.
     It does not read, decrypt, copy, write, delete or migrate any object or row.
     """
     revision = _validate_revision(source_revision)
@@ -247,6 +263,10 @@ def build_legacy_grant_reconciliation_preflight(
         (table, len(table_rows))
         for table, table_rows in sorted(rows.items())
     )
+    preserved_row_counts = tuple(
+        (table, len(rows[table]))
+        for table in _PRESERVED_ONLY_TABLES
+    )
     access_event_targets = tuple(plan.access_event_targets.values())
     attributed_events = sum(target is not None for target in access_event_targets)
     historical_unassigned = sum(target is None for target in access_event_targets)
@@ -260,6 +280,7 @@ def build_legacy_grant_reconciliation_preflight(
         "mapping_plan_sha256": plan_digest,
         "object_inventory_sha256": object_digest,
         "table_row_counts": row_counts,
+        "preserved_table_row_counts": preserved_row_counts,
         "allocation_count": len(plan.allocations),
         "keeper_count": keeper_count,
         "clone_count": clone_count,
@@ -296,6 +317,7 @@ def build_legacy_grant_reconciliation_preflight(
         object_inventory_sha256=object_digest,
         manifest_sha256=manifest_digest,
         table_row_counts=row_counts,
+        preserved_table_row_counts=preserved_row_counts,
         allocation_count=len(plan.allocations),
         keeper_count=keeper_count,
         clone_count=clone_count,
