@@ -106,32 +106,13 @@ def test_compensation_migration_rejects_unrecognized_constraint_without_changing
         _insert_checkpoint(engine, key="a" * 64, status="complete")
 
         with engine.begin() as connection:
-            connection.exec_driver_sql(
-                "CREATE TABLE legacy_grant_copy_checkpoints_rebuild ("
-                "checkpoint_key VARCHAR(64) NOT NULL PRIMARY KEY, "
-                "legacy_document_id VARCHAR(36) NOT NULL, legacy_grant_id VARCHAR(36) NOT NULL, "
-                "target_document_id VARCHAR(36) NOT NULL, source_blob_key VARCHAR(255) NOT NULL, "
-                "target_blob_key VARCHAR(255) NOT NULL UNIQUE, plan_fingerprint VARCHAR(64) NOT NULL, "
-                "status VARCHAR(24) NOT NULL, target_ciphertext_sha256 VARCHAR(64), "
-                "target_wrapped_dek_b64 TEXT, target_dek_nonce_b64 VARCHAR(64), "
-                "target_pdf_nonce_b64 VARCHAR(64), lease_token VARCHAR(36), lease_expires_at DATETIME, "
-                "attempt_count INTEGER NOT NULL, last_error_code VARCHAR(48), created_at DATETIME NOT NULL, "
-                "updated_at DATETIME NOT NULL, completed_at DATETIME, "
-                "CONSTRAINT ck_legacy_grant_copy_checkpoint_status "
-                "CHECK (status IN ('planned','complete')), "
-                "CONSTRAINT ck_legacy_grant_copy_checkpoint_attempts CHECK (attempt_count >= 0))"
-            )
-            connection.exec_driver_sql(
-                "INSERT INTO legacy_grant_copy_checkpoints_rebuild SELECT * FROM legacy_grant_copy_checkpoints"
-            )
-            connection.exec_driver_sql("DROP TABLE legacy_grant_copy_checkpoints")
-            connection.exec_driver_sql(
-                "ALTER TABLE legacy_grant_copy_checkpoints_rebuild RENAME TO legacy_grant_copy_checkpoints"
-            )
-            connection.exec_driver_sql(
-                "CREATE INDEX ix_legacy_grant_copy_lease_expiry "
-                "ON legacy_grant_copy_checkpoints(lease_expires_at)"
-            )
+            operations = Operations(MigrationContext.configure(connection))
+            with operations.batch_alter_table("legacy_grant_copy_checkpoints", recreate="always") as batch:
+                batch.drop_constraint(MIGRATION_0024._CONSTRAINT, type_="check")
+                batch.create_check_constraint(
+                    MIGRATION_0024._CONSTRAINT,
+                    "status IN ('planned', 'complete')",
+                )
 
         with pytest.raises(RuntimeError, match="unexpected expression"):
             _run_upgrade(engine, MIGRATION_0024)
