@@ -25,7 +25,7 @@ _NEW_STATUS_CHECK = "status IN ('planned', 'pending_upload', 'complete', 'compen
 
 def _status_values(expression: str) -> set[str] | None:
     """Extract the literal status allow-list across SQLite/PostgreSQL renderings."""
-    if not re.search(r"\\bstatus\\b", expression, flags=re.IGNORECASE):
+    if not re.search(r"\bstatus\b", expression, flags=re.IGNORECASE):
         return None
     values = set(re.findall(r"'((?:''|[^'])*)'", expression))
     if not values:
