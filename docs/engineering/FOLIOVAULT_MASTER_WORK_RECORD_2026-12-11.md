@@ -6690,3 +6690,15 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - The core live acceptance flow remains unverified: authenticated Owner PDF upload → server-side preparation/rendering → Recipient activation → signed protected-page retrieval. API health, MockWebServer tests and the earlier small storage-check upload/read/delete do not substitute for this end-to-end flow.
 - Production remains on the legacy `0005_device_access_expiry` lineage, which is distinct from the current canonical migration ancestry. Existing production data has multiple-grant documents with unresolved keeper choices. Do not stamp/migrate production or infer those choices; production bridge, exact preflight and sanitized restore rehearsal remain separate gates.
 - Do not claim the app ready for physical handset testing until the live staging Owner-to-Recipient flow and current-source debug APK handoff are reconciled. UI/design and AI PDF Assistant remain OFF.
+
+
+## 22 December 2026 — WS4 shared lifecycle lock and checkpoint guard
+
+- Added `lock_legacy_grant_object_lifecycle(db)` in `backend/app/legacy_grant_copy.py`. PostgreSQL holds a row lock on the singleton `storage_quota_locks.id=1`; SQLite performs a no-op UPDATE to acquire its writer lock, since SQLite ignores `SELECT FOR UPDATE`.
+- Object compensation now uses this shared lifecycle lock before checking Document/provenance references and deleting exact target clones.
+- `apply_verified_legacy_grant_migration_batch()` now uses the same lock and validates every clone's durable checkpoint before SQL remapping: exact allocation identity, exact plan fingerprint, checkpoint status `complete`, ciphertext digest and all target envelope metadata must match the supplied typed copy result. Missing, stale, mismatched or `compensated` checkpoints are rejected before Document/provenance writes.
+- The shared lock is retained in the caller's transaction through the SQL batch's outer commit/rollback. This closes the race where a concurrent compensation could remove an object while another worker materializes a Document row for it.
+- Added a regression test proving a committed `compensated` checkpoint cannot be remapped into SQL; adjusted the SQL-rollback/retry test to use a single durable checkpoint database for object-copy and SQL materialization.
+- Current latest branch head: `8f0e251d9a84d544e68a0c07c234ea7aca48cbbc`. Main Validation run #51131070994 is running on this exact head. Prior run #51130729414 was superseded/cancelled by the follow-on test-fixture correction; do not count it as a pass.
+- Staging still runs source SHA `1e779aae7079f2514656d6c5afd0ed35281110ca` and Neon stamp 0023. Do not apply 0024 until exact-head validation finishes successfully.
+- Full live PDF acceptance remains open. The 21 Dec authenticated storage-check roundtrip is not real PDF upload/page preparation/Recipient viewing. Environment variable key names can be audited, but their secret values must not be read and MFA must not be bypassed to fabricate a staging Owner session.
