@@ -19,6 +19,7 @@ on:
       - '.github/workflows/runner-allocation-probe.yml'
       - '.github/workflows/main-validation.yml'
       - '.github/workflows/debug-apk-candidate.yml'
+      - '.github/workflows/debug-apk-private-release.yml'
       - '.github/workflows/android-validation.yml'
   workflow_dispatch:
     inputs:
