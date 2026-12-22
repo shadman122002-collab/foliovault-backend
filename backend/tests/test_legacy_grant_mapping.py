@@ -1637,3 +1637,264 @@ def test_quota_batch_retry_resumes_after_later_clone_failure_with_durable_checkp
     finally:
         checkpoint_engine.dispose()
         engine.dispose()
+
+
+def _run_compensation_fixture(tmp_path):
+    from datetime import datetime, timezone
+
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from app.database import Base
+    from app.legacy_grant_copy import (
+        SqlAlchemyLegacyGrantCopyCheckpointStore,
+        copy_legacy_grant_objects,
+    )
+    from app.models import LegacyGrantCopyCheckpoint, StorageQuotaLock
+
+    allocation, source, store, _memory_checkpoints, _run = _copy_executor_fixture()
+    plan = _plan_with_copy_fixture_metadata(allocation)
+    preflight = build_legacy_grant_storage_preflight(
+        plan=plan,
+        source_object_sizes={allocation.source_blob_key: len(source.ciphertext)},
+        current_managed_bytes=10_000,
+        reserved_headroom_bytes=1_000,
+        max_managed_bytes=20_000,
+    )
+    store.delete_encrypted_blob = lambda key: store.objects.pop(key, None)
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy-compensation-db.sqlite'}")
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
+    with factory() as db:
+        db.add(StorageQuotaLock(
+            id=1,
+            managed_bytes=sum(len(value) for value in store.objects.values()),
+            last_reconciled_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc),
+        ))
+        db.commit()
+
+    checkpoint_engine = create_engine(f"sqlite:///{tmp_path / 'legacy-compensation-checkpoints.sqlite'}")
+    LegacyGrantCopyCheckpoint.__table__.create(checkpoint_engine)
+    checkpoint_factory = sessionmaker(bind=checkpoint_engine, expire_on_commit=False)
+    checkpoints = SqlAlchemyLegacyGrantCopyCheckpointStore(checkpoint_factory)
+    copy_results = copy_legacy_grant_objects(
+        plan=plan,
+        preflight=preflight,
+        source_store=store,
+        target_store=store,
+        checkpoints=checkpoints,
+        master_key=b"B" * 32,
+        page_count_verifier=lambda _pdf: allocation.page_count,
+    )
+    return allocation, source, store, plan, preflight, copy_results, checkpoints, engine, factory, checkpoint_engine, checkpoint_factory
+
+
+def test_compensation_deletes_only_new_verified_clone_and_keeps_source_and_audit(tmp_path):
+    from sqlalchemy import select
+
+    from app.legacy_grant_copy import (
+        LegacyGrantCopyError,
+        compensate_uncommitted_legacy_grant_objects,
+    )
+    from app.models import LegacyGrantCopyCheckpoint, StorageQuotaLock
+
+    (
+        allocation, source, store, plan, preflight, copy_results, checkpoints,
+        engine, factory, checkpoint_engine, checkpoint_factory,
+    ) = _run_compensation_fixture(tmp_path)
+    try:
+        assert allocation.target_blob_key in store.objects
+        assert store.objects[allocation.source_blob_key] == source.ciphertext
+
+        with factory() as db:
+            result = compensate_uncommitted_legacy_grant_objects(
+                db=db,
+                plan=plan,
+                preflight=preflight,
+                copy_results=copy_results,
+                source_store=store,
+                target_store=store,
+                checkpoints=checkpoints,
+                master_key=b"B" * 32,
+                page_count_verifier=lambda _pdf: allocation.page_count,
+            )
+            assert result.deleted_object_keys == (allocation.target_blob_key,)
+            assert result.already_absent_object_keys == ()
+            assert len(result.skipped_preexisting_object_keys) == 1
+
+        assert allocation.target_blob_key not in store.objects
+        assert store.objects[allocation.source_blob_key] == source.ciphertext
+        with checkpoint_factory() as db:
+            checkpoint = db.scalar(select(LegacyGrantCopyCheckpoint))
+            assert checkpoint.status == "compensated"
+            assert checkpoint.target_ciphertext_sha256 == next(
+                value.target_ciphertext_sha256 for value in copy_results
+                if value.legacy_grant_id == allocation.legacy_grant_id
+            )
+            assert checkpoint.target_wrapped_dek_b64 is not None
+        with factory() as db:
+            quota = db.get(StorageQuotaLock, 1)
+            assert quota is not None and quota.last_reconciled_at is None
+
+        # A retry after compensation is idempotent; the durable state prevents
+        # the same mapping identity from re-uploading the deleted clone.
+        with factory() as db:
+            retry = compensate_uncommitted_legacy_grant_objects(
+                db=db,
+                plan=plan,
+                preflight=preflight,
+                copy_results=copy_results,
+                source_store=store,
+                target_store=store,
+                checkpoints=checkpoints,
+                master_key=b"B" * 32,
+                page_count_verifier=lambda _pdf: allocation.page_count,
+            )
+            assert retry.deleted_object_keys == ()
+            assert retry.already_absent_object_keys == (allocation.target_blob_key,)
+        from app.legacy_grant_copy import copy_legacy_grant_object
+        clone = next(item for item in plan.allocations if item.requires_reencryption)
+        with pytest.raises(LegacyGrantCopyError, match="already compensated"):
+            copy_legacy_grant_object(
+                allocation=clone,
+                preflight=preflight,
+                source_store=store,
+                target_store=store,
+                checkpoints=checkpoints,
+                master_key=b"B" * 32,
+                page_count_verifier=lambda _pdf: allocation.page_count,
+            )
+    finally:
+        engine.dispose()
+        checkpoint_engine.dispose()
+
+
+def test_compensation_refuses_target_referenced_by_a_document(tmp_path):
+    from datetime import datetime, timezone
+
+    import sqlalchemy as sa
+
+    from app.legacy_grant_copy import (
+        LegacyGrantCopyError,
+        compensate_uncommitted_legacy_grant_objects,
+    )
+    from app.models import Document
+
+    (
+        allocation, source, store, plan, preflight, copy_results, checkpoints,
+        engine, factory, checkpoint_engine, checkpoint_factory,
+    ) = _run_compensation_fixture(tmp_path)
+    try:
+        clone = next(item for item in plan.allocations if item.requires_reencryption)
+        with factory() as db:
+            db.add(Document(
+                id=clone.target_document_id,
+                folder_id=None,
+                title="Target",
+                recipient_label="Recipient",
+                owner_note="",
+                blob_key=clone.target_blob_key,
+                wrapped_dek_b64=next(
+                    item.target_wrapped_dek_b64 for item in copy_results
+                    if item.legacy_grant_id == clone.legacy_grant_id
+                ),
+                dek_nonce_b64=next(
+                    item.target_dek_nonce_b64 for item in copy_results
+                    if item.legacy_grant_id == clone.legacy_grant_id
+                ),
+                pdf_nonce_b64=next(
+                    item.target_pdf_nonce_b64 for item in copy_results
+                    if item.legacy_grant_id == clone.legacy_grant_id
+                ),
+                file_size_bytes=clone.file_size_bytes,
+                page_count=clone.page_count,
+                plaintext_sha256=clone.plaintext_sha256,
+                is_enabled=True,
+                is_recipient_banned=False,
+                created_at=datetime.now(timezone.utc),
+            ))
+            db.commit()
+
+        with factory() as db:
+            with pytest.raises(LegacyGrantCopyError, match="Document or provenance row"):
+                compensate_uncommitted_legacy_grant_objects(
+                    db=db,
+                    plan=plan,
+                    preflight=preflight,
+                    copy_results=copy_results,
+                    source_store=store,
+                    target_store=store,
+                    checkpoints=checkpoints,
+                    master_key=b"B" * 32,
+                    page_count_verifier=lambda _pdf: allocation.page_count,
+                )
+        assert clone.target_blob_key in store.objects
+        assert store.objects[allocation.source_blob_key] == source.ciphertext
+        with checkpoint_factory() as db:
+            row = db.scalar(sa.select(LegacyGrantCopyCheckpoint))
+            assert row.status == "complete"
+    finally:
+        engine.dispose()
+        checkpoint_engine.dispose()
+
+
+def test_compensation_recovers_when_delete_succeeds_but_response_is_lost(tmp_path):
+    from app.legacy_grant_copy import compensate_uncommitted_legacy_grant_objects
+    from app.models import LegacyGrantCopyCheckpoint
+
+    (
+        allocation, source, store, plan, preflight, copy_results, checkpoints,
+        engine, factory, checkpoint_engine, checkpoint_factory,
+    ) = _run_compensation_fixture(tmp_path)
+    try:
+        original_delete = store.delete_encrypted_blob
+        delete_state = {"fail_once": True}
+
+        def delete_then_lose_response(key):
+            original_delete(key)
+            if delete_state["fail_once"]:
+                delete_state["fail_once"] = False
+                raise RuntimeError("simulated lost delete response")
+
+        store.delete_encrypted_blob = delete_then_lose_response
+        with factory() as db:
+            with pytest.raises(RuntimeError, match="lost delete response"):
+                compensate_uncommitted_legacy_grant_objects(
+                    db=db,
+                    plan=plan,
+                    preflight=preflight,
+                    copy_results=copy_results,
+                    source_store=store,
+                    target_store=store,
+                    checkpoints=checkpoints,
+                    master_key=b"B" * 32,
+                    page_count_verifier=lambda _pdf: allocation.page_count,
+                )
+        assert allocation.target_blob_key not in store.objects
+        assert store.objects[allocation.source_blob_key] == source.ciphertext
+        with checkpoint_factory() as db:
+            row = db.scalar(sa.select(LegacyGrantCopyCheckpoint))
+            assert row.status == "complete"
+
+        with factory() as db:
+            retry = compensate_uncommitted_legacy_grant_objects(
+                db=db,
+                plan=plan,
+                preflight=preflight,
+                copy_results=copy_results,
+                source_store=store,
+                target_store=store,
+                checkpoints=checkpoints,
+                master_key=b"B" * 32,
+                page_count_verifier=lambda _pdf: allocation.page_count,
+            )
+            assert retry.deleted_object_keys == ()
+            assert retry.already_absent_object_keys == (allocation.target_blob_key,)
+        with checkpoint_factory() as db:
+            row = db.scalar(sa.select(LegacyGrantCopyCheckpoint))
+            assert row.status == "compensated"
+    finally:
+        engine.dispose()
+        checkpoint_engine.dispose()
