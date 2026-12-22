@@ -64,6 +64,15 @@ _REQUIRED_TABLES = {
     "used_request_nonces",
 }
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,62}$")
+_SCHEMA_TABLE_KEYS = {
+    "columns",
+    "primary_key",
+    "unique_constraints",
+    "foreign_keys",
+    "indexes",
+    "check_constraints",
+}
 
 
 class LegacyGrantReconciliationPreflightError(ValueError):
@@ -153,6 +162,174 @@ def _validate_revision(value: Any) -> str:
         )
     return value
 
+
+
+def fingerprint_legacy_schema_metadata(
+    schema_tables: Mapping[str, Mapping[str, Any]],
+) -> str:
+    """Return a stable SHA-256 over normalized read-only schema metadata.
+
+    Each table value must contain:
+      columns: [{name, type, nullable, default?}, ...]
+      primary_key: [column_name, ...]
+      unique_constraints: [{name, columns}, ...]
+      foreign_keys: [{name, columns, referred_table, referred_columns, ondelete?}, ...]
+      indexes: [{name, columns, unique, where?}, ...]
+      check_constraints: [{name, sqltext}, ...]
+
+    Tables, columns and constraints are sorted before hashing, so catalog result
+    order does not affect the digest. Types/defaults/predicates/check expressions
+    remain exact caller-supplied canonical strings. The function has no database
+    connection and cannot read or mutate schema itself.
+    """
+    if not isinstance(schema_tables, Mapping) or not schema_tables:
+        raise LegacyGrantReconciliationPreflightError(
+            "schema_tables must be a non-empty table-name-to-metadata mapping."
+        )
+
+    normalized_tables: dict[str, Any] = {}
+    for table_name, metadata in schema_tables.items():
+        if not isinstance(table_name, str) or _IDENTIFIER_RE.fullmatch(table_name) is None:
+            raise LegacyGrantReconciliationPreflightError("Schema inventory contains an invalid table name.")
+        if table_name in normalized_tables:
+            raise LegacyGrantReconciliationPreflightError("Schema inventory contains a duplicate table name.")
+        if not isinstance(metadata, Mapping):
+            raise LegacyGrantReconciliationPreflightError(f"{table_name} metadata must be a mapping.")
+        unknown_keys = set(metadata) - _SCHEMA_TABLE_KEYS
+        missing_keys = _SCHEMA_TABLE_KEYS - set(metadata)
+        if unknown_keys or missing_keys:
+            details = []
+            if missing_keys:
+                details.append("missing " + ", ".join(sorted(missing_keys)))
+            if unknown_keys:
+                details.append("unknown " + ", ".join(sorted(unknown_keys)))
+            raise LegacyGrantReconciliationPreflightError(
+                f"{table_name} schema metadata has an incomplete shape ({'; '.join(details)})."
+            )
+
+        raw_columns = metadata["columns"]
+        if not isinstance(raw_columns, (tuple, list)) or not raw_columns:
+            raise LegacyGrantReconciliationPreflightError(f"{table_name}.columns must be a non-empty sequence.")
+        columns = []
+        seen_columns: set[str] = set()
+        for column in raw_columns:
+            if not isinstance(column, Mapping):
+                raise LegacyGrantReconciliationPreflightError(f"{table_name} contains invalid column metadata.")
+            if set(column) - {"name", "type", "nullable", "default"} or not {"name", "type", "nullable"} <= set(column):
+                raise LegacyGrantReconciliationPreflightError(f"{table_name} column metadata has an invalid shape.")
+            name = column["name"]
+            data_type = column["type"]
+            nullable = column["nullable"]
+            default = column.get("default")
+            if not isinstance(name, str) or _IDENTIFIER_RE.fullmatch(name) is None or name in seen_columns:
+                raise LegacyGrantReconciliationPreflightError(f"{table_name} contains an invalid or duplicate column name.")
+            if not isinstance(data_type, str) or not data_type or data_type != data_type.strip():
+                raise LegacyGrantReconciliationPreflightError(f"{table_name}.{name} type must be a non-empty canonical string.")
+            if not isinstance(nullable, bool):
+                raise LegacyGrantReconciliationPreflightError(f"{table_name}.{name} nullable must be boolean.")
+            if default is not None and (not isinstance(default, str) or default != default.strip()):
+                raise LegacyGrantReconciliationPreflightError(f"{table_name}.{name} default must be a canonical string or null.")
+            seen_columns.add(name)
+            columns.append({
+                "name": name,
+                "type": data_type,
+                "nullable": nullable,
+                "default": default,
+            })
+        columns.sort(key=lambda item: item["name"])
+
+        def _column_sequence(value: Any, field: str, *, allow_empty: bool = True) -> tuple[str, ...]:
+            if not isinstance(value, (tuple, list)) or (not allow_empty and not value):
+                raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} must be a sequence of column names.")
+            names = tuple(value)
+            if any(not isinstance(name, str) or name not in seen_columns for name in names):
+                raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} references an unknown column.")
+            if len(set(names)) != len(names):
+                raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} contains duplicate column names.")
+            return names
+
+        primary_key = _column_sequence(metadata["primary_key"], "primary_key")
+        normalized_constraints = {}
+        for field in ("unique_constraints", "foreign_keys", "indexes", "check_constraints"):
+            entries = metadata[field]
+            if not isinstance(entries, (tuple, list)):
+                raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} must be a sequence.")
+            normalized_entries = []
+            seen_names: set[str] = set()
+            for item in entries:
+                if not isinstance(item, Mapping):
+                    raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} contains invalid metadata.")
+                name = item.get("name")
+                if not isinstance(name, str) or not name or name != name.strip() or name in seen_names:
+                    raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} has an invalid/duplicate name.")
+                seen_names.add(name)
+                if field == "unique_constraints":
+                    if set(item) != {"name", "columns"}:
+                        raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} item has an invalid shape.")
+                    entry = {"name": name, "columns": _column_sequence(item["columns"], field, allow_empty=False)}
+                elif field == "foreign_keys":
+                    if set(item) - {"name", "columns", "referred_table", "referred_columns", "ondelete"} or not {
+                        "name", "columns", "referred_table", "referred_columns"
+                    } <= set(item):
+                        raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} item has an invalid shape.")
+                    referred_table = item["referred_table"]
+                    if not isinstance(referred_table, str) or _IDENTIFIER_RE.fullmatch(referred_table) is None:
+                        raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} has an invalid referred table.")
+                    referred_columns = item["referred_columns"]
+                    if (
+                        not isinstance(referred_columns, (tuple, list))
+                        or not referred_columns
+                        or any(not isinstance(value, str) or _IDENTIFIER_RE.fullmatch(value) is None for value in referred_columns)
+                        or len(referred_columns) != len(item["columns"])
+                    ):
+                        raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} has invalid referred columns.")
+                    ondelete = item.get("ondelete")
+                    if ondelete is not None and (not isinstance(ondelete, str) or ondelete != ondelete.strip()):
+                        raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} ondelete must be a string or null.")
+                    entry = {
+                        "name": name,
+                        "columns": _column_sequence(item["columns"], field, allow_empty=False),
+                        "referred_table": referred_table,
+                        "referred_columns": tuple(referred_columns),
+                        "ondelete": ondelete,
+                    }
+                elif field == "indexes":
+                    if set(item) - {"name", "columns", "unique", "where"} or not {"name", "columns", "unique"} <= set(item):
+                        raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} item has an invalid shape.")
+                    unique = item["unique"]
+                    where = item.get("where")
+                    if not isinstance(unique, bool) or (where is not None and (not isinstance(where, str) or where != where.strip())):
+                        raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} has invalid unique/where metadata.")
+                    entry = {
+                        "name": name,
+                        "columns": _column_sequence(item["columns"], field),
+                        "unique": unique,
+                        "where": where,
+                    }
+                else:
+                    if set(item) != {"name", "sqltext"}:
+                        raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} item has an invalid shape.")
+                    sqltext = item["sqltext"]
+                    if not isinstance(sqltext, str) or not sqltext or sqltext != sqltext.strip():
+                        raise LegacyGrantReconciliationPreflightError(f"{table_name}.{field} sqltext must be a canonical string.")
+                    entry = {"name": name, "sqltext": sqltext}
+                normalized_entries.append(entry)
+            normalized_entries.sort(key=lambda entry: entry["name"])
+            normalized_constraints[field] = normalized_entries
+
+        normalized_tables[table_name] = {
+            "columns": columns,
+            "primary_key": primary_key,
+            **normalized_constraints,
+        }
+
+    encoded = json.dumps(
+        normalized_tables,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    ).encode("ascii")
+    return hashlib.sha256(encoded).hexdigest()
 
 def _object_inventory_digest(source_object_sizes: Mapping[str, int]) -> str:
     if not isinstance(source_object_sizes, Mapping):
