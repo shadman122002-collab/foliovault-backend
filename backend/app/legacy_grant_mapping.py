@@ -416,7 +416,9 @@ def build_legacy_grant_mapping_plan(
             if event_id not in access_event_rows:
                 raise LegacyGrantMappingError("An explicit access-event selection references an unknown access event.")
             if grant_id not in grant_rows:
-                raise LegacyGrantMappingError("An explicit access-event selection references an unknown recipient grant.")
+                raise LegacyGrantMappingError(
+                    "An explicit access-event selection must identify a known grant belonging to its source document."
+                )
             explicit_access_events[event_id] = grant_id
 
     grants_by_document: dict[str, list[Mapping[str, Any]]] = defaultdict(list)

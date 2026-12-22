@@ -361,6 +361,67 @@ def test_explicit_keeper_selection_cannot_override_a_unique_label_match():
         _plan(data, explicit_keeper_grant_by_document={"doc-1": "grant-bob"})
 
 
+def test_production_shaped_multi_document_grant_profile_requires_every_ambiguous_keeper():
+    documents = []
+    recipient_grants = []
+    explicit_keepers = {}
+
+    for document_index in range(8):
+        document_id = f"legacy-doc-{document_index}"
+        recipient_label = f"Recipient {document_index}"
+        documents.append({
+            "id": document_id,
+            "title": f"Document {document_index}.pdf",
+            "recipient_label": recipient_label,
+            "owner_note": "",
+            "blob_key": f"documents/{document_id}.enc",
+            "wrapped_dek_b64": "wrapped-dek-fixture",
+            "dek_nonce_b64": "dek-nonce-fixture",
+            "pdf_nonce_b64": "pdf-nonce-fixture",
+            "file_size_bytes": 128,
+            "page_count": 1,
+            "plaintext_sha256": "a" * 64,
+            "is_enabled": True,
+            "created_at": "2026-01-01T00:00:00Z",
+        })
+        grants_for_document = 1 if document_index < 5 else 2
+        for grant_index in range(grants_for_document):
+            grant_id = f"legacy-grant-{document_index}-{grant_index}"
+            recipient_grants.append({
+                "id": grant_id,
+                "document_id": document_id,
+                "recipient_label": recipient_label,
+                "is_revoked": False,
+                "revoked_at": None,
+                "created_at": f"2026-01-{grant_index + 1:02d}T00:00:00Z",
+            })
+        if grants_for_document == 2:
+            explicit_keepers[document_id] = f"legacy-grant-{document_index}-0"
+
+    snapshot = {
+        "documents": documents,
+        "recipient_grants": recipient_grants,
+        "activation_codes": [],
+        "device_bindings": [],
+        "auth_challenges": [],
+        "used_request_nonces": [],
+    }
+
+    with pytest.raises(LegacyGrantMappingError, match="explicit_keeper_grant_by_document"):
+        _plan(snapshot)
+
+    plan = _plan(snapshot, explicit_keeper_grant_by_document=explicit_keepers)
+    assert len(plan.allocations) == 11
+    assert len(plan.keeper_grant_by_document) == 8
+    assert plan.keeper_grant_by_document[-3:] == tuple(sorted(explicit_keepers.items()))
+    assert sum(item.requires_reencryption for item in plan.allocations) == 3
+    assert {
+        item.legacy_document_id
+        for item in plan.allocations
+        if item.requires_reencryption
+    } == {"legacy-doc-5", "legacy-doc-6", "legacy-doc-7"}
+
+
 @pytest.mark.parametrize(
     ("field", "value"),
     [
