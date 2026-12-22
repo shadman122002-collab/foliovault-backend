@@ -43,9 +43,10 @@ def run_migrations_online() -> None:
         poolclass=pool.NullPool,
     )
     with connectable.connect() as connection:
-        # Refuse a database stamped by a migration graph absent from this source
-        # before Alembic applies any DDL or data migration. Production's legacy
-        # 0005_device_access_expiry lineage needs its own reviewed bridge.
+        # Refuse unknown lineages and populated legacy RecipientGrant histories
+        # before Alembic applies any DDL. The old 0005 branch is now represented
+        # in this graph, but non-empty production data still requires its reviewed
+        # object+SQL bridge and restore rehearsal before schema upgrades proceed.
         verify_supported_database_lineage(
             connection,
             ScriptDirectory.from_config(config),
