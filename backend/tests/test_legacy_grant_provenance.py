@@ -1,6 +1,7 @@
 """Tests for the idempotent legacy-grant provenance archive writer."""
 from __future__ import annotations
 
+import base64
 from datetime import datetime, timezone
 from dataclasses import replace
 import uuid
@@ -79,6 +80,18 @@ def _evidence(plan):
             target_blob_key=allocation.target_blob_key,
             status=status,
             target_ciphertext_sha256=digest,
+            target_wrapped_dek_b64=(
+                allocation.wrapped_dek_b64 if not allocation.requires_reencryption
+                else base64.b64encode(b"w" * 48).decode("ascii")
+            ),
+            target_dek_nonce_b64=(
+                allocation.dek_nonce_b64 if not allocation.requires_reencryption
+                else base64.b64encode(b"d" * 12).decode("ascii")
+            ),
+            target_pdf_nonce_b64=(
+                allocation.pdf_nonce_b64 if not allocation.requires_reencryption
+                else base64.b64encode(b"p" * 12).decode("ascii")
+            ),
         ))
         digests[allocation.legacy_grant_id] = "b" * 64 if allocation.requires_reencryption else "c" * 64
     return tuple(results), digests
@@ -150,6 +163,9 @@ def test_provenance_writer_rejects_partial_duplicate_or_mismatched_evidence_befo
                     target_blob_key=results[0].target_blob_key,
                     status=results[0].status,
                     target_ciphertext_sha256=results[0].target_ciphertext_sha256,
+                    target_wrapped_dek_b64=results[0].target_wrapped_dek_b64,
+                    target_dek_nonce_b64=results[0].target_dek_nonce_b64,
+                    target_pdf_nonce_b64=results[0].target_pdf_nonce_b64,
                 ),
                 results[1],
             )

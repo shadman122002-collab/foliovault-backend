@@ -434,6 +434,9 @@ class LegacyGrantCopyResult:
     target_blob_key: str
     status: str
     target_ciphertext_sha256: str
+    target_wrapped_dek_b64: str
+    target_dek_nonce_b64: str
+    target_pdf_nonce_b64: str
 
 
 @dataclass(frozen=True)
@@ -711,7 +714,8 @@ def copy_legacy_grant_object(
         return LegacyGrantCopyResult(
             allocation.legacy_grant_id, allocation.target_document_id,
             allocation.source_blob_key, "source_retained_and_verified",
-            source_ciphertext_sha256,
+            source_ciphertext_sha256, allocation.wrapped_dek_b64,
+            allocation.dek_nonce_b64, allocation.pdf_nonce_b64,
         )
     if preflight.clone_object_count < 1:
         raise LegacyGrantCopyError("Storage preflight does not authorize any encrypted clone.")
@@ -765,6 +769,9 @@ def copy_legacy_grant_object(
                 allocation.legacy_grant_id, allocation.target_document_id,
                 allocation.target_blob_key, "already_verified",
                 str(state["target_ciphertext_sha256"]),
+                str(state["target_wrapped_dek_b64"]),
+                str(state["target_dek_nonce_b64"]),
+                str(state["target_pdf_nonce_b64"]),
             )
 
         if state["status"] == "planned" and existing_target is not None:
@@ -784,6 +791,9 @@ def copy_legacy_grant_object(
                 allocation.legacy_grant_id, allocation.target_document_id,
                 allocation.target_blob_key, "resumed_and_verified",
                 str(state["target_ciphertext_sha256"]),
+                str(state["target_wrapped_dek_b64"]),
+                str(state["target_dek_nonce_b64"]),
+                str(state["target_pdf_nonce_b64"]),
             )
 
         if not checkpoints.renew(key, lease_token):
@@ -829,6 +839,9 @@ def copy_legacy_grant_object(
             allocation.legacy_grant_id, allocation.target_document_id,
             allocation.target_blob_key, "copied_and_verified",
             pending["target_ciphertext_sha256"],
+            pending["target_wrapped_dek_b64"],
+            pending["target_dek_nonce_b64"],
+            pending["target_pdf_nonce_b64"],
         )
     finally:
         checkpoints.release(key, lease_token)
