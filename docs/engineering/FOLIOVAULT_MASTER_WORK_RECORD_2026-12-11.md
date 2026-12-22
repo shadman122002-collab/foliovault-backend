@@ -6702,3 +6702,12 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - Current latest branch head: `8f0e251d9a84d544e68a0c07c234ea7aca48cbbc`. Main Validation run #51131070994 is running on this exact head. Prior run #51130729414 was superseded/cancelled by the follow-on test-fixture correction; do not count it as a pass.
 - Staging still runs source SHA `1e779aae7079f2514656d6c5afd0ed35281110ca` and Neon stamp 0023. Do not apply 0024 until exact-head validation finishes successfully.
 - Full live PDF acceptance remains open. The 21 Dec authenticated storage-check roundtrip is not real PDF upload/page preparation/Recipient viewing. Environment variable key names can be audited, but their secret values must not be read and MFA must not be bypassed to fabricate a staging Owner session.
+
+
+## 22 December 2026 — latest exact-head test run
+
+- Latest branch/source-test head: `dc03a7c5cf8810db530447aee7f369560c451b92`.
+- Added a configured-CI-database test that executes the shared lifecycle lock helper on the actual configured SQLite/PostgreSQL dialect. The earlier test-only disposal of the shared engine was removed so later tests retain the global connection pool.
+- Latest Main Validation run: #51132331804, queued against exact head `dc03a7c5cf8810db530447aee7f369560c451b92`. All earlier runs were superseded/cancelled by source/test follow-up commits; they are not final evidence for this exact head.
+- The current implementation uses a common storage quota row lock for object compensation and SQL remapping. The SQL batch additionally rejects missing, mismatched or terminal `compensated` clone checkpoints before writing Document/provenance rows.
+- No code further changes should be made until run #51132331804 reaches a terminal result, unless a real defect is discovered.
