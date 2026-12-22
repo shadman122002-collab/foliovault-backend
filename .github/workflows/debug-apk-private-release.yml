@@ -1,11 +1,7 @@
 name: FolioVault private debug APK release
 
 on:
-  push:
-    branches:
-      - work/folio-ui-source-completion-20261209
-    paths:
-      - ".github/workflows/debug-apk-private-release.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -24,8 +20,6 @@ jobs:
       SOURCE_SHA: 1e779aae7079f2514656d6c5afd0ed35281110ca
       RELEASE_TAG: foliovault-debug-candidate-1e779aae
       GH_TOKEN: ${{ github.token }}
-      NEON_PRESIGNED_PUT_URL: "https://br-quiet-wave-bdrn6bir.storage.c-8.us-east-2.aws.neon.tech/uploads/builds/foliovault-debug-1e779aae.apk?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=nak_live_09f57430fecf4631ae6147832fec080f%2F20261222%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261222T174405Z&X-Amz-Expires=21600&X-Amz-Signature=4242ca19a0341c91656830c84480567b6f24b064ba9cda0e564748ddf824944b&X-Amz-SignedHeaders=content-type%3Bhost"
-      NEON_PRESIGNED_GET_URL: "https://br-quiet-wave-bdrn6bir.storage.c-8.us-east-2.aws.neon.tech/uploads/builds/foliovault-debug-1e779aae.apk?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=nak_live_191ff590fb5a473d9eb3eef61b74f0ce%2F20261222%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261222T174414Z&X-Amz-Expires=21600&X-Amz-Signature=0fb01320be2b79b87f6abc376ff62cb2b4c9a3823ed0b411d8eab271d0022acb&X-Amz-SignedHeaders=host"
     steps:
       - name: Checkout exact CI-validated application source
         uses: actions/checkout@v4
@@ -101,16 +95,5 @@ jobs:
             fi
           fi
 
-          echo "GitHub release publishing is unavailable; using the one-time private Neon Object Storage upload URL."
-          curl --fail --show-error --silent --retry 2 --retry-all-errors \
-            -X PUT \
-            -H "Content-Type: application/vnd.android.package-archive" \
-            --data-binary "@$APK" \
-            "$NEON_PRESIGNED_PUT_URL"
-
-          curl --fail --show-error --silent --retry 2 --retry-all-errors \
-            "$NEON_PRESIGNED_GET_URL" \
-            --output downloaded-for-verification.apk
-          cmp --silent "$APK" downloaded-for-verification.apk
-          sha256sum downloaded-for-verification.apk
-          echo "Private Neon object upload and exact read-back verification succeeded."
+          echo "GitHub release publishing is unavailable. No storage fallback is configured."
+          exit 1
