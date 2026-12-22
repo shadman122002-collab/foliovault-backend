@@ -270,3 +270,107 @@ def test_preserved_owner_and_device_security_rows_are_hashed_but_never_returned_
         "9" * 64,
     ):
         assert secretish_fixture not in report
+
+
+def _schema_metadata():
+    return {
+        "documents": {
+            "columns": [
+                {"name": "id", "type": "VARCHAR(36)", "nullable": False},
+                {"name": "blob_key", "type": "VARCHAR(255)", "nullable": False},
+                {"name": "folder_id", "type": "VARCHAR(36)", "nullable": True, "default": None},
+            ],
+            "primary_key": ["id"],
+            "unique_constraints": [],
+            "foreign_keys": [{
+                "name": "fk_documents_folder_id_folders",
+                "columns": ["folder_id"],
+                "referred_table": "folders",
+                "referred_columns": ["id"],
+                "ondelete": "SET NULL",
+            }],
+            "indexes": [{
+                "name": "ix_documents_blob_key",
+                "columns": ["blob_key"],
+                "unique": True,
+                "where": None,
+            }],
+            "check_constraints": [{
+                "name": "ck_documents_page_count",
+                "sqltext": "page_count >= 1",
+            }],
+        },
+        "owner_credentials": {
+            "columns": [
+                {"name": "id", "type": "VARCHAR(36)", "nullable": False},
+                {"name": "password_hash", "type": "TEXT", "nullable": False},
+            ],
+            "primary_key": ["id"],
+            "unique_constraints": [{"name": "uq_owner_credentials_version", "columns": ["id"]}],
+            "foreign_keys": [],
+            "indexes": [],
+            "check_constraints": [],
+        },
+    }
+
+
+def test_schema_metadata_fingerprint_is_deterministic_across_catalog_order():
+    from app.legacy_grant_reconciliation import fingerprint_legacy_schema_metadata
+
+    schema = _schema_metadata()
+    first = fingerprint_legacy_schema_metadata(schema)
+    reversed_schema = {
+        table: {
+            **metadata,
+            "columns": list(reversed(metadata["columns"])),
+            "unique_constraints": list(reversed(metadata["unique_constraints"])),
+            "foreign_keys": list(reversed(metadata["foreign_keys"])),
+            "indexes": list(reversed(metadata["indexes"])),
+            "check_constraints": list(reversed(metadata["check_constraints"])),
+        }
+        for table, metadata in reversed(tuple(schema.items()))
+    }
+    assert fingerprint_legacy_schema_metadata(reversed_schema) == first
+
+
+def test_schema_metadata_fingerprint_changes_for_nullable_fk_or_index_predicate():
+    from copy import deepcopy
+
+    from app.legacy_grant_reconciliation import fingerprint_legacy_schema_metadata
+
+    schema = _schema_metadata()
+    baseline = fingerprint_legacy_schema_metadata(schema)
+
+    nullable_change = deepcopy(schema)
+    nullable_change["documents"]["columns"][2]["nullable"] = False
+    assert fingerprint_legacy_schema_metadata(nullable_change) != baseline
+
+    foreign_key_change = deepcopy(schema)
+    foreign_key_change["documents"]["foreign_keys"][0]["ondelete"] = "CASCADE"
+    assert fingerprint_legacy_schema_metadata(foreign_key_change) != baseline
+
+    index_change = deepcopy(schema)
+    index_change["documents"]["indexes"][0]["where"] = "folder_id IS NOT NULL"
+    assert fingerprint_legacy_schema_metadata(index_change) != baseline
+
+
+def test_schema_metadata_fingerprint_rejects_incomplete_or_malformed_catalog_shapes():
+    from copy import deepcopy
+
+    from app.legacy_grant_reconciliation import (
+        LegacyGrantReconciliationPreflightError,
+        fingerprint_legacy_schema_metadata,
+    )
+
+    with pytest.raises(LegacyGrantReconciliationPreflightError, match="non-empty table-name"):
+        fingerprint_legacy_schema_metadata({})
+
+    incomplete = _schema_metadata()
+    del incomplete["documents"]["foreign_keys"]
+    with pytest.raises(LegacyGrantReconciliationPreflightError, match="incomplete shape"):
+        fingerprint_legacy_schema_metadata(incomplete)
+
+    malformed = deepcopy(_schema_metadata())
+    malformed["documents"]["columns"][0]["nullable"] = "NO"
+    with pytest.raises(LegacyGrantReconciliationPreflightError, match="nullable must be boolean"):
+        fingerprint_legacy_schema_metadata(malformed)
