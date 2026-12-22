@@ -5,10 +5,9 @@ concurrency:
   cancel-in-progress: true
 on:
   # Core backend and Android unit/Robolectric validation run on each push to the authorized work branch.
-  # Security-only process-death acceptance is triggered by changes to the Global Device Ban boundary.
-  # UI screenshot/appearance acceptance remains deferred until the later UI phase.
-  # Generic connected UI instrumentation is manual-only; WS1 pushes use the dedicated
-  # Global Device Ban process-death job rather than the later Owner/Recipient UI suite.
+  # Core Android security-runtime process-death acceptance runs on every source push.
+  # Full route/screenshot instrumentation remains manual-only because UI acceptance is deferred.
+  # The separate non-UI Android Key Attestation workflow also runs for this validation change.
   push:
     branches:
       - work/folio-ui-source-completion-20261209
@@ -64,7 +63,7 @@ jobs:
       run_instrumented_tests: ${{ github.event_name == 'workflow_dispatch' && (inputs.run_android_instrumented_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true) }}
 
   android-security-runtime:
-    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[RUN-GLOBAL-BAN-PROCESS-DEATH]')
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
