@@ -3147,6 +3147,10 @@ def test_owner_pdf_upload_replays_same_idempotency_key_without_creating_duplicat
         assert document.upload_request_key == request_key
         assert document.upload_request_fingerprint is not None
         assert db.query(SourceBlobCleanup).count() == 0
+        quota = db.get(StorageQuotaLock, 1)
+        if quota is not None:
+            db.delete(quota)
+            db.commit()
 
 
 def test_owner_pdf_upload_rejects_reused_idempotency_key_for_changed_payload(monkeypatch):
@@ -3182,6 +3186,10 @@ def test_owner_pdf_upload_rejects_reused_idempotency_key_for_changed_payload(mon
     with SessionLocal() as db:
         assert db.query(Document).count() == 1
         assert db.query(SourceBlobCleanup).count() == 0
+        quota = db.get(StorageQuotaLock, 1)
+        if quota is not None:
+            db.delete(quota)
+            db.commit()
 
 
 def test_postgres_concurrent_owner_upload_retries_with_same_key_create_one_document(monkeypatch):
