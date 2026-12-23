@@ -2388,3 +2388,9 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Workflow now includes `workflow_dispatch` and uses `ubuntu-24.04` (commits `17277db0`, `77865843`). Run `51202966248` still failed before steps, so runner-image pinning did not resolve it.
 - Neon staging APK download remains blocked by SignatureDoesNotMatch; no verified download URL has been obtained. Old artifact `17461332337` is stale relative to approved Android source and must not be handed off.
 - Do not state APK created/delivered. Next action: restore a working GitHub runner or use another verifiable build/transfer route; keep production/main untouched.
+
+## 23 December 2026 — final runner retry
+
+- Re-ran the failed APK job `158150363338` (workflow run `51202966248`, attempt 2). GitHub accepted the retry, queued it, then it again completed as failure without exposing any job steps or downloadable logs. This confirms the runner never reached the workflow commands; no Gradle or source-level failure can be diagnosed from this run.
+- No new APK artifact was produced. The Neon-hosted APK remains inaccessible through its presigned download route (`SignatureDoesNotMatch`); the older GitHub artifact is source-stale and must not be supplied.
+- Work is not complete: APK handoff remains blocked by the Actions runner execution failure / Neon download-signature issue. No main merge, production deployment, or production data changes were made.
