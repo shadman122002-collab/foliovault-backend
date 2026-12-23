@@ -6888,3 +6888,10 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - The push-triggered UI acceptance workflow was corrected to manual-dispatch only and excluded from normal core-validation path filters, consistent with UI/design OFF. The correction does not resolve hosted-runner provisioning.
 - Remaining non-UI software acceptance: authenticated staging PDF/storage/Recipient live E2E; a clean current-source Debug APK build and verified delivery. WS4 production-specific legacy 0005 bridge, keeper/event/object reconciliation and restore rehearsal remain blocked by explicit unresolved data mapping/rehearsal gates; production is untouched. Production applicationId/release-key custody, physical handset TEE/StrongBox, and independent assessment remain owner-controlled later gates, not prerequisites for a debug APK physical-use trial.
 - No production database/deployment, main merge, PR merge, paid spend, or personal always-on server was used. UI/design and AI PDF Assistant remain OFF.
+
+## 23 December 2026 — retry outcome (04:50 UTC)
+
+- Retried failed jobs once after the earlier hosted-runner failures: Main Validation run `51206009249` attempt 2; private debug APK workflow `51205890387` attempt 2; Android Key Attestation instrumentation `51211901182` attempt 2. GitHub accepted all three rerun requests.
+- All three attempts terminated within approximately 6–12 seconds with `failure`; the APK job log endpoint returned GitHub `BlobNotFound`, and the earlier run/job metadata contained no executed steps. This confirms rerunning does not reach build/test commands. No further identical retries should be issued until hosted-runner service/account admission is restored.
+- No Android/backend source change was made in this retry. Last validated application source remains `92a962914e63c971feab92dcbe26d44faeb36f44` (#857). Current branch head at this checkpoint remains `53b5bc4a0a8f2473365aba7e2b666a7ae1017b6c`; current PR #8 remains Open/Draft/Unmerged.
+- No APK was rebuilt or delivered. Existing `1e779aae` object remains stale and must not be handed off as current.
