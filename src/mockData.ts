@@ -1,0 +1,206 @@
+import { DocumentItem, DeviceBinding, RenewalRequest, ChatMessage, AuditLog, SecuritySettings } from './types';
+
+export const initialDocuments: DocumentItem[] = [
+  {
+    id: 'doc-1',
+    title: 'Series A Term Sheet & Valuation 2026.pdf',
+    category: 'Legal & Fundraising',
+    fileSize: '4.2 MB',
+    pageCount: 14,
+    uploadedAt: '2026-12-20 14:32',
+    expiresAt: '2027-01-20 23:59',
+    encrypted: true,
+    watermarkText: 'CONFIDENTIAL - STRICTLY FOR AUTHORIZED RECIPIENTS ONLY',
+    activeDeviceId: 'dev-pixel-9',
+    activeDeviceName: 'Pixel 9 Pro (Android Keystore Bound)',
+    status: 'active',
+    downloadsCount: 8,
+  },
+  {
+    id: 'doc-2',
+    title: 'Executive Compensation & Equity Plan.pdf',
+    category: 'HR & Governance',
+    fileSize: '2.8 MB',
+    pageCount: 22,
+    uploadedAt: '2026-12-18 09:15',
+    expiresAt: '2026-12-31 23:59',
+    encrypted: true,
+    watermarkText: 'RESTRICTED - BOARD EYES ONLY',
+    activeDeviceId: 'dev-macbook-pro',
+    activeDeviceName: 'MacBook Pro M3 Max (Web Secure Enclave)',
+    status: 'active',
+    downloadsCount: 3,
+  },
+  {
+    id: 'doc-3',
+    title: 'Q4 Board Financial Audit & Projections.pdf',
+    category: 'Financial',
+    fileSize: '8.5 MB',
+    pageCount: 45,
+    uploadedAt: '2026-12-15 11:00',
+    expiresAt: '2027-02-15 23:59',
+    encrypted: true,
+    watermarkText: 'AUDIT PROTECTED - NNEON CLOUD V1',
+    activeDeviceId: null,
+    activeDeviceName: null,
+    status: 'active',
+    downloadsCount: 19,
+  },
+  {
+    id: 'doc-4',
+    title: 'Proprietary AI Architecture Blueprint.pdf',
+    category: 'Engineering',
+    fileSize: '12.1 MB',
+    pageCount: 38,
+    uploadedAt: '2026-12-10 16:45',
+    expiresAt: '2026-12-25 23:59',
+    encrypted: true,
+    watermarkText: 'IP CONFIDENTIAL - FOLIOVAULT ENCRYPTED',
+    activeDeviceId: 'dev-pixel-9',
+    activeDeviceName: 'Pixel 9 Pro (Android Keystore Bound)',
+    status: 'active',
+    downloadsCount: 12,
+  }
+];
+
+export const initialDevices: DeviceBinding[] = [
+  {
+    id: 'dev-pixel-9',
+    documentId: 'doc-1',
+    documentTitle: 'Series A Term Sheet & Valuation 2026.pdf',
+    deviceName: 'Pixel 9 Pro (Android 15)',
+    deviceType: 'Android Keystore',
+    fingerprint: 'sha256:a8f9b2c3d4e5f6789012345678abcdef192837465',
+    registeredAt: '2026-12-20 14:35',
+    lastActive: '2 minutes ago',
+    status: 'active',
+    ipAddress: '192.168.1.104',
+  },
+  {
+    id: 'dev-macbook-pro',
+    documentId: 'doc-2',
+    documentTitle: 'Executive Compensation & Equity Plan.pdf',
+    deviceName: 'MacBook Pro M3 Max',
+    deviceType: 'Web Crypto Secure Enclave',
+    fingerprint: 'sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    registeredAt: '2026-12-18 09:20',
+    lastActive: '1 hour ago',
+    status: 'active',
+    ipAddress: '192.168.1.188',
+  },
+  {
+    id: 'dev-old-iphone',
+    documentId: 'doc-3',
+    documentTitle: 'Q4 Board Financial Audit & Projections.pdf',
+    deviceName: 'iPhone 14 Pro (Decommissioned)',
+    deviceType: 'iOS Secure Enclave',
+    fingerprint: 'sha256:7c4a8d092f1b3c5e7f9a2b4c6d8e0f1a3b5c7d9e',
+    registeredAt: '2026-12-01 10:00',
+    lastActive: '5 days ago',
+    status: 'revoked',
+    ipAddress: '10.0.0.42',
+  }
+];
+
+export const initialRenewalRequests: RenewalRequest[] = [
+  {
+    id: 'ren-1',
+    documentId: 'doc-1',
+    documentTitle: 'Series A Term Sheet & Valuation 2026.pdf',
+    recipientEmail: 'partner@benchmark.vc',
+    requestedDays: 30,
+    reason: 'Finalizing diligence phase with investment committee.',
+    status: 'pending',
+    createdAt: '2026-12-23 08:14',
+  },
+  {
+    id: 'ren-2',
+    documentId: 'doc-2',
+    documentTitle: 'Executive Compensation & Equity Plan.pdf',
+    recipientEmail: 'compensation.chair@company.com',
+    requestedDays: 14,
+    reason: 'Need extension for compensation committee review meeting.',
+    status: 'approved',
+    createdAt: '2026-12-21 15:40',
+  }
+];
+
+export const initialChatMessages: ChatMessage[] = [
+  {
+    id: 'chat-1',
+    documentId: 'doc-1',
+    senderName: 'Venture Partner (Benchmark)',
+    senderRole: 'recipient',
+    content: 'Hello, I have reviewed the term sheet valuation metrics. Could we discuss the liquidation preference clause on page 8?',
+    timestamp: '2026-12-22 17:10',
+    moderated: false,
+  },
+  {
+    id: 'chat-2',
+    documentId: 'doc-1',
+    senderName: 'Alex Vance (Owner)',
+    senderRole: 'owner',
+    content: 'Hi! Yes, the 1x non-participating preference is standard for our stage. I have sent an addendum note.',
+    timestamp: '2026-12-22 18:05',
+    moderated: false,
+  },
+  {
+    id: 'chat-3',
+    documentId: 'doc-2',
+    senderName: 'HR Committee Chair',
+    senderRole: 'recipient',
+    content: 'Thanks for uploading the equity refresh schedule.',
+    timestamp: '2026-12-19 11:22',
+    moderated: false,
+  }
+];
+
+export const initialAuditLogs: AuditLog[] = [
+  {
+    id: 'log-1',
+    timestamp: '2026-12-23 10:18:22',
+    actor: 'Pixel 9 Pro (Android Keystore)',
+    action: 'PDF Decrypt & Watermarked View',
+    target: 'Series A Term Sheet & Valuation 2026.pdf',
+    status: 'success',
+    details: 'FLAG_SECURE active, dynamic watermark rendered with HMAC proof token.',
+  },
+  {
+    id: 'log-2',
+    timestamp: '2026-12-23 09:42:05',
+    actor: 'Alex Vance (Owner)',
+    action: 'Document Upload & Preparation',
+    target: 'Series A Term Sheet & Valuation 2026.pdf',
+    status: 'success',
+    details: 'Encrypted with AES-256-GCM via FastAPI background worker.',
+  },
+  {
+    id: 'log-3',
+    timestamp: '2026-12-22 22:15:10',
+    actor: 'Unknown Client Agent',
+    action: 'Unbound Device Access Attempt',
+    target: 'Q4 Board Financial Audit & Projections.pdf',
+    status: 'blocked',
+    details: 'Rejected: Device cryptographic fingerprint mismatch (One active device policy).',
+  },
+  {
+    id: 'log-4',
+    timestamp: '2026-12-21 14:05:33',
+    actor: 'MacBook Pro M3 Max',
+    action: 'Request Proof Signature Verification',
+    target: 'Executive Compensation & Equity Plan.pdf',
+    status: 'success',
+    details: 'Device public key verified against Android/Web Enclave registry.',
+  }
+];
+
+export const initialSecuritySettings: SecuritySettings = {
+  deviceBindingStrict: true,
+  flagSecureEnabled: true,
+  requestNonceTtlSeconds: 300,
+  ownerSessionTtlSeconds: 86400,
+  watermarkOpacity: 35,
+  autoRevokeOnScreenshot: true,
+  backendUrl: 'https://foliovault-backend.internal.run.app',
+  neonStorageBucket: 'foliovault-secure-store-prod',
+};
