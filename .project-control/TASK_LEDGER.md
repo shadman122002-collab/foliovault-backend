@@ -2263,3 +2263,12 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [ ] Authenticated Owner→PDF→Recipient live E2E remains unverified. No MFA/credential reset or bypass.
 - [ ] Secondary `foliovault-staging-test-api` startup issue identified: its effective `DATABASE_URL` resolves to SQLite, which the staging/prod config deliberately rejects in favor of durable PostgreSQL. No secret/environment mutation performed; primary staging API remains live.
 - Production remains untouched; no PR/main merge. UI/design and AI remain OFF.
+
+
+## 23 December 2026 — Render redeploy gate
+
+- [x] SQLite backend suite passed: **581 passed, 9 skipped, 3 warnings**; SQLite Alembic upgrade chain passed; Docker startup/Alembic/API smoke passed with health status 200 and database/storage initialization.
+- [x] PostgreSQL suite passed: **590 passed, 3 warnings**; PostgreSQL 18 Alembic upgrade chain through `0025_legacy_lineage_schema_reconciliation` passed.
+- [ ] Android lint/Robolectric/debug APK and Android 16 process-death workflow steps remain in progress in Run #867 at recorded checkpoint.
+- [ ] Primary staging redeploy blocked: Render trigger failed with GitHub API 404 for repository ID `1476442292`. Primary staging service/Blueprint still reference former owner URL `shadman122009/foliovault-backend`; canonical GitHub repo is `shadman122002-collab/foliovault-backend`. Render connector has no Git-credential/source-repository update operation. Update GitHub credentials/repository association through Render service Settings before retrying. Existing primary staging service remains live at its previous source commit; current backend fix is not deployed there.
+- No production service/database changed, no deployment was created from the failed trigger, no credentials or environment values were changed, and no duplicate Render service was created.
