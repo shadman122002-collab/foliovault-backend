@@ -7,7 +7,7 @@ import hmac
 import secrets
 import uuid
 
-from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile, Header, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi import _rate_limit_exceeded_handler
@@ -1438,6 +1438,50 @@ def owner_rotate_credential(
     )
 
 
+def _owner_upload_request_fingerprint(
+    raw_bytes: bytes,
+    *,
+    title: str,
+    recipient_label: str,
+    owner_note: str,
+    folder_id: str | None,
+) -> str:
+    """Bind an idempotency key to exact PDF bytes and normalized upload metadata."""
+    digest = hashlib.sha256()
+    values = (
+        b"foliovault-owner-pdf-upload-v1",
+        hashlib.sha256(raw_bytes).hexdigest().encode("ascii"),
+        title.encode("utf-8"),
+        recipient_label.encode("utf-8"),
+        owner_note.encode("utf-8"),
+        (folder_id or "").encode("utf-8"),
+    )
+    for value in values:
+        digest.update(len(value).to_bytes(8, "big"))
+        digest.update(value)
+    return digest.hexdigest()
+
+
+def _owner_document_upload_response(doc: Document) -> OwnerDocumentUploadResponse:
+    return OwnerDocumentUploadResponse(
+        document_id=doc.id,
+        title=doc.title,
+        recipient_label=doc.recipient_label,
+        folder_id=doc.folder_id,
+        folder_name=doc.folder.name if doc.folder else None,
+        file_size_bytes=doc.file_size_bytes,
+        page_count=doc.page_count,
+        is_enabled=doc.is_enabled,
+        created_at=ensure_utc(doc.created_at),
+    )
+
+
+def _raise_owner_upload_key_conflict() -> None:
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={"code": "IDEMPOTENCY_KEY_REUSED", "message": "This upload request key was already used for different PDF content or metadata. Start a new upload operation.",},
+    )
+
 @app.post(
     "/api/v1/owner/documents",
     response_model=OwnerDocumentUploadResponse,
@@ -1452,9 +1496,20 @@ async def upload_document(
     recipient_label: str = Form(..., min_length=1, max_length=120),
     owner_note: str = Form(default="", max_length=500),
     folder_id: str | None = Form(default=None, max_length=36),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=36),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
+    canonical_upload_request_key = None
+    if idempotency_key is not None:
+        try:
+            canonical_upload_request_key = str(uuid.UUID(idempotency_key))
+        except (ValueError, AttributeError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"code": "INVALID_IDEMPOTENCY_KEY", "message": "Idempotency-Key must be a UUID."},
+            ) from exc
+
     raw_bytes = await file.read(settings.MAX_PDF_UPLOAD_BYTES + 1)
     if len(raw_bytes) == 0:
         raise HTTPException(
@@ -1471,6 +1526,25 @@ async def upload_document(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"code": "INVALID_PDF", "message": "Uploaded file is not a valid PDF document."},
         )
+
+    normalized_title = title.strip()
+    normalized_owner_note = owner_note.strip()
+    request_fingerprint = None
+    if canonical_upload_request_key is not None:
+        request_fingerprint = _owner_upload_request_fingerprint(
+            raw_bytes,
+            title=normalized_title,
+            recipient_label=normalized_recipient_label,
+            owner_note=normalized_owner_note,
+            folder_id=folder_id,
+        )
+        existing_upload = db.scalar(
+            select(Document).where(Document.upload_request_key == canonical_upload_request_key)
+        )
+        if existing_upload is not None:
+            if existing_upload.upload_request_fingerprint != request_fingerprint:
+                _raise_owner_upload_key_conflict()
+            return _owner_document_upload_response(existing_upload)
 
     normalized_recipient_label = recipient_label.strip()
     if not normalized_recipient_label:
@@ -1579,6 +1653,24 @@ async def upload_document(
             },
         ) from exc
 
+    # The quota singleton lock serializes active source-PDF writes across server workers.
+    # Recheck the idempotency key while holding that lock so simultaneous retries
+    # cannot both stage a new encrypted object.
+    if canonical_upload_request_key is not None:
+        duplicate = db.scalar(
+            select(Document)
+            .where(Document.upload_request_key == canonical_upload_request_key)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if duplicate is not None:
+            db.delete(cleanup_intent)
+            db.commit()
+            if duplicate.upload_request_fingerprint != request_fingerprint:
+                _raise_owner_upload_key_conflict()
+            db.refresh(duplicate)
+            return _owner_document_upload_response(duplicate)
+
     try:
         blob_store.put_encrypted_blob(blob_key, envelope.ciphertext)
         record_managed_storage_write(quota_lock, len(envelope.ciphertext))
@@ -1609,6 +1701,8 @@ async def upload_document(
         file_size_bytes=len(raw_bytes),
         page_count=page_count,
         plaintext_sha256=envelope.plaintext_sha256,
+        upload_request_key=canonical_upload_request_key,
+        upload_request_fingerprint=request_fingerprint,
         is_enabled=True,
     )
     db.add(doc)
@@ -1629,19 +1723,30 @@ async def upload_document(
             committed_doc = db.scalar(select(Document).where(Document.id == document_id))
             if committed_doc is not None:
                 db.refresh(committed_doc)
-                return OwnerDocumentUploadResponse(
-                    document_id=committed_doc.id,
-                    title=committed_doc.title,
-                    recipient_label=committed_doc.recipient_label,
-                    folder_id=committed_doc.folder_id,
-                    folder_name=committed_doc.folder.name if committed_doc.folder else None,
-                    file_size_bytes=committed_doc.file_size_bytes,
-                    page_count=committed_doc.page_count,
-                    is_enabled=committed_doc.is_enabled,
-                    created_at=ensure_utc(committed_doc.created_at),
-                )
+                return _owner_document_upload_response(committed_doc)
         except Exception:
             db.rollback()
+        # A concurrent request with the same key may have committed first while
+        # this request was storing its own encrypted object. Preserve the winner
+        # and queue exact-key cleanup of this request's unreferenced object.
+        duplicate_doc = None
+        if canonical_upload_request_key is not None:
+            try:
+                duplicate_doc = db.scalar(
+                    select(Document).where(Document.upload_request_key == canonical_upload_request_key)
+                )
+            except Exception:
+                db.rollback()
+        try:
+            schedule_source_blob_cleanup(db, blob_key, "DUPLICATE_UPLOAD_REQUEST")
+            process_source_blob_cleanup(db, blob_store, limit=1)
+        except Exception:
+            db.rollback()
+        if duplicate_doc is not None:
+            if duplicate_doc.upload_request_fingerprint != request_fingerprint:
+                _raise_owner_upload_key_conflict()
+            db.refresh(duplicate_doc)
+            return _owner_document_upload_response(duplicate_doc)
         try:
             schedule_source_blob_cleanup(db, blob_key, "DOCUMENT_COMMIT_FAILED")
             process_source_blob_cleanup(db, blob_store, limit=1)
@@ -1656,17 +1761,7 @@ async def upload_document(
         ) from exc
 
     db.refresh(doc)
-    return OwnerDocumentUploadResponse(
-        document_id=doc.id,
-        title=doc.title,
-        recipient_label=doc.recipient_label,
-        folder_id=doc.folder_id,
-        folder_name=doc.folder.name if doc.folder else None,
-        file_size_bytes=doc.file_size_bytes,
-        page_count=doc.page_count,
-        is_enabled=doc.is_enabled,
-        created_at=ensure_utc(doc.created_at),
-    )
+    return _owner_document_upload_response(doc)
 
 
 @app.get(

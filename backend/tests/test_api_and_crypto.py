@@ -3116,6 +3116,83 @@ def test_source_pdf_upload_recovers_when_commit_succeeded_but_ack_was_lost(monke
         assert saved.blob_key in store.objects
 
 
+def test_owner_pdf_upload_replays_same_idempotency_key_without_creating_duplicate_object(monkeypatch):
+    store = _FailingDeleteBlobStore()
+    monkeypatch.setattr(main_module, "get_blob_store", lambda _settings: store)
+    request_key = str(uuid.uuid4())
+    pdf_bytes = _make_sample_pdf(1)
+    data = {"title": "Retry-safe upload", "recipient_label": "Alex Rivera", "owner_note": "Private note"}
+
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        headers = {"Authorization": f"Bearer {owner_token}", "Idempotency-Key": request_key}
+        first = client.post(
+            "/api/v1/owner/documents", headers=headers,
+            files={"file": ("retry-safe.pdf", pdf_bytes, "application/pdf")}, data=data,
+        )
+        assert first.status_code == 201, first.text
+        # Model the client not receiving/retaining the first successful response.
+        retry = client.post(
+            "/api/v1/owner/documents", headers=headers,
+            files={"file": ("retry-safe.pdf", pdf_bytes, "application/pdf")}, data=data,
+        )
+
+    assert retry.status_code == 201, retry.text
+    assert retry.json()["document_id"] == first.json()["document_id"]
+    assert len(store.objects) == 1
+    with SessionLocal() as db:
+        assert db.query(Document).count() == 1
+        document = db.get(Document, first.json()["document_id"])
+        assert document is not None
+        assert document.upload_request_key == request_key
+        assert document.upload_request_fingerprint is not None
+        assert db.query(SourceBlobCleanup).count() == 0
+
+
+def test_owner_pdf_upload_rejects_reused_idempotency_key_for_changed_payload(monkeypatch):
+    store = _FailingDeleteBlobStore()
+    monkeypatch.setattr(main_module, "get_blob_store", lambda _settings: store)
+    request_key = str(uuid.uuid4())
+
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        headers = {"Authorization": f"Bearer {owner_token}", "Idempotency-Key": request_key}
+        first = client.post(
+            "/api/v1/owner/documents", headers=headers,
+            files={"file": ("retry-safe.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={"title": "Original metadata", "recipient_label": "Alex Rivera", "owner_note": ""},
+        )
+        assert first.status_code == 201, first.text
+        conflict = client.post(
+            "/api/v1/owner/documents", headers=headers,
+            files={"file": ("retry-safe.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={"title": "Changed metadata", "recipient_label": "Alex Rivera", "owner_note": ""},
+        )
+
+    assert conflict.status_code == 409, conflict.text
+    assert conflict.json()["detail"]["code"] == "IDEMPOTENCY_KEY_REUSED"
+    assert len(store.objects) == 1
+    with SessionLocal() as db:
+        assert db.query(Document).count() == 1
+        assert db.query(SourceBlobCleanup).count() == 0
+
+
+def test_owner_pdf_upload_rejects_malformed_idempotency_key_before_storage(monkeypatch):
+    store = _FailingDeleteBlobStore()
+    monkeypatch.setattr(main_module, "get_blob_store", lambda _settings: store)
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        response = client.post(
+            "/api/v1/owner/documents",
+            headers={"Authorization": f"Bearer {owner_token}", "Idempotency-Key": "not-a-uuid"},
+            files={"file": ("bad-key.pdf", _make_sample_pdf(1), "application/pdf")},
+            data={"title": "Bad key", "recipient_label": "Alex Rivera", "owner_note": ""},
+        )
+    assert response.status_code == 400, response.text
+    assert response.json()["detail"]["code"] == "INVALID_IDEMPOTENCY_KEY"
+    assert store.objects == {}
+
+
 def test_source_blob_cleanup_preserves_any_object_referenced_by_document():
     store = _FailingDeleteBlobStore()
     now = datetime.now(timezone.utc)

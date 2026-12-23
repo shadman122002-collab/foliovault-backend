@@ -78,6 +78,7 @@ class Folder(Base):
 
 class Document(Base):
     __tablename__ = "documents"
+    __table_args__ = (Index("uq_documents_upload_request_key", "upload_request_key", unique=True),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     folder_id: Mapped[str | None] = mapped_column(
@@ -93,6 +94,9 @@ class Document(Base):
     file_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     page_count: Mapped[int] = mapped_column(Integer, nullable=False)
     plaintext_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Optional key makes retries of one Owner upload operation return the original document.
+    upload_request_key: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    upload_request_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
     is_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     is_recipient_banned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     recipient_banned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
