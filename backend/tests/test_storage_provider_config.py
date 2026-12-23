@@ -248,6 +248,11 @@ def test_hosted_object_storage_requires_https_without_embedded_credentials(
     assert calls == []
 
 
+@pytest.mark.parametrize(
+    "provider",
+    [NeonObjectBlobStore, CloudflareR2BlobStore],
+    ids=["neon", "r2"],
+)
 @pytest.mark.parametrize("environment", ["development", "test"])
 def test_non_hosted_object_storage_endpoint_validation_remains_developer_friendly(
     monkeypatch, provider, environment
