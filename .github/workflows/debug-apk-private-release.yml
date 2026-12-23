@@ -59,9 +59,6 @@ jobs:
           set -o pipefail
           sdkmanager --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
 
-      - name: Build debug APK from validated source
-        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
-
       - name: Run Android lint, unit tests and build the current Debug APK
         run: ./gradlew --no-daemon --stacktrace :app:lintDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug
 

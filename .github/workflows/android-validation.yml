@@ -127,7 +127,6 @@ jobs:
 
       - name: Upload debug APK
         if: inputs.run_unit_tests == true
-        continue-on-error: true
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:

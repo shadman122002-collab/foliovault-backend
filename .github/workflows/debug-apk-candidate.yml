@@ -1,6 +1,6 @@
 name: FolioVault debug APK artifact handoff (quota-safe)
-# Re-triggered to publish a fresh artifact for the already validated Android source.
-# Pin the stable 24.04 hosted image to avoid latest-image provisioning drift.
+# Manual fallback: build the selected branch SHA, run the standard Android checks, and publish a private draft release.
+# The normal push path publishes from the main validation workflow.
 
 on:
   workflow_dispatch:
