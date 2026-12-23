@@ -12,6 +12,7 @@ on:
     branches:
       - work/folio-ui-source-completion-20261209
     # Keep documentation-only record updates from consuming full validation jobs.
+    # Workflow-definition changes are included so reusable Android/Backend pipeline edits are validated.
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
