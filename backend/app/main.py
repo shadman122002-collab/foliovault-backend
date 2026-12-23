@@ -1736,12 +1736,12 @@ async def upload_document(
                 )
             except Exception:
                 db.rollback()
-        try:
-            schedule_source_blob_cleanup(db, blob_key, "DUPLICATE_UPLOAD_REQUEST")
-            process_source_blob_cleanup(db, blob_store, limit=1)
-        except Exception:
-            db.rollback()
         if duplicate_doc is not None:
+            try:
+                schedule_source_blob_cleanup(db, blob_key, "DUPLICATE_UPLOAD_REQUEST")
+                process_source_blob_cleanup(db, blob_store, limit=1)
+            except Exception:
+                db.rollback()
             if duplicate_doc.upload_request_fingerprint != request_fingerprint:
                 _raise_owner_upload_key_conflict()
             db.refresh(duplicate_doc)
