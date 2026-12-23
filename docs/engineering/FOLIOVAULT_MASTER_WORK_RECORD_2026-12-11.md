@@ -7111,3 +7111,16 @@ Backend acceptance evidence — Main Validation #877, run 51391519830, source/te
 - The regression assertion for 503, stable code and rollback invocation is included in both passing backend suites.
 
 These two backend defects are closed and should not be repeated absent a relevant source change or regression. Main Validation #877's Android lint/Robolectric/debug-APK job was still in progress at this record checkpoint; overall workflow completion and APK handoff are not claimed here. No Render deployment, environment/secret mutation, live DB/object-store operation, production action or main merge occurred.
+
+
+## 23 December 2026 — Android validation diagnosis and corrected current-head run
+
+Main Validation #877 / run `51391519830` on SHA `5d68ab825d226fca92ab34c87c88e5c0479d59ca` completed with overall FAILURE because Android `:app:testDebugUnitTest` reported one failing test; it was not a backend failure. The exact failing case was `VaultServerUrlValidationTest.debugBuildDefaultsToStagingApiInsteadOfProduction`: `app/build.gradle.kts` had already correctly changed the Debug BuildConfig server to the isolated test API, but the test still expected the primary staging URL. Backend SQLite (590 passed / 9 skipped) and PostgreSQL 18 (599 passed) suites passed; migrations and Docker/API health HTTP 200 passed; Android security-only process-death passed seed and fresh-process verification (`OK (1 test)` each).
+
+Corrective commits:
+- `85a02a4ce1b9fbc5310066610e0e2428d9b3759b`: updated the test expectation/name to `https://foliovault-staging-test-api.onrender.com`.
+- `52370acf62928202f1f3a593bfe757a8e8f4891b`: corrected `.github/scripts/publish-private-debug-apk.sh` to guard against a Debug URL/provenance mismatch and record the isolated test API, not primary staging.
+
+Main Validation #879 / run `51394877830` is the exact-head verification for `52370acf...`. At this record update its SQLite and PostgreSQL suites passed (590 passed / 9 skipped and 599 passed respectively), both Alembic chains passed, and Docker production-image startup/API health returned HTTP 200. Android lint/Robolectric/debug APK and Android 16 security-only process-death jobs remained active; FV-CI-001 is not closed until terminal success and APK metadata/provenance checks complete.
+
+Live isolated Neon/S3 write-read-delete, a valid Owner MFA session on the isolated service, actual Owner PDF upload/preparation/Recipient activation/signed page retrieval, primary/secondary staging environment reconciliation, and production legacy 0005 mapping/rehearsal remain open. No further staging deploy, secret/environment change, migration, production action or merge occurred.
