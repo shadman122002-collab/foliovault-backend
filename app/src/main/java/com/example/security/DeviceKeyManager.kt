@@ -3,6 +3,7 @@ package com.example.security
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.KeyFactory
@@ -12,6 +13,8 @@ import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.PrivateKey
 import java.security.Signature
+import java.security.InvalidKeyException
+import java.security.UnrecoverableKeyException
 import java.security.spec.ECGenParameterSpec
 
 data class DeviceKeyMetadata(
@@ -22,8 +25,21 @@ data class DeviceKeyMetadata(
     val securityLevel: KeySecurityLevel,
 )
 
+data class AttestedDeviceKeyMetadata(val deviceKey: DeviceKeyMetadata, val certificateChainB64: List<String>)
+
+class DeviceKeyUnavailableException(
+    message: String = "The saved FolioVault device signing key is missing or permanently unavailable.",
+    cause: Throwable? = null,
+) : java.security.GeneralSecurityException(message, cause)
+
 interface DeviceSigningBackend {
     fun getOrCreateDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS): DeviceKeyMetadata
+    fun getExistingDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS): DeviceKeyMetadata
+    fun getExistingDeviceKeyIfPresent(alias: String = DEFAULT_DEVICE_KEY_ALIAS): DeviceKeyMetadata? = null
+    fun getOrCreateAttestedDeviceKey(challenge: ByteArray, alias: String = DEFAULT_DEVICE_KEY_ALIAS): AttestedDeviceKeyMetadata =
+        throw DeviceKeyUnavailableException("Android Key Attestation is not supported by this signing backend.")
+    fun getExistingAttestedDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS): AttestedDeviceKeyMetadata =
+        throw DeviceKeyUnavailableException("Existing Android Key Attestation is not available from this signing backend.")
     fun signPayload(payload: ByteArray, alias: String = DEFAULT_DEVICE_KEY_ALIAS): String
     fun deleteDeviceKey(alias: String = DEFAULT_DEVICE_KEY_ALIAS)
 
@@ -36,7 +52,24 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
 
     override fun getOrCreateDeviceKey(alias: String): DeviceKeyMetadata {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val existingEntry = keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry
+        val aliasAlreadyExists = keyStore.containsAlias(alias)
+        val existingEntry = try {
+            keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry
+        } catch (error: Exception) {
+            if (
+                error is KeyPermanentlyInvalidatedException ||
+                error is UnrecoverableKeyException ||
+                error is InvalidKeyException
+            ) {
+                throw DeviceKeyUnavailableException(cause = error)
+            }
+            throw error
+        }
+        if (aliasAlreadyExists && existingEntry == null) {
+            throw DeviceKeyUnavailableException(
+                "The Android Keystore alias exists but is not a recoverable private-key entry. Refusing to replace it.",
+            )
+        }
         val keyPair: KeyPair = if (existingEntry != null) {
             KeyPair(existingEntry.certificate.publicKey, existingEntry.privateKey)
         } else {
@@ -59,17 +92,110 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
         )
     }
 
+    override fun getOrCreateAttestedDeviceKey(challenge: ByteArray, alias: String): AttestedDeviceKeyMetadata {
+        if (challenge.size != 32) {
+            throw DeviceKeyUnavailableException("A fresh 32-byte Android Key Attestation challenge is required.")
+        }
+        val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        // Never replace an existing installation identity here. It may be the only
+        // remaining proof of a prior server-side ban or grant after local-data loss.
+        if (store.containsAlias(alias)) {
+            throw DeviceKeyUnavailableException(
+                "An existing device key is present without a recoverable local grant. Refusing to replace its identity.",
+            )
+        }
+        val pair = generateEcP256KeyPair(alias, challenge)
+        val chain = store.getCertificateChain(alias)?.map { Base64.encodeToString(it.encoded, Base64.NO_WRAP) }
+        if (chain == null || chain.size !in 2..8) {
+            store.deleteEntry(alias)
+            throw DeviceKeyUnavailableException("Android Key Attestation certificate chain is missing or incomplete.")
+        }
+        val encoded = pair.public.encoded
+        val metadata = DeviceKeyMetadata(alias, Base64.encodeToString(encoded, Base64.NO_WRAP),
+            MessageDigest.getInstance("SHA-256").digest(encoded).joinToString("") { "%02X".format(it) }.take(16),
+            securityLevel = inspectKeySecurityLevel(pair.private))
+        return AttestedDeviceKeyMetadata(metadata, chain)
+    }
+
+    /**
+     * Recovers the certificate chain for a previously generated attested key after
+     * process death. It never creates, deletes, or replaces the signing identity.
+     */
+    override fun getExistingAttestedDeviceKey(alias: String): AttestedDeviceKeyMetadata {
+        val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        if (!store.containsAlias(alias)) throw DeviceKeyUnavailableException()
+        val metadata = getExistingDeviceKey(alias)
+        val chain = store.getCertificateChain(alias)
+            ?.map { Base64.encodeToString(it.encoded, Base64.NO_WRAP) }
+            ?: throw DeviceKeyUnavailableException("The saved Android Keystore key has no attestation certificate chain.")
+        if (chain.size !in 2..8) {
+            throw DeviceKeyUnavailableException("The saved Android Keystore attestation chain is incomplete.")
+        }
+        return AttestedDeviceKeyMetadata(metadata, chain)
+    }
+
+    override fun getExistingDeviceKeyIfPresent(alias: String): DeviceKeyMetadata? {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        if (!keyStore.containsAlias(alias)) return null
+        return getExistingDeviceKey(alias)
+    }
+
+    override fun getExistingDeviceKey(alias: String): DeviceKeyMetadata {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        val entry = try {
+            keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry
+        } catch (error: Exception) {
+            if (
+                error is KeyPermanentlyInvalidatedException ||
+                error is UnrecoverableKeyException ||
+                error is InvalidKeyException
+            ) {
+                throw DeviceKeyUnavailableException(cause = error)
+            }
+            throw error
+        } ?: throw DeviceKeyUnavailableException()
+
+        val keyPair = KeyPair(entry.certificate.publicKey, entry.privateKey)
+        val spkiBytes = keyPair.public.encoded
+        val fingerprint = MessageDigest.getInstance("SHA-256")
+            .digest(spkiBytes)
+            .joinToString("") { "%02X".format(it) }
+            .take(16)
+        return DeviceKeyMetadata(
+            alias = alias,
+            publicKeySpkiB64 = Base64.encodeToString(spkiBytes, Base64.NO_WRAP),
+            fingerprint = fingerprint,
+            securityLevel = inspectKeySecurityLevel(keyPair.private),
+        )
+    }
+
     override fun signPayload(payload: ByteArray, alias: String): String {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val privateKey = (keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry)?.privateKey
-            ?: throw IllegalStateException("Device Keystore signing key is missing.")
+        val entry = try {
+            keyStore.getEntry(alias, null) as? KeyStore.PrivateKeyEntry
+        } catch (error: Exception) {
+            if (error is KeyPermanentlyInvalidatedException || error is UnrecoverableKeyException) {
+                throw DeviceKeyUnavailableException(cause = error)
+            }
+            throw error
+        } ?: throw DeviceKeyUnavailableException()
 
-        val signature = Signature.getInstance("SHA256withECDSA").apply {
-            initSign(privateKey)
-            update(payload)
-        }.sign()
-
-        return Base64.encodeToString(signature, Base64.NO_WRAP)
+        return try {
+            val signature = Signature.getInstance("SHA256withECDSA").apply {
+                initSign(entry.privateKey)
+                update(payload)
+            }.sign()
+            Base64.encodeToString(signature, Base64.NO_WRAP)
+        } catch (error: Exception) {
+            if (
+                error is KeyPermanentlyInvalidatedException ||
+                error is UnrecoverableKeyException ||
+                error is InvalidKeyException
+            ) {
+                throw DeviceKeyUnavailableException(cause = error)
+            }
+            throw error
+        }
     }
 
     override fun deleteDeviceKey(alias: String) {
@@ -79,18 +205,27 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
         }
     }
 
-    private fun generateEcP256KeyPair(alias: String): KeyPair {
+    private fun generateEcP256KeyPair(alias: String, challenge: ByteArray? = null): KeyPair {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
-                return buildKeyPair(alias, tryStrongBox = true)
-            } catch (_: Exception) {
-                // StrongBox is optional; fall back cleanly to TEE/software AndroidKeyStore
+                return buildKeyPair(alias, true, challenge)
+            } catch (strongBoxError: Exception) {
+                // A failed StrongBox attempt may not be followed by overwriting an alias
+                // that the provider partially created. Only fall back when the alias is
+                // demonstrably absent and the original identity has not been materialized.
+                val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+                if (store.containsAlias(alias)) {
+                    throw DeviceKeyUnavailableException(
+                        "The StrongBox attempt left an Android Keystore alias behind. Refusing to replace or downgrade that identity.",
+                        strongBoxError,
+                    )
+                }
             }
         }
-        return buildKeyPair(alias, tryStrongBox = false)
+        return buildKeyPair(alias, false, challenge)
     }
 
-    private fun buildKeyPair(alias: String, tryStrongBox: Boolean): KeyPair {
+    private fun buildKeyPair(alias: String, tryStrongBox: Boolean, challenge: ByteArray? = null): KeyPair {
         val generator = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, ANDROID_KEYSTORE)
         val builder = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
             .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
@@ -99,6 +234,7 @@ class AndroidKeystoreDeviceKeyManager : DeviceSigningBackend {
         if (tryStrongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             builder.setIsStrongBoxBacked(true)
         }
+        if (challenge != null) builder.setAttestationChallenge(challenge)
 
         generator.initialize(builder.build())
         return generator.generateKeyPair()

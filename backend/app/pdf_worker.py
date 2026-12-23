@@ -3,6 +3,8 @@
 Communicates strictly over stdin/stdout with no environment secrets, temp files, or network calls.
 """
 
+from __future__ import annotations
+
 from io import BytesIO
 import json
 import math
@@ -13,22 +15,21 @@ try:
 except ImportError:  # pragma: no cover - non-POSIX fallback
     resource = None
 
-from PIL import Image, ImageDraw, ImageFont
-import pypdfium2 as pdfium
-
-
 def _apply_rlimits(memory_mb: int, cpu_seconds: int) -> None:
+    if memory_mb <= 0 or cpu_seconds <= 0:
+        raise ValueError("PDF worker resource limits must be positive.")
     if resource is None:
-        return
-    mem_bytes = memory_mb * 1024 * 1024
-    try:
-        resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
-    except (ValueError, OSError):
-        pass
-    try:
-        resource.setrlimit(resource.RLIMIT_AS, (mem_bytes, mem_bytes))
-    except (ValueError, OSError):
-        pass
+        raise RuntimeError("Required POSIX PDF worker resource limits are unavailable.")
+
+    limits = (
+        (resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds), "CPU"),
+        (resource.RLIMIT_AS, (memory_mb * 1024 * 1024, memory_mb * 1024 * 1024), "address-space memory"),
+    )
+    for resource_id, bounds, label in limits:
+        try:
+            resource.setrlimit(resource_id, bounds)
+        except (ValueError, OSError) as error:
+            raise RuntimeError(f"Could not enforce PDF worker {label} limit.") from error
 
 
 def _paint_diagonal_watermark(
@@ -38,6 +39,8 @@ def _paint_diagonal_watermark(
     page_number: int,
     page_count: int,
 ) -> Image.Image:
+    from PIL import Image, ImageDraw, ImageFont
+
     base = page_image.convert("RGBA")
     width, height = base.size
 
@@ -85,6 +88,26 @@ def _paint_diagonal_watermark(
     return white_bg
 
 
+def _bounded_render_scale(
+    points_width: float,
+    points_height: float,
+    dpi: int,
+    max_dimension: int,
+) -> float:
+    """Choose a render scale that never exceeds the configured pixel bound."""
+    dimensions = (points_width, points_height)
+    if any(not math.isfinite(value) or value <= 0 for value in dimensions):
+        raise ValueError("PDF page dimensions must be finite and positive.")
+    if dpi <= 0 or max_dimension <= 0:
+        raise ValueError("PDF render DPI and maximum dimension must be positive.")
+
+    requested_scale = min(dpi / 72.0, 3.0)
+    maximum_safe_scale = max_dimension / max(points_width, points_height)
+    # Do not impose a minimum scale: extremely large pages must be reduced
+    # below 0.25 when required to keep raster dimensions within max_dimension.
+    return min(requested_scale, maximum_safe_scale)
+
+
 def _run() -> int:
     header_line = sys.stdin.buffer.readline()
     if not header_line:
@@ -97,10 +120,21 @@ def _run() -> int:
         cpu_seconds=int(header.get("cpu_seconds", 8)),
     )
 
-    pdf_bytes = sys.stdin.buffer.read()
+    max_pdf_bytes = int(header.get("max_pdf_bytes", 20_971_520))
+    if max_pdf_bytes <= 0:
+        sys.stderr.write("Invalid PDF byte limit.\\n")
+        return 2
+    pdf_bytes = sys.stdin.buffer.read(max_pdf_bytes + 1)
+    if len(pdf_bytes) > max_pdf_bytes:
+        sys.stderr.write("PDF exceeds maximum upload size.\\n")
+        return 8
     if not pdf_bytes or not pdf_bytes.startswith(b"%PDF-"):
         sys.stderr.write("Invalid PDF payload.\n")
         return 3
+
+    # Load native PDF/rasterization libraries only after process limits are active.
+    from PIL import Image
+    import pypdfium2 as pdfium
 
     max_pages = int(header.get("max_pages", 100))
     action = header.get("action")
@@ -134,11 +168,7 @@ def _run() -> int:
         page = pdf[page_number - 1]
         try:
             pts_w, pts_h = page.get_size()
-            scale = dpi / 72.0
-            est_max = max(pts_w * scale, pts_h * scale)
-            if est_max > max_dim and est_max > 0:
-                scale = scale * (max_dim / est_max)
-            scale = max(0.25, min(scale, 3.0))
+            scale = _bounded_render_scale(pts_w, pts_h, dpi, max_dim)
 
             bitmap = page.render(scale=scale)
             try:

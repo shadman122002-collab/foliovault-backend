@@ -13,7 +13,11 @@ plugins {
 android {
   experimentalProperties["android.nativeLibraryAlignmentPageSize"] = "16k"
   namespace = "com.example"
-  compileSdk = 37
+  compileSdk {
+    version = release(37) {
+      minorApiLevel = 2
+    }
+  }
 
   defaultConfig {
     applicationId = "com.aistudio.foliovault.x7m4k9"
@@ -45,6 +49,7 @@ android {
 
   buildTypes {
     release {
+      buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://foliovault-api.onrender.com\"")
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -53,6 +58,7 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://foliovault-staging-test-api.onrender.com\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
@@ -72,7 +78,18 @@ android {
     compose = true
     buildConfig = true
   }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+  unitTests {
+    isIncludeAndroidResources = true
+    all {
+      // Robolectric 16 android-all-instrumented is large; Maven Central repo1
+      // returned HTTP 429 in CI. Use Google's Maven Central mirror for runtime
+      // framework jars, as Android's upstream Robolectric build does.
+      it.systemProperty("robolectric.dependency.repo.id", "google-maven-central-mirror")
+      it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+    }
+  }
+}
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
@@ -104,6 +121,8 @@ dependencies {
   implementation(libs.androidx.compose.material.icons.core)
   implementation(libs.androidx.compose.material.icons.extended)
   implementation(libs.androidx.compose.material3)
+  implementation(libs.haze.core)
+  implementation(libs.haze.glass)
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.graphics)
   implementation(libs.androidx.compose.ui.tooling.preview)
@@ -143,6 +162,7 @@ dependencies {
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
   testImplementation(libs.junit)
+  testImplementation(libs.okhttp.mockwebserver)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)
   androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -150,6 +170,7 @@ dependencies {
   androidTestImplementation(libs.androidx.espresso.core)
   androidTestImplementation(libs.androidx.junit)
   androidTestImplementation(libs.androidx.runner)
+  androidTestImplementation(libs.androidx.window.testing)
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
   // "ksp"(libs.androidx.room.compiler)

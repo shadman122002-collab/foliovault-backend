@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 
 
@@ -13,8 +13,73 @@ class HealthResponse(BaseModel):
     server_epoch_seconds: int
 
 
+class OwnerStorageInventoryResponse(BaseModel):
+    source_object_count: int
+    source_bytes: int
+    prepared_page_object_count: int
+    prepared_page_bytes: int
+    total_object_count: int
+    total_bytes: int
+    measured_at: datetime
+
+
+class OwnerAccessEventItem(BaseModel):
+    event_id: str
+    event_type: str
+    document_id: str | None
+    document_title: str
+    recipient_label: str | None
+    device_id: str | None
+    device_label: str | None
+    activation_ref: str | None
+    created_at: datetime
+
+
+class OwnerAccessHistoryResponse(BaseModel):
+    total_count: int
+    events: list[OwnerAccessEventItem]
+
+
+class OwnerAccessHistoryClearResponse(BaseModel):
+    status: str
+    deleted_count: int
+
+
+class SecurityAuditEventItem(BaseModel):
+    id: str
+    event_type: str
+    subject_type: str
+    subject_id: str
+    key_fingerprint: str | None = None
+    reason: str
+    created_at: datetime
+
+
 class OwnerLoginRequest(BaseModel):
     passphrase: str = Field(..., min_length=8, max_length=256)
+    mfa_code: str | None = Field(default=None, min_length=6, max_length=32)
+    turnstile_token: str | None = Field(default=None, min_length=1, max_length=2048)
+
+
+class OwnerMfaEnrollRequest(BaseModel):
+    passphrase: str = Field(..., min_length=8, max_length=256)
+    bootstrap_secret: str = Field(..., min_length=32, max_length=256)
+
+
+class OwnerMfaEnrollResponse(BaseModel):
+    secret_base32: str
+    otpauth_uri: str
+    expires_at: datetime
+
+
+class OwnerMfaConfirmRequest(BaseModel):
+    passphrase: str = Field(..., min_length=8, max_length=256)
+    totp_code: str = Field(..., min_length=6, max_length=6, pattern=r"^[0-9]{6}$")
+
+
+class OwnerMfaConfirmResponse(BaseModel):
+    enabled_at: datetime
+    recovery_codes: list[str]
 
 
 class OwnerSessionResponse(BaseModel):
@@ -35,6 +100,13 @@ class OwnerActionResponse(BaseModel):
     affected_records: int = 0
 
 
+class GlobalDeviceBanItem(BaseModel):
+    key_fingerprint: str
+    reason: str
+    banned_at: datetime
+    recovery_document_count: int
+
+
 class DeviceSummary(BaseModel):
     device_id: str
     activation_ref: str
@@ -43,6 +115,8 @@ class DeviceSummary(BaseModel):
     key_security_level: KeySecurityLevel
     device_label: str
     is_revoked: bool
+    is_document_banned: bool = False
+    is_global_device_banned: bool = False
     revoked_at: datetime | None
     last_seen_at: datetime | None
     created_at: datetime
@@ -60,6 +134,8 @@ class OwnerDocumentItem(BaseModel):
     document_id: str
     title: str
     recipient_label: str
+    folder_id: str | None = None
+    folder_name: str | None = None
     owner_note: str
     file_size_bytes: int
     page_count: int
@@ -73,6 +149,8 @@ class OwnerDocumentUploadResponse(BaseModel):
     document_id: str
     title: str
     recipient_label: str
+    folder_id: str | None = None
+    folder_name: str | None = None
     file_size_bytes: int
     page_count: int
     is_enabled: bool
@@ -90,18 +168,39 @@ class UpdateDocumentAccessRequest(BaseModel):
     is_enabled: bool
 
 
+class ActivationAttestationChallengeRequest(BaseModel):
+    activation_code: str = Field(..., min_length=8, max_length=32)
+    public_key_spki_b64: str | None = Field(default=None, min_length=40, max_length=2048)
+    turnstile_token: str | None = Field(default=None, min_length=1, max_length=2048)
+
+
+class ActivationAttestationChallengeResponse(BaseModel):
+    required: bool
+    proof_only: bool = False
+    challenge_id: str | None = None
+    challenge_b64: str | None = None
+    expires_at: datetime | None = None
+
+
 class ActivateRequest(BaseModel):
     activation_code: str = Field(..., min_length=8, max_length=32)
     public_key_spki_b64: str = Field(..., min_length=40, max_length=2048)
+    turnstile_token: str | None = Field(default=None, min_length=1, max_length=2048)
     key_algorithm: str = Field(default="EC_P256_SHA256", min_length=3, max_length=48)
     key_security_level: KeySecurityLevel = "UNKNOWN"
     device_label: str = Field(..., min_length=2, max_length=120)
+    attestation_challenge_id: str | None = Field(default=None, min_length=36, max_length=36)
+    attestation_challenge_b64: str | None = Field(default=None, min_length=40, max_length=64)
+    attestation_certificate_chain_b64: list[Annotated[str, Field(min_length=1, max_length=20_000)]] = Field(default_factory=list, max_length=8)
+    attestation_proof_signature_b64: str | None = Field(default=None, min_length=40, max_length=256)
 
 
 class DocumentMetaResponse(BaseModel):
     document_id: str
     title: str
     recipient_label: str
+    folder_id: str | None = None
+    folder_name: str | None = None
     owner_note: str
     file_size_bytes: int
     page_count: int
@@ -118,6 +217,7 @@ class ActivateResponse(BaseModel):
     key_security_level: KeySecurityLevel
     access_token: str
     token_expires_at: datetime
+    global_ban_recovery_pending: bool = False
     document: DocumentMetaResponse
 
 
@@ -144,6 +244,7 @@ class TokenExchangeResponse(BaseModel):
     access_token: str
     token_expires_at: datetime
     activation_ref: str
+    global_ban_recovery_confirmed: bool = False
     document: DocumentMetaResponse
 
 
@@ -173,6 +274,10 @@ class ChatConversationItem(BaseModel):
     status: str
     last_message: ChatMessagePreview | None = None
     unread_count: int = 0
+    is_closed: bool = False
+    closed_by_role: Literal["owner", "recipient"] | None = None
+    blocked_by_owner: bool = False
+    blocked_by_recipient: bool = False
     updated_at: datetime
 
 
@@ -213,6 +318,51 @@ class ChatTimelineResponse(BaseModel):
     messages: list[ChatMessageItem]
     requests: list[ChatRequestItem]
     presence: ChatPresenceResponse
+    is_closed: bool = False
+    closed_by_role: Literal["owner", "recipient"] | None = None
+    blocked_by_owner: bool = False
+    blocked_by_recipient: bool = False
+
+
+class ChatConversationStateResponse(BaseModel):
+    conversation_id: str
+    is_closed: bool
+    closed_by_role: Literal["owner", "recipient"] | None = None
+    closed_at: datetime | None = None
+    blocked_by_owner: bool = False
+    blocked_by_recipient: bool = False
+
+
+class ChatReportCreate(BaseModel):
+    message_id: str | None = Field(default=None, min_length=10, max_length=64)
+    category: Literal["harassment", "threat", "spam", "suspicious_link", "impersonation", "other"]
+    details: str = Field(default="", max_length=1000)
+
+
+class ChatReportReview(BaseModel):
+    decision: Literal["dismiss", "hide_message", "block_conversation"]
+    review_note: str = Field(default="", max_length=500)
+
+
+class ChatReportItem(BaseModel):
+    id: str
+    conversation_id: str
+    document_id: str
+    document_title: str
+    recipient_label: str
+    message_id: str | None = None
+    message_body: str | None = None
+    reporter_role: Literal["owner", "recipient"]
+    category: str
+    details: str
+    status: Literal["open", "resolved", "dismissed"]
+    created_at: datetime
+    reviewed_at: datetime | None = None
+    review_note: str = ""
+
+
+class ChatReportInboxResponse(BaseModel):
+    reports: list[ChatReportItem]
 
 
 class ChatMessageSendResponse(BaseModel):
@@ -227,7 +377,7 @@ class RenewalRequestItem(BaseModel):
     device_id: str
     device_label: str
     key_fingerprint: str
-    status: Literal["pending", "approved", "denied", "expired"]
+    status: Literal["pending", "approved", "denied", "expired", "cancelled"]
     requested_at: datetime
     decision_deadline: datetime
     decided_at: datetime | None = None

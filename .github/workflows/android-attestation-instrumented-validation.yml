@@ -1,0 +1,153 @@
+name: Android Key Attestation non-UI instrumented validation
+
+concurrency:
+  group: android-attestation-instrumented-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - work/folio-ui-source-completion-20261209
+    # Self-path allows a fresh exact-head Android 16 attestation run when needed.
+    paths:
+      - "app/src/main/java/com/example/security/DeviceKeyManager.kt"
+      - "app/src/main/java/com/example/security/KeySecurityLevel.kt"
+      - "app/src/androidTest/java/com/example/FolioVaultCryptographyInstrumentedTest.kt"
+      - ".github/workflows/android-attestation-instrumented-validation.yml"
+      - ".github/workflows/main-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android-key-attestation-instrumented:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up checked-in Gradle wrapper
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "wrapper"
+          validate-wrappers: true
+
+      - name: Create ephemeral CI debug signing key
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Install Android build SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          set -o pipefail
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
+      - name: Enable KVM when available
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          fi
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "KVM is available to the runner."
+          else
+            echo "KVM is unavailable; emulator will use automatic software fallback."
+          fi
+
+      - name: Run non-UI Android Key Attestation and cryptography instrumentation
+        uses: ReactiveCircus/android-emulator-runner@v2
+        timeout-minutes: 35
+        with:
+          api-level: 36
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 2048M
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
+          script: |
+            set -euo pipefail
+            mkdir -p app/build
+            adb devices -l | tee app/build/android-attestation-adb-devices.txt
+            adb shell getprop ro.build.version.sdk | tee app/build/android-attestation-api-level.txt
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.FolioVaultCryptographyInstrumentedTest
+
+      - name: Print focused instrumented test report
+        if: always()
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          build = Path("app/build")
+          reports = sorted(build.rglob("*.xml"))
+          selected = [
+              path for path in reports
+              if "androidTest" in str(path).lower() or "connected" in str(path).lower()
+          ]
+          total = failures = errors = skipped = 0
+          print("FOCUSED ANDROID ATTESTATION XML REPORTS:")
+          for path in selected:
+              print(f" - {path}")
+              try:
+                  root = ET.parse(path).getroot()
+              except (ET.ParseError, OSError) as exc:
+                  print(f"Could not parse {path}: {exc}")
+                  continue
+              suites = [root] if root.tag.split("}")[-1] == "testsuite" else [
+                  node for node in root.iter() if node.tag.split("}")[-1] == "testsuite"
+              ]
+              for suite in suites:
+                  total += int(suite.attrib.get("tests", 0))
+                  failures += int(suite.attrib.get("failures", 0))
+                  errors += int(suite.attrib.get("errors", 0))
+                  skipped += int(suite.attrib.get("skipped", 0))
+          print(f"FOCUSED TEST TOTALS: tests={total}, failures={failures}, errors={errors}, skipped={skipped}")
+          if total == 0:
+              raise SystemExit("No Android instrumentation XML tests were found.")
+          if failures or errors:
+              raise SystemExit("Focused Android instrumentation tests reported failures.")
+          PY
+
+          mkdir -p app/build/outputs/android-attestation-instrumented
+          # Emulator teardown can leave adb logcat waiting on a dead daemon.
+          # Diagnostics are best-effort and must never hold the job open.
+          timeout 8s adb logcat -d > app/build/outputs/android-attestation-instrumented/logcat.txt 2>/dev/null || {
+            printf 'adb logcat unavailable after instrumentation; XML test reports are authoritative.\n' > app/build/outputs/android-attestation-instrumented/logcat.txt
+          }
+
+      - name: Upload Android Key Attestation instrumentation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: android-key-attestation-instrumented-diagnostics
+          path: |
+            app/build/reports/androidTests/connected/**
+            app/build/outputs/androidTest-results/connected/**
+            app/build/outputs/android-attestation-instrumented/**
+            app/build/android-attestation-adb-devices.txt
+            app/build/android-attestation-api-level.txt
+          if-no-files-found: warn
+          retention-days: 1

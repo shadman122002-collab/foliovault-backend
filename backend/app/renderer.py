@@ -34,7 +34,13 @@ def _sanitized_worker_env() -> dict[str, str]:
     return env
 
 
-async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> bytes:
+async def _run_worker(header: dict, pdf_bytes: bytes | bytearray | memoryview, settings: Settings) -> bytearray:
+    if len(pdf_bytes) > settings.MAX_PDF_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail={"code": "FILE_TOO_LARGE", "message": "PDF exceeds the maximum allowed upload size."},
+        )
+    header.setdefault("max_pdf_bytes", settings.MAX_PDF_UPLOAD_BYTES)
     semaphore = _get_semaphore(max(1, settings.RENDER_MAX_CONCURRENCY))
     try:
         await asyncio.wait_for(semaphore.acquire(), timeout=5.0)
@@ -44,8 +50,12 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
             detail={"code": "RENDER_BUSY", "message": "Document renderer is busy. Please retry shortly."},
         ) from exc
 
+    proc = None
+    payload: bytearray | None = None
     try:
-        proc = await asyncio.create_subprocess_exec(
+        # Shield process creation so cancellation cannot orphan a child before
+        # the Process handle is assigned to this request.
+        spawn_task = asyncio.create_task(asyncio.create_subprocess_exec(
             sys.executable,
             "-m",
             "app.pdf_worker",
@@ -55,16 +65,24 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
             cwd=_BACKEND_ROOT,
             env=_sanitized_worker_env(),
             close_fds=True,
-        )
-        payload = (json.dumps(header) + "\n").encode("utf-8") + pdf_bytes
+        ))
+        try:
+            proc = await asyncio.shield(spawn_task)
+        except asyncio.CancelledError:
+            try:
+                proc = await asyncio.shield(spawn_task)
+            except Exception:
+                proc = None
+            raise
+
+        payload = bytearray((json.dumps(header) + "\n").encode("utf-8"))
+        payload.extend(pdf_bytes)
         try:
             stdout, stderr = await asyncio.wait_for(
                 proc.communicate(input=payload),
                 timeout=float(settings.RENDER_TIMEOUT_SECONDS),
             )
         except asyncio.TimeoutError as exc:
-            proc.kill()
-            await proc.wait()
             raise HTTPException(
                 status_code=status.HTTP_504_GATEWAY_TIMEOUT,
                 detail={"code": "RENDER_TIMEOUT", "message": "Document rendering timed out."},
@@ -83,6 +101,11 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail={"code": "PAGE_NOT_FOUND", "message": "Requested page number is out of range."},
             )
+        if proc.returncode == 8:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail={"code": "FILE_TOO_LARGE", "message": "PDF exceeds the maximum allowed upload size."},
+            )
         if proc.returncode != 0 or not stdout:
             err_hint = stderr.decode("utf-8", errors="ignore").strip()
             if "maximum page limit" in err_hint:
@@ -97,15 +120,32 @@ async def _run_worker(header: dict, pdf_bytes: bytes, settings: Settings) -> byt
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail={"code": "INVALID_OR_CORRUPT_PDF", "message": "PDF document could not be parsed safely."},
             )
-        return stdout
+        output = bytearray(stdout)
+        del stdout
+        return output
     finally:
-        semaphore.release()
+        try:
+            if proc is not None and proc.returncode is None:
+                # Keep the semaphore held until the child is actually reaped.
+                try:
+                    proc.kill()
+                except ProcessLookupError:
+                    # The child exited between the returncode check and kill.
+                    pass
+                await asyncio.shield(proc.wait())
+        finally:
+            # The subprocess is done or has been reaped before overwriting
+            # the parent-side plaintext request buffer.
+            if payload is not None:
+                payload[:] = b"\x00" * len(payload)
+            semaphore.release()
 
 
 async def inspect_pdf_page_count(pdf_bytes: bytes, settings: Settings) -> int:
     header = {
         "action": "inspect",
         "max_pages": settings.MAX_PDF_PAGES,
+        "max_pdf_bytes": settings.MAX_PDF_UPLOAD_BYTES,
         "memory_mb": settings.RENDER_WORKER_MEMORY_MB,
         "cpu_seconds": settings.RENDER_WORKER_CPU_SECONDS,
     }
@@ -115,7 +155,7 @@ async def inspect_pdf_page_count(pdf_bytes: bytes, settings: Settings) -> int:
 
 
 async def render_watermarked_page_png(
-    pdf_bytes: bytes,
+    pdf_bytes: bytes | bytearray | memoryview,
     page_number: int,
     recipient_label: str,
     activation_ref: str,
@@ -129,6 +169,7 @@ async def render_watermarked_page_png(
         "dpi": settings.RENDER_DPI,
         "max_dim": settings.RENDER_MAX_DIMENSION_PX,
         "max_pages": settings.MAX_PDF_PAGES,
+        "max_pdf_bytes": settings.MAX_PDF_UPLOAD_BYTES,
         "memory_mb": settings.RENDER_WORKER_MEMORY_MB,
         "cpu_seconds": settings.RENDER_WORKER_CPU_SECONDS,
     }

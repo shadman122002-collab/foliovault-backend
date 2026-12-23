@@ -9,7 +9,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = "0006_preparation_worker_lease"
-down_revision: Union[str, None] = "0005_document_preparation"
+down_revision: Union[str, None] = "0006_merge_legacy_and_preparation_lineages"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -5,11 +5,12 @@ import hashlib
 import hmac
 import os
 import secrets
+import re
 from urllib.parse import quote
 import uuid
 
-from argon2 import PasswordHasher
-from argon2.exceptions import InvalidHashError, VerifyMismatchError
+from argon2 import PasswordHasher, Type, extract_parameters
+from argon2.exceptions import InvalidHashError, VerificationError
 from cryptography.exceptions import InvalidSignature, InvalidTag
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -114,10 +115,31 @@ def hash_owner_secret(secret: str) -> str:
     return _ARGON2.hash(secret)
 
 
+def owner_secret_hash_meets_policy(stored_hash: str) -> bool:
+    """Bound stored Argon2 parameters before verification can allocate attacker-chosen resources."""
+    if not isinstance(stored_hash, str) or not stored_hash or len(stored_hash) > 256:
+        return False
+    try:
+        parameters = extract_parameters(stored_hash)
+    except (InvalidHashError, ValueError, TypeError):
+        return False
+    return (
+        parameters.type is Type.ID
+        and parameters.version == 19
+        and 3 <= parameters.time_cost <= 4
+        and parameters.memory_cost == 65_536
+        and parameters.parallelism == 2
+        and 16 <= parameters.salt_len <= 32
+        and 32 <= parameters.hash_len <= 64
+    )
+
+
 def verify_owner_secret(secret: str, stored_hash: str) -> bool:
+    if not owner_secret_hash_meets_policy(stored_hash):
+        return False
     try:
         return _ARGON2.verify(stored_hash, secret)
-    except (VerifyMismatchError, InvalidHashError):
+    except (VerificationError, InvalidHashError):
         return False
 
 
@@ -140,6 +162,51 @@ def parse_and_validate_ec_p256_public_key(spki_b64: str) -> tuple[ec.EllipticCur
     canonical_der = pub.public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
     fingerprint = hashlib.sha256(canonical_der).hexdigest()[:16].upper()
     return pub, fingerprint
+
+
+def device_key_fingerprint_aliases(spki_b64: str) -> tuple[str, str]:
+    """Return the current 16-hex alias and legacy full SHA-256 fingerprint for one SPKI.
+
+    The 16-character value is retained for the Android local-store contract.
+    Older server deployments stored all 64 SHA-256 hex characters. Both values
+    are derived from the exact same canonical DER SPKI; callers must never infer
+    identity from a matching prefix alone.
+    """
+    pub, _ = parse_and_validate_ec_p256_public_key(spki_b64)
+    canonical_der = pub.public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
+    full_fingerprint = hashlib.sha256(canonical_der).hexdigest().upper()
+    return full_fingerprint[:16], full_fingerprint
+
+
+def canonical_device_fingerprint_for_spki(
+    key_fingerprint: str,
+    public_key_spki_b64: str,
+) -> str:
+    """Validate a persisted key alias and return the canonical 16-hex lock key."""
+    aliases = normalized_device_fingerprint_aliases(key_fingerprint, public_key_spki_b64)
+    if not aliases:
+        raise ValueError("Stored device fingerprint does not match its canonical SPKI.")
+    current_alias, _legacy_alias = device_key_fingerprint_aliases(public_key_spki_b64)
+    return current_alias
+
+
+def normalized_device_fingerprint_aliases(
+    key_fingerprint: str,
+    public_key_spki_b64: str | None = None,
+) -> tuple[str, ...]:
+    """Return exact stored fingerprint forms that identify the supplied key."""
+    fingerprint = (key_fingerprint or "").strip().upper()
+    if not re.fullmatch(r"(?:[0-9A-F]{16}|[0-9A-F]{64})", fingerprint):
+        return ()
+    aliases = {fingerprint}
+    if public_key_spki_b64:
+        current_alias, legacy_fingerprint = device_key_fingerprint_aliases(public_key_spki_b64)
+        if fingerprint not in {current_alias, legacy_fingerprint}:
+            return ()
+        aliases.update((current_alias, legacy_fingerprint))
+    elif len(fingerprint) == 64:
+        aliases.add(fingerprint[:16])
+    return tuple(sorted(aliases))
 
 
 def verify_ecdsa_p256_signature(spki_b64: str, message: bytes, signature_b64: str) -> bool:
@@ -228,7 +295,7 @@ def verify_access_token(token: str, signing_secret: str) -> dict:
 
 
 def encrypt_prepared_page_png(
-    png_bytes: bytes,
+    png_bytes: bytes | bytearray | memoryview,
     master_key: bytes,
     document_id: str,
     device_id: str,

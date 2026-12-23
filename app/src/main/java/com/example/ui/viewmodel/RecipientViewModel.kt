@@ -8,8 +8,13 @@ import com.example.data.VaultNotificationDto
 import com.example.data.VaultRepository
 import com.example.data.VaultResult
 import com.example.security.KeySecurityLevel
+import com.example.security.LocalBindingKeyUnavailableException
+import com.example.security.LocalBindingDataUnavailableException
+import com.example.security.LocalRecoveryPendingReason
 import com.example.security.PersistedDeviceBinding
+import com.example.security.GlobalDeviceBanMarkerUnavailableException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
@@ -17,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 
 data class BoundGrantState(
@@ -31,6 +37,12 @@ sealed class RecipientScreenState {
     data class BootstrapFailed(val reason: String) : RecipientScreenState()
     data object NeedsActivation : RecipientScreenState()
     data class BoundVault(val grants: BoundGrantState) : RecipientScreenState()
+    data class GlobalDeviceBanned(
+        val reason: String,
+        val canAttemptRecovery: Boolean = true,
+    ) : RecipientScreenState()
+    data class LocalRecoveryRequired(val reason: String) : RecipientScreenState()
+    data class LocalGrantDataUnavailable(val reason: String) : RecipientScreenState()
 
     // Kept for compatibility with older UI tests and legacy single-grant states.
     data class Revoked(val binding: PersistedDeviceBinding, val reason: String) : RecipientScreenState()
@@ -59,6 +71,7 @@ data class RecipientUiState(
     val preparationPercent: Int = 0,
     val preparationPreparedPages: Int = 0,
     val preparationTotalPages: Int = 0,
+    val preparingBinding: PersistedDeviceBinding? = null,
     val preparationError: String? = null,
     val isAddingDocument: Boolean = false,
     val statusBanner: String? = null,
@@ -70,6 +83,8 @@ data class RecipientUiState(
     val authorizationRevealCode: String? = null,
     val chatBindingDeviceId: String? = null,
     val chatTimeline: ChatTimelineResponseDto? = null,
+    /** Server conversation state needs a fresh read before any further mutation or new request. */
+    val chatNeedsRefresh: Boolean = false,
     val isChatBusy: Boolean = false,
     val chatError: String? = null,
     val chatStatus: String? = null,
@@ -95,7 +110,15 @@ class RecipientViewModel(
     private var preparationWaitJob: Job? = null
     private var preparationRetryJob: Job? = null
     private var notificationRefreshJob: Job? = null
+    private var notificationMutationJob: Job? = null
     private var activeChatOperation: Job? = null
+    private val activeLocalMutationJobs = mutableSetOf<Job>()
+
+    private fun trackLocalMutation(job: Job) {
+        activeLocalMutationJobs += job
+        job.invokeOnCompletion { activeLocalMutationJobs.remove(job) }
+        job.start()
+    }
 
     private fun launchChatOperation(block: suspend () -> Unit) {
         activeChatOperation?.cancel()
@@ -111,6 +134,11 @@ class RecipientViewModel(
 
     init {
         initialize()
+    }
+
+    fun updateServerUrl(url: String) {
+        if (_uiState.value.screenState is RecipientScreenState.GlobalDeviceBanned) return
+        _uiState.update { it.copy(serverUrl = url) }
     }
 
     fun initialize() {
@@ -129,11 +157,148 @@ class RecipientViewModel(
         }
         viewModelScope.launch {
             try {
+                val globalBanMarker = try {
+                    repository.loadGlobalDeviceBanMarker()
+                } catch (error: GlobalDeviceBanMarkerUnavailableException) {
+                    repository.clearRecipientTokens()
+                    val message = error.message
+                        ?: "The saved installation-wide device restriction cannot be verified. Access remains blocked."
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            screenState = RecipientScreenState.GlobalDeviceBanned(
+                                reason = message,
+                                canAttemptRecovery = false,
+                            ),
+                            errorBanner = message,
+                            statusBanner = null,
+                        )
+                    }
+                    return@launch
+                }
+
+                if (globalBanMarker != null) {
+                    repository.clearRecipientTokens()
+                    val bindings = try {
+                        repository.loadBindings()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        val message = when (error) {
+                            is LocalBindingKeyUnavailableException,
+                            is LocalBindingDataUnavailableException ->
+                                "The installation-wide device ban is still active locally, but its encrypted pending recovery record cannot be read. Do not reset the local vault or create a new signing key. Restore the original local Keystore and encrypted data first."
+                            else ->
+                                "The installation-wide device ban is still active locally, but saved device grants could not be read. Access remains blocked."
+                        }
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                serverUrl = globalBanMarker.serverUrl,
+                                screenState = RecipientScreenState.GlobalDeviceBanned(
+                                    reason = message,
+                                    canAttemptRecovery = false,
+                                ),
+                                errorBanner = message,
+                                statusBanner = null,
+                            )
+                        }
+                        return@launch
+                    }
+
+                    val pendingRecovery = bindings.lastOrNull {
+                        it.serverUrl == globalBanMarker.serverUrl &&
+                            it.keyFingerprint.equals(globalBanMarker.keyFingerprint, ignoreCase = true) &&
+                            it.isGlobalBanRecoveryPending
+                    }
+                    if (pendingRecovery != null) {
+                        when (val result = repository.completeGlobalBanRecovery(pendingRecovery)) {
+                            is VaultResult.Success -> {
+                                val refreshed = repository.loadBindings()
+                                _uiState.update {
+                                    it.copy(
+                                        isBusy = false,
+                                        serverUrl = globalBanMarker.serverUrl,
+                                        screenState = screenStateFor(refreshed),
+                                        isAddingDocument = false,
+                                        errorBanner = null,
+                                        statusBanner = "Original device identity verified. Encrypted local recovery completed.",
+                                    )
+                                }
+                            }
+                            is VaultResult.Failure -> {
+                                repository.clearRecipientTokens()
+                                _uiState.update {
+                                    it.copy(
+                                        isBusy = false,
+                                        serverUrl = globalBanMarker.serverUrl,
+                                        screenState = RecipientScreenState.GlobalDeviceBanned(
+                                            reason = "This installation remains blocked. Complete the Owner's unban and key-bound recovery process using the original Android Keystore identity.",
+                                            canAttemptRecovery = result.code !in setOf(
+                                                "GLOBAL_DEVICE_BAN_MARKER_UNAVAILABLE",
+                                                "GLOBAL_DEVICE_BAN_IDENTITY_MISMATCH",
+                                                "LOCAL_BINDING_DATA_UNAVAILABLE",
+                                                "LOCAL_BINDING_KEY_UNAVAILABLE",
+                                            ),
+                                        ),
+                                        errorBanner = result.message,
+                                        statusBanner = null,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                serverUrl = globalBanMarker.serverUrl,
+                                screenState = RecipientScreenState.GlobalDeviceBanned(
+                                    reason = "This device is blocked from all FolioVault features. After the Owner removes the global device ban, enter a new activation code issued for this same device signing key. Previously revoked grants are not restored.",
+                                    canAttemptRecovery = true,
+                                ),
+                                isAddingDocument = false,
+                                errorBanner = null,
+                                statusBanner = null,
+                            )
+                        }
+                    }
+                    return@launch
+                }
+
+                when (repository.pendingLocalRecoveryReason()) {
+                    LocalRecoveryPendingReason.KEY_UNAVAILABLE -> {
+                        enterLocalRecoveryRequired(
+                            "A previously confirmed local-vault reset was interrupted. Review and confirm recovery again before activating this device.",
+                        )
+                        return@launch
+                    }
+                    LocalRecoveryPendingReason.DATA_UNAVAILABLE,
+                    LocalRecoveryPendingReason.UNKNOWN -> {
+                        enterLocalDataRecoveryRequired(
+                            "A previously confirmed local grant-data reset was interrupted. Review and confirm recovery again before activating this device.",
+                        )
+                        return@launch
+                    }
+                    null -> Unit
+                }
+
                 val savedUrl = repository.loadSavedServerUrl()
                 val bindings = repository.loadBindings()
+                if (bindings.any { it.isGlobalBanRecoveryPending }) {
+                    repository.clearRecipientTokens()
+                    val message = "A pending global-device recovery record exists without its durable installation marker. Access remains blocked; no replacement signing key will be created."
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            screenState = RecipientScreenState.GlobalDeviceBanned(message, canAttemptRecovery = false),
+                            errorBanner = message,
+                        )
+                    }
+                    return@launch
+                }
                 _uiState.update {
                     it.copy(
-                        serverUrl = bindings.firstOrNull()?.serverUrl ?: savedUrl,
+                        serverUrl = savedUrl,
                         screenState = screenStateFor(bindings),
                         isBusy = false,
                         isAddingDocument = false,
@@ -142,6 +307,14 @@ class RecipientViewModel(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (error: LocalBindingKeyUnavailableException) {
+                enterLocalRecoveryRequired(
+                    error.message ?: "The encrypted local vault key is unavailable. Recover this device before reactivation.",
+                )
+            } catch (error: LocalBindingDataUnavailableException) {
+                enterLocalDataRecoveryRequired(
+                    error.message ?: "The saved encrypted local document records cannot be verified.",
+                )
             } catch (_: Exception) {
                 val message = "Saved Recipient device access could not be loaded. Check local storage availability and retry."
                 _uiState.update {
@@ -159,6 +332,12 @@ class RecipientViewModel(
         bindings: List<PersistedDeviceBinding>,
         accessIssues: Map<String, String> = emptyMap(),
     ): RecipientScreenState {
+        if (bindings.any { it.isGlobalBanRecoveryPending }) {
+            return RecipientScreenState.GlobalDeviceBanned(
+                "A pending global-device recovery record is present. Restore the durable installation marker before continuing.",
+                canAttemptRecovery = false,
+            )
+        }
         if (bindings.isEmpty()) return RecipientScreenState.NeedsActivation
         val activeTokens = bindings.filter(repository::hasValidRecipientTokenInMemory)
             .map { it.deviceId }
@@ -172,18 +351,6 @@ class RecipientViewModel(
                 accessIssues = accessIssues,
             ),
         )
-    }
-
-    fun updateServerUrl(value: String) {
-        _uiState.update {
-            it.copy(
-                serverUrl = value,
-                activationCodeInput = "",
-                activationRevealPending = false,
-                authorizationRevealCode = null,
-                errorBanner = null,
-            )
-        }
     }
 
     fun updateActivationCode(value: String) {
@@ -217,45 +384,100 @@ class RecipientViewModel(
         }
     }
 
-    fun consumeActivationReveal() {
-        _uiState.update {
-            it.copy(
-                activationRevealPending = false,
-                authorizationRevealCode = null,
-            )
-        }
-    }
-
     fun activateDevice() {
         val current = _uiState.value
         if (current.isBusy) return
+        val globalBanState = current.screenState as? RecipientScreenState.GlobalDeviceBanned
+        if (globalBanState != null && !globalBanState.canAttemptRecovery) return
         if (current.activationCodeInput.isBlank()) {
             _uiState.update { it.copy(errorBanner = "Enter the one-time activation code shared by the owner.") }
             return
         }
-        viewModelScope.launch {
+        val mutation = viewModelScope.launch(start = CoroutineStart.LAZY) {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             try {
                 when (val res = repository.activateDevice(current.serverUrl, current.activationCodeInput)) {
                     is VaultResult.Failure -> {
+                        if (res.code in setOf("DEVICE_POLICY_BANNED", "GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED")) {
+                            val markerSaved = try {
+                                repository.loadGlobalDeviceBanMarker() != null
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                false
+                            }
+                            repository.clearRecipientTokens()
+                            _uiState.update {
+                                it.copy(
+                                    isBusy = false,
+                                    screenState = RecipientScreenState.GlobalDeviceBanned(
+                                        res.message,
+                                        canAttemptRecovery = markerSaved,
+                                    ),
+                                    errorBanner = if (markerSaved) null else "The server blocked this installation, but the local restriction marker could not be verified. Access remains blocked.",
+                                    statusBanner = null,
+                                )
+                            }
+                            return@launch
+                        }
+
+                        if (_uiState.value.screenState is RecipientScreenState.GlobalDeviceBanned &&
+                            res.code in setOf(
+                                "LOCAL_BINDING_KEY_UNAVAILABLE",
+                                "LOCAL_DEVICE_KEY_UNAVAILABLE",
+                                "LOCAL_BINDING_DATA_UNAVAILABLE",
+                                "GLOBAL_DEVICE_BAN_MARKER_UNAVAILABLE",
+                                "GLOBAL_DEVICE_BAN_IDENTITY_MISMATCH",
+                                "LOCAL_DEVICE_IDENTITY_MISMATCH",
+                            )
+                        ) {
+                            repository.clearRecipientTokens()
+                            _uiState.update { state ->
+                                val banned = state.screenState as? RecipientScreenState.GlobalDeviceBanned
+                                state.copy(
+                                    isBusy = false,
+                                    screenState = banned?.copy(canAttemptRecovery = false) ?: state.screenState,
+                                    errorBanner = res.message,
+                                )
+                            }
+                            return@launch
+                        }
+
+                        if (res.code in setOf(
+                                "LOCAL_BINDING_KEY_UNAVAILABLE",
+                                "LOCAL_DEVICE_KEY_UNAVAILABLE",
+                            )
+                        ) {
+                            enterLocalRecoveryRequired(res.message)
+                            return@launch
+                        }
+                        if (res.code == "LOCAL_BINDING_DATA_UNAVAILABLE") {
+                            enterLocalDataRecoveryRequired(res.message)
+                            return@launch
+                        }
                         if (res.code == "LOCAL_BINDING_SAVE_FAILED") {
                             val savedBindings = try {
                                 repository.loadBindings()
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
-                            } catch (_: Exception) {
+                            } catch (error: Exception) {
+                                if (handleLocalStorageException(error)) return@launch
                                 null
                             }
-                            _uiState.update {
-                                it.copy(
+                            _uiState.update { state ->
+                                state.copy(
                                     isBusy = false,
                                     activationCodeInput = "",
                                     isAddingDocument = false,
-                                    screenState = savedBindings?.let {
-                                        screenStateFor(it, currentAccessIssues())
-                                    } ?: RecipientScreenState.BootstrapFailed(
-                                        "The server accepted activation, but local encrypted grants could not be read. Retry local access; do not reuse the one-time code.",
-                                    ),
+                                    screenState = if (state.screenState is RecipientScreenState.GlobalDeviceBanned) {
+                                        state.screenState
+                                    } else {
+                                        savedBindings?.let {
+                                            screenStateFor(it, currentAccessIssues())
+                                        } ?: RecipientScreenState.BootstrapFailed(
+                                            "The server accepted activation, but local encrypted grants could not be read. Retry local access; do not reuse the one-time code.",
+                                        )
+                                    },
                                     errorBanner = res.message,
                                 )
                             }
@@ -269,7 +491,8 @@ class RecipientViewModel(
                             repository.loadBindings()
                         } catch (cancelled: CancellationException) {
                             throw cancelled
-                        } catch (_: Exception) {
+                        } catch (error: Exception) {
+                            if (handleLocalStorageException(error)) return@launch
                             val message = "Activation was accepted, but the encrypted local grant list could not be reloaded. Retry local access; do not reuse the one-time code."
                             _uiState.update {
                                 it.copy(
@@ -309,11 +532,97 @@ class RecipientViewModel(
                 }
             }
         }
+        trackLocalMutation(mutation)
+    }
+
+    fun completeActivationReveal() {
+        _uiState.update {
+            it.copy(
+                activationRevealPending = false,
+                authorizationRevealCode = null,
+            )
+        }
+    }
+
+    fun resetUnrecoverableLocalVault() {
+        val current = _uiState.value
+        if (
+            current.isBusy ||
+            (current.screenState !is RecipientScreenState.LocalRecoveryRequired &&
+                current.screenState !is RecipientScreenState.LocalGrantDataUnavailable)
+        ) return
+        val recoveryReason = when (current.screenState) {
+            is RecipientScreenState.LocalRecoveryRequired -> LocalRecoveryPendingReason.KEY_UNAVAILABLE
+            is RecipientScreenState.LocalGrantDataUnavailable -> LocalRecoveryPendingReason.DATA_UNAVAILABLE
+            else -> return
+        }
+        _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
+        viewModelScope.launch {
+            try {
+                // Stop and join every operation that can still read/write local grant
+                // state before deleting the encrypted records or either Keystore alias.
+                val pendingJobs = (
+                    activeFetchJobs.values.toList() +
+                        listOfNotNull(
+                            preparationWaitJob,
+                            preparationRetryJob,
+                            notificationRefreshJob,
+                            notificationMutationJob,
+                            activeChatOperation,
+                        ) + activeLocalMutationJobs.toList()
+                    ).distinct()
+                pendingJobs.forEach { it.cancel() }
+                cancelPageFetches()
+                preparationWaitJob = null
+                preparationRetryJob = null
+                notificationRefreshJob = null
+                notificationMutationJob = null
+                activeChatOperation = null
+                activeLocalMutationJobs.toList().forEach { it.cancel() }
+                clearChatState()
+                repository.clearRecipientTokens()
+                pendingJobs.joinAll()
+                activeLocalMutationJobs.clear()
+                purgeMemoryPageCache()
+                // A cancelled renewal may have been unwinding after it populated a
+                // RAM token. Clear a second time after all children have completed.
+                repository.clearRecipientTokens()
+                repository.resetUnrecoverableLocalRecipientVault(recoveryReason)
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        isPreparingDocument = false,
+                        preparingBinding = null,
+                        preparationError = null,
+                        activationCodeInput = "",
+                        activationRevealPending = false,
+                        authorizationRevealCode = null,
+                        viewer = ViewerState(),
+                        notifications = emptyList(),
+                        notificationBindingKey = null,
+                        isNotificationsBusy = false,
+                        notificationsError = null,
+                        screenState = RecipientScreenState.NeedsActivation,
+                        errorBanner = null,
+                        statusBanner = "Local vault data reset. Ask the Owner to revoke old device grants and issue fresh activation codes.",
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorBanner = error.message ?: "The local vault could not be reset. No new activation should be attempted yet.",
+                    )
+                }
+            }
+        }
     }
 
     fun renewTokenManually(binding: PersistedDeviceBinding) {
         if (_uiState.value.isBusy) return
-        viewModelScope.launch {
+        val mutation = viewModelScope.launch(start = CoroutineStart.LAZY) {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             try {
                 when (val res = repository.renewAccessToken(binding)) {
@@ -324,7 +633,44 @@ class RecipientViewModel(
                         handleVaultFailure(binding, res)
                     }
                     is VaultResult.Success -> {
-                        val bindings = repository.loadBindings()
+                        val bindings = try {
+                            repository.loadBindings()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            if (handleLocalStorageException(error)) return@launch
+
+                            // The repository returns Success only after the renewed
+                            // binding has been persisted. A later list reload failure
+                            // must not be reported as a failed renewal or clear the
+                            // newly issued in-memory token.
+                            val reloadMessage =
+                                "Access was renewed and the encrypted grant was saved, but this device could not refresh the local grant list. Reopen the vault before continuing."
+                            _uiState.update { state ->
+                                val current = state.screenState as? RecipientScreenState.BoundVault
+                                val items = current?.grants?.bindings.orEmpty()
+                                val index = items.indexOfFirst { sameBindingIdentity(it, binding) }
+                                if (current == null || index < 0) {
+                                    state.copy(
+                                        isBusy = false,
+                                        statusBanner = reloadMessage,
+                                    )
+                                } else {
+                                    val updatedItems = items.toMutableList().also {
+                                        it[index] = res.data
+                                    }
+                                    state.copy(
+                                        isBusy = false,
+                                        statusBanner = reloadMessage,
+                                        screenState = screenStateFor(
+                                            updatedItems,
+                                            current.grants.accessIssues - res.data.deviceId,
+                                        ),
+                                    )
+                                }
+                            }
+                            return@launch
+                        }
                         _uiState.update {
                             it.copy(
                                 isBusy = false,
@@ -337,6 +683,7 @@ class RecipientViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                if (handleLocalStorageException(error)) return@launch
                 _uiState.update {
                     it.copy(
                         isBusy = false,
@@ -345,6 +692,122 @@ class RecipientViewModel(
                 }
             }
         }
+        trackLocalMutation(mutation)
+    }
+
+    private fun isVaultBoundaryFailure(code: String): Boolean = code in setOf(
+        "DEVICE_POLICY_BANNED",
+        "GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED",
+        "DEVICE_REVOKED",
+        "DOCUMENT_GRANT_BANNED",
+        "DOCUMENT_DISABLED",
+        "PREPARATION_GRANT_INACTIVE",
+        "LOCAL_BINDING_SAVE_FAILED",
+        "LOCAL_METADATA_SAVE_FAILED",
+        "LOCAL_BINDING_DATA_UNAVAILABLE",
+        "LOCAL_BINDING_RECORD_REMOVED",
+        "LOCAL_BINDING_KEY_UNAVAILABLE",
+        "LOCAL_DEVICE_KEY_UNAVAILABLE",
+    )
+
+    private fun enterLocalRecoveryRequired(message: String) {
+        repository.clearRecipientTokens()
+        cancelPageFetches()
+        preparationWaitJob?.cancel()
+        preparationRetryJob?.cancel()
+        notificationRefreshJob?.cancel()
+        notificationMutationJob?.cancel()
+        activeChatOperation?.cancel()
+        activeLocalMutationJobs.toList().forEach { it.cancel() }
+        purgeMemoryPageCache()
+        _uiState.update { current ->
+            // An installation-wide server ban is the higher-priority security
+            // boundary. A late local-key failure must not replace its screen.
+            if (current.screenState is RecipientScreenState.GlobalDeviceBanned) {
+                current
+            } else {
+                current.copy(
+                    isBusy = false,
+                    isPreparingDocument = false,
+                    preparingBinding = null,
+                    preparationError = null,
+                    activationCodeInput = "",
+                    activationRevealPending = false,
+                    authorizationRevealCode = null,
+                    viewer = ViewerState(),
+                    chatBindingDeviceId = null,
+                    chatTimeline = null,
+                    chatNeedsRefresh = false,
+                    isChatBusy = false,
+                    chatError = null,
+                    chatStatus = null,
+                    notifications = emptyList(),
+                    notificationBindingKey = null,
+                    isNotificationsBusy = false,
+                    notificationsError = null,
+                    screenState = RecipientScreenState.LocalRecoveryRequired(message),
+                    errorBanner = null,
+                    statusBanner = null,
+                )
+            }
+        }
+    }
+
+    private fun enterLocalDataRecoveryRequired(message: String) {
+        repository.clearRecipientTokens()
+        cancelPageFetches()
+        preparationWaitJob?.cancel()
+        preparationRetryJob?.cancel()
+        notificationRefreshJob?.cancel()
+        notificationMutationJob?.cancel()
+        activeChatOperation?.cancel()
+        activeLocalMutationJobs.toList().forEach { it.cancel() }
+        purgeMemoryPageCache()
+        _uiState.update { current ->
+            if (current.screenState is RecipientScreenState.GlobalDeviceBanned) {
+                current
+            } else {
+                current.copy(
+                    isBusy = false,
+                    isPreparingDocument = false,
+                    preparingBinding = null,
+                    preparationError = null,
+                    activationCodeInput = "",
+                    activationRevealPending = false,
+                    authorizationRevealCode = null,
+                    viewer = ViewerState(),
+                    chatBindingDeviceId = null,
+                    chatTimeline = null,
+                    chatNeedsRefresh = false,
+                    isChatBusy = false,
+                    chatError = null,
+                    chatStatus = null,
+                    notifications = emptyList(),
+                    notificationBindingKey = null,
+                    isNotificationsBusy = false,
+                    notificationsError = null,
+                    screenState = RecipientScreenState.LocalGrantDataUnavailable(message),
+                    errorBanner = null,
+                    statusBanner = null,
+                )
+            }
+        }
+    }
+
+    private fun handleLocalStorageException(error: Exception): Boolean = when (error) {
+        is LocalBindingKeyUnavailableException -> {
+            enterLocalRecoveryRequired(
+                error.message ?: "The local encrypted vault key is unavailable.",
+            )
+            true
+        }
+        is LocalBindingDataUnavailableException -> {
+            enterLocalDataRecoveryRequired(
+                error.message ?: "The saved encrypted Recipient grant data cannot be verified.",
+            )
+            true
+        }
+        else -> false
     }
 
     fun openProtectedDocument(binding: PersistedDeviceBinding) {
@@ -360,6 +823,7 @@ class RecipientViewModel(
                     preparationPercent = 0,
                     preparationPreparedPages = 0,
                     preparationTotalPages = binding.pageCount,
+                    preparingBinding = binding,
                     preparationError = null,
                     errorBanner = null,
                     statusBanner = null,
@@ -372,6 +836,7 @@ class RecipientViewModel(
                             it.copy(
                                 isBusy = false,
                                 isPreparingDocument = false,
+                                preparingBinding = null,
                                 preparationError = null,
                             )
                         }
@@ -386,10 +851,13 @@ class RecipientViewModel(
                                     _uiState.update {
                                         it.copy(
                                             isBusy = false,
-                                            isPreparingDocument = true,
+                                            isPreparingDocument = false,
                                             preparationError = prep.message,
                                             errorBanner = null,
                                         )
+                                    }
+                                    if (isVaultBoundaryFailure(prep.code)) {
+                                        handleVaultFailure(updatedBinding, prep)
                                     }
                                     return@launch
                                 }
@@ -409,7 +877,7 @@ class RecipientViewModel(
                                             _uiState.update {
                                                 it.copy(
                                                     isBusy = false,
-                                                    isPreparingDocument = true,
+                                                    isPreparingDocument = false,
                                                     preparationError = progress.lastError
                                                         ?: "The vault server could not prepare this document.",
                                                 )
@@ -420,7 +888,7 @@ class RecipientViewModel(
                                             _uiState.update {
                                                 it.copy(
                                                     isBusy = false,
-                                                    isPreparingDocument = true,
+                                                    isPreparingDocument = false,
                                                     preparationError = progress.lastError
                                                         ?: "Document preparation was stopped because access changed.",
                                                 )
@@ -433,11 +901,67 @@ class RecipientViewModel(
                             }
                         }
 
-                        val bindings = repository.loadBindings()
+                        val bindings = try {
+                            repository.loadBindings()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            if (handleLocalStorageException(error)) return@launch
+
+                            // Metadata refresh succeeded only after its encrypted local
+                            // grant update. Preparation is also server-confirmed ready;
+                            // a transient list read failure must not be described as a
+                            // failed PDF preparation.
+                            val current = _uiState.value.screenState as? RecipientScreenState.BoundVault
+                            val items = current?.grants?.bindings.orEmpty()
+                            val index = items.indexOfFirst { sameBindingIdentity(it, updatedBinding) }
+                            if (current == null || index < 0) {
+                                _uiState.update {
+                                    it.copy(
+                                        isBusy = false,
+                                        isPreparingDocument = false,
+                                        preparingBinding = null,
+                                        preparationError = "The server prepared the protected pages, but the local grant list could not be refreshed. Reopen the vault before opening this document.",
+                                    )
+                                }
+                                return@launch
+                            }
+                            val updatedItems = items.toMutableList().also {
+                                it[index] = updatedBinding
+                            }
+                            _uiState.update {
+                                it.copy(
+                                    isBusy = false,
+                                    isPreparingDocument = false,
+                                    preparingBinding = null,
+                                    preparationPercent = 100,
+                                    preparationPreparedPages = updatedBinding.pageCount,
+                                    preparationTotalPages = updatedBinding.pageCount,
+                                    preparationError = null,
+                                    isAddingDocument = false,
+                                    statusBanner = "Protected pages are ready and the encrypted grant was saved. The local grant list could not be refreshed.",
+                                    screenState = screenStateFor(
+                                        updatedItems,
+                                        current.grants.accessIssues - updatedBinding.deviceId,
+                                    ),
+                                    viewer = ViewerState(
+                                        isOpen = true,
+                                        isPrivacyVeilActive = false,
+                                        currentPage = 1,
+                                        totalPages = updatedBinding.pageCount.coerceAtLeast(1),
+                                        isLoadingPage = true,
+                                        documentBinding = updatedBinding,
+                                    ),
+                                )
+                            }
+                            requestViewerPage(1)
+                            return@launch
+                        }
                         _uiState.update {
                             it.copy(
                                 isBusy = false,
                                 isPreparingDocument = false,
+                                preparingBinding = null,
                                 preparationPercent = 100,
                                 preparationPreparedPages = updatedBinding.pageCount,
                                 preparationTotalPages = updatedBinding.pageCount,
@@ -460,10 +984,11 @@ class RecipientViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                if (handleLocalStorageException(error)) return@launch
                 _uiState.update {
                     it.copy(
                         isBusy = false,
-                        isPreparingDocument = true,
+                        isPreparingDocument = false,
                         preparationError = error.message
                             ?: "Protected pages could not be prepared. Check the connection and retry.",
                     )
@@ -485,7 +1010,6 @@ class RecipientViewModel(
             it.copy(
                 isBusy = false,
                 isPreparingDocument = false,
-                preparationError = null,
                 statusBanner = "Page preparation continues on the vault server. Return to this document later.",
             )
         }
@@ -503,12 +1027,17 @@ class RecipientViewModel(
         val retryJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 when (val result = repository.retryDocumentPreparation(binding)) {
-                    is VaultResult.Failure -> _uiState.update {
-                        it.copy(
-                            isBusy = false,
-                            isPreparingDocument = true,
-                            preparationError = result.message,
-                        )
+                    is VaultResult.Failure -> {
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                isPreparingDocument = false,
+                                preparationError = result.message,
+                            )
+                        }
+                        if (isVaultBoundaryFailure(result.code)) {
+                            handleVaultFailure(binding, result)
+                        }
                     }
                     is VaultResult.Success -> {
                         _uiState.update {
@@ -530,7 +1059,7 @@ class RecipientViewModel(
                 _uiState.update {
                     it.copy(
                         isBusy = false,
-                        isPreparingDocument = true,
+                        isPreparingDocument = false,
                         preparationError = error.message ?: "PDF preparation could not be retried.",
                     )
                 }
@@ -541,11 +1070,6 @@ class RecipientViewModel(
             if (preparationRetryJob === retryJob) preparationRetryJob = null
         }
         retryJob.start()
-    }
-
-    fun navigateToPage(pageNumber: Int) {
-        markViewerPageVisible(pageNumber)
-        requestViewerPage(pageNumber)
     }
 
     fun markViewerPageVisible(pageNumber: Int) {
@@ -561,9 +1085,13 @@ class RecipientViewModel(
                 ),
             )
         }
+        // Keep a small rolling window ahead of the visible page so the
+        // continuous reader does not wait for each page to enter the viewport.
+        requestViewerPage(pageNumber + 1)
+        requestViewerPage(pageNumber + 2)
     }
 
-    fun requestViewerPage(pageNumber: Int) {
+    private fun requestViewerPage(pageNumber: Int) {
         val viewer = _uiState.value.viewer
         val binding = viewer.documentBinding ?: return
         if (!viewer.isOpen || viewer.isPrivacyVeilActive || pageNumber !in 1..viewer.totalPages) return
@@ -649,7 +1177,7 @@ class RecipientViewModel(
 
             when (result) {
                 is VaultResult.Failure -> {
-                    if (result.code == "DEVICE_REVOKED" || result.code == "DOCUMENT_DISABLED") {
+                    if (isVaultBoundaryFailure(result.code)) {
                         _uiState.update { it.copy(viewer = ViewerState(isOpen = false)) }
                         // Other in-flight requests will discard their result after checking the closed viewer.
                         purgeMemoryPageCache()
@@ -694,10 +1222,6 @@ class RecipientViewModel(
     fun retryViewerPage(pageNumber: Int) {
         val viewer = _uiState.value.viewer
         if (viewer.isOpen && pageNumber in 1..viewer.totalPages) requestViewerPage(pageNumber)
-    }
-
-    fun retryCurrentPage() {
-        retryViewerPage(_uiState.value.viewer.currentPage)
     }
 
     private fun cacheBitmapInMemory(cacheKey: Pair<String, Int>, bitmap: Bitmap) {
@@ -775,22 +1299,79 @@ class RecipientViewModel(
                 statusBanner = null,
             )
         }
-        viewModelScope.launch {
+        val mutation = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 repository.unlinkBinding(binding)
-                val bindings = repository.loadBindings()
-                _uiState.update {
-                    it.copy(
+                val bindings = try {
+                    repository.loadBindings()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    if (handleLocalStorageException(error)) return@launch
+
+                    // unlinkBinding has already removed the persisted record. Use the
+                    // last verified complete grant snapshot as a conservative UI
+                    // fallback; never re-add the removed grant from an old response.
+                    val reloadMessage =
+                        "Removed from this app. Server-side authorization is unchanged. The local grant list could not be refreshed; reopen the vault to reload it."
+                    _uiState.update { state ->
+                        val current = state.screenState as? RecipientScreenState.BoundVault
+                        if (current == null) {
+                            state.copy(isBusy = false, statusBanner = reloadMessage)
+                        } else {
+                            val remaining = current.grants.bindings.filterNot {
+                                sameBindingIdentity(it, binding)
+                            }
+                            val chatWasRemoved = state.chatBindingDeviceId == binding.deviceId
+                            state.copy(
+                                isBusy = false,
+                                statusBanner = reloadMessage,
+                                screenState = screenStateFor(
+                                    remaining,
+                                    current.grants.accessIssues - binding.deviceId,
+                                ),
+                                viewer = if (state.viewer.documentBinding?.let {
+                                    sameBindingIdentity(it, binding)
+                                } == true) ViewerState() else state.viewer,
+                                chatBindingDeviceId = if (chatWasRemoved) null else state.chatBindingDeviceId,
+                                chatTimeline = if (chatWasRemoved) null else state.chatTimeline,
+                            chatNeedsRefresh = if (chatWasRemoved) false else state.chatNeedsRefresh,
+                                isChatBusy = if (chatWasRemoved) false else state.isChatBusy,
+                                chatError = if (chatWasRemoved) null else state.chatError,
+                                chatStatus = if (chatWasRemoved) null else state.chatStatus,
+                                notifications = state.notifications.filterNot { it.deviceId == binding.deviceId },
+                                notificationBindingKey = notificationBindingSetKey(remaining),
+                                isNotificationsBusy = false,
+                                isAddingDocument = false,
+                            )
+                        }
+                    }
+                    return@launch
+                }
+                _uiState.update { state ->
+                    val chatWasRemoved = state.chatBindingDeviceId == binding.deviceId
+                    state.copy(
                         isBusy = false,
                         errorBanner = null,
                         statusBanner = "Removed from this app. The owner’s server-side authorization is unchanged; ask the owner to revoke it if access should end.",
                         screenState = screenStateFor(bindings, currentAccessIssues() - binding.deviceId),
+                        chatBindingDeviceId = if (chatWasRemoved) null else state.chatBindingDeviceId,
+                        chatTimeline = if (chatWasRemoved) null else state.chatTimeline,
+                            chatNeedsRefresh = if (chatWasRemoved) false else state.chatNeedsRefresh,
+                        isChatBusy = if (chatWasRemoved) false else state.isChatBusy,
+                        chatError = if (chatWasRemoved) null else state.chatError,
+                        chatStatus = if (chatWasRemoved) null else state.chatStatus,
+                        notifications = state.notifications.filterNot { it.deviceId == binding.deviceId },
+                        notificationBindingKey = notificationBindingSetKey(bindings),
+                        isNotificationsBusy = false,
+                        notificationsError = null,
                         isAddingDocument = false,
                     )
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                if (handleLocalStorageException(error)) return@launch
                 _uiState.update {
                     it.copy(
                         isBusy = false,
@@ -799,6 +1380,7 @@ class RecipientViewModel(
                 }
             }
         }
+        trackLocalMutation(mutation)
     }
 
 
@@ -815,9 +1397,11 @@ class RecipientViewModel(
             }
             notificationRefreshJob?.cancel()
             notificationRefreshJob = null
+            notificationMutationJob?.cancel()
+            notificationMutationJob = null
             return
         }
-        val bindingKey = uniqueBindings.map { it.deviceId }.sorted().joinToString("|")
+        val bindingKey = notificationBindingSetKey(uniqueBindings)
         val current = _uiState.value
         if (current.isNotificationsBusy && current.notificationBindingKey == bindingKey) return
 
@@ -831,11 +1415,29 @@ class RecipientViewModel(
                 notifications = if (it.notificationBindingKey == bindingKey) it.notifications else emptyList(),
             )
         }
+        if (current.notificationBindingKey != bindingKey) {
+            notificationMutationJob?.cancel()
+            notificationMutationJob = null
+        }
         notificationRefreshJob?.cancel()
         val refreshJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 val results = uniqueBindings.map { binding ->
                     binding to repository.recipientNotifications(binding)
+                }
+                // A cancelled refresh may finish during a binding-switch handoff.
+                // Reject stale results before they can mutate the active Recipient state.
+                if (_uiState.value.notificationBindingKey != bindingKey) return@launch
+                results.forEach { (binding, result) ->
+                    if (_uiState.value.notificationBindingKey != bindingKey) return@launch
+                    if (result is VaultResult.Failure && isVaultBoundaryFailure(result.code)) {
+                        handleVaultFailure(binding, result)
+                        val screen = _uiState.value.screenState
+                        if (screen is RecipientScreenState.LocalRecoveryRequired ||
+                            screen is RecipientScreenState.LocalGrantDataUnavailable ||
+                            screen is RecipientScreenState.GlobalDeviceBanned
+                        ) return@launch
+                    }
                 }
                 val available = results.flatMap { (_, result) ->
                     (result as? VaultResult.Success)?.data.orEmpty()
@@ -879,18 +1481,21 @@ class RecipientViewModel(
     fun markNotificationRead(bindings: List<PersistedDeviceBinding>, notification: VaultNotificationDto) {
         val uniqueBindings = bindings.distinctBy { it.deviceId }
         val binding = uniqueBindings.firstOrNull { it.deviceId == notification.deviceId } ?: return
-        val bindingKey = uniqueBindings.map { it.deviceId }.sorted().joinToString("|")
+        val bindingKey = notificationBindingSetKey(uniqueBindings)
         val current = _uiState.value
         if (current.notificationBindingKey != bindingKey || current.isNotificationsBusy) return
         _uiState.update { it.copy(isNotificationsBusy = true, notificationsError = null) }
-        viewModelScope.launch {
+        val mutationJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 when (val result = repository.recipientMarkNotificationRead(binding, notification.id)) {
-                    is VaultResult.Failure -> _uiState.update { state ->
-                        if (state.notificationBindingKey != bindingKey) {
-                            state
-                        } else {
-                            state.copy(isNotificationsBusy = false, notificationsError = result.message)
+                    is VaultResult.Failure -> {
+                        if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
+                        _uiState.update { state ->
+                            if (state.notificationBindingKey != bindingKey) {
+                                state
+                            } else {
+                                state.copy(isNotificationsBusy = false, notificationsError = result.message)
+                            }
                         }
                     }
                     is VaultResult.Success -> _uiState.update { state ->
@@ -921,6 +1526,11 @@ class RecipientViewModel(
                 }
             }
         }
+        notificationMutationJob = mutationJob
+        mutationJob.invokeOnCompletion {
+            if (notificationMutationJob === mutationJob) notificationMutationJob = null
+        }
+        mutationJob.start()
     }
     fun loadChatTimeline(binding: PersistedDeviceBinding) {
         val current = _uiState.value
@@ -932,25 +1542,33 @@ class RecipientViewModel(
                     isChatBusy = true,
                     chatBindingDeviceId = binding.deviceId,
                     chatTimeline = null,
+                    chatNeedsRefresh = false,
                     chatError = null,
                     chatStatus = null,
                 )
             }
             when (val result = repository.recipientChatTimeline(binding)) {
-                is VaultResult.Failure -> _uiState.update {
-                    it.copy(isChatBusy = false, chatError = result.message)
+                is VaultResult.Failure -> {
+                    if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
+                    _uiState.update { state ->
+                        if (state.chatBindingDeviceId != binding.deviceId) state
+                        else state.copy(isChatBusy = false, chatNeedsRefresh = true, chatError = result.message)
+                    }
                 }
-                is VaultResult.Success -> _uiState.update {
-                    it.copy(isChatBusy = false, chatTimeline = result.data)
+                is VaultResult.Success -> _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(isChatBusy = false, chatTimeline = result.data, chatNeedsRefresh = false)
                 }
             }
         
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
+                _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(
                         isChatBusy = false,
+                        chatNeedsRefresh = true,
                         chatError = error.message ?: "The Recipient conversation could not be loaded.",
                     )
                 }
@@ -959,7 +1577,7 @@ class RecipientViewModel(
     }
 
     fun startChatRequest(binding: PersistedDeviceBinding, initialMessage: String) {
-        if (_uiState.value.isChatBusy) return
+        if (_uiState.value.isChatBusy || _uiState.value.chatNeedsRefresh) return
         if (initialMessage.isBlank()) {
             _uiState.update { it.copy(chatError = "Write a short opening message first.") }
             return
@@ -976,40 +1594,59 @@ class RecipientViewModel(
                         } else {
                             null
                         },
+                        chatNeedsRefresh = false,
                         chatError = null,
                         chatStatus = null,
                     )
                 }
                 when (val result = repository.recipientCreateChatRequest(binding, initialMessage)) {
-                is VaultResult.Failure -> _uiState.update {
-                    it.copy(isChatBusy = false, chatError = result.message)
+                is VaultResult.Failure -> {
+                    if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
+                    _uiState.update { state ->
+                        if (state.chatBindingDeviceId != binding.deviceId) state
+                        else state.copy(
+                            isChatBusy = false,
+                            chatNeedsRefresh = result.code in setOf("CHAT_REQUEST_PENDING", "CHAT_CONVERSATION_CLOSED", "CHAT_BLOCKED_BY_OWNER", "CHAT_BLOCKED_BY_RECIPIENT"),
+                            chatError = result.message,
+                        )
+                    }
                 }
                 is VaultResult.Success -> {
                     serverMutationSucceeded = true
                     _uiState.update { current ->
-                        val existingTimeline = current.chatTimeline
-                            ?.takeIf { current.chatBindingDeviceId == binding.deviceId }
-                        val optimisticTimeline = existingTimeline?.copy(
-                            requestStatus = result.data.status,
-                            requests = listOf(result.data) + existingTimeline.requests.filterNot { it.id == result.data.id },
-                        )
-                        current.copy(
-                            chatTimeline = optimisticTimeline ?: current.chatTimeline,
-                            chatStatus = "Request submitted. Refreshing its status…",
-                        )
-                    }
-                    when (val timeline = repository.recipientChatTimeline(binding)) {
-                        is VaultResult.Failure -> _uiState.update {
-                            it.copy(
-                                isChatBusy = false,
-                                chatError = timeline.message,
-                                chatStatus = "Request submitted. Refresh to view its status.",
+                        if (current.chatBindingDeviceId != binding.deviceId) {
+                            current
+                        } else {
+                            val existingTimeline = current.chatTimeline
+                            val optimisticTimeline = existingTimeline?.copy(
+                                requestStatus = result.data.status,
+                                requests = listOf(result.data) + existingTimeline.requests.filterNot { it.id == result.data.id },
+                            )
+                            current.copy(
+                                chatTimeline = optimisticTimeline ?: current.chatTimeline,
+                                chatStatus = "Request submitted. Refreshing its status…",
                             )
                         }
-                        is VaultResult.Success -> _uiState.update {
-                            it.copy(
+                    }
+                    when (val timeline = repository.recipientChatTimeline(binding)) {
+                        is VaultResult.Failure -> {
+                            if (isVaultBoundaryFailure(timeline.code)) handleVaultFailure(binding, timeline)
+                            _uiState.update { state ->
+                                if (state.chatBindingDeviceId != binding.deviceId) state
+                                else state.copy(
+                                    isChatBusy = false,
+                                    chatNeedsRefresh = true,
+                                    chatError = timeline.message,
+                                    chatStatus = "Request submitted. Refresh to view its status.",
+                                )
+                            }
+                        }
+                        is VaultResult.Success -> _uiState.update { state ->
+                            if (state.chatBindingDeviceId != binding.deviceId) state
+                            else state.copy(
                                 isChatBusy = false,
                                 chatTimeline = timeline.data,
+                                chatNeedsRefresh = false,
                                 chatStatus = "Chat request sent to the Owner.",
                                 chatError = null,
                             )
@@ -1021,146 +1658,155 @@ class RecipientViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isChatBusy = false,
-                        chatError = if (serverMutationSucceeded) {
-                            "The chat request was submitted, but its status could not be refreshed: ${error.message ?: "Refresh failed."}"
-                        } else {
-                            error.message ?: "The chat request could not be created."
-                        },
-                        chatStatus = if (serverMutationSucceeded) {
-                            "Request submitted. Refresh its status before trying again."
-                        } else {
-                            it.chatStatus
-                        },
-                    )
-                }
-            }
-        }
-    }
-
-    fun decideChatRequest(binding: PersistedDeviceBinding, requestId: String, accept: Boolean) {
-        if (_uiState.value.isChatBusy) return
-        launchChatOperation {
-            var serverMutationSucceeded = false
-            try {
-                _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
-                val decision = if (accept) {
-                repository.recipientAcceptChatRequest(binding, requestId)
-            } else {
-                repository.recipientRejectChatRequest(binding, requestId)
-            }
-            when (decision) {
-                is VaultResult.Failure -> _uiState.update {
-                    it.copy(isChatBusy = false, chatError = decision.message)
-                }
-                is VaultResult.Success -> {
-                    serverMutationSucceeded = true
-                    _uiState.update { current ->
-                        val existingTimeline = current.chatTimeline
-                            ?.takeIf { current.chatBindingDeviceId == binding.deviceId }
-                        val updatedTimeline = existingTimeline?.let { previous ->
-                            val opening = decision.data.initialMessage
-                            val updatedMessages = if (opening == null) {
-                                previous.messages
+                _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) {
+                        state
+                    } else {
+                        state.copy(
+                            isChatBusy = false,
+                            chatNeedsRefresh = true,
+                            chatError = if (serverMutationSucceeded) {
+                                "The chat request was submitted, but its status could not be refreshed: ${error.message ?: "Refresh failed."}"
                             } else {
-                                previous.messages.map { message ->
-                                    if (message.id == opening.id) {
-                                        message.copy(
-                                            body = opening.body,
-                                            moderationStatus = opening.moderationStatus,
-                                            moderationReason = if (opening.moderationStatus.equals("rejected", true)) {
-                                                "request_declined"
-                                            } else {
-                                                null
-                                            },
-                                        )
-                                    } else {
-                                        message
-                                    }
-                                }
-                            }
-                            previous.copy(
-                                requestStatus = decision.data.status,
-                                requests = listOf(decision.data) + previous.requests.filterNot { it.id == decision.data.id },
-                                messages = updatedMessages,
-                            )
-                        }
-                        current.copy(
-                            chatTimeline = updatedTimeline ?: current.chatTimeline,
-                            chatStatus = if (accept) "Request accepted. Refreshing conversation…" else "Request declined. Refreshing conversation…",
+                                error.message ?: "The chat request outcome could not be confirmed. Refresh before trying again."
+                            },
+                            chatStatus = if (serverMutationSucceeded) {
+                                "Request submitted. Refresh its status before trying again."
+                            } else {
+                                state.chatStatus
+                            },
                         )
                     }
-                    when (val refreshed = repository.recipientChatTimeline(binding)) {
-                        is VaultResult.Failure -> _uiState.update {
-                            it.copy(
-                                isChatBusy = false,
-                                chatError = refreshed.message,
-                                chatStatus = if (accept) "Request accepted. Refresh to view the updated conversation." else "Request declined. Refresh to view the updated conversation.",
-                            )
-                        }
-                        is VaultResult.Success -> _uiState.update {
-                            it.copy(
-                                isChatBusy = false,
-                                chatTimeline = refreshed.data,
-                                chatStatus = if (accept) "Chat request accepted." else "Chat request declined.",
-                            )
-                        }
-                    }
-                }
-            }
-        
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isChatBusy = false,
-                        chatError = if (serverMutationSucceeded) {
-                            "The request decision completed, but the conversation could not be refreshed: ${error.message ?: "Refresh failed."}"
-                        } else {
-                            error.message ?: "The chat request decision could not be completed."
-                        },
-                        chatStatus = if (serverMutationSucceeded) {
-                            if (accept) "Request accepted. Refresh to view the updated conversation."
-                            else "Request declined. Refresh to view the updated conversation."
-                        } else {
-                            it.chatStatus
-                        },
-                    )
                 }
             }
         }
     }
 
     fun sendChatMessage(binding: PersistedDeviceBinding, body: String) {
-        if (_uiState.value.isChatBusy || body.isBlank()) return
+        if (_uiState.value.isChatBusy || _uiState.value.chatNeedsRefresh || body.isBlank()) return
+        if (_uiState.value.chatBindingDeviceId != binding.deviceId) return
         launchChatOperation {
             try {
-            _uiState.update { it.copy(isChatBusy = true, chatError = null, chatStatus = null) }
+            _uiState.update { state ->
+                if (state.chatBindingDeviceId != binding.deviceId) state
+                else state.copy(isChatBusy = true, chatError = null, chatStatus = null)
+            }
             when (val result = repository.recipientSendChatMessage(binding, body)) {
-                is VaultResult.Failure -> _uiState.update {
-                    it.copy(isChatBusy = false, chatError = result.message)
+                is VaultResult.Failure -> {
+                    if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
+                    _uiState.update { state ->
+                        if (state.chatBindingDeviceId != binding.deviceId) state
+                        else state.copy(isChatBusy = false, chatNeedsRefresh = true, chatError = result.message)
+                    }
                 }
-                is VaultResult.Success -> _uiState.update {
-                    val timeline = it.chatTimeline
-                    it.copy(
-                        isChatBusy = false,
-                        chatTimeline = timeline?.copy(messages = timeline.messages + result.data),
-                        chatStatus = "Message sent.",
-                    )
+                is VaultResult.Success -> _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) {
+                        state
+                    } else {
+                        val timeline = state.chatTimeline
+                        state.copy(
+                            isChatBusy = false,
+                            chatTimeline = timeline?.copy(messages = timeline.messages + result.data),
+                            chatStatus = "Message sent.",
+                        )
+                    }
                 }
             }
         
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
+                _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(
                         isChatBusy = false,
-                        chatError = error.message ?: "The message could not be sent.",
+                        chatNeedsRefresh = true,
+                        chatError = "The message outcome could not be confirmed: ${error.message ?: "Refresh failed."}",
                     )
+                }
+            }
+        }
+    }
+
+    fun reportChatMessage(
+        binding: PersistedDeviceBinding,
+        messageId: String?,
+        category: String = "other",
+        details: String = "",
+    ) {
+        if (_uiState.value.isChatBusy || _uiState.value.chatNeedsRefresh || _uiState.value.chatBindingDeviceId != binding.deviceId) return
+        launchChatOperation {
+            try {
+                _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(isChatBusy = true, chatError = null, chatStatus = null)
+                }
+                when (val result = repository.recipientReportChat(binding, messageId, category, details)) {
+                    is VaultResult.Failure -> {
+                        if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
+                        _uiState.update { state ->
+                            if (state.chatBindingDeviceId != binding.deviceId) state
+                            else state.copy(isChatBusy = false, chatNeedsRefresh = true, chatError = result.message)
+                        }
+                    }
+                    is VaultResult.Success<*> -> _uiState.update { state ->
+                        if (state.chatBindingDeviceId != binding.deviceId) state
+                        else state.copy(isChatBusy = false, chatStatus = "Report submitted privately to the Owner for review.")
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(isChatBusy = false, chatNeedsRefresh = true, chatError = "The report outcome could not be confirmed: ${error.message ?: "Refresh failed."}")
+                }
+            }
+        }
+    }
+
+    fun manageChatConversation(binding: PersistedDeviceBinding, action: String) {
+        if (_uiState.value.isChatBusy || _uiState.value.chatNeedsRefresh || action !in setOf("close", "reopen", "block", "unblock")) return
+        if (_uiState.value.chatBindingDeviceId != binding.deviceId) return
+        launchChatOperation {
+            try {
+                _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(isChatBusy = true, chatError = null, chatStatus = null)
+                }
+                when (val result = repository.recipientChatLifecycle(binding, action)) {
+                    is VaultResult.Failure -> {
+                        if (isVaultBoundaryFailure(result.code)) handleVaultFailure(binding, result)
+                        _uiState.update { state ->
+                            if (state.chatBindingDeviceId != binding.deviceId) state
+                            else state.copy(isChatBusy = false, chatNeedsRefresh = true, chatError = result.message)
+                        }
+                    }
+                    is VaultResult.Success<*> -> when (val timeline = repository.recipientChatTimeline(binding)) {
+                        is VaultResult.Failure -> {
+                            if (isVaultBoundaryFailure(timeline.code)) handleVaultFailure(binding, timeline)
+                            _uiState.update { state ->
+                                if (state.chatBindingDeviceId != binding.deviceId) state
+                                else state.copy(isChatBusy = false, chatNeedsRefresh = true, chatError = timeline.message, chatStatus = "Conversation action completed. Refresh to confirm its current state.")
+                            }
+                        }
+                        is VaultResult.Success -> _uiState.update { state ->
+                            if (state.chatBindingDeviceId != binding.deviceId) state
+                            else state.copy(
+                                isChatBusy = false,
+                                chatTimeline = timeline.data,
+                                chatNeedsRefresh = false,
+                                chatStatus = "Conversation action completed: " + action + ".",
+                            )
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update { state ->
+                    if (state.chatBindingDeviceId != binding.deviceId) state
+                    else state.copy(isChatBusy = false, chatNeedsRefresh = true, chatError = "The conversation action outcome could not be confirmed: ${error.message ?: "Refresh failed."}")
                 }
             }
         }
@@ -1173,6 +1819,7 @@ class RecipientViewModel(
             it.copy(
                 chatBindingDeviceId = null,
                 chatTimeline = null,
+                chatNeedsRefresh = false,
                 isChatBusy = false,
                 chatError = null,
                 chatStatus = null,
@@ -1180,8 +1827,23 @@ class RecipientViewModel(
         }
     }
 
+    private fun sameBindingIdentity(
+        first: PersistedDeviceBinding,
+        second: PersistedDeviceBinding,
+    ): Boolean =
+        first.serverUrl == second.serverUrl &&
+            first.deviceId == second.deviceId &&
+            first.documentId == second.documentId &&
+            first.keyAlias == second.keyAlias &&
+            first.keyFingerprint == second.keyFingerprint
+
     private fun currentAccessIssues(): Map<String, String> =
         (_uiState.value.screenState as? RecipientScreenState.BoundVault)?.grants?.accessIssues.orEmpty()
+
+    private fun notificationBindingSetKey(bindings: List<PersistedDeviceBinding>): String =
+        bindings.map {
+            "${it.serverUrl}|${it.deviceId}|${it.documentId}|${it.keyFingerprint}"
+        }.sorted().joinToString("||")
 
     private fun clearTokenFromGrantSnapshot(deviceId: String) {
         _uiState.update { state ->
@@ -1199,13 +1861,217 @@ class RecipientViewModel(
     }
 
     private suspend fun handleVaultFailure(binding: PersistedDeviceBinding, failure: VaultResult.Failure) {
-        if (failure.code == "DEVICE_REVOKED" || failure.code == "DOCUMENT_DISABLED") {
+        if (failure.code in setOf("DEVICE_POLICY_BANNED", "GLOBAL_DEVICE_BAN_MARKER_SAVE_FAILED")) {
+            // Persist the installation-level restriction before any coroutine or
+            // UI cleanup can be interrupted by process death.
+            val markerResult = repository.persistGlobalDeviceBan(binding)
+            val callerJob = currentCoroutineContext()[kotlinx.coroutines.Job]
+            val pendingJobs = (
+                activeFetchJobs.values.toList() +
+                    listOfNotNull(
+                        preparationWaitJob,
+                        preparationRetryJob,
+                        notificationRefreshJob,
+                        notificationMutationJob,
+                        activeChatOperation,
+                    ) +
+                    activeLocalMutationJobs.toList()
+                ).distinct().filterNot { it === callerJob }
+            pendingJobs.forEach { it.cancel() }
+            pendingJobs.joinAll()
+            activeLocalMutationJobs.removeAll(pendingJobs.toSet())
+            preparationWaitJob = null
+            preparationRetryJob = null
+            notificationRefreshJob = null
+            notificationMutationJob = null
+            activeChatOperation = null
+            cancelPageFetches()
+            purgeMemoryPageCache()
+            repository.clearRecipientTokens()
+
+            val markerSaved = markerResult is VaultResult.Success
+            _uiState.update {
+                it.copy(
+                    isBusy = false,
+                    isPreparingDocument = false,
+                    preparingBinding = null,
+                    preparationError = null,
+                    viewer = ViewerState(),
+                    activationRevealPending = false,
+                    authorizationRevealCode = null,
+                    chatBindingDeviceId = null,
+                    chatTimeline = null,
+                    chatNeedsRefresh = false,
+                    isChatBusy = false,
+                    chatError = null,
+                    notifications = emptyList(),
+                    notificationBindingKey = null,
+                    isNotificationsBusy = false,
+                    screenState = RecipientScreenState.GlobalDeviceBanned(
+                        failure.message,
+                        canAttemptRecovery = markerSaved,
+                    ),
+                    errorBanner = (markerResult as? VaultResult.Failure)?.message,
+                    statusBanner = null,
+                )
+            }
+            return
+        }
+
+        if (failure.code == "LOCAL_BINDING_RECORD_REMOVED") {
+            repository.clearRecipientToken(binding)
+            val before = _uiState.value
+            val viewerWasRemoved = before.viewer.documentBinding?.let {
+                sameBindingIdentity(it, binding)
+            } == true
+            val chatWasRemoved = before.chatBindingDeviceId == binding.deviceId
+            if (viewerWasRemoved) {
+                cancelPageFetches()
+                purgeMemoryPageCache()
+            }
+            if (chatWasRemoved) {
+                activeChatOperation?.cancel()
+                activeChatOperation = null
+            }
+            notificationMutationJob?.cancel()
+            notificationMutationJob = null
+            try {
+                val bindings = repository.loadBindings()
+                _uiState.update { state ->
+                    if (
+                        state.screenState is RecipientScreenState.LocalRecoveryRequired ||
+                        state.screenState is RecipientScreenState.LocalGrantDataUnavailable ||
+                        state.screenState is RecipientScreenState.GlobalDeviceBanned
+                    ) {
+                        state
+                    } else {
+                        state.copy(
+                            isBusy = false,
+                            screenState = screenStateFor(bindings, currentAccessIssues() - binding.deviceId),
+                            viewer = if (viewerWasRemoved) ViewerState() else state.viewer,
+                            chatBindingDeviceId = if (chatWasRemoved) null else state.chatBindingDeviceId,
+                            chatTimeline = if (chatWasRemoved) null else state.chatTimeline,
+                            chatNeedsRefresh = if (chatWasRemoved) false else state.chatNeedsRefresh,
+                            isChatBusy = if (chatWasRemoved) false else state.isChatBusy,
+                            chatError = if (chatWasRemoved) null else state.chatError,
+                            chatStatus = if (chatWasRemoved) null else state.chatStatus,
+                            notifications = state.notifications.filterNot { it.deviceId == binding.deviceId },
+                            notificationBindingKey = notificationBindingSetKey(bindings),
+                            isNotificationsBusy = false,
+                            notificationsError = null,
+                            errorBanner = failure.message,
+                        )
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: LocalBindingKeyUnavailableException) {
+                enterLocalRecoveryRequired(error.message ?: "The local vault key is unavailable.")
+            } catch (error: LocalBindingDataUnavailableException) {
+                enterLocalDataRecoveryRequired(error.message ?: "The local grant data cannot be verified.")
+            } catch (error: Exception) {
+                // LOCAL_BINDING_RECORD_REMOVED is positive evidence that this exact
+                // persisted grant no longer exists. If a follow-up list read fails,
+                // remove it from the last verified UI snapshot rather than leaving
+                // an apparently usable Reader/chat entry on screen.
+                val reloadMessage =
+                    "This document binding was removed locally while access was refreshing. Other local grants remain unchanged; the grant list could not be refreshed. Reopen the vault to reload it."
+                _uiState.update { state ->
+                    if (
+                        state.screenState is RecipientScreenState.LocalRecoveryRequired ||
+                        state.screenState is RecipientScreenState.LocalGrantDataUnavailable ||
+                        state.screenState is RecipientScreenState.GlobalDeviceBanned
+                    ) {
+                        state.copy(
+                            isBusy = false,
+                            viewer = if (viewerWasRemoved) ViewerState() else state.viewer,
+                        )
+                    } else {
+                        val current = state.screenState as? RecipientScreenState.BoundVault
+                        val remaining = current?.grants?.bindings.orEmpty().filterNot {
+                            sameBindingIdentity(it, binding)
+                        }
+                        state.copy(
+                            isBusy = false,
+                            screenState = if (current == null) state.screenState else screenStateFor(
+                                remaining,
+                                current.grants.accessIssues - binding.deviceId,
+                            ),
+                            viewer = if (viewerWasRemoved) ViewerState() else state.viewer,
+                            chatBindingDeviceId = if (chatWasRemoved) null else state.chatBindingDeviceId,
+                            chatTimeline = if (chatWasRemoved) null else state.chatTimeline,
+                            chatNeedsRefresh = if (chatWasRemoved) false else state.chatNeedsRefresh,
+                            isChatBusy = if (chatWasRemoved) false else state.isChatBusy,
+                            chatError = if (chatWasRemoved) null else state.chatError,
+                            chatStatus = if (chatWasRemoved) null else state.chatStatus,
+                            notifications = state.notifications.filterNot { it.deviceId == binding.deviceId },
+                            notificationBindingKey = if (current == null) {
+                                state.notificationBindingKey
+                            } else {
+                                notificationBindingSetKey(remaining)
+                            },
+                            isNotificationsBusy = false,
+                            notificationsError = null,
+                            statusBanner = reloadMessage,
+                        )
+                    }
+                }
+            }
+            return
+        }
+
+        if (failure.code in setOf("LOCAL_BINDING_SAVE_FAILED", "LOCAL_METADATA_SAVE_FAILED")) {
+            val clearToken = failure.code == "LOCAL_BINDING_SAVE_FAILED"
+            if (clearToken) repository.clearRecipientToken(binding)
+            _uiState.update { state ->
+                val bound = state.screenState as? RecipientScreenState.BoundVault
+                val nextScreen = bound?.let { current ->
+                    RecipientScreenState.BoundVault(
+                        current.grants.copy(
+                            activeTokenDeviceIds = if (clearToken) {
+                                current.grants.activeTokenDeviceIds - binding.deviceId
+                            } else {
+                                current.grants.activeTokenDeviceIds
+                            },
+                            tokenExpiresAtEpochSec = if (clearToken) {
+                                current.grants.tokenExpiresAtEpochSec - binding.deviceId
+                            } else {
+                                current.grants.tokenExpiresAtEpochSec
+                            },
+                        ),
+                    )
+                } ?: state.screenState
+                state.copy(
+                    isBusy = false,
+                    screenState = nextScreen,
+                    errorBanner = failure.message,
+                )
+            }
+            return
+        }
+
+        if (failure.code == "LOCAL_BINDING_DATA_UNAVAILABLE") {
+            enterLocalDataRecoveryRequired(failure.message)
+            return
+        }
+
+        if (failure.code in setOf("LOCAL_BINDING_KEY_UNAVAILABLE", "LOCAL_DEVICE_KEY_UNAVAILABLE")) {
+            enterLocalRecoveryRequired(failure.message)
+            return
+        }
+
+        if (failure.code in setOf(
+                "DEVICE_REVOKED",
+                "DOCUMENT_DISABLED",
+                "DOCUMENT_GRANT_BANNED",
+                "PREPARATION_GRANT_INACTIVE",
+            )
+        ) {
             repository.clearRecipientToken(binding)
             val issues = currentAccessIssues() + (binding.deviceId to failure.message)
 
-            // Update the current grant snapshot immediately after clearing the RAM token.
-            // If DataStore cannot be read again, the UI must not continue showing the token
-            // as cached/active in its previous immutable snapshot.
+            // A document-specific restriction clears only this grant's RAM token.
+            // Unrelated document grants remain available on the same device.
             _uiState.update { state ->
                 val bound = state.screenState as? RecipientScreenState.BoundVault
                 val nextScreen = bound?.let { current ->
@@ -1222,21 +2088,41 @@ class RecipientViewModel(
 
             try {
                 val bindings = repository.loadBindings()
-                _uiState.update {
-                    it.copy(
-                        isBusy = false,
-                        errorBanner = null,
-                        screenState = screenStateFor(bindings, issues),
-                    )
+                _uiState.update { current ->
+                    // A concurrent response can establish an installation-wide
+                    // ban or local recovery while this grant-specific list read is
+                    // in flight. Never let an older per-document response overwrite it.
+                    if (
+                        current.screenState is RecipientScreenState.GlobalDeviceBanned ||
+                        current.screenState is RecipientScreenState.LocalRecoveryRequired ||
+                        current.screenState is RecipientScreenState.LocalGrantDataUnavailable
+                    ) {
+                        current
+                    } else {
+                        current.copy(
+                            isBusy = false,
+                            errorBanner = null,
+                            screenState = screenStateFor(bindings, issues),
+                        )
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isBusy = false,
-                        errorBanner = "The Owner has disabled or revoked this grant and its RAM token was cleared, but local grant records could not be reloaded. Retry local access.",
-                    )
+                if (handleLocalStorageException(error)) return
+                _uiState.update { current ->
+                    if (
+                        current.screenState is RecipientScreenState.GlobalDeviceBanned ||
+                        current.screenState is RecipientScreenState.LocalRecoveryRequired ||
+                        current.screenState is RecipientScreenState.LocalGrantDataUnavailable
+                    ) {
+                        current
+                    } else {
+                        current.copy(
+                            isBusy = false,
+                            errorBanner = "This document grant is blocked or revoked and its RAM token was cleared, but local grant records could not be reloaded. Retry local access.",
+                        )
+                    }
                 }
             }
         } else {

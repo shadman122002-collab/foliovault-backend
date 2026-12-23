@@ -1,4 +1,4 @@
-# FolioVault — Selective Deep Research & UI Design Decisions
+# FolioVault — Liquid Glass Mother Theme & Cross-OS Material Research (legacy continuity path)
 
 **Document type:** Research-to-decision brief  
 **Research date:** 2026-12-04  
@@ -9,7 +9,7 @@
 
 ## 1. Executive decision
 
-FolioVault should be designed as a **premium Light Glass document environment with a calm natural atmosphere and a distinctly digital vault identity**. Its visual character should feel precise, quiet, secure, spatial, and comfortable for repeated use—not like an imitation of macOS, Windows, or a conventional bank safe.
+FolioVault's **Mother Theme is Liquid Glass**, informed by cross-OS material, navigation, hierarchy, motion, accessibility and adaptive-layout research. Natural atmosphere and the digital-vault identity are complementary layers, not replacements for the Liquid Glass system. Its visual character should feel precise, quiet, secure, spatial, and comfortable for repeated use—not like an imitation of macOS, Windows, or a conventional bank safe.
 
 The central design rule is:
 
@@ -45,7 +45,7 @@ This research does not ask only “what does macOS/Windows look like?” It asks
 
 - **Primary platform guidance:** Apple HIG / WWDC, Microsoft Fluent 2, KDE HIG, GNOME HIG, System76 COSMIC, Android Developers, and W3C WCAG.
 - **Research evidence:** selected HCI and visual-legibility studies surfaced through SciSpace. These studies inform hypotheses but are not treated as universal laws or as direct proof of a single ideal glass opacity.
-- **FolioVault design interpretation:** decisions below are the synthesis of platform guidance, research findings, the document-vault task model, the approved reference-board hierarchy, and the explicit Light-Mode-only requirement.
+- **FolioVault design interpretation:** decisions below are the synthesis of platform guidance, research findings, the document-vault task model, the approved reference-board hierarchy, with colour mode treated separately from the Mother Theme.
 
 No claim is made that any one operating system uses the exact FolioVault solution proposed here.
 
@@ -370,7 +370,7 @@ Do not ship an image solely because a platform says images are generally free fo
 
 These decisions are normative for the next design stage:
 
-1. **Light Mode only** for this redesign.
+1. **Historical colour-mode proposal only:** the earlier Light-Mode-only direction is superseded by the user's 12 December 2026 clarification that Liquid Glass is the Mother Theme; colour mode is independent.
 2. **Zero reuse of previous visual implementation:** previous screens, compositions, styling, component appearance, and navigation layout are not a design foundation. Preserve only necessary non-visual logic and security/API contracts.
 3. **Glass has a hierarchy:** G1 functional full glass, G2 transient acrylic, G3 stable tinted content surfaces, G4 calm PDF reading canvas.
 4. **No blanket blur:** choose blur by task, background complexity, readability, and device capability.
@@ -682,3 +682,51 @@ Official sources:
 - System76 — Download Pop!_OS (26.04 release notes and COSMIC features): https://system76.com/download-pop/
 
 **Change note:** This explicit Pop!_OS note supplements the earlier COSMIC row in the OS research matrix; it does not replace the macOS, Windows 11 / Fluent, KDE Plasma, GNOME, Android/Compose or WCAG findings.
+
+
+## 12 December 2026 — user clarification: Liquid Glass is the Mother Theme
+
+The user explicitly clarified that **Liquid Glass is the Mother Theme**. Do not treat Light Mode as the theme, primary design identity or a separate priority. Colour mode and material identity are separate concerns; this clarification does not silently select a new colour-mode implementation.
+
+### Cross-OS synthesis for FolioVault
+
+| Platform | Verified principle | FolioVault application | Do not copy |
+|---|---|---|---|
+| Apple Liquid Glass | A distinct functional layer for navigation and controls; preserve content clarity and avoid indiscriminate glass. | Floating navigation, selected controls, transient interaction chrome; stable content underneath. | Blanket blur over lists, messages or PDF pages. |
+| Windows Fluent 2 | Solid, Acrylic, Mica and Smoke have different roles; Acrylic suits transient surfaces, Mica durable base layers, Smoke blocking overlays. | Acrylic-like bounded menus/popovers; stable tinted content base; clear modal dimming. | Treating every permanent content panel as translucent acrylic. |
+| KDE Plasma | Simple by default, powerful when needed; task-focused organization and predictable workflows. | Group document, folder and security actions by task; expose advanced controls progressively. | Desktop panel metaphors and excessive settings density on phones. |
+| System76 COSMIC / Pop!_OS | Modular workspace, coherent theming, keyboard productivity and configurable work areas. | Tablet/expanded workspace grouping, predictable keyboard support and modular panels where they improve document management. | Recreating a desktop environment or adding unnecessary multi-window complexity to compact screens. |
+| GNOME | Constrained-first adaptive design, progressive disclosure, clear view purpose and accessibility. | Design from compact windows upward; retain one clear task focus and avoid multiplying panes. | Sparse layouts that hide core actions. |
+| Android | Window-size and height classes, posture-aware layouts, resizable windows and input beyond touch. | Adapt from actual app-window bounds and fold posture; compact navigation vs list/detail panes; consider short-height constraints. | Device-name `isTablet` branching or assuming one fixed orientation. |
+
+### Material architecture
+
+1. **Liquid Glass (Mother Theme):** the cross-app interaction/material language for navigation, floating controls, selected states and bounded transient surfaces. Neutral optical character; do not inherit Milky Opal's pink/lavender/cyan pearlescence.
+2. **Milky Opal:** separate vault-shell material only; creamy frosted diffusion and restrained opalescent reflections.
+3. **FAV Natural-Scene Gradient:** separate nature/photo composition inspired by `RefImg/fav.jpeg`; preserve the visible scene while a localized, scene-matched gradient fades into it. It is not a material variant.
+4. **Blue System Core:** separate crystalline computational identity.
+5. **Content and Reader:** stable, legible surfaces; protected PDF pixels remain matte and unmodified.
+
+### Implementation honesty
+
+The active navigation primitives are `LiquidGlassNavigationSurface` and `LiquidGlassNavigationItem`. The navigation surface now uses Haze 2.2.0 source-backed Glass (`haze` + `haze-glass`), with `HazeInput.Sources`, `ClearWhenUnavailable`, `GlassStyle.regular`, and the balanced default performance mode. The root Haze source captures only the atmospheric/photo/route-gradient background; PDF pages, document text, message bodies and report content are not sources. The material also has restrained neutral reflections and small stylized droplet-like specular accents. This provides source-backed blur/refraction on supported Android paths, with documented fallbacks; it does not claim pixel parity with Apple or physically simulated water droplets. Build, rendered appearance, API fallback and performance remain under active Gate 3 validation following the user's 12 December 2026 authorization.
+
+### Additional research sources
+
+- Apple Liquid Glass and material roles: https://developer.apple.com/documentation/TechnologyOverviews/liquid-glass and https://developer.apple.com/design/human-interface-guidelines/materials
+- Microsoft Fluent 2 material roles: https://fluent2.microsoft.design/material
+- KDE HIG: https://develop.kde.org/hig/
+- GNOME HIG and adaptive guidance: https://developer.gnome.org/hig/ and https://developer.gnome.org/hig/guidelines/adaptive.html
+- Android adaptive app/window-size guidance: https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes and https://developer.android.com/develop/adaptive-apps/guides/adaptive-dos-and-donts
+- System76 COSMIC overview: https://system76.com/cosmic
+
+Research distinction: the platform principles above are documented guidance; the FolioVault applications are design interpretations, not claims that FolioVault is a native implementation of any referenced OS.
+
+
+## 12 December 2026 — Haze-backed Liquid Glass source implementation
+
+The project now declares Haze 2.2.0 core and Glass artifacts in the version catalog and app dependencies. This is the selected implementation for the Liquid Glass Mother Theme, because Android Compose Modifier.blur is an own-content layer blur rather than backdrop blur. Haze's source-backed input was chosen instead of its experimental Android 17 native window-backdrop path.
+
+The active Root marks only the background atmosphere/photo/route-gradient layer as a Haze source. Navigation and functional message headers consume that source with ClearWhenUnavailable retention; content cards and message bubbles use StableSurface. Do not mark protected PDF pages, messages or document content as Haze sources. Glass remains limited to navigation/control chrome, not dense lists.
+
+Haze 2.2.0 is stable, supports the project's minSdk 24 floor, and documents a 37.1+ compile SDK requirement; current project declarations are minSdk 24 and compileSdk 37.2. The project currently uses Kotlin 2.4.21 and Compose BOM 2026.09.00. Exact Haze/Compose BOM binary compatibility is not confirmed until the authorized build gate. Use HazePerformanceMode.Default (Balanced) until later performance measurements. Haze Glass is not an Apple pixel-parity guarantee; older Android paths may use scrim or approximate blur and can omit refraction. See docs/ui-research/FOLIOVAULT_LIQUID_GLASS_CROSS_OS_MATERIAL_RESEARCH_2026-12-12.md for the full source matrix and acceptance plan.

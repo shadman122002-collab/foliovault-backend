@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.crypto import ensure_utc
 from app.database import get_db
-from app.models import DeviceBinding, Document, RenewalRequest, VaultNotification
+from app.models import DeviceBinding, Document, RenewalRequest, SecurityAuditEvent, VaultNotification
 from app.rate_limit import limiter
 from app.schemas import RenewalRequestItem, VaultNotificationInbox, VaultNotificationItem
 from app.security import (
@@ -15,6 +15,9 @@ from app.security import (
     AuthorizedOwnerContext,
     require_authorized_device_with_pop,
     require_owner_session,
+    ensure_device_not_banned,
+    ensure_document_grant_not_banned,
+    lock_device_key_policy,
 )
 
 
@@ -29,24 +32,14 @@ def renewal_access_window_or_raise(
     ttl_seconds: int,
 ) -> datetime:
     """Return the current approved access expiry or create a server-side Owner request."""
-    # Serialize all renewal exchanges for this device. Without the device-row lock,
-    # parallel expired-token exchanges can each observe no pending request and race
-    # against the unique one-pending-request constraint.
-    locked_device = db.scalar(
-        select(DeviceBinding)
-        .where(DeviceBinding.id == device.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
-    if locked_device is None or locked_device.is_revoked or not document.is_enabled:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={
-                "code": "RENEWAL_GRANT_INACTIVE",
-                "message": "A revoked device or disabled document cannot be renewed.",
-            },
-        )
-    device = locked_device
+    # The authentication dependency commits its proof-of-possession transaction
+    # before this helper runs. Reacquire the same key-policy lock here so a ban
+    # that commits between authorization and renewal cannot leave a new request.
+    lock_device_key_policy(db, device.key_fingerprint)
+    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64)
+    # Lock Document before DeviceBinding, matching global/document bans and
+    # the signed token-exchange route. The device lock still serializes parallel
+    # expired-token exchanges against the one-pending-request uniqueness rule.
     locked_document = db.scalar(
         select(Document)
         .where(Document.id == document.id)
@@ -62,6 +55,23 @@ def renewal_access_window_or_raise(
             },
         )
     document = locked_document
+    locked_device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == device.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if locked_device is None or locked_device.is_revoked:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "RENEWAL_GRANT_INACTIVE",
+                "message": "A revoked device or disabled document cannot be renewed.",
+            },
+        )
+    device = locked_device
+    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64)
+    ensure_document_grant_not_banned(device, document)
     current_expiry = (
         ensure_utc(device.access_expires_at)
         if device.access_expires_at is not None
@@ -89,6 +99,14 @@ def renewal_access_window_or_raise(
                 },
             )
         latest.status = "expired"
+        db.add(SecurityAuditEvent(
+            event_type="RENEWAL_REQUEST_EXPIRED",
+            subject_type="renewal_request",
+            subject_id=latest.id,
+            key_fingerprint=device.key_fingerprint,
+            reason="The Owner decision window elapsed without a decision.",
+            created_at=now,
+        ))
 
     if (
         latest is not None
@@ -114,6 +132,14 @@ def renewal_access_window_or_raise(
     )
     db.add(request_record)
     db.flush()
+    db.add(SecurityAuditEvent(
+        event_type="RENEWAL_REQUESTED",
+        subject_type="renewal_request",
+        subject_id=request_record.id,
+        key_fingerprint=device.key_fingerprint,
+        reason="Recipient requested renewal after the approved access window expired.",
+        created_at=now,
+    ))
     db.add(
         VaultNotification(
             device_id=device.id,
@@ -136,6 +162,7 @@ def renewal_access_window_or_raise(
 
 
 def _renewal_item(db: Session, item: RenewalRequest) -> RenewalRequestItem | None:
+    device = db.get(DeviceBinding, item.device_id)
     if device is None or device.id != item.device_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -189,6 +216,7 @@ def owner_renewal_requests(
         .limit(100)
     ).all()
     changed = False
+    expired_ids: list[str] = []
     items = []
     for item in pending:
         if ensure_utc(item.decision_deadline) <= now:
@@ -201,12 +229,22 @@ def owner_renewal_requests(
                 )
                 .values(status="expired")
             )
-            changed = changed or expired.rowcount == 1
+            if expired.rowcount == 1:
+                changed = True
+                expired_ids.append(item.id)
             continue
         converted = _renewal_item(db, item)
         if converted is not None:
             items.append(converted)
     if changed:
+        for expired_id in expired_ids:
+            db.add(SecurityAuditEvent(
+                event_type="RENEWAL_REQUEST_EXPIRED",
+                subject_type="renewal_request",
+                subject_id=expired_id,
+                reason="The Owner decision window elapsed without a decision.",
+                created_at=now,
+            ))
         db.commit()
     return items
 
@@ -224,19 +262,17 @@ def _decide_renewal(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "RENEWAL_REQUEST_NOT_FOUND", "message": "Renewal request was not found."},
         )
-    # Use the same lock order as token renewal: DeviceBinding, then RenewalRequest.
-    # This prevents concurrent approve/deny or an expiry exchange from overwriting a decision.
-    # Use the same global lock order as token renewal: DeviceBinding,
-    # Document, then RenewalRequest. Consistent ordering avoids cross-path deadlocks.
-    device = db.scalar(
-        select(DeviceBinding)
-        .where(DeviceBinding.id == candidate.device_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
+    # Match the global lock order used by token renewal and security bans:
+    # Document -> DeviceBinding -> RenewalRequest.
     document = db.scalar(
         select(Document)
         .where(Document.id == candidate.document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    device = db.scalar(
+        select(DeviceBinding)
+        .where(DeviceBinding.id == candidate.device_id)
         .with_for_update()
         .execution_options(populate_existing=True)
     )
@@ -259,6 +295,15 @@ def _decide_renewal(
         )
     if ensure_utc(item.decision_deadline) <= now:
         item.status = "expired"
+        db.add(SecurityAuditEvent(
+            event_type="RENEWAL_REQUEST_EXPIRED",
+            subject_type="renewal_request",
+            subject_id=item.id,
+            key_fingerprint=device.key_fingerprint if device is not None else None,
+            reason="The Owner attempted to decide after the request deadline.",
+            owner_session_id=owner.session.id,
+            created_at=now,
+        ))
         db.commit()
         raise HTTPException(
             status_code=status.HTTP_410_GONE,
@@ -276,6 +321,8 @@ def _decide_renewal(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "RENEWAL_GRANT_NOT_FOUND", "message": "The document grant no longer exists."},
         )
+    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64)
+    ensure_document_grant_not_banned(device, document)
     if device.is_revoked or not document.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -284,6 +331,15 @@ def _decide_renewal(
 
     item.status = "approved" if approve else "denied"
     item.decided_at = now
+    db.add(SecurityAuditEvent(
+        event_type="RENEWAL_APPROVED" if approve else "RENEWAL_DENIED",
+        subject_type="renewal_request",
+        subject_id=item.id,
+        key_fingerprint=device.key_fingerprint,
+        reason="Owner approved the renewal." if approve else "Owner denied the renewal.",
+        owner_session_id=owner.session.id,
+        created_at=now,
+    ))
     item.decided_by_owner_session_id = owner.session.id
     request_notification = db.scalar(
         select(VaultNotification).where(
