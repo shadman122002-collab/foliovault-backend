@@ -2229,3 +2229,11 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [ ] GitHub Main Validation run `51259968581` (run #864) for current head failed before job steps; all backend/PostgreSQL/Android jobs expose no steps or logs. This is not a test result. The staging Docker build/start and health check are verified separately, but current-head automated backend/Android test suites remain unverified.
 - [ ] Authenticated staging Owner → real PDF upload → server page preparation → Recipient activation → signed protected-page read remains blocked until a fresh normal Owner authentication is available. No credential/MFA reset or bypass was attempted.
 - Production legacy keeper/event/object mapping decisions remain unresolved; production remains untouched. UI/design and AI PDF Assistant remain OFF; no paid spend or personal 24/7 server.
+
+
+## 23 December 2026 — recovered exact Android CI evidence (08:10 UTC)
+
+- [x] Retrieved successful Main Validation run #799 (`51102795625`) for Android source commit `1e779aae7079f2514656d6c5afd0ed35281110ca`. Android lint, Robolectric/unit tests, Android-test Kotlin compilation and `assembleDebug` all completed successfully; the Android 16 security process-death job also passed. The backend SQLite and PostgreSQL jobs passed on that older commit.
+- [x] Compared that APK source commit to backend staging deployment source `13dc7199494d18405ccf63d4e5128a77815bb7cf`: no Android app or Gradle files changed. Therefore Android source validation remains applicable to the current app source. This does not validate backend source changes introduced after `1e779aae`, nor does it prove the APK object bytes' checksum.
+- [ ] GitHub run artifacts for #799 have expired/not been listed; the APK object remains in private Neon storage at `builds/foliovault-debug-1e779aae.apk` (58,153,768 bytes). A presigned URL was generated but could not be downloaded or independently verified in this execution environment; do not claim file handoff yet.
+- Current PR head after record commits is `863a439d5c3d8e1d083b7bdeb81f8868fdf71425`; the three commits after source head `13dc719` change only these project records. PR #8 remains Open/Draft/Unmerged.
