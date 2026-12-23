@@ -2361,3 +2361,13 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Main Validation #872 / run `51390142102` is queued for Android Debug URL commit `66d64465254625115efc3f0792c21025d0b4add3`. The three documentation-only checkpoint commits after it are marked `[skip ci]`; no application source changed after the Android URL correction.
 - Current PR head after checkpoint commits: `c7bcd8c01acfb7643d7ccb58ccca030fc7c01a98`; PR #8 remains Open / Draft / Unmerged against `main`.
 - Do not treat the queued #872 as a pass. Wait for its Android, backend, Docker and security-runtime job conclusions and inspect the APK artifact before any handoff.
+
+
+## 23 December 2026 — hosted object-storage endpoint hardening
+
+- [x] Source audit identified that `_validate_storage_endpoint` enforced HTTPS only for `production`; the hosted `staging` environment could therefore pass an HTTP S3-compatible endpoint and send storage credentials without TLS.
+- [x] Updated `backend/app/storage.py` to require HTTPS, a valid hostname, and no URL-embedded credentials in both `staging` and `production`. URL parse errors fail closed. `development` and `test` retain their prior flexible endpoint behavior.
+- [x] Added regression coverage in `backend/tests/test_storage_provider_config.py` for both hosted environments, both Neon/R2 adapters, HTTP endpoints, embedded credentials, and development/test compatibility.
+- [x] Changes committed to PR #8 branch `work/folio-ui-source-completion-20261209`: implementation commit `203edbac23e10b3643a08f7e62dab761b72831de`; regression-test commits `8f0112596b56c0d3adc8ae7679594d63bf00948e` and `94acb696c6d422234cdd5b55bef2658b67a27b76`.
+- [ ] Targeted test execution and current-head CI are not yet verified. Do not mark this code change Green/approved until that verification is complete.
+- Scope boundary: no Render environment values, Neon data, storage objects, production service, database migration, main merge, or production deployment were changed.
