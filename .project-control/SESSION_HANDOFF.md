@@ -2412,3 +2412,9 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Minimal hosted-runner probe 51206459788 on ubuntu-22.04, with no checkout/actions/secrets and permissions: {}, failed before its first step. Job 158162047519 returned null steps/log URL; log retrieval returned BlobNotFound.
 - This confirms the recurring failure is not caused by Android SDK/Gradle, artifact quota, release publishing, or reusable workflow logic. Public GitHub Status showed Actions operational; the precise repo/account runner-admission reason remains unknown and must not be guessed as billing/quota.
 - Do not repeat identical workflow retries. Continue any work that does not require a hosted runner; APK remains undelivered until an independently verifiable transfer/build route succeeds.
+
+## 23 December 2026 — isolated hosted-runner probe
+
+- Added a no-checkout/no-secret/no-third-party-action runner allocation probe on Ubuntu 22.04 to isolate GitHub-hosted runner startup from Android SDK/Gradle and workflow permissions.
+- Probe run `51206459788`, job `158162047519`, failed before any step; GitHub returned `steps=null` and `logs_url=null`. This confirms the current failure is repository/account hosted-runner provisioning, not the APK build commands or Android toolchain.
+- The latest APK build path cannot execute while this bare runner probe also fails. Existing private APK object is present and checksum metadata is recorded, but transfer tooling cannot retrieve the binary; do not issue an unverified download link or claim APK handoff.
