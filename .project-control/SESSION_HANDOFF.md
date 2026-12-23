@@ -2605,3 +2605,16 @@ Remaining gates: (1) confirm primary staging deploy and migration/health; (2) re
 - [x] Commits: implementation `8b451bfd6593bbccdfebff919405b7fc7f3ee7a7`; regression coverage `5d68ab825d226fca92ab34c87c88e5c0479d59ca`.
 - [ ] Test execution and current-head CI remain unverified; this change is not yet Green/approved.
 - Scope boundary: no live database, Render service, secret, migration, production deployment, or main-branch merge was changed.
+
+
+## 23 December 2026 — completed backend points / resume state
+
+**Closed — do not repeat unless a relevant source change reopens them:**
+- FV-STORAGE-TLS-001: hosted Neon/R2 endpoints require HTTPS, valid host and no embedded URL credentials in staging/production; rejected endpoints never reach boto3 client creation. Development/test compatibility is covered.
+- FV-HEALTH-DB-OUTAGE-001: failed health `SELECT 1` returns HTTP 503 / `DATABASE_UNAVAILABLE`, with rollback attempted and rollback errors contained.
+
+**Evidence:** Main Validation #877 / run `51391519830` on source/test SHA `5d68ab825d226fca92ab34c87c88e5c0479d59ca`. SQLite 590 passed / 9 skipped / 3 warnings; PostgreSQL 18 599 passed / 3 warnings; both Alembic chains passed; production Docker boot + API health returned HTTP 200. The Android 16 security-only process-death job passed seed and fresh-process verification (`OK (1 test)` each). Current PR head `ab76df21a6947c8f250f85e4971977a420790b9b` differs from the tested source SHA only by these three documentation records.
+
+**Still in progress at checkpoint:** Android lint/Robolectric/debug-APK job in Main Validation #877. Do not claim the overall workflow or a newly handoff-ready APK until that job reaches terminal success and the resulting private release asset/checksum/provenance are verified.
+
+**Next independent gates:** isolated Neon/S3 authenticated round-trip; legitimate Owner MFA enrollment/session on the isolated test service; complete real PDF Owner upload → server-side preparation → Recipient activation → signed protected-page retrieval; then current-source APK handoff. Production 0005 bridge, unresolved keeper/event/object decisions and sanitized restore rehearsal remain open. UI/design and AI PDF Assistant remain OFF. Do not merge to main or mutate production.
