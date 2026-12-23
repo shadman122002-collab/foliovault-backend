@@ -67,9 +67,9 @@ class VaultServerUrlValidationTest {
     }
 
     @Test
-    fun debugBuildDefaultsToStagingApiInsteadOfProduction() {
+    fun debugBuildDefaultsToIsolatedStagingTestApiInsteadOfProduction() {
         assertEquals(
-            "https://foliovault-staging-api.onrender.com",
+            "https://foliovault-staging-test-api.onrender.com",
             VaultRepository.DEFAULT_PLACEHOLDER_URL,
         )
     }
