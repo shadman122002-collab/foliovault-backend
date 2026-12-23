@@ -4,31 +4,32 @@ Status vocabulary: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED_UNVERIF
 
 A task may move to `VERIFIED` only when its acceptance evidence is linked. A CI pass on an older commit does not verify newer source.
 
-## Current WS1-WS9 roll-up — 22 December 2026 (supersedes earlier roll-up)
+## Current WS1-WS9 roll-up — 23 December 2026 (supersedes earlier roll-up)
 
 This is the current navigation summary. Detailed historical evidence and failed attempts remain below; this checkpoint supersedes earlier status statements. UI/design remains deferred.
 
 | Workstream | Current disposition | Remaining completion items |
 |---|---|---|
-| WS1 - Authentication, Owner/Recipient lifecycle and device identity | IN PROGRESS; exact-current backend, Android API and focused emulator security gates PASS | Live authenticated Owner/Recipient acceptance, physical handset identity/TEE/StrongBox evidence and owner-approved production app identity remain separate gates. |
-| WS2 - Render staging/API alignment | MAIN STAGING API DEPLOYED AND HEALTHY ON CURRENT BRANCH; deployment approval deviation recorded | `foliovault-staging-api` now runs commit `1e779aae`, health HTTP 200. The deployment/migration was triggered without the separate approval required by DEC-014; owner review is required. The staging-test service remains unresolved. Do not perform another deployment or environment change without explicit approval. |
-| WS3 - Database/migration reconciliation | STAGING NEON AT 0023; PRODUCTION REMAINS LEGACY 0005 | Staging migrations 0022 and 0023 applied during the above deployment. Production-specific 0005 bridge, data mapping and authorized rehearsal remain open. No production migration or deployment occurred. |
-| WS4 - Legacy RecipientGrant identity/data reconciliation | SOURCE PLANNER/COPY/CHECKPOINT/MATERIALIZER/APPLY/PROVENANCE + REAL PROCESS-EXIT/POSTGRES CROSS-PROCESS TESTS PASS | Exact-head CI #798 passed abrupt OS-worker exit, lease-expiry recovery and PostgreSQL cross-process exclusive-lease tests. Whole-batch compensation/restore and the production 0005 bridge/rehearsal remain open. |
-| WS5 - Private object storage, PDF preparation and quota | ADAPTER/MOCKED TESTS VERIFIED; LIVE AUTHENTICATED APP STORAGE ROUNDTRIP OPEN | Staging private `uploads` bucket exists and is empty. No object write/read/delete or live Android-to-API storage roundtrip was performed. |
-| WS6 - Production application identity and release signing | BLOCKED | Owner approval of final applicationId, release signer SHA-256 and user-controlled key custody; then release-signed build and signature/provenance verification. Debug APK is not a release APK. |
-| WS7 - Physical handset acceptance | PHYSICAL ACCEPTANCE OPEN | User-controlled supported-handset validation remains separate from emulator evidence. |
+| WS1 - Authentication, Owner/Recipient lifecycle and device identity | AUTOMATED BACKEND/ANDROID API + ANDROID 16 PROCESS-DEATH GATES VERIFIED; LIVE OWNER/RECIPIENT ACCEPTANCE OPEN | Isolated test Owner MFA/session, real Owner→Recipient PDF E2E, physical handset TEE/StrongBox, and owner-approved production app identity remain open. |
+| WS2 - Render staging/API alignment | PRIMARY + ISOLATED TEST SERVICES EXIST; CURRENT-HEAD RUNTIME ALIGNMENT NOT ACCEPTED | Primary staging and isolated test services run older source revisions, not the exact tested source SHA. DEC-014 prohibits further staging deployment/environment mutation without explicit owner approval. No deployment or secret/environment change was done in this continuation. |
+| WS3 - Database/migration reconciliation | STAGING NEON LINEAGE RECORDED AT 0025; PRODUCTION REMAINS LEGACY 0005 | Production-specific 0005 bridge, source/target mapping, keeper/event decisions and approved sanitized rehearsal remain open. No production migration occurred. |
+| WS4 - Legacy RecipientGrant identity/data reconciliation | SOURCE PLANNER/COPY/CHECKPOINT/MATERIALIZER/APPLY/PROVENANCE + PROCESS-EXIT/POSTGRES CROSS-PROCESS TESTS VERIFIED | Whole-batch object compensation/restore, explicit production keeper/event/object mapping, production 0005 bridge and approved rehearsal remain open. |
+| WS5 - Private object storage, PDF preparation and quota | ADAPTER/MOCKED TESTS + HOSTED TLS POLICY VERIFIED; LIVE AUTHENTICATED OBJECT ROUNDTRIP OPEN | Isolated private `uploads` bucket exists. Need a legitimate isolated Owner MFA/session and actual write/read/delete, then live Owner upload/preparation/Recipient retrieval. |
+| WS6 - Production application identity and release signing | BLOCKED | Owner approval of final applicationId, release signer SHA-256 and user-controlled key custody; then release-signed build and signature/provenance verification. Current Debug candidate uses an ephemeral CI signer and is not a production release. |
+| WS7 - Physical handset acceptance | PHYSICAL ACCEPTANCE OPEN | User-controlled supported-handset and genuine hardware-backed Keystore/TEE/StrongBox validation remain separate from emulator evidence. |
 | WS8 - Managed anti-bot/challenge integration | BACKEND ADAPTER + MOCKED TESTS VERIFIED; FEATURE OFF | Provider/privacy decision and client/provider acceptance remain separate; do not enable without owner approval. |
-| WS9 - Independent security assessment | SCOPE DRAFTED / NOT STARTED | Assessor engagement and signed scope remain owner-controlled; not a blocker to debug physical acceptance. |
+| WS9 - Independent security assessment | SCOPE DRAFTED / NOT STARTED | Assessor engagement and signed scope remain owner-controlled. |
 
-### Latest exact-head CI evidence
+### Latest exact-head CI evidence — Main Validation #879
 
-- Main Validation #798 / run `51102795625` completed SUCCESS on exact source/test SHA `1e779aae7079f2514656d6c5afd0ed35281110ca`: SQLite 545 passed / 9 skipped; PostgreSQL 18 554 passed; SQLite and PostgreSQL migration chains passed through `0023_legacy_grant_provenance_archive`; production Docker image startup/Alembic/API health passed; Android lint, Robolectric/unit tests, Android-test Kotlin compilation and Debug APK assembly passed.
-- Android unit tests on this exact head include the new repository network checks: Owner login sends passphrase + MFA code and stores the session; Recipient notifications send signed request proof; protected PDF page fetch sends signed device proof and decodes the server-rendered image; Debug build defaults to the staging API rather than production.
-- The `android-security-runtime` job in #798 passed both process-death instrumentation phases (`OK (1 test)` each). Dedicated Android Key Attestation/cryptography workflow #798 / run `51102795567` completed SUCCESS. Dedicated Global Device Ban process-death workflow #798 / run `51102795439` completed SUCCESS.
-- Full Android UI acceptance instrumentation remains intentionally skipped while UI/design is deferred. This is distinct from the focused security-runtime and Key Attestation emulator tests, which passed.
-- Debug APK assembly succeeded, but GitHub Actions artifact storage quota prevented publication of the current-head APK/diagnostics. No interim/older APK was handed off; preserve DEC-009.
-- Render staging deployment `dep-dcla00uq1p3s73el5bt0` brought `foliovault-staging-api` to commit `1e779aae`; startup applied migrations 0022 and 0023 and health checks returned HTTP 200. Neon staging branch `br-quiet-wave-bdrn6bir` now reports `0023_legacy_grant_provenance_archive`. The deployment was executed without the separate staging approval required by DEC-014; this is an execution deviation, not a change to that decision. No further staging/production deployment or migration is authorized by this event.
-- PR #8 remains Open / Draft / Unmerged. `main`, production Render service and production Neon branch were not changed.
+- Run `51394877830` completed terminal **SUCCESS** on application/test SHA `52370acf62928202f1f3a593bfe757a8e8f4891b`.
+- SQLite: 590 passed / 9 skipped / 3 warnings. PostgreSQL 18: 599 passed / 3 warnings. Both Alembic chains passed through `0025_legacy_lineage_schema_reconciliation`.
+- Production Docker image startup, Alembic and API health smoke passed (HTTP 200).
+- Android lintDebug, testDebugUnitTest, compileDebugAndroidTestKotlin and assembleDebug passed. XML diagnostics: 59 tests, 0 failures, 0 errors, 0 skipped; lint: 45 warnings, 0 errors.
+- Android 16/API 36 focused Global Device Ban process-death passed seed and fresh-process verification (`OK (1 test)` each). After force-stop, both packages remained installed and the encrypted DataStore file (2,509 bytes) remained present. Artifact `17690745074`, SHA-256 `df353c7431214ef995c8d17e16b8476d58b407017c6fb1c65f2aadf3cc61ce98`.
+- Debug APK artifact `17688633586` was downloaded and verified: 58,153,768 bytes; SHA-256 `0b33e7fd0954405ab5b687425243a2bbf9b02c43845710331b55279e58cef75e`; CI apksigner verified v2; package `com.aistudio.foliovault.x7m4k9`; ephemeral CI debug signer SHA-256 `ec435c32bcf4802692c1a3ecd1cdd1feb7080550443bd0082289e90a3e0a5b57`. DEX inspection confirms Debug default URL `https://foliovault-staging-test-api.onrender.com`.
+- Private draft/prerelease `foliovault-debug-candidate-52370acf6292` targets the exact tested source SHA and contains APK, SHA-256, signer/package metadata and source/server provenance. It is not handed off: live Owner→Recipient E2E remains open, and the APK is not production-signed.
+- Full Android UI route/screenshot instrumentation is deferred while UI/design remains OFF. Physical handset TEE/StrongBox, production app identity/signing, isolated storage roundtrip, normal Owner MFA/session, live Owner PDF→Recipient E2E and production legacy reconciliation remain open.
 
 ### Execution deviation — staging deployment approval
 
