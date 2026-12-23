@@ -50,7 +50,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   backend:
@@ -60,6 +60,8 @@ jobs:
       run_final_tests: true
 
   android:
+    permissions:
+      contents: write
     if: github.event_name == 'push' || inputs.run_android_unit_tests == true || inputs.run_android_instrumented_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true
     uses: ./.github/workflows/android-validation.yml
     with:
