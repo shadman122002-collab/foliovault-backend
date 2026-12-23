@@ -6861,3 +6861,9 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - The same behavior in this minimal probe and the APK/validation workflows means the common blocker is before workflow commands and is not evidence of Gradle, Android SDK, application source, release-upload, or reusable-workflow failure.
 - GitHub's public status page reported Actions operational when checked. This does not explain the repository/account-specific runner admission failure. Billing, spending limits, account restrictions, or runner capacity are not confirmed and must not be asserted without account-side evidence.
 - No additional identical retries are warranted. Continue code/staging work that does not need Actions. APK remains undelivered until the binary can be retrieved and verified by an independent transfer path.
+
+## 23 December 2026 — isolated hosted-runner probe
+
+- Added a no-checkout/no-secret/no-third-party-action runner allocation probe on Ubuntu 22.04 to isolate GitHub-hosted runner startup from Android SDK/Gradle and workflow permissions.
+- Probe run `51206459788`, job `158162047519`, failed before any step; GitHub returned `steps=null` and `logs_url=null`. This confirms the current failure is repository/account hosted-runner provisioning, not the APK build commands or Android toolchain.
+- The latest APK build path cannot execute while this bare runner probe also fails. Existing private APK object is present and checksum metadata is recorded, but transfer tooling cannot retrieve the binary; do not issue an unverified download link or claim APK handoff.
