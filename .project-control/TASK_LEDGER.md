@@ -2180,3 +2180,11 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Added a no-checkout/no-secret/no-third-party-action runner allocation probe on Ubuntu 22.04 to isolate GitHub-hosted runner startup from Android SDK/Gradle and workflow permissions.
 - Probe run `51206459788`, job `158162047519`, failed before any step; GitHub returned `steps=null` and `logs_url=null`. This confirms the current failure is repository/account hosted-runner provisioning, not the APK build commands or Android toolchain.
 - The latest APK build path cannot execute while this bare runner probe also fails. Existing private APK object is present and checksum metadata is recorded, but transfer tooling cannot retrieve the binary; do not issue an unverified download link or claim APK handoff.
+
+## 23 December 2026 — isolated hosted-runner probe
+
+- [x] Added and executed a minimal runner-only workflow (ubuntu-22.04, empty token permissions, no checkout, no external actions) to separate runner admission from Android/Gradle, reusable-workflow and release-publishing logic.
+- [x] Probe run 51206459788, job 158162047519, failed before its first step; GitHub job API returned steps=null, logs_url=null, and log retrieval returned BlobNotFound.
+- [x] The same pre-step failure across the minimal probe, APK release job and validation jobs rules out APK Gradle tasks, Android SDK setup, release upload commands and reusable-workflow content as the common cause. GitHub Status page showed Actions operational at the time checked; this does not identify the repository/account-specific admission cause.
+- [ ] Hosted-runner admission remains unresolved. Do not label it a source-code failure or assume billing/quota without account-side evidence. Do not spend more cycles on identical retries.
+- [ ] APK transfer remains unverified: Neon presign succeeds but this runtime's transfer path cannot retrieve the object. Existing APK is debug-only and must not be claimed delivered.
