@@ -97,24 +97,32 @@ def lock_storage_capacity(
             last_reconciled_at=None,
             updated_at=current,
         )
-        # SELECT FOR UPDATE cannot lock a row that does not exist. Two first-ever
-        # uploads may therefore both observe an empty quota table. Insert inside a
-        # savepoint so the unique-key loser can recover without rolling back its
-        # already-committed cleanup reservation or poisoning the outer transaction.
-        try:
-            with db.begin_nested():
-                db.add(candidate)
-                db.flush()
+        # SELECT FOR UPDATE cannot lock a row that does not exist. PostgreSQL
+        # therefore needs a savepoint around first-row insertion so a concurrent
+        # unique-key loser can recover and re-read the winning singleton.
+        # SQLite's legacy transaction mode may release a SAVEPOINT before an outer
+        # BEGIN exists, making it survive caller rollback. Keep the insert in the
+        # caller transaction on SQLite so malformed inventory still rolls back
+        # the new singleton row exactly as a normal transaction requires.
+        if db.get_bind().dialect.name == "sqlite":
+            db.add(candidate)
+            db.flush()
             quota_lock = candidate
-        except IntegrityError:
-            quota_lock = db.scalar(
-                select(StorageQuotaLock)
-                .where(StorageQuotaLock.id == 1)
-                .with_for_update()
-                .execution_options(populate_existing=True)
-            )
-            if quota_lock is None:
-                raise
+        else:
+            try:
+                with db.begin_nested():
+                    db.add(candidate)
+                    db.flush()
+                quota_lock = candidate
+            except IntegrityError:
+                quota_lock = db.scalar(
+                    select(StorageQuotaLock)
+                    .where(StorageQuotaLock.id == 1)
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+                if quota_lock is None:
+                    raise
 
     last_reconciled = quota_lock.last_reconciled_at
     if last_reconciled is not None and last_reconciled.tzinfo is None:
