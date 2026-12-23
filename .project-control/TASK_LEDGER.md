@@ -2272,3 +2272,18 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [ ] Android lint/Robolectric/debug APK and Android 16 process-death workflow steps remain in progress in Run #867 at recorded checkpoint.
 - [ ] Primary staging redeploy blocked: Render trigger failed with GitHub API 404 for repository ID `1476442292`. Primary staging service/Blueprint still reference former owner URL `shadman122009/foliovault-backend`; canonical GitHub repo is `shadman122002-collab/foliovault-backend`. Render connector has no Git-credential/source-repository update operation. Update GitHub credentials/repository association through Render service Settings before retrying. Existing primary staging service remains live at its previous source commit; current backend fix is not deployed there.
 - No production service/database changed, no deployment was created from the failed trigger, no credentials or environment values were changed, and no duplicate Render service was created.
+
+
+## 23 December 2026 — Run #868 exact-head validation SUCCESS
+
+- [x] Main Validation #868 / run `51329688644` completed **SUCCESS** on exact source head `59ef077fb68a67135cdcbd3b4effc590f10575ea`.
+- [x] PostgreSQL 18 backend: **590 passed, 3 SQLAlchemy index-reflection warnings**. Full Alembic migration chain through `0025_legacy_lineage_schema_reconciliation` passed.
+- [x] SQLite backend: **581 passed, 9 skipped, 3 warnings**. SQLite migration chain passed.
+- [x] Docker production-image smoke passed: Alembic upgrade, application boot, DB/storage initialization, health HTTP 200.
+- [x] Android validation passed: lintDebug, testDebugUnitTest, compileDebugAndroidTestKotlin and assembleDebug; Gradle BUILD SUCCESSFUL. APK Signature Scheme v2 verified; package ID `com.aistudio.foliovault.x7m4k9`.
+- [x] Android 16 process-death acceptance passed; security-only seed and post-force-stop verification both returned `OK (1 test)`.
+- [x] Current-head APK created and uploaded to private draft GitHub release `foliovault-debug-candidate-59ef077fb68a`. Binary size 58,153,768 bytes; SHA-256 `3146a6e5b19eeb0bcc61584ad8cc9267475a3ba62093fe8e178ae3b4d6e36289`; APK signer cert SHA-256 `f4fc2687c9d409c8103a3e8242cc7adc88d36c32d47e9a841ff7df10e20f101e`. Release contains APK, metadata, provenance and SHA-256 sidecar. This is a staging debug candidate, not a production-signed release; do not hand it off yet.
+- [ ] Current backend code is validated but not deployed to primary staging: Render deploy trigger fails before creating deploy with GitHub 404 for repository ID `1476442292`. Primary Render service/Blueprint still reference former repo URL `shadman122009/foliovault-backend` after transfer to `shadman122002-collab/foliovault-backend`. Reconnect GitHub source/credential or change service source in Render.
+- [ ] Authenticated live Owner upload → server-side PDF preparation → Recipient activation → protected PDF page retrieval remains unverified. Staging Owner session had expired; no MFA reset or bypass.
+- [ ] Secondary `foliovault-staging-test-api` deploy still has SQLite DATABASE_URL and is rejected by the staging/production durability guard; it is separate from the currently live primary staging API.
+- PR #8 remains Open / Draft / Unmerged. No production deployment, production migration, or main merge. UI/design and AI PDF Assistant remain OFF.
