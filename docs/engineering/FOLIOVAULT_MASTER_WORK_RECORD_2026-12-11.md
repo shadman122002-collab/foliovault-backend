@@ -7174,3 +7174,11 @@ No Render deploy, secret/environment mutation, live DB migration/object write, p
 - Root cause is Render's stale production Git repository connection/URL, not an application compile/test failure. No source change can repair this remote connection by itself.
 - **Required approval before remediation:** changing the production service's connected repository to the current canonical repo is a production service configuration mutation. It was not performed. Do not trigger a production deploy as part of reconnecting it; keep manual deploy separate and require explicit approval.
 - Staging service latest live deploy remains `dep-dcltmkjtqb8s73erh9tg` at `a65d822`; isolated test service latest live deploy remains `dep-dcm1n8qvcj2c73abc5i0` at `32f73c6`. These were not changed during the production diagnosis.
+
+
+## 24 December 2026 — production branch Android build repair prepared
+
+- Production service branch `feature/multi-recipient-grants` exists in the connected canonical repository and currently points to `ed097aba2decf012d02f3823c6337d8df5b29bd1`. Its previous live service commit `0da2b19364e85956e230f9cfe9d71f9098cf4ba5` has successful Android validation run `46295229738` and backend validation run `46295229787`.
+- Latest branch Android validation run `47637500906` failed at Android resource linking, not Kotlin compilation: `values-v31.xml:7` references unresolved `postSplashScreenTheme`. Inspection confirms `MainActivity` does not call AndroidX `installSplashScreen()` and `app/build.gradle.kts` does not include `androidx.core:core-splashscreen`.
+- Minimal fix committed on separate branch `fix/android-splash-theme-resource-link-20261224`, commit `01775299199437e75a201fc4caf6770102f74ebb`: removed only the unresolved resource item; retained platform splash background, icon and duration settings. Draft PR #9 targets `feature/multi-recipient-grants`, not `main`. CI run `51418989026` was queued at checkpoint; do not call it passed until completion.
+- No production service config, deployment, merge or live data was changed. The Render source-connection blocker remains independent of this Android resource fix.
