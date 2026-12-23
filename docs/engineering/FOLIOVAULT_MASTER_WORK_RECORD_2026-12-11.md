@@ -7003,3 +7003,29 @@ Run #868 (`51329688644`) completed terminal **SUCCESS** on current PR head `59ef
 - [x] Latest validated code run #51329688644 succeeded for source SHA `59ef077fb68a67135cdcbd3b4effc590f10575ea`; PR #8 head `f832e644b49e691383db7700134ed7dac764a1d9` differs from that validated SHA only by project-control documentation. Draft prerelease `foliovault-debug-candidate-59ef077fb68a` has APK, metadata, provenance and SHA256 assets.
 - [ ] Live authenticated Owner → upload → server processing → Recipient protected-page E2E remains unverified. Existing staging Owner credential is active and MFA-enabled; no password or MFA bypass/reset was performed.
 - Production service/database and `main` remain untouched. PR #8 remains Open/Draft/Unmerged. UI redesign and AI PDF Assistant remain OFF.
+
+
+## 23 December 2026 — authoritative continuation update (14:32 UTC)
+
+### Source and CI evidence
+
+- PR #8 is Open / Draft / Unmerged at head `a65d8226d407ef80d00335a73dbb45d6f9567a5d`.
+- Successful Main Validation run #868 (`51329688644`) tested code SHA `59ef077fb68a67135cdcbd3b4effc590f10575ea`. PostgreSQL 18: 590 passed, 3 warnings; SQLite: 581 passed, 9 skipped, 3 warnings; full migration chains through `0025_legacy_lineage_schema_reconciliation`; Docker production-image smoke passed. Android lintDebug, unit/Robolectric, Android-test Kotlin compilation and assembleDebug passed; Android 16 security-only process-death test passed. The separate full Android 16 instrumented test lane was skipped; this is not a complete instrumentation-suite pass.
+- `compare_commits` confirms the 9 commits from the validated SHA to current PR head change only the three project-control records; application/backend source is unchanged.
+
+### Staging deployment in progress
+
+- Triggered primary staging service `srv-dc6h3ou1egvs73f4112g` against exact PR head `a65d8226d407ef80d00335a73dbb45d6f9567a5d`. Render deploy ID `dep-dcltmkjtqb8s73erh9tg`; last observed status `build_in_progress` at 14:32 UTC. Await terminal status, then verify app startup, health HTTP 200 and database revision. Production service/database and `main` were not touched.
+
+### Isolated test environment
+
+- Neon project `soft-smoke-51340521` (`foliovault-staging-test-isolated`) is PostgreSQL 18 with ready default branch `br-floral-credit-boswe8ao`; dedicated `foliovault` database is empty, storage enabled, and private `uploads` bucket exists.
+- Secondary Render service `srv-dc6h42p7lnhs73f56ajg` has environment variable keys for PostgreSQL and S3, but current secret values are not proven to point to this isolated project. The Render environment write was blocked by the platform safety layer when secret values were transmitted. No environment values were changed and no secrets were exposed. Do not use primary staging credentials for this isolated service.
+
+### Open acceptance gates
+
+- Confirm primary staging deployment, runtime startup, health and migration revision.
+- Establish secure isolated Neon/S3 secret injection for secondary Render service, if retained.
+- Authenticated Owner upload → server PDF processing → Recipient activation → protected-page read is not yet verified. Owner session expired; no password/MFA reset or bypass.
+- Existing draft APK candidate remains unhanded-off until live staging E2E passes. Debug candidate is not production-signed.
+- PR #8 remains Open/Draft/Unmerged; production and `main` untouched. UI redesign and AI PDF Assistant remain OFF.
