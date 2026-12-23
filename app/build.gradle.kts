@@ -78,7 +78,18 @@ android {
     compose = true
     buildConfig = true
   }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+  unitTests {
+    isIncludeAndroidResources = true
+    all {
+      // Robolectric 16 android-all-instrumented is large; Maven Central repo1
+      // returned HTTP 429 in CI. Use Google's Maven Central mirror for runtime
+      // framework jars, as Android's upstream Robolectric build does.
+      it.systemProperty("robolectric.dependency.repo.id", "google-maven-central-mirror")
+      it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+    }
+  }
+}
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
