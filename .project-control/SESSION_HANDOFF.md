@@ -2577,3 +2577,11 @@ Remaining gates: (1) confirm primary staging deploy and migration/health; (2) re
 - Core acceptance still open: current-head validation and APK artifact/provenance; isolated Neon/S3 authenticated write-read-delete round-trip; legitimate Owner MFA enrollment/session on the isolated test environment; then Owner PDF upload → server-side preparation → Recipient activation → protected-page retrieval E2E. Foldable/physical handset acceptance belongs to the user's later device test. Independent security assessment is a separate final assurance stage. UI redesign and AI assistant remain deferred.
 - No Render deploy, environment mutation, secret read/rotation, database write/migration, production change, PR merge or main merge was performed in this session. Deployment remains subject to the repository's separate authorization rule.
 - Next action: finish/poll run #871, then validate the new Debug URL commit with Android checks and a current-commit APK; inspect artifact bytes/provenance before handoff. After CI, continue code-level review and live staging acceptance without repeating already-passed tests.
+
+
+## 23 December 2026 — CI supersession and current validation pointer
+
+- Main Validation #871 / run `51389654552` on `d89489ea43cce3bc5840da027070506ffa91b688` was superseded by the new Debug API URL source commit. Its PostgreSQL backend lane completed SUCCESS; SQLite backend tests and SQLite migration steps completed SUCCESS, but the overall SQLite/Docker job and Android jobs were cancelled before terminal completion. These partial results are not a full #871 pass.
+- Main Validation #872 / run `51390142102` is queued for Android Debug URL commit `66d64465254625115efc3f0792c21025d0b4add3`. The three documentation-only checkpoint commits after it are marked `[skip ci]`; no application source changed after the Android URL correction.
+- Current PR head after checkpoint commits: `c7bcd8c01acfb7643d7ccb58ccca030fc7c01a98`; PR #8 remains Open / Draft / Unmerged against `main`.
+- Do not treat the queued #872 as a pass. Wait for its Android, backend, Docker and security-runtime job conclusions and inspect the APK artifact before any handoff.
