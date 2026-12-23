@@ -125,7 +125,7 @@ class SecureBindingStorePersistenceTest {
     }
 
     @Test
-    fun ownerUploadRequestIdentitySurvivesStoreRecreationAndClearsOnlyAfterConfirmation() = runBlocking {
+    fun ownerUploadRequestIdentitySurvivesStoreRecreationAndClearsOnlyAfterConfirmation(): Unit = runBlocking {
         val cipher = JvmTestBindingCipher()
         val fingerprint = "a".repeat(64)
         val firstStore = SecureBindingStore(context, cipher)
@@ -148,7 +148,7 @@ class SecureBindingStorePersistenceTest {
     }
 
     @Test
-    fun corruptedOwnerUploadRetryIdentityFailsClosedRatherThanGeneratingANewKey() = runBlocking {
+    fun corruptedOwnerUploadRetryIdentityFailsClosedRatherThanGeneratingANewKey(): Unit = runBlocking {
         val fingerprint = "b".repeat(64)
         val writer = SecureBindingStore(context, JvmTestBindingCipher())
         writer.getOrCreateOwnerUploadRequestId(fingerprint)
