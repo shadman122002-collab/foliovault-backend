@@ -8,6 +8,9 @@ set -euo pipefail
 APK="app/build/outputs/apk/debug/app-debug.apk"
 BUILD_TOOLS="$ANDROID_HOME/build-tools/37.0.0"
 test -s "$APK"
+APK_BYTES="$(stat -c %s "$APK")"
+test "$APK_BYTES" -gt 1000000
+test "$APK_BYTES" -lt 100000000
 test -x "$BUILD_TOOLS/apksigner"
 test -x "$BUILD_TOOLS/aapt"
 
@@ -15,6 +18,7 @@ sha256sum "$APK" | tee app-debug.apk.sha256
 "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee app-debug.apk.metadata.txt
 "$BUILD_TOOLS/aapt" dump badging "$APK" | tee -a app-debug.apk.metadata.txt
 grep -F "name='com.aistudio.foliovault.x7m4k9'" app-debug.apk.metadata.txt
+grep -F "Signer #1 certificate SHA-256 digest" app-debug.apk.metadata.txt
 {
   printf 'source_sha=%s\n' "$GITHUB_SHA"
   printf 'release_type=debug-only; ephemeral CI signer; not production-signed\n'
