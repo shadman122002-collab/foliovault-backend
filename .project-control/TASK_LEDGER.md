@@ -2174,3 +2174,9 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [ ] Fresh normal Owner authentication is still required for a live staging real-PDF upload → page preparation → Recipient activation → signed page retrieval. No credential or MFA reset/bypass.
 - GitHub runner provisioning remains unresolved: private-release run `51205890387` job `158160114832` and Main Validation run `51206009249` jobs all failed before steps (null steps/log URLs); no source/test failure was observed. No further identical retries.
 - Production remains untouched; no merge to main, paid spend, or production deployment.
+
+## 23 December 2026 — isolated hosted-runner probe
+
+- Added a no-checkout/no-secret/no-third-party-action runner allocation probe on Ubuntu 22.04 to isolate GitHub-hosted runner startup from Android SDK/Gradle and workflow permissions.
+- Probe run `51206459788`, job `158162047519`, failed before any step; GitHub returned `steps=null` and `logs_url=null`. This confirms the current failure is repository/account hosted-runner provisioning, not the APK build commands or Android toolchain.
+- The latest APK build path cannot execute while this bare runner probe also fails. Existing private APK object is present and checksum metadata is recorded, but transfer tooling cannot retrieve the binary; do not issue an unverified download link or claim APK handoff.
