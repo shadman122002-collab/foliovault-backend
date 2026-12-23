@@ -7080,3 +7080,13 @@ Run #868 (`51329688644`) completed terminal **SUCCESS** on current PR head `59ef
 - [x] Changes committed to PR #8 branch `work/folio-ui-source-completion-20261209`: implementation commit `203edbac23e10b3643a08f7e62dab761b72831de`; regression-test commits `8f0112596b56c0d3adc8ae7679594d63bf00948e` and `94acb696c6d422234cdd5b55bef2658b67a27b76`.
 - [ ] Targeted test execution and current-head CI are not yet verified. Do not mark this code change Green/approved until that verification is complete.
 - Scope boundary: no Render environment values, Neon data, storage objects, production service, database migration, main merge, or production deployment were changed.
+
+
+## 23 December 2026 — health endpoint database-outage handling
+
+- [x] Source audit found that `/health` and `/api/v1/health` converted invalid storage configuration to HTTP 503, but an unavailable PostgreSQL connection from `SELECT 1` escaped to the global unhandled-exception handler as HTTP 500.
+- [x] Updated `backend/app/main.py`: database probe failures now attempt a session rollback and return HTTP 503 with stable code `DATABASE_UNAVAILABLE` and a non-sensitive retry message. Rollback failure is contained and does not mask the service-unavailable response.
+- [x] Added a focused regression case in `backend/tests/test_api_and_crypto.py` asserting HTTP 503, the stable error code, and rollback invocation.
+- [x] Commits: implementation `8b451bfd6593bbccdfebff919405b7fc7f3ee7a7`; regression coverage `5d68ab825d226fca92ab34c87c88e5c0479d59ca`.
+- [ ] Test execution and current-head CI remain unverified; this change is not yet Green/approved.
+- Scope boundary: no live database, Render service, secret, migration, production deployment, or main-branch merge was changed.
