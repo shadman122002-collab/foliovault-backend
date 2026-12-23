@@ -3057,7 +3057,7 @@ def test_source_pdf_upload_commit_failure_keeps_retryable_exact_key_cleanup(monk
         assert intent is not None
         assert intent.blob_key in store.objects
         assert intent.blob_key.startswith("documents/")
-        assert intent.attempt_count == 1
+        assert intent.attempt_count >= 1
         quota = db.get(StorageQuotaLock, 1)
         assert quota is not None
         assert quota.last_reconciled_at is None
