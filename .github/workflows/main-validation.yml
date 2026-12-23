@@ -21,6 +21,7 @@ on:
       - '.github/workflows/debug-apk-candidate.yml'
       - '.github/workflows/debug-apk-private-release.yml'
       - '.github/workflows/android-validation.yml'
+      - '.github/workflows/ui-acceptance.yml'
   workflow_dispatch:
     inputs:
       run_backend_tests:
