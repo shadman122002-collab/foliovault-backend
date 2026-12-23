@@ -14,6 +14,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -121,6 +122,40 @@ class SecureBindingStorePersistenceTest {
         assertFalse("Document metadata must not be persisted as plaintext", persistedText.contains(first.documentTitle))
         assertFalse("Recipient tokens must not be persisted", persistedText.contains("recipient-secret-token"))
         assertFalse("Owner session tokens must not be persisted", persistedText.contains("owner-secret-session"))
+    }
+
+    @Test
+    fun ownerUploadRequestIdentitySurvivesStoreRecreationAndClearsOnlyAfterConfirmation() = runBlocking {
+        val cipher = JvmTestBindingCipher()
+        val fingerprint = "a".repeat(64)
+        val firstStore = SecureBindingStore(context, cipher)
+        val firstRequestId = firstStore.getOrCreateOwnerUploadRequestId(fingerprint)
+        assertEquals(firstRequestId, firstStore.getOrCreateOwnerUploadRequestId(fingerprint))
+
+        val persisted = context.folioVaultDataStore.data.first().asMap().entries.joinToString("|") { (key, value) ->
+            key.name + "=" + value.toString()
+        }
+        assertTrue(persisted.contains("owner_upload_request_ids_v1"))
+        assertFalse("Upload fingerprints must be encrypted at rest", persisted.contains(fingerprint))
+        assertFalse("Request UUIDs must be encrypted at rest", persisted.contains(firstRequestId))
+
+        val restartedStore = SecureBindingStore(context, cipher)
+        assertEquals(firstRequestId, restartedStore.getOrCreateOwnerUploadRequestId(fingerprint))
+        assertTrue(restartedStore.clearOwnerUploadRequestId(fingerprint, firstRequestId))
+        assertFalse(restartedStore.clearOwnerUploadRequestId(fingerprint, firstRequestId))
+        val nextRequestId = restartedStore.getOrCreateOwnerUploadRequestId(fingerprint)
+        assertNotEquals(firstRequestId, nextRequestId)
+    }
+
+    @Test
+    fun corruptedOwnerUploadRetryIdentityFailsClosedRatherThanGeneratingANewKey() = runBlocking {
+        val fingerprint = "b".repeat(64)
+        val writer = SecureBindingStore(context, JvmTestBindingCipher())
+        writer.getOrCreateOwnerUploadRequestId(fingerprint)
+        val reader = SecureBindingStore(context, RejectingBindingCipher())
+        assertThrows(LocalBindingDataUnavailableException::class.java) {
+            runBlocking { reader.getOrCreateOwnerUploadRequestId(fingerprint) }
+        }
     }
 
     @Test

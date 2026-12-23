@@ -92,6 +92,40 @@ private suspend fun Call.awaitResponse(): OkHttpResponse =
         })
     }
 
+private fun ownerUploadOperationFingerprint(
+    serverUrl: String,
+    sourceIdentity: String,
+    fileName: String,
+    title: String,
+    recipientLabel: String,
+    ownerNote: String,
+    folderId: String?,
+    pdfBytes: ByteArray,
+): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val values = listOf(
+        "foliovault-owner-pdf-upload-v1",
+        serverUrl,
+        sourceIdentity,
+        fileName,
+        title.trim(),
+        recipientLabel.trim(),
+        ownerNote.trim(),
+        folderId.orEmpty(),
+        MessageDigest.getInstance("SHA-256").digest(pdfBytes).joinToString("") { byte ->
+            (byte.toInt() and 0xff).toString(16).padStart(2, '0')
+        },
+    )
+    values.forEach { value ->
+        val bytes = value.toByteArray(Charsets.UTF_8)
+        digest.update(bytes.size.toString().toByteArray(Charsets.US_ASCII))
+        digest.update(0)
+        digest.update(bytes)
+    }
+    return digest.digest().joinToString("") { byte ->
+        (byte.toInt() and 0xff).toString(16).padStart(2, '0')
+    }
+}
 class VaultRepository(
     private val bindingStore: SecureBindingStore,
     private val keyManager: DeviceSigningBackend,
@@ -2033,6 +2067,7 @@ class VaultRepository(
         recipientLabel: String,
         ownerNote: String,
         folderId: String? = null,
+        sourceIdentity: String,
         onUploadProgress: (Long, Long) -> Unit = { _, _ -> },
     ): VaultResult<OwnerDocumentUploadResponseDto> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
@@ -2040,19 +2075,31 @@ class VaultRepository(
         val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
             return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
         }
-        val filePart = MultipartBody.Part.createFormData(
-            name = "file",
-            filename = fileName.ifBlank { "document.pdf" },
-            body = ProgressRequestBody(
-                delegate = pdfBytes.toRequestBody("application/pdf".toMediaType()),
-                onProgress = onUploadProgress,
-            ),
-        )
-        val textType = "text/plain".toMediaType()
         try {
-            safeApiCall {
+            val operationFingerprint = ownerUploadOperationFingerprint(
+                normalizedUrl, sourceIdentity, fileName, title, recipientLabel, ownerNote, folderId, pdfBytes,
+            )
+            val idempotencyKey = try {
+                bindingStore.getOrCreateOwnerUploadRequestId(operationFingerprint)
+            } catch (error: Exception) {
+                return@withContext VaultResult.Failure(
+                    "UPLOAD_RETRY_IDENTITY_UNAVAILABLE",
+                    "The app could not securely preserve this upload's retry identity. The PDF was not sent; resolve local vault storage before retrying.",
+                )
+            }
+            val filePart = MultipartBody.Part.createFormData(
+                name = "file",
+                filename = fileName.ifBlank { "document.pdf" },
+                body = ProgressRequestBody(
+                    delegate = pdfBytes.toRequestBody("application/pdf".toMediaType()),
+                    onProgress = onUploadProgress,
+                ),
+            )
+            val textType = "text/plain".toMediaType()
+            val result = safeApiCall {
                 buildApi(normalizedUrl).ownerUploadDocument(
                     authorization = "Bearer $token",
+                    idempotencyKey = idempotencyKey,
                     file = filePart,
                     title = title.trim().toRequestBody(textType),
                     recipientLabel = recipientLabel.trim().toRequestBody(textType),
@@ -2060,6 +2107,18 @@ class VaultRepository(
                     folderId = folderId?.takeIf { it.isNotBlank() }?.toRequestBody(textType),
                 )
             }
+            if (result is VaultResult.Success) {
+                try {
+                    bindingStore.clearOwnerUploadRequestId(operationFingerprint, idempotencyKey)
+                } catch (error: Exception) {
+                    return@withContext VaultResult.Failure(
+                        "UPLOAD_CONFIRMATION_PENDING",
+                        "The server accepted this PDF, but the app could not clear its protected retry record. Re-select the same file to confirm the existing upload; do not start a new copy.",
+                        503,
+                    )
+                }
+            }
+            result
         } finally {
             pdfBytes.fill(0)
         }

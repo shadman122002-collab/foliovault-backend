@@ -105,6 +105,7 @@ data class OwnerUiState(
 )
 
 data class OwnerPdfUploadSource(
+    val sourceIdentity: String,
     val fileName: String,
     val title: String,
     val sizeBytes: Long,
@@ -692,6 +693,7 @@ class OwnerViewModel(
                             serverUrl = serverUrl,
                             pdfBytes = bytes,
                             fileName = source.fileName,
+                            sourceIdentity = source.sourceIdentity,
                             title = source.title,
                             recipientLabel = recipientLabel,
                             ownerNote = ownerNote,

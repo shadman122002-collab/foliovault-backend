@@ -1416,6 +1416,7 @@ private fun OwnerLibrary(state: OwnerUiState, vm: OwnerViewModel) {
                                     throw IllegalArgumentException("$fileName exceeds the 20 MiB per-file limit.")
                                 }
                                 OwnerPdfUploadSource(
+                                    sourceIdentity = uri.toString(),
                                     fileName = fileName,
                                     title = fileName.substringBeforeLast('.', fileName).ifBlank { "Protected document" },
                                     sizeBytes = declaredSize,

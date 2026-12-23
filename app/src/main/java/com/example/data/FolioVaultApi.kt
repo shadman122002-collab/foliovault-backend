@@ -103,6 +103,7 @@ interface FolioVaultApi {
     @POST("api/v1/owner/documents")
     suspend fun ownerUploadDocument(
         @Header("Authorization") authorization: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
         @Part file: MultipartBody.Part,
         @Part("title") title: RequestBody,
         @Part("recipient_label") recipientLabel: RequestBody,

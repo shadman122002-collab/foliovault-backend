@@ -54,6 +54,11 @@ data class PersistedDeviceBinding(
 )
 
 @Serializable
+data class PersistedOwnerUploadRequestId(
+    val identityFingerprint: String,
+    val requestId: String,
+)
+@Serializable
 data class PersistedGlobalDeviceBanMarker(
     val serverUrl: String,
     val keyFingerprint: String,
@@ -242,6 +247,9 @@ class SecureBindingStore(
     private val context: Context,
     private val cipher: BindingCipher = AndroidKeystoreAesGcmCipher(),
     private val dataStore: DataStore<Preferences> = context.folioVaultDataStore,
+    private val ownerUploadRequestCipher: BindingCipher = if (cipher is AndroidKeystoreAesGcmCipher) {
+        AndroidKeystoreAesGcmCipher("foliovault_owner_upload_requests_v1")
+    } else cipher,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -255,6 +263,7 @@ class SecureBindingStore(
     private val pendingDeviceAttestationKey = stringPreferencesKey("pending_device_attestation_v1")
     private val pendingDeviceAttestationReplacementKey =
         stringPreferencesKey("pending_device_attestation_replacement_v1")
+    private val ownerUploadRequestIdsKey = stringPreferencesKey("owner_upload_request_ids_v1")
 
     suspend fun savePendingDeviceAttestation(pending: PersistedPendingDeviceAttestation) {
         validatePendingDeviceAttestation(pending)
@@ -798,6 +807,88 @@ class SecureBindingStore(
                 }
                 throw error
             }
+        } finally {
+            plaintext.fill(0)
+        }
+    }
+
+    /**
+     * Resolve a stable per-operation request key from an opaque SHA-256 identity.
+     * Only the fingerprint and UUID are persisted, encrypted with a dedicated
+     * Android Keystore alias so Recipient binding-key recovery cannot erase it.
+     */
+    suspend fun getOrCreateOwnerUploadRequestId(identityFingerprint: String): String {
+        require(identityFingerprint.matches(Regex("^[0-9a-f]{64}$"))) { "Upload identity must be a lowercase SHA-256 fingerprint." }
+        var resolved: String? = null
+        dataStore.edit { prefs ->
+            val records = prefs[ownerUploadRequestIdsKey]?.let(::decodeOwnerUploadRequestIds).orEmpty()
+            val existing = records.singleOrNull { it.identityFingerprint == identityFingerprint }
+            if (existing != null) {
+                resolved = existing.requestId
+            } else {
+                check(records.size < 256) { "Too many unresolved Owner uploads. Retry or resolve previous failed uploads before starting another." }
+                val created = PersistedOwnerUploadRequestId(identityFingerprint, UUID.randomUUID().toString())
+                prefs[ownerUploadRequestIdsKey] = encodeOwnerUploadRequestIds(records + created)
+                resolved = created.requestId
+            }
+        }
+        return resolved ?: throw IllegalStateException("Owner upload request identity was not persisted.")
+    }
+
+    /** Remove the stable request key only after the server has confirmed success. */
+    suspend fun clearOwnerUploadRequestId(identityFingerprint: String, requestId: String): Boolean {
+        require(identityFingerprint.matches(Regex("^[0-9a-f]{64}$"))) { "Upload identity must be a lowercase SHA-256 fingerprint." }
+        var removed = false
+        dataStore.edit { prefs ->
+            val encoded = prefs[ownerUploadRequestIdsKey] ?: return@edit
+            val records = decodeOwnerUploadRequestIds(encoded)
+            val remaining = records.filterNot {
+                it.identityFingerprint == identityFingerprint && it.requestId == requestId
+            }
+            if (remaining.size != records.size) {
+                if (remaining.isEmpty()) prefs.remove(ownerUploadRequestIdsKey)
+                else prefs[ownerUploadRequestIdsKey] = encodeOwnerUploadRequestIds(remaining)
+                removed = true
+            }
+        }
+        return removed
+    }
+
+    private fun encodeOwnerUploadRequestIds(records: List<PersistedOwnerUploadRequestId>): String {
+        val plaintext = json.encodeToString(records).toByteArray(StandardCharsets.UTF_8)
+        return try {
+            ownerUploadRequestCipher.encrypt(plaintext)
+        } finally {
+            plaintext.fill(0)
+        }
+    }
+
+    private fun decodeOwnerUploadRequestIds(encoded: String): List<PersistedOwnerUploadRequestId> {
+        val plaintext = try {
+            ownerUploadRequestCipher.decrypt(encoded)
+        } catch (error: LocalBindingKeyUnavailableException) {
+            throw error
+        } catch (error: Exception) {
+            throw LocalBindingDataUnavailableException("Saved Owner upload retry identities cannot be decrypted.", error)
+        }
+        return try {
+            val records = json.decodeFromString<List<PersistedOwnerUploadRequestId>>(plaintext.toString(StandardCharsets.UTF_8))
+            if (records.size > 256 || records.map { it.identityFingerprint }.toSet().size != records.size) {
+                throw LocalBindingDataUnavailableException("Saved Owner upload retry identities are inconsistent.")
+            }
+            records.forEach { record ->
+                if (!record.identityFingerprint.matches(Regex("^[0-9a-f]{64}$"))) {
+                    throw LocalBindingDataUnavailableException("Saved Owner upload identity fingerprint is invalid.")
+                }
+                if (UUID.fromString(record.requestId).toString() != record.requestId) {
+                    throw LocalBindingDataUnavailableException("Saved Owner upload request UUID is invalid.")
+                }
+            }
+            records
+        } catch (error: LocalBindingDataUnavailableException) {
+            throw error
+        } catch (error: Exception) {
+            throw LocalBindingDataUnavailableException("Saved Owner upload retry identities are corrupted.", error)
         } finally {
             plaintext.fill(0)
         }
