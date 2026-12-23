@@ -6992,3 +6992,14 @@ Run #868 (`51329688644`) completed terminal **SUCCESS** on current PR head `59ef
 - [ ] Secondary service `foliovault-staging-test-api` (`srv-dc6h42p7lnhs73f56ajg`) is correctly linked to the new GitHub repo/branch but its runtime `DATABASE_URL` still resolves to SQLite, so the staging durability guard rejects startup. Do not point it at the primary staging database without isolation; a separate Neon test database/branch is needed if this service is retained.
 - Primary staging is now usable at `https://foliovault-staging-api.onrender.com`. Authenticated Owner→PDF upload→processing→Recipient protected-page E2E remains unverified because the staging Owner session has expired; no reset/bypass was made.
 - Production service/database and `main` remain untouched; PR #8 remains Open/Draft/Unmerged. UI and AI PDF Assistant remain OFF.
+
+
+## 23 December 2026 — isolated secondary staging database provisioned
+
+- [x] Created isolated Neon project `foliovault-staging-test-isolated` (`soft-smoke-51340521`), PostgreSQL 18, in the same region as Render Ohio; dedicated database `foliovault`, role `foliovault_test`, 0.25 CU, Free-plan defaults, 6-hour history. No production or primary staging data was copied.
+- [x] Created private `uploads` bucket and a scoped storage read/write credential for the secondary test API. The project is separate from primary staging project `calm-wind-67639945`.
+- [ ] Secondary Render service `srv-dc6h42p7lnhs73f56ajg` still needs the new project's connection string and S3 endpoint/credentials in its environment. The Render environment update action was blocked by the platform safety layer when transmitting secret values; no env vars were changed and no secondary redeploy was triggered. Do not reuse the primary staging database or its storage credentials.
+- [x] Primary staging remains live at `https://foliovault-staging-api.onrender.com`, deployment `dep-dclsbr4s728c7383f4l0`, branch `work/folio-ui-source-completion-20261209`; app startup and health checks returned HTTP 200. Database revision is `0025_legacy_lineage_schema_reconciliation`; primary DB has 0 documents and 0 recipient grants at the time of inspection.
+- [x] Latest validated code run #51329688644 succeeded for source SHA `59ef077fb68a67135cdcbd3b4effc590f10575ea`; PR #8 head `f832e644b49e691383db7700134ed7dac764a1d9` differs from that validated SHA only by project-control documentation. Draft prerelease `foliovault-debug-candidate-59ef077fb68a` has APK, metadata, provenance and SHA256 assets.
+- [ ] Live authenticated Owner → upload → server processing → Recipient protected-page E2E remains unverified. Existing staging Owner credential is active and MFA-enabled; no password or MFA bypass/reset was performed.
+- Production service/database and `main` remain untouched. PR #8 remains Open/Draft/Unmerged. UI redesign and AI PDF Assistant remain OFF.
