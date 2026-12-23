@@ -7,6 +7,12 @@ set -euo pipefail
 
 APK="app/build/outputs/apk/debug/app-debug.apk"
 BUILD_TOOLS="$ANDROID_HOME/build-tools/37.0.0"
+DEBUG_SERVER_URL="https://foliovault-staging-test-api.onrender.com"
+# Keep published provenance aligned with the Debug BuildConfig target.
+grep -Fq "$DEBUG_SERVER_URL" app/build.gradle.kts || {
+  echo "Debug server URL in app/build.gradle.kts does not match APK provenance." >&2
+  exit 1
+}
 test -s "$APK"
 APK_BYTES="$(stat -c %s "$APK")"
 test "$APK_BYTES" -gt 1000000
@@ -22,7 +28,7 @@ grep -E "Signer.*certificate SHA-256 digest:" app-debug.apk.metadata.txt
 {
   printf 'source_sha=%s\n' "$GITHUB_SHA"
   printf 'release_type=debug-only; ephemeral CI signer; not production-signed\n'
-  printf 'server=https://foliovault-staging-api.onrender.com\n'
+  printf 'server=%s\n' "$DEBUG_SERVER_URL"
 } > app-debug.apk.provenance.txt
 
 RELEASE_TAG="foliovault-debug-candidate-${GITHUB_SHA:0:12}"
