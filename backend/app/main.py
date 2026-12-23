@@ -1527,6 +1527,12 @@ async def upload_document(
             detail={"code": "INVALID_PDF", "message": "Uploaded file is not a valid PDF document."},
         )
 
+    normalized_recipient_label = recipient_label.strip()
+    if not normalized_recipient_label:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": "INVALID_RECIPIENT_LABEL", "message": "Recipient name cannot be blank."},
+        )
     normalized_title = title.strip()
     normalized_owner_note = owner_note.strip()
     request_fingerprint = None
@@ -1545,13 +1551,6 @@ async def upload_document(
             if existing_upload.upload_request_fingerprint != request_fingerprint:
                 _raise_owner_upload_key_conflict()
             return _owner_document_upload_response(existing_upload)
-
-    normalized_recipient_label = recipient_label.strip()
-    if not normalized_recipient_label:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={"code": "INVALID_RECIPIENT_LABEL", "message": "Recipient name cannot be blank."},
-        )
 
     page_count = await inspect_pdf_page_count(raw_bytes, settings)
     folder = None

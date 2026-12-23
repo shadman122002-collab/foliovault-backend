@@ -72,6 +72,95 @@ class VaultRepositoryNetworkIntegrationTest {
     }
 
     @Test
+    fun ownerPdfUploadReusesEncryptedIdempotencyKeyUntilServerConfirmsSuccess() = runBlocking {
+        val server = MockWebServer()
+        server.start()
+        val serverUrl = server.url("/").toString().trimEnd('/')
+        val store = SecureBindingStore(RuntimeEnvironment.getApplication(), TestBindingCipher())
+        val tokens = InMemoryTokenVault()
+        val repository = VaultRepository(store, RecordingSigningBackend(), tokens)
+        val token = "owner-upload-session-token"
+        tokens.setOwnerSession(token, System.currentTimeMillis() / 1000 + 3600, 1)
+        val successBody = """{"document_id":"doc-upload-1","title":"Upload retry","recipient_label":"Alex","folder_id":null,"folder_name":null,"file_size_bytes":11,"page_count":1,"is_enabled":true,"created_at":"2026-12-23T00:00:00Z"}"""
+        try {
+            server.enqueue(
+                MockResponse().setResponseCode(503)
+                    .setHeader("Content-Type", "application/json")
+                    .setBody("""{"detail":{"code":"STORAGE_UNAVAILABLE","message":"Retry"}}"""),
+            )
+            server.enqueue(
+                MockResponse().setResponseCode(201)
+                    .setHeader("Content-Type", "application/json")
+                    .setBody(successBody),
+            )
+            server.enqueue(
+                MockResponse().setResponseCode(201)
+                    .setHeader("Content-Type", "application/json")
+                    .setBody(successBody.replace("doc-upload-1", "doc-upload-2")),
+            )
+
+            val args = mapOf(
+                "serverUrl" to serverUrl,
+                "fileName" to "retry.pdf",
+                "title" to "Upload retry",
+                "recipientLabel" to "Alex",
+                "ownerNote" to "Private note",
+                "sourceIdentity" to "content://provider/document/123",
+            )
+            val first = repository.ownerUploadPdf(
+                serverUrl = args.getValue("serverUrl"),
+                pdfBytes = "%PDF-sample".toByteArray(),
+                fileName = args.getValue("fileName"),
+                title = args.getValue("title"),
+                recipientLabel = args.getValue("recipientLabel"),
+                ownerNote = args.getValue("ownerNote"),
+                sourceIdentity = args.getValue("sourceIdentity"),
+            )
+            assertTrue(first is VaultResult.Failure)
+            val firstRequest = server.takeRequest(5, TimeUnit.SECONDS)
+            assertNotNull(firstRequest)
+            val firstKey = firstRequest!!.getHeader("Idempotency-Key")
+            assertNotNull(firstKey)
+
+            val second = repository.ownerUploadPdf(
+                serverUrl = args.getValue("serverUrl"),
+                pdfBytes = "%PDF-sample".toByteArray(),
+                fileName = args.getValue("fileName"),
+                title = args.getValue("title"),
+                recipientLabel = args.getValue("recipientLabel"),
+                ownerNote = args.getValue("ownerNote"),
+                sourceIdentity = args.getValue("sourceIdentity"),
+            )
+            assertTrue(second is VaultResult.Success)
+            val secondRequest = server.takeRequest(5, TimeUnit.SECONDS)
+            assertNotNull(secondRequest)
+            assertEquals(firstKey, secondRequest!!.getHeader("Idempotency-Key"))
+
+            // A confirmed successful response clears only this operation's key,
+            // allowing a deliberate future upload of the same PDF to be a new document.
+            val third = repository.ownerUploadPdf(
+                serverUrl = args.getValue("serverUrl"),
+                pdfBytes = "%PDF-sample".toByteArray(),
+                fileName = args.getValue("fileName"),
+                title = args.getValue("title"),
+                recipientLabel = args.getValue("recipientLabel"),
+                ownerNote = args.getValue("ownerNote"),
+                sourceIdentity = args.getValue("sourceIdentity"),
+            )
+            assertTrue(third is VaultResult.Success)
+            val thirdRequest = server.takeRequest(5, TimeUnit.SECONDS)
+            assertNotNull(thirdRequest)
+            assertTrue(firstKey != thirdRequest!!.getHeader("Idempotency-Key"))
+            assertEquals("Bearer $token", thirdRequest.getHeader("Authorization"))
+        } finally {
+            store.clearBinding()
+            store.saveServerUrl(VaultRepository.DEFAULT_PLACEHOLDER_URL)
+            tokens.clearOwnerSession()
+            server.shutdown()
+        }
+    }
+
+    @Test
     fun recipientPageFetchUsesDeviceProofAndDecodesServerRenderedImage() = runBlocking {
         val server = MockWebServer()
         server.start()
