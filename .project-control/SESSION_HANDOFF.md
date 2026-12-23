@@ -2627,3 +2627,15 @@ Remaining gates: (1) confirm primary staging deploy and migration/health; (2) re
 - Fixed Debug APK provenance guard/value in `.github/scripts/publish-private-debug-apk.sh` in `52370acf62928202f1f3a593bfe757a8e8f4891b`.
 - Current exact-source Main Validation #879 / run `51394877830` on `52370acf...`: SQLite 590 passed / 9 skipped, PostgreSQL 599 passed; migration chains and Docker API health passed. Android lint/Robolectric/debug APK and Android 16 security-only process-death jobs were still in progress at last check. Keep FV-CI-001 open until both pass and APK release asset/signature/hash/provenance are verified.
 - Remain blocked on live isolated Neon/S3 roundtrip, normal Owner MFA/session on isolated service, and Owner PDF upload → page prep → Recipient activation → signed protected page E2E. Do not reset MFA, reuse primary secrets, deploy staging, change environment values, migrate DB, merge or touch production without separate approval.
+
+
+## 23 December 2026 — terminal Main Validation #879 / verified Debug candidate
+
+- Main Validation #879 / run `51394877830` ended SUCCESS on application/test SHA `52370acf62928202f1f3a593bfe757a8e8f4891b`.
+- Backend: SQLite 590 passed / 9 skipped / 3 warnings; PostgreSQL 18 599 passed / 3 warnings; both migrations through 0025 passed; Docker startup/API health HTTP 200 passed.
+- Android: lintDebug, unit/Robolectric, Android-test Kotlin compilation and assembleDebug passed. XML reports show 59 tests, 0 failures/errors/skips; lint 45 warnings / 0 errors.
+- Android 16/API 36 Global Device Ban process-death: seed `OK (1 test)`; force-stop; target/instrumentation APKs remained installed and encrypted DataStore file persisted; fresh process `OK (1 test)`. Artifact 17690745074 / SHA-256 `df353c7431214ef995c8d17e16b8476d58b407017c6fb1c65f2aadf3cc61ce98`.
+- Current Debug APK artifact 17688633586: 58,153,768 bytes, SHA-256 `0b33e7fd0954405ab5b687425243a2bbf9b02c43845710331b55279e58cef75e`; exact match to GitHub release asset digest. CI apksigner v2 verification; package `com.aistudio.foliovault.x7m4k9`; ephemeral debug signer SHA-256 `ec435c32bcf4802692c1a3ecd1cdd1feb7080550443bd0082289e90a3e0a5b57`. DEX contains isolated staging-test Debug URL.
+- Private draft/prerelease `foliovault-debug-candidate-52370acf6292` targets exact tested SHA and holds APK, checksum, metadata and provenance. Keep draft/private and do not hand off before live Owner→Recipient E2E passes and approval is available. Debug APK is not production-signed.
+- Full UI route/screenshot instrumentation remains deferred (UI/design OFF). Remaining live gates: isolated Neon/S3 roundtrip; normal Owner MFA/session on secondary test API; Owner PDF upload → page prep → Recipient activation → signed protected-page read; production legacy 0005 mapping and approved restore rehearsal; production application identity/signing; independent security assessment; physical handset/TEE/StrongBox.
+- No Render deploy, secret/environment mutation, live DB/storage write, production action, main merge or PR merge occurred. PR #8 remains Open/Draft/Unmerged.
