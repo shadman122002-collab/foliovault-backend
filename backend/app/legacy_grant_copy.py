@@ -314,41 +314,67 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
             session.close()
 
     def load(self, checkpoint_key: str, lease_token: str) -> Mapping[str, Any] | None:
+        session = self._session_factory()
+        try:
+            return self.load_in_session(session, checkpoint_key, lease_token)
+        finally:
+            session.close()
+
+    def load_in_session(
+        self, session, checkpoint_key: str, lease_token: str
+    ) -> Mapping[str, Any] | None:
+        """Read a leased checkpoint using a caller-owned transaction."""
         from app.models import LegacyGrantCopyCheckpoint
 
         _validate_checkpoint_key(checkpoint_key)
         if not isinstance(lease_token, str) or not lease_token:
             raise LegacyGrantCopyError("A checkpoint lease token is required.")
-        session = self._session_factory()
-        try:
-            row = session.get(LegacyGrantCopyCheckpoint, checkpoint_key)
-            if row is None:
-                return None
-            expiry = row.lease_expires_at
-            if expiry is not None and expiry.tzinfo is None:
-                expiry = expiry.replace(tzinfo=timezone.utc)
-            if row.lease_token != lease_token or expiry is None or expiry <= datetime.now(timezone.utc):
-                raise LegacyGrantCopyLeaseLost("Checkpoint lease is no longer owned by this worker.")
-            return {
-                "version": 1,
-                "status": row.status,
-                "plan_fingerprint": row.plan_fingerprint,
-                "legacy_document_id": row.legacy_document_id,
-                "legacy_grant_id": row.legacy_grant_id,
-                "target_document_id": row.target_document_id,
-                "source_blob_key": row.source_blob_key,
-                "target_blob_key": row.target_blob_key,
-                "target_ciphertext_sha256": row.target_ciphertext_sha256,
-                "target_wrapped_dek_b64": row.target_wrapped_dek_b64,
-                "target_dek_nonce_b64": row.target_dek_nonce_b64,
-                "target_pdf_nonce_b64": row.target_pdf_nonce_b64,
-            }
-        finally:
-            session.close()
+        row = session.get(LegacyGrantCopyCheckpoint, checkpoint_key)
+        if row is None:
+            return None
+        expiry = row.lease_expires_at
+        if expiry is not None and expiry.tzinfo is None:
+            expiry = expiry.replace(tzinfo=timezone.utc)
+        if row.lease_token != lease_token or expiry is None or expiry <= datetime.now(timezone.utc):
+            raise LegacyGrantCopyLeaseLost("Checkpoint lease is no longer owned by this worker.")
+        return {
+            "version": 1,
+            "status": row.status,
+            "plan_fingerprint": row.plan_fingerprint,
+            "legacy_document_id": row.legacy_document_id,
+            "legacy_grant_id": row.legacy_grant_id,
+            "target_document_id": row.target_document_id,
+            "source_blob_key": row.source_blob_key,
+            "target_blob_key": row.target_blob_key,
+            "target_ciphertext_sha256": row.target_ciphertext_sha256,
+            "target_wrapped_dek_b64": row.target_wrapped_dek_b64,
+            "target_dek_nonce_b64": row.target_dek_nonce_b64,
+            "target_pdf_nonce_b64": row.target_pdf_nonce_b64,
+        }
 
     def save(
         self, checkpoint_key: str, state: Mapping[str, Any], lease_token: str
     ) -> None:
+        session = self._session_factory()
+        try:
+            self.save_in_session(session, checkpoint_key, state, lease_token)
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+
+    def save_in_session(
+        self, session, checkpoint_key: str, state: Mapping[str, Any], lease_token: str
+    ) -> None:
+        """Persist checkpoint state in a caller-owned transaction.
+
+        The copy/compensation lifecycle lock is held in the same transaction.
+        On SQLite this avoids a second Session trying to write while the
+        database-wide single-writer lock is held; on PostgreSQL it keeps the
+        quota lock and terminal checkpoint transition atomic.
+        """
         from app.models import LegacyGrantCopyCheckpoint
 
         _validate_checkpoint_key(checkpoint_key)
@@ -357,24 +383,16 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
         if not isinstance(state, Mapping):
             raise LegacyGrantCopyError("Checkpoint state must be a mapping.")
         status_value = state.get("status")
-        # A completed checkpoint is immutable. Re-verification is read-only;
-        # changing its envelope metadata would erase the audit trail of the
-        # ciphertext that was already verified in object storage.
         allowed_previous = {
             "pending_upload": ("planned", "pending_upload"),
             "complete": ("pending_upload",),
-            # A completed envelope can only move to a separate terminal state
-            # after exact-key object deletion and a no-SQL-reference check.
             "compensated": ("complete",),
         }
         if status_value not in allowed_previous:
             raise LegacyGrantCopyError("Invalid legacy object-copy checkpoint state transition.")
         _validate_target_checkpoint_metadata(state)
         now = datetime.now(timezone.utc)
-        values = {
-            "status": status_value,
-            "updated_at": now,
-        }
+        values = {"status": status_value, "updated_at": now}
         for key in (
             "target_ciphertext_sha256",
             "target_wrapped_dek_b64",
@@ -387,56 +405,53 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
             values["completed_at"] = now
         elif status_value == "compensated":
             values["last_error_code"] = "BATCH_COMPENSATED"
+        result = session.execute(
+            update(LegacyGrantCopyCheckpoint)
+            .where(
+                LegacyGrantCopyCheckpoint.checkpoint_key == checkpoint_key,
+                LegacyGrantCopyCheckpoint.lease_token == lease_token,
+                LegacyGrantCopyCheckpoint.plan_fingerprint == state.get("plan_fingerprint"),
+                LegacyGrantCopyCheckpoint.lease_expires_at > now,
+                LegacyGrantCopyCheckpoint.status.in_(allowed_previous[status_value]),
+            )
+            .values(**values)
+        )
+        if result.rowcount != 1:
+            raise LegacyGrantCopyLeaseLost("Checkpoint write rejected: lease or state changed.")
+
+    def renew(self, checkpoint_key: str, lease_token: str) -> bool:
         session = self._session_factory()
         try:
-            result = session.execute(
-                update(LegacyGrantCopyCheckpoint)
-                .where(
-                    LegacyGrantCopyCheckpoint.checkpoint_key == checkpoint_key,
-                    LegacyGrantCopyCheckpoint.lease_token == lease_token,
-                    LegacyGrantCopyCheckpoint.plan_fingerprint == state.get("plan_fingerprint"),
-                    LegacyGrantCopyCheckpoint.lease_expires_at > now,
-                    LegacyGrantCopyCheckpoint.status.in_(allowed_previous[status_value]),
-                )
-                .values(**values)
-            )
-            if result.rowcount != 1:
-                raise LegacyGrantCopyLeaseLost("Checkpoint write rejected: lease or state changed.")
+            renewed = self.renew_in_session(session, checkpoint_key, lease_token)
             session.commit()
+            return renewed
         except Exception:
             session.rollback()
             raise
         finally:
             session.close()
 
-    def renew(self, checkpoint_key: str, lease_token: str) -> bool:
+    def renew_in_session(self, session, checkpoint_key: str, lease_token: str) -> bool:
+        """Renew a lease without committing a caller-owned SQL transaction."""
         from app.models import LegacyGrantCopyCheckpoint
 
         _validate_checkpoint_key(checkpoint_key)
         if not isinstance(lease_token, str) or not lease_token:
             raise LegacyGrantCopyError("A checkpoint lease token is required.")
         now = datetime.now(timezone.utc)
-        session = self._session_factory()
-        try:
-            result = session.execute(
-                update(LegacyGrantCopyCheckpoint)
-                .where(
-                    LegacyGrantCopyCheckpoint.checkpoint_key == checkpoint_key,
-                    LegacyGrantCopyCheckpoint.lease_token == lease_token,
-                    LegacyGrantCopyCheckpoint.lease_expires_at > now,
-                )
-                .values(
-                    lease_expires_at=now + timedelta(seconds=self._lease_seconds),
-                    updated_at=now,
-                )
+        result = session.execute(
+            update(LegacyGrantCopyCheckpoint)
+            .where(
+                LegacyGrantCopyCheckpoint.checkpoint_key == checkpoint_key,
+                LegacyGrantCopyCheckpoint.lease_token == lease_token,
+                LegacyGrantCopyCheckpoint.lease_expires_at > now,
             )
-            session.commit()
-            return result.rowcount == 1
-        except Exception:
-            session.rollback()
-            raise
-        finally:
-            session.close()
+            .values(
+                lease_expires_at=now + timedelta(seconds=self._lease_seconds),
+                updated_at=now,
+            )
+        )
+        return result.rowcount == 1
 
     def release(self, checkpoint_key: str, lease_token: str) -> None:
         from app.models import LegacyGrantCopyCheckpoint
@@ -961,18 +976,18 @@ def compensate_uncommitted_legacy_grant_objects(
 ) -> LegacyGrantCompensationResult:
     """Delete only newly copied, uncommitted clones after verifying ownership.
 
-    This is for an explicitly abandoned migration batch, not an ordinary retry.
-    A target may be deleted only when its exact durable checkpoint is complete,
-    its ciphertext matches the recorded digest, the source PDF still authenticates,
-    and neither a Document row nor a provenance row references the target. The
-    checkpoint then moves to the terminal compensated state and retains the
-    ciphertext digest and envelope metadata as an audit trail.
+    Each target is compensated in its own lifecycle-lock transaction. The
+    checkpoint lease is acquired before that lock; then SQL reference checks,
+    lease renewal, exact-key object deletion and the terminal checkpoint state
+    are committed together. This ordering is required for SQLite, whose
+    single-writer lock otherwise prevents the checkpoint store's separate
+    Session from renewing/saving while the lifecycle lock is held.
 
-    Existing/resumed copies are never deleted by this call. The source object is
-    never deleted. If a DELETE response is lost after the provider removed the
-    object, a retry sees the absent target and completes the checkpoint transition.
-    Reusing the same target identity after compensation is rejected; a new
-    mapping plan must use new target IDs.
+    A failed later item does not undo earlier object-store deletes (S3-compatible
+    storage is not transactional). Earlier items have durable `compensated`
+    checkpoints, so retry reports them as already absent and safely continues.
+    Source objects are never deleted; resumed/pre-existing target copies are
+    never deleted by this invocation.
     """
     from sqlalchemy.orm import Session
 
@@ -1041,7 +1056,6 @@ def compensate_uncommitted_legacy_grant_objects(
         raise LegacyGrantCopyError("Object-copy results do not cover every mapping allocation.")
 
     # Only clones created and verified by this exact invocation are eligible.
-    # Previously copied/resumed objects belong to another attempt and are kept.
     owned_results = tuple(
         result for result in copy_results if result.status == "copied_and_verified"
     )
@@ -1054,17 +1068,31 @@ def compensate_uncommitted_legacy_grant_objects(
 
     deleted: list[str] = []
     absent: list[str] = []
-    try:
-        # SQL materialization uses the same row lock. Whichever operation
-        # acquires it first completes before the other checks checkpoint/object
-        # state, preventing a document commit racing an object compensation.
-        lock_legacy_grant_object_lifecycle(db)
+    for result in owned_results:
+        allocation = allocations_by_grant[result.legacy_grant_id]
+        _validate_allocation(allocation)
+        if not allocation.requires_reencryption or allocation.source_blob_key == allocation.target_blob_key:
+            raise LegacyGrantCopyError("Only distinct per-grant clone objects may be compensated.")
 
-        for result in owned_results:
-            allocation = allocations_by_grant[result.legacy_grant_id]
-            _validate_allocation(allocation)
-            if not allocation.requires_reencryption or allocation.source_blob_key == allocation.target_blob_key:
-                raise LegacyGrantCopyError("Only distinct per-grant clone objects may be compensated.")
+        checkpoint_key = _checkpoint_key(allocation)
+        initial_state = {
+            "version": 1,
+            "status": "planned",
+            "plan_fingerprint": _plan_fingerprint(allocation),
+            "legacy_document_id": allocation.legacy_document_id,
+            "legacy_grant_id": allocation.legacy_grant_id,
+            "target_document_id": allocation.target_document_id,
+            "source_blob_key": allocation.source_blob_key,
+            "target_blob_key": allocation.target_blob_key,
+        }
+
+        # Acquire the checkpoint lease before obtaining SQLite's global writer
+        # lock. All state writes after this point use the already-locked Session.
+        lease_token = checkpoints.acquire(checkpoint_key, initial_state)
+        if lease_token is None:
+            raise LegacyGrantCopyBusy("Another worker holds the target object's checkpoint lease.")
+        try:
+            lock_legacy_grant_object_lifecycle(db)
 
             document_reference = db.scalar(
                 select(Document.id)
@@ -1087,56 +1115,50 @@ def compensate_uncommitted_legacy_grant_objects(
                     "Refusing compensation because a committed Document or provenance row references the target."
                 )
 
-            checkpoint_key = _checkpoint_key(allocation)
-            initial_state = {
-                "version": 1,
-                "status": "planned",
-                "plan_fingerprint": _plan_fingerprint(allocation),
-                "legacy_document_id": allocation.legacy_document_id,
-                "legacy_grant_id": allocation.legacy_grant_id,
-                "target_document_id": allocation.target_document_id,
-                "source_blob_key": allocation.source_blob_key,
-                "target_blob_key": allocation.target_blob_key,
-            }
-            lease_token = checkpoints.acquire(checkpoint_key, initial_state)
-            if lease_token is None:
-                raise LegacyGrantCopyBusy("Another worker holds the target object's checkpoint lease.")
-            try:
-                state = checkpoints.load(checkpoint_key, lease_token)
-                if state is None:
-                    raise LegacyGrantCopyError("The durable copy checkpoint disappeared during compensation.")
-                for field in (
-                    "legacy_document_id", "legacy_grant_id", "target_document_id",
-                    "source_blob_key", "target_blob_key", "plan_fingerprint",
-                ):
-                    if state.get(field) != initial_state[field]:
-                        raise LegacyGrantCopyError("The durable checkpoint does not match the compensation plan.")
-                if state.get("status") not in {"complete", "compensated"}:
-                    raise LegacyGrantCopyError(
-                        "Only a fully verified, completed target object may be compensated."
-                    )
-                if not checkpoints.renew(checkpoint_key, lease_token):
-                    raise LegacyGrantCopyLeaseLost("The checkpoint lease expired before compensation.")
-
-                # Verify the immutable source remains recoverable before removing
-                # the clone, then release the plaintext reference immediately.
-                verified_source = _load_verified_source_plaintext(
-                    allocation=allocation,
-                    source_store=source_store,
-                    master_key=master_key,
-                    page_count_verifier=page_count_verifier,
+            load_in_session = getattr(checkpoints, "load_in_session", None)
+            state = (
+                load_in_session(db, checkpoint_key, lease_token)
+                if callable(load_in_session)
+                else checkpoints.load(checkpoint_key, lease_token)
+            )
+            if state is None:
+                raise LegacyGrantCopyError("The durable copy checkpoint disappeared during compensation.")
+            for field in (
+                "legacy_document_id", "legacy_grant_id", "target_document_id",
+                "source_blob_key", "target_blob_key", "plan_fingerprint",
+            ):
+                if state.get(field) != initial_state[field]:
+                    raise LegacyGrantCopyError("The durable checkpoint does not match the compensation plan.")
+            if state.get("status") not in {"complete", "compensated"}:
+                raise LegacyGrantCopyError(
+                    "Only a fully verified, completed target object may be compensated."
                 )
-                del verified_source
 
-                target_ciphertext = _get_target_or_none(target_store, allocation.target_blob_key)
-                if state["status"] == "compensated":
-                    if target_ciphertext is not None:
-                        raise LegacyGrantCopyError(
-                            "A target object reappeared after compensation; refusing to delete it."
-                        )
-                    absent.append(allocation.target_blob_key)
-                    continue
+            renew_in_session = getattr(checkpoints, "renew_in_session", None)
+            renewed = (
+                renew_in_session(db, checkpoint_key, lease_token)
+                if callable(renew_in_session)
+                else checkpoints.renew(checkpoint_key, lease_token)
+            )
+            if not renewed:
+                raise LegacyGrantCopyLeaseLost("The checkpoint lease expired before compensation.")
 
+            verified_source = _load_verified_source_plaintext(
+                allocation=allocation,
+                source_store=source_store,
+                master_key=master_key,
+                page_count_verifier=page_count_verifier,
+            )
+            del verified_source
+
+            target_ciphertext = _get_target_or_none(target_store, allocation.target_blob_key)
+            if state["status"] == "compensated":
+                if target_ciphertext is not None:
+                    raise LegacyGrantCopyError(
+                        "A target object reappeared after compensation; refusing to delete it."
+                    )
+                absent.append(allocation.target_blob_key)
+            else:
                 expected_digest = result.target_ciphertext_sha256
                 if (
                     not isinstance(expected_digest, str)
@@ -1156,30 +1178,41 @@ def compensate_uncommitted_legacy_grant_objects(
                         master_key=master_key,
                         page_count_verifier=page_count_verifier,
                     )
-                    if not checkpoints.renew(checkpoint_key, lease_token):
+                    renewed = (
+                        renew_in_session(db, checkpoint_key, lease_token)
+                        if callable(renew_in_session)
+                        else checkpoints.renew(checkpoint_key, lease_token)
+                    )
+                    if not renewed:
                         raise LegacyGrantCopyLeaseLost("The checkpoint lease expired before target deletion.")
                     target_store.delete_encrypted_blob(allocation.target_blob_key)
                     if _get_target_or_none(target_store, allocation.target_blob_key) is not None:
                         raise LegacyGrantCopyError("Target object still exists after exact-key compensation delete.")
                     deleted.append(allocation.target_blob_key)
 
-                checkpoints.save(checkpoint_key, {**dict(state), "status": "compensated"}, lease_token)
-            finally:
-                checkpoints.release(checkpoint_key, lease_token)
+                compensated_state = {**dict(state), "status": "compensated"}
+                save_in_session = getattr(checkpoints, "save_in_session", None)
+                if callable(save_in_session):
+                    save_in_session(db, checkpoint_key, compensated_state, lease_token)
+                else:
+                    checkpoints.save(checkpoint_key, compensated_state, lease_token)
 
-        invalidate_storage_inventory(db)
-        db.commit()
-        return LegacyGrantCompensationResult(tuple(deleted), tuple(absent), skipped)
-    except Exception:
-        db.rollback()
-        # Some deletes may have succeeded before a later failure. Invalidate
-        # cached quota so the next writer measures actual object inventory.
-        try:
             invalidate_storage_inventory(db)
             db.commit()
         except Exception:
             db.rollback()
-        raise
+            # A prior item may already have been deleted and committed. Force
+            # the next writer to refresh the provider inventory after this error.
+            try:
+                invalidate_storage_inventory(db)
+                db.commit()
+            except Exception:
+                db.rollback()
+            raise
+        finally:
+            checkpoints.release(checkpoint_key, lease_token)
+
+    return LegacyGrantCompensationResult(tuple(deleted), tuple(absent), skipped)
 
 
 def copy_legacy_grant_objects_with_quota(
