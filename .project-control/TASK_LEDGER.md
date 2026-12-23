@@ -2287,3 +2287,13 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [ ] Authenticated live Owner upload → server-side PDF preparation → Recipient activation → protected PDF page retrieval remains unverified. Staging Owner session had expired; no MFA reset or bypass.
 - [ ] Secondary `foliovault-staging-test-api` deploy still has SQLite DATABASE_URL and is rejected by the staging/production durability guard; it is separate from the currently live primary staging API.
 - PR #8 remains Open / Draft / Unmerged. No production deployment, production migration, or main merge. UI/design and AI PDF Assistant remain OFF.
+
+
+## 23 December 2026 — primary Render Git integration repaired
+
+- [x] User connected the new GitHub account to Render. Primary Staging Blueprint `exs-dcjtqpom7kps73ben2f0` now resolves repository URL `https://github.com/shadman122002-collab/foliovault-backend` (old owner reference has been replaced in Render's recorded blueprint/service state). Running `plan_blueprint` returned `no_changes`.
+- [x] Primary staging service `srv-dc6h3ou1egvs73f4112g` now records repo `https://github.com/shadman122002-collab/foliovault-backend`, branch `work/folio-ui-source-completion-20261209`, health path `/api/v1/health`, auto-deploy off.
+- [x] Deployed exact branch head `51f1298978b0d0583708c8a89556e910eb838274` as Render deploy `dep-dclsbr4s728c7383f4l0`; Docker image build succeeded, app startup completed, deploy status LIVE, health route returned HTTP 200 twice. Neon staging database remains at migration `0025_legacy_lineage_schema_reconciliation`; no schema migration or production change occurred.
+- [ ] Secondary service `foliovault-staging-test-api` (`srv-dc6h42p7lnhs73f56ajg`) is correctly linked to the new GitHub repo/branch but its runtime `DATABASE_URL` still resolves to SQLite, so the staging durability guard rejects startup. Do not point it at the primary staging database without isolation; a separate Neon test database/branch is needed if this service is retained.
+- Primary staging is now usable at `https://foliovault-staging-api.onrender.com`. Authenticated Owner→PDF upload→processing→Recipient protected-page E2E remains unverified because the staging Owner session has expired; no reset/bypass was made.
+- Production service/database and `main` remain untouched; PR #8 remains Open/Draft/Unmerged. UI and AI PDF Assistant remain OFF.
