@@ -6895,3 +6895,14 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - All three attempts terminated within approximately 6–12 seconds with `failure`; the APK job log endpoint returned GitHub `BlobNotFound`, and the earlier run/job metadata contained no executed steps. This confirms rerunning does not reach build/test commands. No further identical retries should be issued until hosted-runner service/account admission is restored.
 - No Android/backend source change was made in this retry. Last validated application source remains `92a962914e63c971feab92dcbe26d44faeb36f44` (#857). Current branch head at this checkpoint remains `53b5bc4a0a8f2473365aba7e2b666a7ae1017b6c`; current PR #8 remains Open/Draft/Unmerged.
 - No APK was rebuilt or delivered. Existing `1e779aae` object remains stale and must not be handed off as current.
+
+
+## 23 December 2026 — current-head staging deployment verification (08:08 UTC)
+
+- [x] Confirmed PR #8 head `13dc7199494d18405ccf63d4e5128a77815bb7cf`; PR remains Open / Draft / Unmerged and base remains `main`.
+- [x] Triggered the authorized staging-only Render deployment `dep-dclo2b6q1p3s73br5c10` from that exact branch head. Docker build completed successfully; Alembic ran against PostgreSQL staging at `0025_legacy_lineage_schema_reconciliation`; application startup completed; Render recorded `GET /api/v1/health` → HTTP 200; deployment reached LIVE.
+- [x] Read-only Neon verification after deployment still reports migration version `0025_legacy_lineage_schema_reconciliation`. No production database, production service, or user data was changed.
+- [x] Compared the existing private APK source commit `1e779aae7079f2514656d6c5afd0ed35281110ca` against current branch head `13dc7199494d18405ccf63d4e5128a77815bb7cf`. GitHub reports no Android application or Gradle files changed in the intervening commits; the existing staging Debug APK therefore still matches the current Android source. Its binary transfer to the user remains unverified; do not claim handoff or provide an unverified link.
+- [ ] GitHub Main Validation run `51259968581` (run #864) for current head failed before job steps; all backend/PostgreSQL/Android jobs expose no steps or logs. This is not a test result. The staging Docker build/start and health check are verified separately, but current-head automated backend/Android test suites remain unverified.
+- [ ] Authenticated staging Owner → real PDF upload → server page preparation → Recipient activation → signed protected-page read remains blocked until a fresh normal Owner authentication is available. No credential/MFA reset or bypass was attempted.
+- Production legacy keeper/event/object mapping decisions remain unresolved; production remains untouched. UI/design and AI PDF Assistant remain OFF; no paid spend or personal 24/7 server.
