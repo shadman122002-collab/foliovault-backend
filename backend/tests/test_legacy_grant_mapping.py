@@ -1691,6 +1691,33 @@ def _run_compensation_fixture(tmp_path):
     return allocation, source, store, plan, preflight, copy_results, checkpoints, engine, factory, checkpoint_engine, checkpoint_factory
 
 
+def test_checkpoint_store_detects_the_database_of_the_caller_session(tmp_path):
+    import sqlalchemy as sa
+    from sqlalchemy.orm import sessionmaker
+
+    from app.legacy_grant_copy import SqlAlchemyLegacyGrantCopyCheckpointStore
+
+    shared_path = tmp_path / "shared-checkpoints.sqlite"
+    other_path = tmp_path / "other-database.sqlite"
+    store_engine = sa.create_engine(f"sqlite:///{shared_path}")
+    same_database_engine = sa.create_engine(f"sqlite:///{shared_path}")
+    other_database_engine = sa.create_engine(f"sqlite:///{other_path}")
+    checkpoints = SqlAlchemyLegacyGrantCopyCheckpointStore(
+        sessionmaker(bind=store_engine, expire_on_commit=False)
+    )
+    try:
+        with sessionmaker(bind=store_engine)() as same_engine_session:
+            assert checkpoints.shares_database(same_engine_session) is True
+        with sessionmaker(bind=same_database_engine)() as same_file_session:
+            assert checkpoints.shares_database(same_file_session) is True
+        with sessionmaker(bind=other_database_engine)() as separate_session:
+            assert checkpoints.shares_database(separate_session) is False
+    finally:
+        other_database_engine.dispose()
+        same_database_engine.dispose()
+        store_engine.dispose()
+
+
 def test_compensation_deletes_only_new_verified_clone_and_keeps_source_and_audit(tmp_path):
     from sqlalchemy import select
 
