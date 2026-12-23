@@ -6836,3 +6836,9 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - Candidate workflow now offers manual dispatch and pins Ubuntu 24.04 (`17277db0`, `77865843`), but latest run `51202966248` still fails before steps.
 - Private staging APK's presigned Neon download remains SignatureDoesNotMatch. Existing older GitHub APK artifact `17461332337` differs in Android source from approved candidate `1e779aae` and is not acceptable for handoff.
 - Current APK handoff is not complete. Do not claim success until a newly built APK is artifact-downloaded and checksum/signature/package metadata are verified.
+
+## 23 December 2026 — final runner retry
+
+- Re-ran the failed APK job `158150363338` (workflow run `51202966248`, attempt 2). GitHub accepted the retry, queued it, then it again completed as failure without exposing any job steps or downloadable logs. This confirms the runner never reached the workflow commands; no Gradle or source-level failure can be diagnosed from this run.
+- No new APK artifact was produced. The Neon-hosted APK remains inaccessible through its presigned download route (`SignatureDoesNotMatch`); the older GitHub artifact is source-stale and must not be supplied.
+- Work is not complete: APK handoff remains blocked by the Actions runner execution failure / Neon download-signature issue. No main merge, production deployment, or production data changes were made.
