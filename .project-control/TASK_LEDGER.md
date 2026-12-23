@@ -2320,3 +2320,23 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [ ] Secondary Render test service still needs isolated Neon `DATABASE_URL` and matching private storage credentials. The Render environment-variable write is blocked when secret values are passed through the platform safety layer; no values changed. Do not expose privileged DB/storage secrets or reuse primary credentials.
 - [ ] Authenticated Owner → PDF upload → server-side processing → Recipient activation → protected-page retrieval remains unverified. Existing Owner session expired; no MFA bypass/reset.
 - [ ] Do not deliver the existing debug APK candidate until staging deployment and the live Owner→Recipient E2E gate are passed. PR stays Open/Draft/Unmerged; UI redesign and AI PDF Assistant remain OFF.
+
+
+## 23 December 2026 — staging continuation checkpoint (14:39 UTC)
+
+### Primary staging
+- [x] Primary staging deploy `dep-dcltmkjtqb8s73erh9tg` is LIVE on source head `a65d8226d407ef80d00335a73dbb45d6f9567a5d`. Render logs show application startup complete and repeated `GET /api/v1/health` HTTP 200.
+- [x] Primary Neon staging DB remains at `0025_legacy_lineage_schema_reconciliation`; read-only counts at inspection: 0 documents and 0 recipient grants. No production DB/service touched.
+
+### Isolated secondary test API
+- [x] Fixed the original secondary API startup failure: mandatory Owner MFA was enabled but no enrollment bootstrap secret was provisioned. A test-only enrollment secret is now stored in Render; the service starts.
+- [x] Secondary service `srv-dc6h42p7lnhs73f56ajg` is LIVE on deploy `dep-dcltp83tqb8s73ernpm0`. It now uses isolated Neon project `soft-smoke-51340521`, clean branch `br-bitter-feather-bo8newz1` (`foliovault-e2e-clean`), database `foliovault`; Alembic reached `0025_legacy_lineage_schema_reconciliation`, and health checks returned HTTP 200.
+- [x] The clean branch was created from the pre-bootstrap database snapshot; migration created one test Owner credential. Read-only check: 1 Owner credential, MFA not yet enrolled. The service has the private inherited `uploads` bucket and Neon storage adapter configuration.
+- [ ] **Storage round-trip is not yet verified.** A branch-scoped Neon storage credential exists, but the platform safety layer blocked transferring its secret values into Render. Existing Render AWS key values were not replaced. Health HTTP 200 validates adapter configuration, not S3 upload/read/delete. Owner-only `/api/v1/owner/storage-check` is the correct round-trip acceptance route and requires a legitimate Owner session.
+- [ ] Owner MFA enrollment and authenticated Owner session are not yet completed on the clean test branch. No authentication bypass, password reset of primary Owner, or recovery-code use occurred. No Owner upload or Recipient protected-page E2E has been claimed.
+
+### Source / CI / release
+- [x] Current PR head is `18f7a16fb8099d3319ef61002c920bff12c2c840`, Open / Draft / Unmerged. Comparing it with tested SHA `59ef077fb68a67135cdcbd3b4effc590f10575ea` shows only the three canonical project-control records changed; application/backend source is unchanged.
+- [x] Main Validation run #868 (`51329688644`) passed PostgreSQL 18 (590), SQLite (581 passed, 9 skipped), Docker smoke, Android lint/unit/Robolectric/Android-test Kotlin compilation/debug APK, and Android 16 security-only process-death acceptance. The separate full Android 16 instrumentation lane was skipped and must not be represented as passed.
+- [ ] Existing draft debug APK candidate remains unhanded-off until storage round-trip and authenticated Owner → upload → server processing → Recipient protected-page E2E pass. It is a debug candidate, not a production-signed release.
+- PR #8 remains Open/Draft/Unmerged. Production and `main` remain untouched. UI redesign and AI PDF Assistant remain OFF.
