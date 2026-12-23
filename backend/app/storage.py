@@ -18,18 +18,24 @@ _SAFE_KEY_RE = re.compile(r"^[A-Za-z0-9_./-]{1,200}$")
 # S3-compatible endpoint stalls. Keep retries bounded and the connection pool
 # small; the PDF renderer itself is already single-worker and resource-bounded.
 def _validate_storage_endpoint(endpoint: str, environment: str, provider: str) -> None:
-    """Require TLS for production object-store endpoints before sending credentials."""
-    if environment.strip().lower() != "production":
+    """Require authenticated TLS for every hosted object-store connection."""
+    normalized_environment = environment.strip().lower()
+    if normalized_environment not in {"staging", "production"}:
         return
-    parsed = urlsplit(endpoint)
-    if (
-        parsed.scheme.lower() != "https"
-        or not parsed.hostname
-        or parsed.username is not None
-        or parsed.password is not None
-    ):
+    try:
+        parsed = urlsplit(endpoint)
+        valid_endpoint = (
+            parsed.scheme.lower() == "https"
+            and bool(parsed.hostname)
+            and parsed.username is None
+            and parsed.password is None
+        )
+    except ValueError:
+        valid_endpoint = False
+    if not valid_endpoint:
         raise ValueError(
-            f"{provider} endpoint must use HTTPS and must not embed credentials in production."
+            f"{provider} endpoint must use HTTPS, include a valid hostname, "
+            "and must not embed credentials in staging or production."
         )
 
 
