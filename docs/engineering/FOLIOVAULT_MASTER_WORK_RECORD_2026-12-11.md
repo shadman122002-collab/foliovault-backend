@@ -7090,3 +7090,24 @@ Run #868 (`51329688644`) completed terminal **SUCCESS** on current PR head `59ef
 - [x] Commits: implementation `8b451bfd6593bbccdfebff919405b7fc7f3ee7a7`; regression coverage `5d68ab825d226fca92ab34c87c88e5c0479d59ca`.
 - [ ] Test execution and current-head CI remain unverified; this change is not yet Green/approved.
 - Scope boundary: no live database, Render service, secret, migration, production deployment, or main-branch merge was changed.
+
+
+## 23 December 2026 — backend reliability acceptance closed
+
+Backend acceptance evidence — Main Validation #877, run 51391519830, source/test SHA 5d68ab825d226fca92ab34c87c88e5c0479d59ca (current PR head ab76df21a6947c8f250f85e4971977a420790b9b differs only in the three project-control records):
+- SQLite: 590 passed, 9 skipped, 3 warnings; SQLite Alembic upgrade and production Docker startup/Alembic/API health smoke passed (HTTP 200).
+- PostgreSQL 18: 599 passed, 3 warnings; PostgreSQL Alembic migration chain passed.
+- Both backend suites include the new storage endpoint and database-outage regression coverage.
+- Android 16 security-only process-death job passed both seed and post-force-stop stages (each OK (1 test)). The separate Android lint/Robolectric/debug-APK job was still in progress at this checkpoint; do not claim Main Validation #877 terminal success or APK handoff.
+
+### FV-STORAGE-TLS-001 — VERIFIED
+- Hosted `staging` and `production` object-storage endpoint validation requires HTTPS, a parseable endpoint with a hostname, and no URL-embedded username/password.
+- Both Neon and Cloudflare R2 provider paths are covered. Regression tests prove HTTP and embedded-credential endpoints are rejected before the S3 client is created, while `development` and `test` keep their developer-friendly endpoint behavior.
+- Main Validation #877's SQLite and PostgreSQL backend test jobs passed, so the new cases and full backend regression suites are green.
+
+### FV-HEALTH-DB-OUTAGE-001 — VERIFIED
+- A database health-probe failure returns HTTP 503 with stable `DATABASE_UNAVAILABLE` response data instead of escaping to the global 500 handler.
+- The request session rollback is attempted; a rollback failure is contained and does not mask the service-unavailable response.
+- The regression assertion for 503, stable code and rollback invocation is included in both passing backend suites.
+
+These two backend defects are closed and should not be repeated absent a relevant source change or regression. Main Validation #877's Android lint/Robolectric/debug-APK job was still in progress at this record checkpoint; overall workflow completion and APK handoff are not claimed here. No Render deployment, environment/secret mutation, live DB/object-store operation, production action or main merge occurred.
