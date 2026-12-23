@@ -12,7 +12,7 @@ permissions: {}
 jobs:
   hosted-runner-probe:
     name: hosted-runner-probe
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - name: Confirm hosted runner allocation
@@ -26,4 +26,4 @@ jobs:
 
 # Minimal runner probe; no checkout, secrets, or external actions.
 # Triggered again after the 23 Dec runner startup failures to isolate GitHub hosted-runner allocation.
-# Diagnostic refresh 2026-12-23: isolate hosted-runner allocation from reusable workflows.
+# Diagnostic refresh 2026-12-23: test current ubuntu-24.04 hosted runner pool.
