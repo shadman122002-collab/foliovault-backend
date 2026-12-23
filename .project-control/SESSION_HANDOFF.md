@@ -2618,3 +2618,12 @@ Remaining gates: (1) confirm primary staging deploy and migration/health; (2) re
 **Still in progress at checkpoint:** Android lint/Robolectric/debug-APK job in Main Validation #877. Do not claim the overall workflow or a newly handoff-ready APK until that job reaches terminal success and the resulting private release asset/checksum/provenance are verified.
 
 **Next independent gates:** isolated Neon/S3 authenticated round-trip; legitimate Owner MFA enrollment/session on the isolated test service; complete real PDF Owner upload → server-side preparation → Recipient activation → signed protected-page retrieval; then current-source APK handoff. Production 0005 bridge, unresolved keeper/event/object decisions and sanitized restore rehearsal remain open. UI/design and AI PDF Assistant remain OFF. Do not merge to main or mutate production.
+
+
+## 23 December 2026 — Android validation correction / current run
+
+- Main Validation #877 / run `51391519830` failed at the Android unit-test task because one existing test expected primary staging URL although Debug BuildConfig was correctly pointed at isolated staging-test API. Backend SQLite/PostgreSQL, migrations, Docker health and security-only process-death passed separately; do not call the overall run green.
+- Fixed `VaultServerUrlValidationTest` in `85a02a4ce1b9fbc5310066610e0e2428d9b3759b` to assert isolated test API.
+- Fixed Debug APK provenance guard/value in `.github/scripts/publish-private-debug-apk.sh` in `52370acf62928202f1f3a593bfe757a8e8f4891b`.
+- Current exact-source Main Validation #879 / run `51394877830` on `52370acf...`: SQLite 590 passed / 9 skipped, PostgreSQL 599 passed; migration chains and Docker API health passed. Android lint/Robolectric/debug APK and Android 16 security-only process-death jobs were still in progress at last check. Keep FV-CI-001 open until both pass and APK release asset/signature/hash/provenance are verified.
+- Remain blocked on live isolated Neon/S3 roundtrip, normal Owner MFA/session on isolated service, and Owner PDF upload → page prep → Recipient activation → signed protected page E2E. Do not reset MFA, reuse primary secrets, deploy staging, change environment values, migrate DB, merge or touch production without separate approval.
