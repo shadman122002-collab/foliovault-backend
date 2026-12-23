@@ -719,7 +719,23 @@ def health(db: Session = Depends(get_db), settings: Settings = Depends(get_setti
             },
         ) from exc
 
-    db.execute(text("SELECT 1"))
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception as exc:
+        # A failed health probe must not be reported as an application 500.
+        # Roll back the failed transaction so the request-scoped session can close cleanly.
+        try:
+            db.rollback()
+        except Exception:
+            pass
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "DATABASE_UNAVAILABLE",
+                "message": "The database is temporarily unavailable. Retry after service recovery.",
+            },
+        ) from exc
+
     now = datetime.now(timezone.utc)
     return HealthResponse(
         status="ok",
