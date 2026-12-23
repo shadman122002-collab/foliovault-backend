@@ -4,9 +4,7 @@ name: Android UI acceptance (Gate 3)
 # Only commits tagged [gate3] or an explicit workflow_dispatch run launch the
 # validation lanes. Never run from main; keep production deployment separate.
 on:
-  push:
-    branches:
-      - work/folio-ui-source-completion-20261209
+  # UI/design is deferred; run this acceptance gate only when explicitly enabled.
   workflow_dispatch:
     inputs:
       run_android_validation:
