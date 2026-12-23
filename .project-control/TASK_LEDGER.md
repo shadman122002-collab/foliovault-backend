@@ -2156,3 +2156,9 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Existing Neon private staging APK is still present but download links repeatedly returned SignatureDoesNotMatch; it has not been verified as a user-downloadable artifact.
 - Do not hand off the older GitHub artifact `17461332337`: source comparison shows Android source differences from the approved candidate.
 - Current blocker is GitHub Actions runner provisioning/account-side capacity or service availability. No reliable evidence identifies which account-side cause; no speculative claim of a billing/quota issue. APK delivery remains blocked pending a runner that starts or a verified alternative artifact retrieval route.
+
+## 23 December 2026 — final runner retry
+
+- Re-ran the failed APK job `158150363338` (workflow run `51202966248`, attempt 2). GitHub accepted the retry, queued it, then it again completed as failure without exposing any job steps or downloadable logs. This confirms the runner never reached the workflow commands; no Gradle or source-level failure can be diagnosed from this run.
+- No new APK artifact was produced. The Neon-hosted APK remains inaccessible through its presigned download route (`SignatureDoesNotMatch`); the older GitHub artifact is source-stale and must not be supplied.
+- Work is not complete: APK handoff remains blocked by the Actions runner execution failure / Neon download-signature issue. No main merge, production deployment, or production data changes were made.
