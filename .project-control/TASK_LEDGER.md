@@ -2247,3 +2247,19 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [x] Downloaded and extracted the artifact to the working container; the APK is available as `/mnt/data/FolioVault-debug-candidate-7dc6eca.apk` for the user to inspect/test. It is a debug candidate, not a release-signed deliverable.
 - [ ] Current-head GitHub run `51259968581` still failed before any job steps; no current-head APK has been built. Authenticated staging PDF upload/preparation/Recipient activation/protected-page E2E is still not proven because staging has no valid Owner session. No credentials/MFA were reset or bypassed.
 - PR #8 remains Open/Draft/Unmerged. No main merge, production deploy/migration, paid spend, or production data change.
+
+
+## 23 December 2026 — active core-validation result
+
+- [x] Confirmed canonical repo `shadman122002-collab/foliovault-backend`; PR #8 remains Open / Draft / Unmerged. Branch: `work/folio-ui-source-completion-20261209`.
+- [x] Recovered GitHub hosted-runner allocation: Ubuntu 24.04.5 runner probe #7 / run `51295933100` passed.
+- [x] Added malformed S3 inventory-page regression coverage.
+- [x] Fixed compensation's checkpoint database binding: use caller-session methods only when the checkpoint store shares that database; otherwise use the store's own transaction methods. Added a regression test for same Engine, same-file separate Engine, and different SQLite database. Exact source/test head: `44b344fbabdb81b4b4bc07a809981698047fb2ea`.
+- [x] Run #867 PostgreSQL lane: **590 passed**, 3 warnings; full Alembic chain through `0025_legacy_lineage_schema_reconciliation` passed.
+- [x] Run #867 SQLite tests and SQLite Alembic-chain steps completed successfully.
+- [ ] Run #867 SQLite Docker build/boot smoke was still running at this checkpoint.
+- [ ] Run #867 Android lint/Robolectric/debug APK build and Android 16 process-death job were still running. Do not call current APK ready until the Android checks and release artifact have completed and the exact binary has been verified.
+- [x] Read-only staging DB revision confirmed at `0025_legacy_lineage_schema_reconciliation`. Primary staging service's latest live deploy is still source `13dc7199494d18405ccf63d4e5128a77815bb7cf`; redeploy current source only after the current validation gate passes.
+- [ ] Authenticated Owner→PDF→Recipient live E2E remains unverified. No MFA/credential reset or bypass.
+- [ ] Secondary `foliovault-staging-test-api` startup issue identified: its effective `DATABASE_URL` resolves to SQLite, which the staging/prod config deliberately rejects in favor of durable PostgreSQL. No secret/environment mutation performed; primary staging API remains live.
+- Production remains untouched; no PR/main merge. UI/design and AI remain OFF.
