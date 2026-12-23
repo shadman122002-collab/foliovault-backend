@@ -20,7 +20,7 @@ import re
 from typing import Any, Callable, Mapping, Protocol
 from uuid import uuid4
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
@@ -297,6 +297,14 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
         try:
             dialect = session.get_bind().dialect.name
             if dialect == "postgresql":
+                # Serialize first-time inserts for the same logical checkpoint.
+                # A unique conflict on target_blob_key can otherwise race before
+                # ON CONFLICT(checkpoint_key) sees the competing row, surfacing
+                # an unrelated UniqueViolation instead of returning lease=None.
+                session.execute(
+                    text("SELECT pg_advisory_xact_lock(hashtextextended(:checkpoint_key, 0))"),
+                    {"checkpoint_key": checkpoint_key},
+                )
                 statement = pg_insert(LegacyGrantCopyCheckpoint).values(**values)
             elif dialect == "sqlite":
                 statement = sqlite_insert(LegacyGrantCopyCheckpoint).values(**values)
