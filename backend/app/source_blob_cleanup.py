@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import re
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Document, SourceBlobCleanup, StorageQuotaLock
@@ -90,14 +91,30 @@ def lock_storage_capacity(
         .execution_options(populate_existing=True)
     )
     if quota_lock is None:
-        quota_lock = StorageQuotaLock(
+        candidate = StorageQuotaLock(
             id=1,
             managed_bytes=0,
             last_reconciled_at=None,
             updated_at=current,
         )
-        db.add(quota_lock)
-        db.flush()
+        # SELECT FOR UPDATE cannot lock a row that does not exist. Two first-ever
+        # uploads may therefore both observe an empty quota table. Insert inside a
+        # savepoint so the unique-key loser can recover without rolling back its
+        # already-committed cleanup reservation or poisoning the outer transaction.
+        try:
+            with db.begin_nested():
+                db.add(candidate)
+                db.flush()
+            quota_lock = candidate
+        except IntegrityError:
+            quota_lock = db.scalar(
+                select(StorageQuotaLock)
+                .where(StorageQuotaLock.id == 1)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            if quota_lock is None:
+                raise
 
     last_reconciled = quota_lock.last_reconciled_at
     if last_reconciled is not None and last_reconciled.tzinfo is None:

@@ -3185,19 +3185,13 @@ def test_postgres_concurrent_owner_upload_retries_with_same_key_create_one_docum
     monkeypatch.setattr(main_module, "get_blob_store", lambda _settings: store)
     request_key = str(uuid.uuid4())
     pdf_bytes = _make_sample_pdf(1)
+    # Exercise the first-ever writer case: PostgreSQL has no quota singleton row.
+    # Concurrent requests must race safely to create it, then serialize on the row.
     with SessionLocal() as db:
         quota = db.get(StorageQuotaLock, 1)
-        if quota is None:
-            quota = StorageQuotaLock(
-                id=1, managed_bytes=0, last_reconciled_at=None,
-                updated_at=datetime.now(timezone.utc),
-            )
-            db.add(quota)
-        else:
-            quota.managed_bytes = 0
-            quota.last_reconciled_at = None
-            quota.updated_at = datetime.now(timezone.utc)
-        db.commit()
+        if quota is not None:
+            db.delete(quota)
+            db.commit()
 
     with TestClient(app) as client:
         owner_token = _owner_login(client)
