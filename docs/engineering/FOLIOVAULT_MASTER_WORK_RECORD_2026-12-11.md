@@ -6853,3 +6853,11 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - Private release workflow run `51205890387` job `158160114832` and Main Validation run `51206009249` jobs `158160524984`, `158160525457`, `158160525589`, `158160525612` failed before workflow steps; the jobs API returned null steps and null log URLs. This is runner startup/provisioning failure, not a source/test failure evidenced by logs. Do not repeat unchanged retries.
 - Live staging Owner PDF upload → server preparation → Recipient activation → signed-page retrieval remains unverified because there is no valid Owner session on staging. Do not reset or bypass Owner credentials/MFA; use normal authentication when available.
 - Production remains untouched; no production migration/deployment, main merge, paid spend or personal server.
+
+## 23 December 2026 — isolated hosted-runner admission test
+
+- A deliberately minimal runner-only workflow was triggered on the authorized work branch: ubuntu-22.04, no checkout, no third-party actions, no secrets, and an empty token-permission set.
+- Run 51206459788, job 158162047519, failed before its first step. GitHub returned no steps or logs; fetching logs returned BlobNotFound.
+- The same behavior in this minimal probe and the APK/validation workflows means the common blocker is before workflow commands and is not evidence of Gradle, Android SDK, application source, release-upload, or reusable-workflow failure.
+- GitHub's public status page reported Actions operational when checked. This does not explain the repository/account-specific runner admission failure. Billing, spending limits, account restrictions, or runner capacity are not confirmed and must not be asserted without account-side evidence.
+- No additional identical retries are warranted. Continue code/staging work that does not need Actions. APK remains undelivered until the binary can be retrieved and verified by an independent transfer path.
