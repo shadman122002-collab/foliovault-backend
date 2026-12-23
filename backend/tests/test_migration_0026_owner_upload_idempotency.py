@@ -38,7 +38,7 @@ def test_0026_adds_nullable_request_identity_and_unique_index_without_touching_d
         assert columns["upload_request_fingerprint"]["type"].length == 64
         index = next(item for item in inspector.get_indexes("documents") if item["name"] == "uq_documents_upload_request_key")
         assert index["column_names"] == ["upload_request_key"]
-        assert index["unique"] is True
+        assert bool(index["unique"]) is True
         with engine.begin() as connection:
             row = connection.exec_driver_sql("SELECT title, upload_request_key, upload_request_fingerprint FROM documents WHERE id='existing-doc'").one()
             assert row == ("Existing document", None, None)
