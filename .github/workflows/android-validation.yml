@@ -11,6 +11,11 @@ on:
         description: Run Android instrumented tests on an emulator
         required: true
         type: boolean
+      publish_debug_apk:
+        description: Publish the verified Debug APK to a private draft release
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -74,7 +79,7 @@ jobs:
           ./gradlew --no-daemon --stacktrace :app:lintDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug
 
       - name: Publish verified APK to a private draft release
-        if: github.event_name == 'push' && inputs.run_unit_tests == true
+        if: inputs.publish_debug_apk == true && inputs.run_unit_tests == true
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/publish-private-debug-apk.sh
@@ -122,6 +127,7 @@ jobs:
 
       - name: Upload debug APK
         if: inputs.run_unit_tests == true
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:

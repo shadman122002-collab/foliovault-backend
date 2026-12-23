@@ -17,10 +17,8 @@ on:
       - 'docs/**'
       - '.project-control/**'
       - '.github/workflows/runner-allocation-probe.yml'
-      - '.github/workflows/main-validation.yml'
       - '.github/workflows/debug-apk-candidate.yml'
       - '.github/workflows/debug-apk-private-release.yml'
-      - '.github/workflows/android-validation.yml'
       - '.github/workflows/ui-acceptance.yml'
   workflow_dispatch:
     inputs:
@@ -49,6 +47,11 @@ on:
         required: true
         type: boolean
         default: false
+      publish_debug_apk:
+        description: "Publish the verified staging Debug APK to a private draft GitHub Release"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -68,6 +71,7 @@ jobs:
     with:
       run_unit_tests: ${{ github.event_name == 'push' || inputs.run_android_unit_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true }}
       run_instrumented_tests: ${{ github.event_name == 'workflow_dispatch' && (inputs.run_android_instrumented_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true) }}
+      publish_debug_apk: ${{ github.event_name == 'push' || inputs.publish_debug_apk == true }}
 
   android-security-runtime:
     if: github.event_name == 'push'
