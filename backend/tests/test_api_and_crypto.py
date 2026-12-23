@@ -1225,6 +1225,34 @@ def test_health_returns_503_when_production_storage_is_local(tmp_path):
     assert not (tmp_path / "must-not-be-created").exists()
 
 
+def test_health_returns_503_when_database_probe_fails():
+    from fastapi import HTTPException
+
+    class DatabaseStub:
+        def __init__(self):
+            self.rollback_called = False
+
+        def execute(self, statement):
+            raise RuntimeError("database connection unavailable")
+
+        def rollback(self):
+            self.rollback_called = True
+
+    settings = Settings(
+        ENV="test",
+        STORAGE_BACKEND="local",
+        LOCAL_STORAGE_DIR="unused-health-check-storage",
+    )
+    database = DatabaseStub()
+
+    with pytest.raises(HTTPException) as error:
+        main_module.health(database, settings)
+
+    assert error.value.status_code == 503
+    assert error.value.detail["code"] == "DATABASE_UNAVAILABLE"
+    assert database.rollback_called is True
+
+
 def test_health_returns_503_when_neon_storage_credentials_are_missing():
     from fastapi import HTTPException
 
