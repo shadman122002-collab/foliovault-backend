@@ -199,6 +199,37 @@ def _validate_target_checkpoint_metadata(state: Mapping[str, Any]) -> None:
             raise LegacyGrantCopyError(f"Checkpoint {label} metadata has an invalid encoded length or form.")
 
 
+def _same_database_bind(left, right) -> bool:
+    """Return whether two SQLAlchemy binds point at the same database.
+
+    A caller-owned Session can safely share the checkpoint transaction only
+    when it is bound to the checkpoint store's database. SQLite deployments
+    may use separate Engine objects for the same file, so compare their URLs;
+    distinct in-memory SQLite Engines are intentionally treated as separate.
+    """
+    left_engine = getattr(left, "engine", left)
+    right_engine = getattr(right, "engine", right)
+    if left_engine is right_engine:
+        return True
+
+    left_dialect = getattr(getattr(left_engine, "dialect", None), "name", None)
+    right_dialect = getattr(getattr(right_engine, "dialect", None), "name", None)
+    if left_dialect != right_dialect or left_dialect not in {"sqlite", "postgresql"}:
+        return False
+
+    left_url = getattr(left_engine, "url", None)
+    right_url = getattr(right_engine, "url", None)
+    if left_url is None or right_url is None or left_url != right_url:
+        return False
+
+    if left_dialect == "sqlite":
+        database = getattr(left_url, "database", None)
+        if not database or database == ":memory:":
+            return False
+
+    return True
+
+
 class SqlAlchemyLegacyGrantCopyCheckpointStore:
     """PostgreSQL/SQLite durable checkpoint store with token-guarded leases.
 
@@ -213,6 +244,14 @@ class SqlAlchemyLegacyGrantCopyCheckpointStore:
             raise ValueError("Legacy copy lease must be between 60 and 3600 seconds.")
         self._session_factory = session_factory
         self._lease_seconds = lease_seconds
+
+    def shares_database(self, session) -> bool:
+        """Whether a caller Session can atomically access this checkpoint store."""
+        probe = self._session_factory()
+        try:
+            return _same_database_bind(session.get_bind(), probe.get_bind())
+        finally:
+            probe.close()
 
     def acquire(self, checkpoint_key: str, initial_state: Mapping[str, Any]) -> str | None:
         from app.models import LegacyGrantCopyCheckpoint
@@ -1115,10 +1154,12 @@ def compensate_uncommitted_legacy_grant_objects(
                     "Refusing compensation because a committed Document or provenance row references the target."
                 )
 
+            shares_database = getattr(checkpoints, "shares_database", None)
+            use_caller_session = bool(shares_database(db)) if callable(shares_database) else False
             load_in_session = getattr(checkpoints, "load_in_session", None)
             state = (
                 load_in_session(db, checkpoint_key, lease_token)
-                if callable(load_in_session)
+                if use_caller_session and callable(load_in_session)
                 else checkpoints.load(checkpoint_key, lease_token)
             )
             if state is None:
@@ -1137,7 +1178,7 @@ def compensate_uncommitted_legacy_grant_objects(
             renew_in_session = getattr(checkpoints, "renew_in_session", None)
             renewed = (
                 renew_in_session(db, checkpoint_key, lease_token)
-                if callable(renew_in_session)
+                if use_caller_session and callable(renew_in_session)
                 else checkpoints.renew(checkpoint_key, lease_token)
             )
             if not renewed:
@@ -1180,7 +1221,7 @@ def compensate_uncommitted_legacy_grant_objects(
                     )
                     renewed = (
                         renew_in_session(db, checkpoint_key, lease_token)
-                        if callable(renew_in_session)
+                        if use_caller_session and callable(renew_in_session)
                         else checkpoints.renew(checkpoint_key, lease_token)
                     )
                     if not renewed:
@@ -1192,7 +1233,7 @@ def compensate_uncommitted_legacy_grant_objects(
 
                 compensated_state = {**dict(state), "status": "compensated"}
                 save_in_session = getattr(checkpoints, "save_in_session", None)
-                if callable(save_in_session):
+                if use_caller_session and callable(save_in_session):
                     save_in_session(db, checkpoint_key, compensated_state, lease_token)
                 else:
                     checkpoints.save(checkpoint_key, compensated_state, lease_token)
