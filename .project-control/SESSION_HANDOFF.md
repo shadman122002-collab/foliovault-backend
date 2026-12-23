@@ -2406,3 +2406,9 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Full live Owner PDF → preparation → Recipient activation → signed-page E2E remains open because staging has no valid Owner session. Use a fresh normal Owner login only; do not retrieve secrets or bypass/reset MFA.
 - Private APK release workflow run `51205890387` job `158160114832` failed before steps; Main Validation run `51206009249` jobs `158160524984`, `158160525457`, `158160525589`, `158160525612` also failed before steps with null step/log data. No Gradle/source test failure is evidenced. Stop repeating identical runner retries.
 - Production remains at legacy revision `0005_device_access_expiry`, untouched. Keep unresolved keeper/event/object decisions blocked; no production migration/deploy.
+
+## 23 December 2026 — runner isolation result
+
+- Minimal hosted-runner probe 51206459788 on ubuntu-22.04, with no checkout/actions/secrets and permissions: {}, failed before its first step. Job 158162047519 returned null steps/log URL; log retrieval returned BlobNotFound.
+- This confirms the recurring failure is not caused by Android SDK/Gradle, artifact quota, release publishing, or reusable workflow logic. Public GitHub Status showed Actions operational; the precise repo/account runner-admission reason remains unknown and must not be guessed as billing/quota.
+- Do not repeat identical workflow retries. Continue any work that does not require a hosted runner; APK remains undelivered until an independently verifiable transfer/build route succeeds.
