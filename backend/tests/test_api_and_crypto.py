@@ -3177,6 +3177,67 @@ def test_owner_pdf_upload_rejects_reused_idempotency_key_for_changed_payload(mon
         assert db.query(SourceBlobCleanup).count() == 0
 
 
+def test_postgres_concurrent_owner_upload_retries_with_same_key_create_one_document(monkeypatch):
+    if engine.dialect.name != "postgresql":
+        pytest.skip("PostgreSQL quota-row serialization test")
+
+    store = _FailingDeleteBlobStore()
+    monkeypatch.setattr(main_module, "get_blob_store", lambda _settings: store)
+    request_key = str(uuid.uuid4())
+    pdf_bytes = _make_sample_pdf(1)
+    with SessionLocal() as db:
+        quota = db.get(StorageQuotaLock, 1)
+        if quota is None:
+            quota = StorageQuotaLock(
+                id=1, managed_bytes=0, last_reconciled_at=None,
+                updated_at=datetime.now(timezone.utc),
+            )
+            db.add(quota)
+        else:
+            quota.managed_bytes = 0
+            quota.last_reconciled_at = None
+            quota.updated_at = datetime.now(timezone.utc)
+        db.commit()
+
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        headers = {
+            "Authorization": f"Bearer {owner_token}",
+            "Idempotency-Key": request_key,
+        }
+        barrier = Barrier(3)
+
+        def upload_same_operation():
+            barrier.wait(timeout=20)
+            return client.post(
+                "/api/v1/owner/documents",
+                headers=headers,
+                files={"file": ("concurrent-retry.pdf", pdf_bytes, "application/pdf")},
+                data={
+                    "title": "Concurrent retry",
+                    "recipient_label": "Alex Rivera",
+                    "owner_note": "Same operation",
+                },
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(upload_same_operation)
+            second = pool.submit(upload_same_operation)
+            barrier.wait(timeout=20)
+            responses = [first.result(timeout=60), second.result(timeout=60)]
+
+    assert [response.status_code for response in responses] == [201, 201], [response.text for response in responses]
+    assert responses[0].json()["document_id"] == responses[1].json()["document_id"]
+    assert len(store.objects) == 1
+    with SessionLocal() as db:
+        documents = db.scalars(
+            select(Document).where(Document.upload_request_key == request_key)
+        ).all()
+        assert len(documents) == 1
+        assert len(store.objects) == 1
+        assert db.scalar(select(SourceBlobCleanup.id)) is None
+
+
 def test_owner_pdf_upload_rejects_malformed_idempotency_key_before_storage(monkeypatch):
     store = _FailingDeleteBlobStore()
     monkeypatch.setattr(main_module, "get_blob_store", lambda _settings: store)
