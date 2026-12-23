@@ -2369,7 +2369,7 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [x] Updated `backend/app/storage.py` to require HTTPS, a valid hostname, and no URL-embedded credentials in both `staging` and `production`. URL parse errors fail closed. `development` and `test` retain their prior flexible endpoint behavior.
 - [x] Added regression coverage in `backend/tests/test_storage_provider_config.py` for both hosted environments, both Neon/R2 adapters, HTTP endpoints, embedded credentials, and development/test compatibility.
 - [x] Changes committed to PR #8 branch `work/folio-ui-source-completion-20261209`: implementation commit `203edbac23e10b3643a08f7e62dab761b72831de`; regression-test commits `8f0112596b56c0d3adc8ae7679594d63bf00948e` and `94acb696c6d422234cdd5b55bef2658b67a27b76`.
-- [ ] Targeted test execution and current-head CI are not yet verified. Do not mark this code change Green/approved until that verification is complete.
+- [x] Backend verification completed in Main Validation #877 / run `51391519830`: SQLite 590 passed / 9 skipped; PostgreSQL 18 599 passed; both Alembic chains and Docker/API health smoke passed. The new hosted-endpoint security regressions are included. This backend point is VERIFIED; Android validation is tracked separately.
 - Scope boundary: no Render environment values, Neon data, storage objects, production service, database migration, main merge, or production deployment were changed.
 
 
@@ -2379,5 +2379,18 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [x] Updated `backend/app/main.py`: database probe failures now attempt a session rollback and return HTTP 503 with stable code `DATABASE_UNAVAILABLE` and a non-sensitive retry message. Rollback failure is contained and does not mask the service-unavailable response.
 - [x] Added a focused regression case in `backend/tests/test_api_and_crypto.py` asserting HTTP 503, the stable error code, and rollback invocation.
 - [x] Commits: implementation `8b451bfd6593bbccdfebff919405b7fc7f3ee7a7`; regression coverage `5d68ab825d226fca92ab34c87c88e5c0479d59ca`.
-- [ ] Test execution and current-head CI remain unverified; this change is not yet Green/approved.
+- [x] Backend verification completed in Main Validation #877 / run `51391519830`: SQLite 590 passed / 9 skipped; PostgreSQL 18 599 passed; both migration chains and Docker/API health smoke passed. The database-outage regression is included. This backend health-response point is VERIFIED; Android validation is tracked separately.
 - Scope boundary: no live database, Render service, secret, migration, production deployment, or main-branch merge was changed.
+
+
+## 23 December 2026 — backend reliability acceptance closed
+
+Backend acceptance evidence — Main Validation #877, run 51391519830, source/test SHA 5d68ab825d226fca92ab34c87c88e5c0479d59ca (current PR head ab76df21a6947c8f250f85e4971977a420790b9b differs only in the three project-control records):
+- SQLite: 590 passed, 9 skipped, 3 warnings; SQLite Alembic upgrade and production Docker startup/Alembic/API health smoke passed (HTTP 200).
+- PostgreSQL 18: 599 passed, 3 warnings; PostgreSQL Alembic migration chain passed.
+- Both backend suites include the new storage endpoint and database-outage regression coverage.
+- Android 16 security-only process-death job passed both seed and post-force-stop stages (each OK (1 test)). The separate Android lint/Robolectric/debug-APK job was still in progress at this checkpoint; do not claim Main Validation #877 terminal success or APK handoff.
+- [x] **FV-STORAGE-TLS-001 — hosted object-storage endpoint hardening: VERIFIED.** Staging and production require HTTPS, a valid hostname and no URL-embedded credentials for both Neon and R2 adapters. Regression cases for HTTP/embedded credentials and development/test compatibility passed in the SQLite and PostgreSQL suites.
+- [x] **FV-HEALTH-DB-OUTAGE-001 — database outage health response: VERIFIED.** A failed `SELECT 1` returns HTTP 503 with stable code `DATABASE_UNAVAILABLE`; rollback is attempted and rollback failure cannot mask the 503. The regression asserts status, code and rollback invocation and passed in both backend suites.
+- These are two completed backend points; do not reopen them unless a later source change or regression affects the same behavior.
+- Open items remain separate: live authenticated storage round-trip and Owner→PDF→Recipient E2E, secondary Render isolated-secret alignment, current Debug APK validation/handoff, and production legacy mapping/rehearsal. No production/main merge or deployment was performed.
