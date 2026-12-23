@@ -2533,3 +2533,14 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [x] Latest validated code run #51329688644 succeeded for source SHA `59ef077fb68a67135cdcbd3b4effc590f10575ea`; PR #8 head `f832e644b49e691383db7700134ed7dac764a1d9` differs from that validated SHA only by project-control documentation. Draft prerelease `foliovault-debug-candidate-59ef077fb68a` has APK, metadata, provenance and SHA256 assets.
 - [ ] Live authenticated Owner → upload → server processing → Recipient protected-page E2E remains unverified. Existing staging Owner credential is active and MFA-enabled; no password or MFA bypass/reset was performed.
 - Production service/database and `main` remain untouched. PR #8 remains Open/Draft/Unmerged. UI redesign and AI PDF Assistant remain OFF.
+
+
+## 23 December 2026 — handoff checkpoint (14:32 UTC)
+
+Current PR #8 head: `a65d8226d407ef80d00335a73dbb45d6f9567a5d` (Open/Draft/Unmerged). The last successful code validation is run #868 / `51329688644` on `59ef077fb68a67135cdcbd3b4effc590f10575ea`; compare confirms the 9 commits after that SHA modify only TASK_LEDGER, SESSION_HANDOFF and MASTER_WORK_RECORD, not application/backend source. Run #868 passed PostgreSQL (590), SQLite (581; 9 skipped), Docker smoke, Android lint/unit/Robolectric/Android-test Kotlin compilation/debug APK, and Android 16 security-only process-death acceptance. Full Android 16 instrumentation job was skipped, so retain that qualification.
+
+Primary staging deploy `dep-dcltmkjtqb8s73erh9tg` has been triggered for exact PR head `a65d8226...`; last observed state was `build_in_progress`. Next: poll deploy; if live, verify startup logs, `/api/v1/health`, and migration revision 0025; then inspect API integration and pursue Owner→Recipient E2E without auth bypass.
+
+Isolated test Neon project `soft-smoke-51340521` is ready: branch `br-floral-credit-boswe8ao`, DB `foliovault` empty, PostgreSQL 18, private `uploads` bucket, object storage enabled. Secondary Render test service `srv-dc6h42p7lnhs73f56ajg` still has required env var names but its DB/storage values have not been replaced; safe secret injection is blocked by the platform safety layer. No secrets exposed or changed. Primary staging and production credentials/data must not be reused for the isolated test service.
+
+Remaining gates: (1) confirm primary staging deploy and migration/health; (2) resolve secondary test service's isolated secret injection if needed; (3) obtain legitimate authenticated staging Owner session without resetting/bypassing MFA; (4) complete upload/processing/recipient protected-page E2E; (5) revalidate any changed code and publish a matching debug candidate; (6) only then hand APK to user for physical handset test. Do not merge PR #8, deploy production, migrate production, or turn UI/AI work back on.
