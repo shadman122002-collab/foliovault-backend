@@ -3237,6 +3237,12 @@ def test_postgres_concurrent_owner_upload_retries_with_same_key_create_one_docum
         assert len(documents) == 1
         assert len(store.objects) == 1
         assert db.scalar(select(SourceBlobCleanup.id)) is None
+        # This integration test creates the first quota singleton row on purpose;
+        # remove it so later malformed-inventory tests still begin from an empty DB.
+        quota = db.get(StorageQuotaLock, 1)
+        if quota is not None:
+            db.delete(quota)
+            db.commit()
 
 
 def test_owner_pdf_upload_rejects_malformed_idempotency_key_before_storage(monkeypatch):
