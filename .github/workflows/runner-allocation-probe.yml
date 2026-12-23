@@ -25,4 +25,5 @@ jobs:
           echo "FolioVault runner allocation probe passed."
 
 # Minimal runner probe; no checkout, secrets, or external actions.
+# Triggered again after the 23 Dec runner startup failures to isolate GitHub hosted-runner allocation.
 # Diagnostic refresh 2026-12-23: isolate hosted-runner allocation from reusable workflows.
