@@ -2394,3 +2394,15 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Re-ran the failed APK job `158150363338` (workflow run `51202966248`, attempt 2). GitHub accepted the retry, queued it, then it again completed as failure without exposing any job steps or downloadable logs. This confirms the runner never reached the workflow commands; no Gradle or source-level failure can be diagnosed from this run.
 - No new APK artifact was produced. The Neon-hosted APK remains inaccessible through its presigned download route (`SignatureDoesNotMatch`); the older GitHub artifact is source-stale and must not be supplied.
 - Work is not complete: APK handoff remains blocked by the Actions runner execution failure / Neon download-signature issue. No main merge, production deployment, or production data changes were made.
+
+
+## 23 December 2026 — staging redeploy and APK runner verification
+
+- PR #8 remains Open/Draft/Unmerged on `work/folio-ui-source-completion-20261209`; the current branch has only workflow/control-document changes beyond the tested app/backend source head. No merge to main.
+- Staging API was re-deployed from commit `98f8cfb1a0caada760ac0b8b1fd938586de9d00b`; Render deployment `dep-dclh50q9lscs73bnhk4g` is LIVE. Render app log confirms `GET /api/v1/health` returned HTTP 200.
+- Read-only Neon staging verification: migration `0025_legacy_lineage_schema_reconciliation`; Documents=0, DeviceBindings=0, legacy RecipientGrants=0, PreparedPages=0. No staging user data was changed.
+- The Android source/Gradle comparison from APK source `1e779aae7079f2514656d6c5afd0ed35281110ca` to deployed commit `98f8cfb1a0caada760ac0b8b1fd938586de9d00b` reports no Android/Gradle file changes. Private staging APK metadata remains 58,153,768 bytes, SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`, debug-only and ephemeral-signed.
+- The private APK still has not been downloaded and verified into a user-accessible artifact. Presigned URL creation alone is not a successful handoff; the storage GET route remains inaccessible through available transfer tools.
+- Full live Owner PDF → preparation → Recipient activation → signed-page E2E remains open because staging has no valid Owner session. Use a fresh normal Owner login only; do not retrieve secrets or bypass/reset MFA.
+- Private APK release workflow run `51205890387` job `158160114832` failed before steps; Main Validation run `51206009249` jobs `158160524984`, `158160525457`, `158160525589`, `158160525612` also failed before steps with null step/log data. No Gradle/source test failure is evidenced. Stop repeating identical runner retries.
+- Production remains at legacy revision `0005_device_access_expiry`, untouched. Keep unresolved keeper/event/object decisions blocked; no production migration/deploy.

@@ -2162,3 +2162,15 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - Re-ran the failed APK job `158150363338` (workflow run `51202966248`, attempt 2). GitHub accepted the retry, queued it, then it again completed as failure without exposing any job steps or downloadable logs. This confirms the runner never reached the workflow commands; no Gradle or source-level failure can be diagnosed from this run.
 - No new APK artifact was produced. The Neon-hosted APK remains inaccessible through its presigned download route (`SignatureDoesNotMatch`); the older GitHub artifact is source-stale and must not be supplied.
 - Work is not complete: APK handoff remains blocked by the Actions runner execution failure / Neon download-signature issue. No main merge, production deployment, or production data changes were made.
+
+
+## 23 December 2026 — staging redeploy and APK runner verification
+
+- [x] Re-deployed the staging API from the authorized work branch at commit `98f8cfb1a0caada760ac0b8b1fd938586de9d00b`; Render deployment `dep-dclh50q9lscs73bnhk4g` reached LIVE.
+- [x] Render application log recorded `GET /api/v1/health` → HTTP 200 after the deployment.
+- [x] Neon staging remains at `0025_legacy_lineage_schema_reconciliation`; read-only check confirmed zero Documents, DeviceBindings, legacy RecipientGrants and PreparedPages. No staging user data was changed.
+- [x] Compared the APK's Android source checkpoint `1e779aae7079f2514656d6c5afd0ed35281110ca` with branch commit `98f8cfb1a0caada760ac0b8b1fd938586de9d00b`: no Android app or Gradle files changed. Existing private APK remains 58,153,768 bytes with recorded SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`; debug-only/ephemeral-signed.
+- [ ] APK user handoff is still not verified. Neon private-object GET presigning succeeds, but the download route has not been successfully retrieved by the available file-transfer path. Do not treat URL generation as a completed download.
+- [ ] Fresh normal Owner authentication is still required for a live staging real-PDF upload → page preparation → Recipient activation → signed page retrieval. No credential or MFA reset/bypass.
+- GitHub runner provisioning remains unresolved: private-release run `51205890387` job `158160114832` and Main Validation run `51206009249` jobs all failed before steps (null steps/log URLs); no source/test failure was observed. No further identical retries.
+- Production remains untouched; no merge to main, paid spend, or production deployment.

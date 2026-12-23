@@ -6842,3 +6842,14 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - Re-ran the failed APK job `158150363338` (workflow run `51202966248`, attempt 2). GitHub accepted the retry, queued it, then it again completed as failure without exposing any job steps or downloadable logs. This confirms the runner never reached the workflow commands; no Gradle or source-level failure can be diagnosed from this run.
 - No new APK artifact was produced. The Neon-hosted APK remains inaccessible through its presigned download route (`SignatureDoesNotMatch`); the older GitHub artifact is source-stale and must not be supplied.
 - Work is not complete: APK handoff remains blocked by the Actions runner execution failure / Neon download-signature issue. No main merge, production deployment, or production data changes were made.
+
+
+## 23 December 2026 — staging redeploy and APK handoff verification
+
+- Re-deployed the staging API from work-branch commit `98f8cfb1a0caada760ac0b8b1fd938586de9d00b`. Render deployment `dep-dclh50q9lscs73bnhk4g` reached LIVE; Render app logs record `GET /api/v1/health` → HTTP 200.
+- Read-only Neon staging check confirms migration head `0025_legacy_lineage_schema_reconciliation`, with zero Documents, DeviceBindings, legacy RecipientGrants and PreparedPages. The deployment did not alter staging user records.
+- Compared APK source `1e779aae7079f2514656d6c5afd0ed35281110ca` against `98f8cfb1a0caada760ac0b8b1fd938586de9d00b`: no Android app or Gradle files changed. Existing private staging APK remains 58,153,768 bytes, SHA-256 `137d79ed2af31cc27fc5f43e0c64d6d0a2e61f141cf249319f070f66a4f9c5fa`, development package ID `com.aistudio.foliovault.x7m4k9`, ephemeral CI debug signer. This is a debug test binary, not a production-signed release.
+- APK handoff is still not complete: Neon presigned GET URL generation succeeds, but the available transfer path cannot retrieve the binary; URL generation is not evidence of a completed download. The older Actions artifact remains source-stale and must not be substituted.
+- Private release workflow run `51205890387` job `158160114832` and Main Validation run `51206009249` jobs `158160524984`, `158160525457`, `158160525589`, `158160525612` failed before workflow steps; the jobs API returned null steps and null log URLs. This is runner startup/provisioning failure, not a source/test failure evidenced by logs. Do not repeat unchanged retries.
+- Live staging Owner PDF upload → server preparation → Recipient activation → signed-page retrieval remains unverified because there is no valid Owner session on staging. Do not reset or bypass Owner credentials/MFA; use normal authentication when available.
+- Production remains untouched; no production migration/deployment, main merge, paid spend or personal server.
