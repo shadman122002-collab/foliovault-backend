@@ -3168,9 +3168,16 @@ def test_owner_pdf_upload_rejects_reused_idempotency_key_for_changed_payload(mon
             files={"file": ("retry-safe.pdf", _make_sample_pdf(1), "application/pdf")},
             data={"title": "Changed metadata", "recipient_label": "Alex Rivera", "owner_note": ""},
         )
+        content_conflict = client.post(
+            "/api/v1/owner/documents", headers=headers,
+            files={"file": ("retry-safe.pdf", _make_sample_pdf(2), "application/pdf")},
+            data={"title": "Original metadata", "recipient_label": "Alex Rivera", "owner_note": ""},
+        )
 
     assert conflict.status_code == 409, conflict.text
     assert conflict.json()["detail"]["code"] == "IDEMPOTENCY_KEY_REUSED"
+    assert content_conflict.status_code == 409, content_conflict.text
+    assert content_conflict.json()["detail"]["code"] == "IDEMPOTENCY_KEY_REUSED"
     assert len(store.objects) == 1
     with SessionLocal() as db:
         assert db.query(Document).count() == 1
