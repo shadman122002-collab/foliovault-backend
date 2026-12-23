@@ -6943,3 +6943,12 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - No new exact-head APK has yet been verified/downloaded/h handed off; wait for Run #867 Android job and artifact verification. Do not hand out an older APK as current.
 
 - UI/design and AI PDF Assistant remain OFF. PR #8 is not merged. No production deployment, migration or data mutation occurred.
+
+
+## 23 December 2026 — validation and staging deploy gate
+
+- Run #867 exact source/test SHA `44b344fbabdb81b4b4bc07a809981698047fb2ea`: SQLite suite **581 passed, 9 skipped, 3 warnings**, SQLite full Alembic chain passed, Docker image booted with Alembic and returned API health HTTP 200 with database/storage adapter initialized. PostgreSQL 18 suite **590 passed, 3 warnings** and full Alembic chain through `0025_legacy_lineage_schema_reconciliation` passed. Backend jobs are terminal SUCCESS.
+- Android lint/Robolectric/debug APK and Android 16 security process-death jobs were still active at the recorded checkpoint; do not infer terminal pass from setup success.
+- Tried a staging-only deployment to primary Render API service `srv-dc6h3ou1egvs73f4112g` after backend validation. Trigger was rejected before a deploy was created: GitHub API 404 for repository ID `1476442292`. Render service and Staging Blueprint still reference `https://github.com/shadman122009/foliovault-backend` while the canonical repo owner is `shadman122002-collab`. Render connector exposes no action to update service Git credentials or backing repository. This is an external integration issue, not a build/test failure; the new backend fix is not yet deployed to staging.
+- The correct recovery route is to reconnect the new GitHub credential and/or update the service backing repository from Render Dashboard Settings. Render guidance: `https://render.com/docs/git-provider`; source change guidance: `https://render.com/changelog/change-your-services-backing-repo-or-image-in-the-render-dashboard`.
+- No production deployment, main/PR merge, duplicate service creation, secret change, or environment-value mutation occurred.
