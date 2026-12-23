@@ -169,3 +169,12 @@ def test_s3_inventory_fails_closed_on_malformed_provider_metadata(page):
 
     with pytest.raises(RuntimeError, match="invalid|malformed"):
         _s3_inventory(client, "private-bucket", ("documents/",))
+
+
+def test_s3_inventory_rejects_non_mapping_provider_page():
+    client = FakeS3Client([["not", "an", "inventory", "page"]])
+
+    with pytest.raises(RuntimeError, match="malformed inventory page"):
+        _s3_inventory(client, "private-bucket", ("documents/",))
+
+    assert client.calls == [{"Bucket": "private-bucket", "Prefix": "documents/"}]
