@@ -2188,3 +2188,13 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [x] The same pre-step failure across the minimal probe, APK release job and validation jobs rules out APK Gradle tasks, Android SDK setup, release upload commands and reusable-workflow content as the common cause. GitHub Status page showed Actions operational at the time checked; this does not identify the repository/account-specific admission cause.
 - [ ] Hosted-runner admission remains unresolved. Do not label it a source-code failure or assume billing/quota without account-side evidence. Do not spend more cycles on identical retries.
 - [ ] APK transfer remains unverified: Neon presign succeeds but this runtime's transfer path cannot retrieve the object. Existing APK is debug-only and must not be claimed delivered.
+
+
+## 23 December 2026 — UI workflow trigger correction and runner diagnosis
+
+- [x] Confirmed the Android UI acceptance workflow was configured to trigger on every push while its jobs only ran for `[gate3]` commits or manual dispatch. Ordinary commits therefore produced zero-job `startup_failure` runs while UI/design was deferred.
+- [x] Changed `.github/workflows/ui-acceptance.yml` to `workflow_dispatch` only. Added that workflow path to Main Validation's documentation/workflow-only ignore list so changing the deferred UI gate does not launch core CI.
+- [x] Verified the current workflow source contains only the manual trigger and Main Validation ignores the UI workflow path. Commits: `a1e73e63f7f29ca37dade1c1e4b1002e84074464`, `93c353d5711075cb009dc05a77cc84a1c0fe0f9f`.
+- [x] Reconfirmed the independent runner admission failure: minimal probe job `158162321594` on run `51206541860` requested `ubuntu-22.04`, but GitHub assigned `runner_id=0`, empty runner name and zero steps. This is before any workflow command and cannot be repaired by application or Gradle changes.
+- [ ] GitHub-hosted runner admission remains unresolved; account billing/policy cause is not visible to the available connection and must not be guessed. Do not repeat identical probes.
+- [ ] Current-source validation/APK handoff, live authenticated staging Owner→PDF→Recipient E2E, and production keeper/event/object review + sanitized rehearsal remain open as already recorded above. Production remains untouched; UI/design and AI remain OFF.
