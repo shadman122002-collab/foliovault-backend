@@ -58,7 +58,7 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://foliovault-staging-api.onrender.com\"")
+      buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://foliovault-staging-test-api.onrender.com\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
