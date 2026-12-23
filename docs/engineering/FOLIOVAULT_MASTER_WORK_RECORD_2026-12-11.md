@@ -6914,3 +6914,32 @@ Read-only Render log inspection for `foliovault-staging-api` returned no HTTP 5x
 - [x] Compared that APK source commit to backend staging deployment source `13dc7199494d18405ccf63d4e5128a77815bb7cf`: no Android app or Gradle files changed. Therefore Android source validation remains applicable to the current app source. This does not validate backend source changes introduced after `1e779aae`, nor does it prove the APK object bytes' checksum.
 - [ ] GitHub run artifacts for #799 have expired/not been listed; the APK object remains in private Neon storage at `builds/foliovault-debug-1e779aae.apk` (58,153,768 bytes). A presigned URL was generated but could not be downloaded or independently verified in this execution environment; do not claim file handoff yet.
 - Current PR head after record commits is `863a439d5c3d8e1d083b7bdeb81f8868fdf71425`; the three commits after source head `13dc719` change only these project records. PR #8 remains Open/Draft/Unmerged.
+
+
+## 23 December 2026 — current implementation and validation update
+
+### Repository and source identity
+
+- The active GitHub repository is now `shadman122002-collab/foliovault-backend`; earlier `shadman122009` ownership references below are historical and superseded. Branch: `work/folio-ui-source-completion-20261209`. PR #8 remains Open / Draft / Unmerged.
+- Source/test head currently under exact-head validation: `44b344fbabdb81b4b4bc07a809981698047fb2ea` (Main Validation #867, run `51327760564`).
+- The Ubuntu 24.04.5 runner-allocation probe #7 passed (`51295933100`), so the former runner-admission blocker is no longer current.
+
+### Fixes made
+
+- Added a fail-closed regression test for malformed S3 inventory responses in `backend/tests/test_storage_adapter.py`.
+- Fixed legacy-grant compensation's checkpoint-session routing in `backend/app/legacy_grant_copy.py`. The previous implementation selected `load_in_session` solely because the method existed, which was incorrect when the checkpoint store and lifecycle Session were bound to different databases. The new `shares_database()` check compares bind/database identity; in-session load/renew/save is used only for a shared database, otherwise the checkpoint store's own transactional methods are used. Added regression coverage for a shared Engine, a second Engine on the same SQLite file, and a different SQLite database.
+- Run #865 exposed two failing compensation tests on both SQLite and PostgreSQL. The subsequent exact-head Run #867 has PostgreSQL **590 passed**, 3 warnings, and a complete Alembic upgrade through `0025_legacy_lineage_schema_reconciliation`; SQLite backend tests and SQLite migration-chain steps also completed successfully. At record time, SQLite Docker smoke, Android lint/Robolectric/debug APK, and Android 16 process-death validation were still active. Terminal status is pending; do not call this workflow green yet.
+
+### Staging environment
+
+- Neon staging branch `br-quiet-wave-bdrn6bir` / database `foliovault` remains at `0025_legacy_lineage_schema_reconciliation`. Read-only row counts: 1 Owner credential; 0 documents, device bindings, chat conversations and renewal requests.
+- Primary Render staging API `srv-dc6h3ou1egvs73f4112g` is live on deploy `dep-dclo2b6q1p3s73br5c10`, source `13dc7199494d18405ccf63d4e5128a77815bb7cf`; latest deployment/health verification succeeded. The current exact source head still needs a staging redeploy after CI gates pass.
+- Secondary `foliovault-staging-test-api` has an older failed deployment caused by its effective database URL resolving to SQLite; the application intentionally requires durable PostgreSQL in staging/production. Its secret values were not read or modified. This is separate from the healthy primary staging service.
+- Authenticated Owner upload/preparation/Recipient activation/protected-page E2E remains unverified; no Owner credential reset or MFA bypass has been attempted.
+
+### APK and release status
+
+- Current workflow's APK path verifies the APK size, SHA-256, apksigner certificate metadata and expected package ID `com.aistudio.foliovault.x7m4k9`, then publishes to a private draft GitHub release. It uses an ephemeral CI debug signer and staging API, not the production release key.
+- No new exact-head APK has yet been verified/downloaded/h handed off; wait for Run #867 Android job and artifact verification. Do not hand out an older APK as current.
+
+- UI/design and AI PDF Assistant remain OFF. PR #8 is not merged. No production deployment, migration or data mutation occurred.
