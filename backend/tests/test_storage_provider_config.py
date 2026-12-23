@@ -230,8 +230,9 @@ def test_s3_write_and_delete_use_the_configured_private_bucket(monkeypatch, prov
     ],
     ids=["neon-http", "neon-embedded-credentials", "r2-http", "r2-embedded-credentials"],
 )
-def test_production_object_storage_requires_https_without_embedded_credentials(
-    monkeypatch, provider, endpoint_setting, endpoint
+@pytest.mark.parametrize("environment", ["staging", "production"])
+def test_hosted_object_storage_requires_https_without_embedded_credentials(
+    monkeypatch, provider, endpoint_setting, endpoint, environment
 ):
     calls = []
 
@@ -242,6 +243,23 @@ def test_production_object_storage_requires_https_without_embedded_credentials(
     monkeypatch.setattr("app.storage.boto3.client", forbidden_client)
 
     with pytest.raises(ValueError, match="must use HTTPS"):
-        provider(_settings(ENV="production", **{endpoint_setting: endpoint}))
+        provider(_settings(ENV=environment, **{endpoint_setting: endpoint}))
 
     assert calls == []
+
+
+@pytest.mark.parametrize("environment", ["development", "test"])
+def test_non_hosted_object_storage_endpoint_validation_remains_developer_friendly(
+    monkeypatch, provider, environment
+):
+    captured = {}
+
+    def fake_client(service_name, **kwargs):
+        captured["service_name"] = service_name
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr("app.storage.boto3.client", fake_client)
+    provider(_settings(ENV=environment))
+
+    assert captured["service_name"] == "s3"
