@@ -2,6 +2,11 @@ name: FolioVault private debug APK release
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - work/folio-ui-source-completion-20261209
+    paths:
+      - ".github/workflows/debug-apk-private-release.yml"
 
 permissions:
   contents: write
@@ -12,7 +17,7 @@ concurrency:
 
 jobs:
   build-and-publish-private-draft:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
