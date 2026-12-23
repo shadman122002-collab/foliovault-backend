@@ -2308,3 +2308,15 @@ The exact migrations `0016_schema_bridge` through `0020_android_key_attestation`
 - [x] Latest validated code run #51329688644 succeeded for source SHA `59ef077fb68a67135cdcbd3b4effc590f10575ea`; PR #8 head `f832e644b49e691383db7700134ed7dac764a1d9` differs from that validated SHA only by project-control documentation. Draft prerelease `foliovault-debug-candidate-59ef077fb68a` has APK, metadata, provenance and SHA256 assets.
 - [ ] Live authenticated Owner → upload → server processing → Recipient protected-page E2E remains unverified. Existing staging Owner credential is active and MFA-enabled; no password or MFA bypass/reset was performed.
 - Production service/database and `main` remain untouched. PR #8 remains Open/Draft/Unmerged. UI redesign and AI PDF Assistant remain OFF.
+
+
+## 23 December 2026 — current continuation (14:32 UTC)
+
+- [x] Confirmed PR #8 is Open / Draft / Unmerged; current head is `a65d8226d407ef80d00335a73dbb45d6f9567a5d`. Compared with validated code SHA `59ef077fb68a67135cdcbd3b4effc590f10575ea`: the 9-commit difference changes only the three project-control record files; no application/backend source changed.
+- [x] Reconfirmed Main Validation run #868 (`51329688644`) SUCCESS on `59ef077fb68a67135cdcbd3b4effc590f10575ea`: PostgreSQL, SQLite, Docker image smoke, Android lint/unit/Robolectric/compileDebugAndroidTestKotlin/assembleDebug all passed; Android 16 security-only process-death test passed. Note: the separate full Android 16 instrumented test job in the Android lane was skipped; do not describe that as a full instrumentation-suite pass.
+- [x] Verified the isolated Neon test project `soft-smoke-51340521` has a ready PostgreSQL 18 default branch `br-floral-credit-boswe8ao`, empty `foliovault` database, enabled object storage, and private `uploads` bucket. It is isolated from primary staging and production.
+- [x] Triggered primary staging deployment of current PR head `a65d8226d407ef80d00335a73dbb45d6f9567a5d`: Render deploy `dep-dcltmkjtqb8s73erh9tg`, status `build_in_progress` at record time. This is staging only; production service/database and `main` untouched.
+- [ ] Await Render deploy completion and verify startup, migration revision, and health endpoint.
+- [ ] Secondary Render test service still needs isolated Neon `DATABASE_URL` and matching private storage credentials. The Render environment-variable write is blocked when secret values are passed through the platform safety layer; no values changed. Do not expose privileged DB/storage secrets or reuse primary credentials.
+- [ ] Authenticated Owner → PDF upload → server-side processing → Recipient activation → protected-page retrieval remains unverified. Existing Owner session expired; no MFA bypass/reset.
+- [ ] Do not deliver the existing debug APK candidate until staging deployment and the live Owner→Recipient E2E gate are passed. PR stays Open/Draft/Unmerged; UI redesign and AI PDF Assistant remain OFF.
