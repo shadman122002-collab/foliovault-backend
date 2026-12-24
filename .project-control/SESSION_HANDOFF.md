@@ -2775,3 +2775,15 @@ Remaining gates: (1) confirm primary staging deploy and migration/health; (2) re
 - User scope: fix remaining core problems, excluding PDF Reader/free-energy UI work. Messenger functions are reported working; do not add Messenger features or classify them as broken without new evidence. Keep UI redesign and AI deferred.
 - Live gates remain: normal isolated Owner MFA enrollment/session, authenticated storage PUT/GET/DELETE round-trip, live Owner PDF upload → server preparation → Recipient activation → protected-page retrieval, production 0005 mapping/rehearsal, owner-controlled application identity/release signer, physical TEE/StrongBox, and independent security assessment. Do not bypass MFA or expose secrets.
 - No staging deployment, storage write/delete, production mutation/deployment, PR merge or `main` change has been performed. Obtain explicit approval before staging deployment or live object-storage operations; production remains untouched.
+
+
+## Staging deployment checkpoint — 24 December 2026
+
+- DEC-015 staging execution authority was applied to the existing `FolioVault Staging` Render Blueprint only. No production resource was included in the plan.
+- Blueprint branch is now `work/folio-ui-source-completion-20261209`; exact deployed source commit is `3ba327e9b8762bcfdf5b52d33e53238f28a0e8ab`.
+- Render services `foliovault-staging-api` (`srv-dc6h3ou1egvs73f4112g`) and `foliovault-staging-test-api` (`srv-dc6h42p7lnhs73f56ajg`) both completed deployment with status `live`. Both builds succeeded. Auto-deploy remains off.
+- Primary staging API emitted health-check HTTP 200 and auth challenge/token HTTP 200 during startup. No app error-level logs were found for either service in the deployment window. A chat request returned HTTP 409; this is not treated as an E2E pass or a newly reported Messenger defect.
+- Both known Neon staging database branches inspected report Alembic version `0026_owner_upload_idempotency`. The isolated test project is `soft-smoke-51340521`, branch `br-bitter-feather-bo8newz1` (`foliovault-e2e-clean`), with private `uploads` bucket. Its database contains one OwnerCredential and no documents/grants. Render environment key names exist, but secret values are not exposed; the exact Render-to-Neon DATABASE_URL and S3 credential binding is not proven.
+- A presigned isolated-bucket PUT URL was issued, but the execution container could not resolve the Neon storage hostname (DNS failure). No object upload/read/delete round-trip was completed. No object was created by this attempt.
+- **Acceptance remains OPEN:** verify the test service's exact isolated DB/storage binding; complete an authenticated storage write/read/delete through the app's S3 adapter; complete Owner MFA/session; then Owner PDF upload → server preparation → Recipient activation → protected-page retrieval. Do not mark live storage or Owner→Recipient E2E complete from deployment health alone.
+- No `main` merge, production deployment, production migration, production environment change, or production storage operation occurred.
