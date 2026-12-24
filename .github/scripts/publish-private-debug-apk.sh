@@ -7,7 +7,7 @@ set -euo pipefail
 
 APK="app/build/outputs/apk/debug/app-debug.apk"
 BUILD_TOOLS="$ANDROID_HOME/build-tools/37.0.0"
-DEBUG_SERVER_URL="https://foliovault-staging-test-api.onrender.com"
+DEBUG_SERVER_URL="https://foliovault-staging-api.onrender.com"
 # Keep published provenance aligned with the Debug BuildConfig target.
 grep -Fq "$DEBUG_SERVER_URL" app/build.gradle.kts || {
   echo "Debug server URL in app/build.gradle.kts does not match APK provenance." >&2
