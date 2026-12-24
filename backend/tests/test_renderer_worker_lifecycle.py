@@ -273,3 +273,43 @@ def test_pdf_render_slot_waits_for_document_queue_window(monkeypatch):
         assert semaphore.locked() is False
 
     asyncio.run(scenario())
+
+
+def test_pdf_render_slot_heartbeats_while_waiting(monkeypatch):
+    async def scenario():
+        semaphore = asyncio.Semaphore(1)
+        await semaphore.acquire()
+        captured_timeouts = []
+        heartbeat_count = 0
+        original_wait_for = asyncio.wait_for
+
+        async def first_wait_times_out(awaitable, timeout):
+            captured_timeouts.append(timeout)
+            if len(captured_timeouts) == 1:
+                awaitable.close()
+                raise asyncio.TimeoutError
+            return await original_wait_for(awaitable, timeout)
+
+        async def heartbeat():
+            nonlocal heartbeat_count
+            heartbeat_count += 1
+            semaphore.release()
+            return True
+
+        monkeypatch.setattr(renderer, "_get_semaphore", lambda _limit: semaphore)
+        monkeypatch.setattr(renderer.asyncio, "wait_for", first_wait_times_out)
+        settings = SimpleNamespace(
+            RENDER_MAX_CONCURRENCY=1,
+            RENDER_TIMEOUT_SECONDS=5,
+            MAX_PDF_PAGES=100,
+        )
+
+        reserved = await renderer.acquire_pdf_render_slot(settings, heartbeat=heartbeat)
+        assert reserved is semaphore
+        assert captured_timeouts == [30.0, 30.0]
+        assert heartbeat_count == 1
+        assert semaphore.locked() is True
+        reserved.release()
+        assert semaphore.locked() is False
+
+    asyncio.run(scenario())
