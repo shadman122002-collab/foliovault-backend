@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
@@ -884,6 +885,36 @@ def test_token_expiry_requires_owner_approval_then_allows_renewal_and_notificati
             assert preparation.prepared_pages == 1
             assert len(prepared_pages) == 1
             assert prepared_pages[0].blob_key.endswith(".png.enc")
+
+        # A retry after every page is already persisted must not decrypt or re-render the source PDF.
+        from app import preparation as preparation_module
+
+        with SessionLocal() as db:
+            preparation = db.scalar(
+                select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
+            )
+            assert preparation is not None
+            preparation.status = "pending"
+            preparation.worker_token = None
+            db.commit()
+
+        async def unexpected_render_slot(_settings):
+            raise AssertionError("complete prepared page sets must not start another PDF renderer")
+
+        monkeypatch.setattr(
+            preparation_module,
+            "acquire_pdf_render_slot",
+            unexpected_render_slot,
+        )
+        asyncio.run(preparation_module.prepare_document_pages(device_id, doc_id))
+
+        with SessionLocal() as db:
+            preparation = db.scalar(
+                select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
+            )
+            assert preparation is not None
+            assert preparation.status == "ready"
+            assert preparation.prepared_pages == 1
 
         settings = get_settings()
         expired_token, _ = issue_access_token(
