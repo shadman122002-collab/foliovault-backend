@@ -1528,7 +1528,7 @@ async def upload_document(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={"code": "INVALID_PDF", "message": "Uploaded file is not a valid PDF document."},
             )
-    
+
         normalized_recipient_label = recipient_label.strip()
         if not normalized_recipient_label:
             raise HTTPException(
@@ -1553,7 +1553,7 @@ async def upload_document(
                 if existing_upload.upload_request_fingerprint != request_fingerprint:
                     _raise_owner_upload_key_conflict()
                 return _owner_document_upload_response(existing_upload)
-    
+
         page_count = await inspect_pdf_page_count(raw_bytes, settings)
         folder = None
         if folder_id:
@@ -1577,7 +1577,7 @@ async def upload_document(
                         "message": "All PDFs in a folder must belong to the same Recipient. Choose a folder for this Recipient or create a new folder.",
                     },
                 )
-    
+
         document_id = str(uuid.uuid4())
         blob_key = f"documents/{document_id}.enc"
         envelope = encrypt_pdf_envelope(raw_bytes, settings.master_key_bytes, document_id)
