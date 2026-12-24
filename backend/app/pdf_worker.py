@@ -8,8 +8,8 @@ from __future__ import annotations
 from io import BytesIO
 import json
 import math
-import sys
 import struct
+import sys
 
 try:
     import resource
@@ -123,7 +123,6 @@ def _read_exactly(stream, size: int) -> bytes:
 
 
 def _render_page_png(pdf, page_number: int, header: dict, page_count: int) -> bytes:
-    from PIL import Image
     dpi = min(int(header.get("dpi", 150)), 200)
     max_dim = int(header.get("max_dim", 3508))
     page = pdf[page_number - 1]
