@@ -1511,75 +1511,78 @@ async def upload_document(
                 detail={"code": "INVALID_IDEMPOTENCY_KEY", "message": "Idempotency-Key must be a UUID."},
             ) from exc
 
-    raw_bytes = await file.read(settings.MAX_PDF_UPLOAD_BYTES + 1)
-    if len(raw_bytes) == 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "EMPTY_FILE", "message": "Uploaded file is empty."},
-        )
-    if len(raw_bytes) > settings.MAX_PDF_UPLOAD_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail={"code": "FILE_TOO_LARGE", "message": "PDF exceeds the maximum allowed upload size."},
-        )
-    if not raw_bytes.startswith(b"%PDF-"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "INVALID_PDF", "message": "Uploaded file is not a valid PDF document."},
-        )
-
-    normalized_recipient_label = recipient_label.strip()
-    if not normalized_recipient_label:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={"code": "INVALID_RECIPIENT_LABEL", "message": "Recipient name cannot be blank."},
-        )
-    normalized_title = title.strip()
-    normalized_owner_note = owner_note.strip()
-    request_fingerprint = None
-    if canonical_upload_request_key is not None:
-        request_fingerprint = _owner_upload_request_fingerprint(
-            raw_bytes,
-            title=normalized_title,
-            recipient_label=normalized_recipient_label,
-            owner_note=normalized_owner_note,
-            folder_id=folder_id,
-        )
-        existing_upload = db.scalar(
-            select(Document).where(Document.upload_request_key == canonical_upload_request_key)
-        )
-        if existing_upload is not None:
-            if existing_upload.upload_request_fingerprint != request_fingerprint:
-                _raise_owner_upload_key_conflict()
-            return _owner_document_upload_response(existing_upload)
-
-    page_count = await inspect_pdf_page_count(raw_bytes, settings)
-    folder = None
-    if folder_id:
-        # Serialize every write into this folder on its row before inspecting
-        # current members. This closes the concurrent-upload/move race.
-        folder = db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
-        if folder is None:
+    raw_bytes = bytearray(await file.read(settings.MAX_PDF_UPLOAD_BYTES + 1))
+    try:
+        if len(raw_bytes) == 0:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail={"code": "FOLDER_NOT_FOUND", "message": "The selected folder no longer exists."},
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"code": "EMPTY_FILE", "message": "Uploaded file is empty."},
             )
-        folder_documents = db.scalars(
-            select(Document).where(Document.folder_id == folder_id).order_by(Document.id).with_for_update()
-        ).all()
-        recipient_key = normalized_recipient_label.casefold()
-        if any(document.recipient_label.strip().casefold() != recipient_key for document in folder_documents):
+        if len(raw_bytes) > settings.MAX_PDF_UPLOAD_BYTES:
             raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail={
-                    "code": "FOLDER_RECIPIENT_MISMATCH",
-                    "message": "All PDFs in a folder must belong to the same Recipient. Choose a folder for this Recipient or create a new folder.",
-                },
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail={"code": "FILE_TOO_LARGE", "message": "PDF exceeds the maximum allowed upload size."},
             )
-
-    document_id = str(uuid.uuid4())
-    blob_key = f"documents/{document_id}.enc"
-    envelope = encrypt_pdf_envelope(raw_bytes, settings.master_key_bytes, document_id)
+        if not raw_bytes.startswith(b"%PDF-"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"code": "INVALID_PDF", "message": "Uploaded file is not a valid PDF document."},
+            )
+    
+        normalized_recipient_label = recipient_label.strip()
+        if not normalized_recipient_label:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail={"code": "INVALID_RECIPIENT_LABEL", "message": "Recipient name cannot be blank."},
+            )
+        normalized_title = title.strip()
+        normalized_owner_note = owner_note.strip()
+        request_fingerprint = None
+        if canonical_upload_request_key is not None:
+            request_fingerprint = _owner_upload_request_fingerprint(
+                raw_bytes,
+                title=normalized_title,
+                recipient_label=normalized_recipient_label,
+                owner_note=normalized_owner_note,
+                folder_id=folder_id,
+            )
+            existing_upload = db.scalar(
+                select(Document).where(Document.upload_request_key == canonical_upload_request_key)
+            )
+            if existing_upload is not None:
+                if existing_upload.upload_request_fingerprint != request_fingerprint:
+                    _raise_owner_upload_key_conflict()
+                return _owner_document_upload_response(existing_upload)
+    
+        page_count = await inspect_pdf_page_count(raw_bytes, settings)
+        folder = None
+        if folder_id:
+            # Serialize every write into this folder on its row before inspecting
+            # current members. This closes the concurrent-upload/move race.
+            folder = db.scalar(select(Folder).where(Folder.id == folder_id).with_for_update())
+            if folder is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail={"code": "FOLDER_NOT_FOUND", "message": "The selected folder no longer exists."},
+                )
+            folder_documents = db.scalars(
+                select(Document).where(Document.folder_id == folder_id).order_by(Document.id).with_for_update()
+            ).all()
+            recipient_key = normalized_recipient_label.casefold()
+            if any(document.recipient_label.strip().casefold() != recipient_key for document in folder_documents):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={
+                        "code": "FOLDER_RECIPIENT_MISMATCH",
+                        "message": "All PDFs in a folder must belong to the same Recipient. Choose a folder for this Recipient or create a new folder.",
+                    },
+                )
+    
+        document_id = str(uuid.uuid4())
+        blob_key = f"documents/{document_id}.enc"
+        envelope = encrypt_pdf_envelope(raw_bytes, settings.master_key_bytes, document_id)
+    finally:
+        wipe_bytearray(raw_bytes)
 
     try:
         blob_store = get_blob_store(settings)
