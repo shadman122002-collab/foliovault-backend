@@ -20,6 +20,22 @@ def _get_semaphore(limit: int) -> asyncio.Semaphore:
         _WORKER_SEMAPHORES[limit] = sem
     return sem
 
+async def acquire_pdf_render_slot(settings: Settings) -> asyncio.Semaphore:
+    """Reserve the single bounded render slot before loading plaintext PDF bytes."""
+    semaphore = _get_semaphore(max(1, settings.RENDER_MAX_CONCURRENCY))
+    queue_timeout = max(
+        5.0,
+        float(settings.RENDER_TIMEOUT_SECONDS * settings.MAX_PDF_PAGES + 5),
+    )
+    try:
+        await asyncio.wait_for(semaphore.acquire(), timeout=queue_timeout)
+    except asyncio.TimeoutError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "RENDER_BUSY", "message": "Document renderer queue is full. Please retry shortly."},
+        ) from exc
+    return semaphore
+
 
 def _sanitized_worker_env() -> dict[str, str]:
     env = {
@@ -235,22 +251,19 @@ async def start_pdf_render_session(
     recipient_label: str,
     activation_ref: str,
     settings: Settings,
+    semaphore: asyncio.Semaphore | None = None,
 ) -> PdfRenderSession:
     """Start one isolated worker and stream the source PDF to it exactly once."""
     if len(pdf_bytes) > settings.MAX_PDF_UPLOAD_BYTES:
+        if semaphore is not None:
+            semaphore.release()
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             detail={"code": "FILE_TOO_LARGE", "message": "PDF exceeds the maximum allowed upload size."},
         )
 
-    semaphore = _get_semaphore(max(1, settings.RENDER_MAX_CONCURRENCY))
-    try:
-        await asyncio.wait_for(semaphore.acquire(), timeout=5.0)
-    except asyncio.TimeoutError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={"code": "RENDER_BUSY", "message": "Document renderer is busy. Please retry shortly."},
-        ) from exc
+    if semaphore is None:
+        semaphore = await acquire_pdf_render_slot(settings)
 
     proc = None
     try:
