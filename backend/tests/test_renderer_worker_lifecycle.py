@@ -238,3 +238,38 @@ def test_pdf_render_session_reuses_one_worker_for_multiple_pages(monkeypatch):
         assert semaphore.locked() is False
 
     asyncio.run(scenario())
+
+
+def test_pdf_render_slot_waits_for_document_queue_window(monkeypatch):
+    async def scenario():
+        semaphore = asyncio.Semaphore(1)
+        await semaphore.acquire()
+        captured = {}
+        original_wait_for = asyncio.wait_for
+
+        async def recording_wait_for(awaitable, timeout):
+            captured["timeout"] = timeout
+            return await original_wait_for(awaitable, timeout)
+
+        async def release_current_document_slot():
+            await asyncio.sleep(0.01)
+            semaphore.release()
+
+        monkeypatch.setattr(renderer, "_get_semaphore", lambda _limit: semaphore)
+        monkeypatch.setattr(renderer.asyncio, "wait_for", recording_wait_for)
+        settings = SimpleNamespace(
+            RENDER_MAX_CONCURRENCY=1,
+            RENDER_TIMEOUT_SECONDS=5,
+            MAX_PDF_PAGES=100,
+        )
+        release_task = asyncio.create_task(release_current_document_slot())
+        reserved = await renderer.acquire_pdf_render_slot(settings)
+        await release_task
+
+        assert reserved is semaphore
+        assert captured["timeout"] == 505.0
+        assert semaphore.locked() is True
+        reserved.release()
+        assert semaphore.locked() is False
+
+    asyncio.run(scenario())
