@@ -162,7 +162,7 @@ def _run_batch(header: dict, pdf_bytes: bytes) -> int:
     import pypdfium2 as pdfium
 
     if not pdf_bytes or not pdf_bytes.startswith(b"%PDF-"):
-        sys.stderr.write("Invalid PDF payload.\\n")
+        sys.stderr.write("Invalid PDF payload.\n")
         return 3
 
     max_pages = int(header.get("max_pages", 100))
@@ -170,23 +170,23 @@ def _run_batch(header: dict, pdf_bytes: bytes) -> int:
     try:
         page_count = len(pdf)
         if page_count < 1:
-            sys.stderr.write("PDF contains zero pages.\\n")
+            sys.stderr.write("PDF contains zero pages.\n")
             return 4
         if page_count > max_pages:
-            sys.stderr.write(f"PDF exceeds maximum page limit ({max_pages}).\\n")
+            sys.stderr.write(f"PDF exceeds maximum page limit ({max_pages}).\n")
             return 5
 
         while True:
             command_line = sys.stdin.buffer.readline()
             if not command_line:
-                sys.stderr.write("PDF render session ended without a finish command.\\n")
+                sys.stderr.write("PDF render session ended without a finish command.\n")
                 return 2
             command = json.loads(command_line.decode("utf-8"))
             if command.get("action") == "finish":
                 return 0
             page_number = int(command.get("page_number", 0))
             if page_number < 1 or page_number > page_count:
-                sys.stderr.write("Page number out of range.\\n")
+                sys.stderr.write("Page number out of range.\n")
                 return 6
 
             png_bytes = _render_page_png(pdf, page_number, header, page_count)
@@ -211,19 +211,19 @@ def _run() -> int:
 
     max_pdf_bytes = int(header.get("max_pdf_bytes", 20_971_520))
     if max_pdf_bytes <= 0:
-        sys.stderr.write("Invalid PDF byte limit.\\n")
+        sys.stderr.write("Invalid PDF byte limit.\n")
         return 2
     if header.get("action") == "render_batch":
         pdf_size = int(header.get("pdf_size", 0))
         if pdf_size <= 0 or pdf_size > max_pdf_bytes:
-            sys.stderr.write("Invalid PDF batch payload length.\\n")
+            sys.stderr.write("Invalid PDF batch payload length.\n")
             return 8
         pdf_bytes = _read_exactly(sys.stdin.buffer, pdf_size)
         return _run_batch(header, pdf_bytes)
 
     pdf_bytes = sys.stdin.buffer.read(max_pdf_bytes + 1)
     if len(pdf_bytes) > max_pdf_bytes:
-        sys.stderr.write("PDF exceeds maximum upload size.\\n")
+        sys.stderr.write("PDF exceeds maximum upload size.\n")
         return 8
     if not pdf_bytes or not pdf_bytes.startswith(b"%PDF-"):
         sys.stderr.write("Invalid PDF payload.\n")
