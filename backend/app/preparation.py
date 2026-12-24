@@ -212,6 +212,8 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
         ]
 
         if missing_page_numbers:
+            # End the read transaction before heartbeat writes from the queue callback.
+            db.commit()
             # Queue before loading/decrypting the source PDF. Waiting jobs therefore
             # do not retain plaintext PDF buffers while another document is rendering.
             async def heartbeat_preparation_lease() -> bool:
