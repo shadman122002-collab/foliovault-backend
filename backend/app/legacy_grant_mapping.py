@@ -20,6 +20,10 @@ from app.crypto import EncryptedEnvelope, decrypt_pdf_envelope, encrypt_pdf_enve
 class LegacyGrantMappingError(ValueError):
     """Raised when legacy identities cannot be mapped without guessing."""
 
+# These are Owner/document-scope audit snapshots, not Recipient access events.
+# Keep them in history without assigning them to an arbitrary grant.
+_DOCUMENT_SCOPE_EVENT_TYPES = frozenset({"document_deleted", "document_disabled"})
+
 
 @dataclass(frozen=True)
 class GrantDocumentAllocation:
@@ -740,6 +744,15 @@ def build_legacy_grant_mapping_plan(
             # to the live Document/DeviceBinding. Once its source Document has
             # been deleted, preserve the snapshot without trying to resolve a
             # stale device ID into a current recipient grant.
+            access_event_targets[event_id] = None
+            continue
+        if device_id is None and event.get("event_type") in _DOCUMENT_SCOPE_EVENT_TYPES:
+            if explicit_event_grant is not None:
+                raise LegacyGrantMappingError(
+                    "A document-scope access event cannot be attributed to a recipient grant."
+                )
+            # Owner actions describe the document itself. A copied legacy
+            # recipient_label does not make the event recipient-specific.
             access_event_targets[event_id] = None
             continue
         if device_id is not None:
