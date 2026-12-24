@@ -9,7 +9,7 @@ from app.config import get_settings
 from app.crypto import decrypt_pdf_envelope, encrypt_prepared_page_png
 from app.database import SessionLocal
 from app.models import DeviceBinding, Document, DocumentPreparation, PreparedPage, PreparedPageCleanup, VaultNotification
-from app.renderer import render_watermarked_page_png
+from app.renderer import start_pdf_render_session
 from app.storage import get_blob_store
 from app.source_blob_cleanup import (
     StorageQuotaExceeded,
@@ -132,6 +132,7 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
     db = SessionLocal()
     plaintext_pdf: bytearray | None = None
     worker_token: str | None = None
+    pdf_render_session = None
     storage_write_attempted = False
     try:
         device = db.get(DeviceBinding, device_id)
@@ -208,6 +209,13 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             )
         )
 
+        pdf_render_session = await start_pdf_render_session(
+            pdf_bytes=plaintext_pdf,
+            recipient_label=document.recipient_label,
+            activation_ref=device.activation_ref,
+            settings=settings,
+        )
+
         for page_number in range(1, document.page_count + 1):
             db.expire_all()
             device = db.get(DeviceBinding, device_id)
@@ -236,13 +244,7 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             if existing is not None:
                 continue
 
-            png_buffer = await render_watermarked_page_png(
-                pdf_bytes=plaintext_pdf,
-                page_number=page_number,
-                recipient_label=document.recipient_label,
-                activation_ref=device.activation_ref,
-                settings=settings,
-            )
+            png_buffer = await pdf_render_session.render_page(page_number)
             blob_key = (
                 f"prepared-pages/{document_id}/{device_id}/"
                 f"{page_number}.{worker_token}.png.enc"
@@ -470,6 +472,12 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             job.updated_at = datetime.now(timezone.utc)
             db.commit()
     finally:
+        if pdf_render_session is not None:
+            try:
+                await pdf_render_session.close()
+            except Exception:
+                # Worker cleanup must not prevent plaintext and DB cleanup.
+                pass
         if plaintext_pdf is not None:
             plaintext_pdf[:] = b"\x00" * len(plaintext_pdf)
         db.close()
