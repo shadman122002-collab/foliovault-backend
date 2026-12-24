@@ -195,23 +195,40 @@ class PdfRenderSession:
             if self._proc.returncode is None:
                 if self._proc.stdin is not None:
                     try:
-                        self._proc.stdin.write(b'{"action":"finish"}\n')
+                        self._proc.stdin.write(b'{"action":"finish"}\\n')
                         await self._proc.stdin.drain()
                         self._proc.stdin.close()
-                    except (BrokenPipeError, ConnectionResetError, RuntimeError):
+                    except (BrokenPipeError, ConnectionResetError, OSError, RuntimeError):
                         pass
+                wait_task = asyncio.create_task(self._proc.wait())
                 try:
                     await asyncio.wait_for(
-                        self._proc.wait(),
+                        asyncio.shield(wait_task),
                         timeout=self._timeout_seconds,
                     )
-                except (asyncio.TimeoutError, Exception):
+                except asyncio.TimeoutError:
                     if self._proc.returncode is None:
                         try:
                             self._proc.kill()
                         except ProcessLookupError:
                             pass
-                    await asyncio.shield(self._proc.wait())
+                    await asyncio.shield(wait_task)
+                except asyncio.CancelledError:
+                    if self._proc.returncode is None:
+                        try:
+                            self._proc.kill()
+                        except ProcessLookupError:
+                            pass
+                    await asyncio.shield(wait_task)
+                    raise
+        except asyncio.CancelledError:
+            if self._proc.returncode is None:
+                try:
+                    self._proc.kill()
+                except ProcessLookupError:
+                    pass
+            await asyncio.shield(self._proc.wait())
+            raise
         finally:
             self._semaphore.release()
 
