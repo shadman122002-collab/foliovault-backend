@@ -35,8 +35,24 @@ from app.crypto import (  # noqa: E402
     issue_access_token,
     hash_session_token,
     verify_owner_secret,
+    wipe_bytearray,
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
+
+
+def test_wipe_bytearray_overwrites_sensitive_bytes_without_resizing():
+    payload = bytearray(b"private-pdf-content")
+    original_length = len(payload)
+
+    wipe_bytearray(payload)
+
+    assert len(payload) == original_length
+    assert payload == bytes(original_length)
+
+
+def test_wipe_bytearray_rejects_immutable_input():
+    with pytest.raises(TypeError, match="must be a bytearray"):
+        wipe_bytearray(b"immutable")
 from app import mfa as mfa_module  # noqa: E402
 from app.chat_models import ChatConversation, ChatMessageRequest  # noqa: E402
 from app import main as main_module  # noqa: E402
