@@ -1,3 +1,16 @@
+# Current authoritative recovery checkpoint — 24 December 2026
+
+This checkpoint supersedes historical repository identity and branch references below; historical evidence remains preserved.
+
+- **Canonical repository/account:** `shadman122002-collab/foliovault-backend`.
+- **Restoration branch:** `restore/legacy-core-20261224`; current source branch for review is this branch.
+- **Restoration PR:** #10, Open / Draft / Unmerged, targeting `main`. It restores the previous Android app + Python/FastAPI backend tree and removes the newer Vite/demo frontend and root Express server from the proposed tree. PR #8 and `recovery/foliovault-core-20261224` remain preserved.
+- **Main branch:** unchanged. Do not merge PR #10 or deploy until the restoration diff and validation evidence are reviewed.
+- **CI correction:** `.github/workflows/main-validation.yml` now runs backend, Android unit/Robolectric and security process-death validation on pushes to the restoration branch and pull requests targeting `main`. A run result has not yet been observed; do not claim this change passed.
+- **Owner login:** the previous FastAPI Owner login endpoint and its security code are present again in the restoration tree. The existing Owner passphrase is not recoverable from its Argon2 hash. `OWNER_BOOTSTRAP_SECRET` does not replace an existing credential. Do not reset the Owner row, bypass MFA, or expose secrets; a controlled credential-recovery procedure remains open.
+- **Server/Render:** no Render service, environment variable, Neon database, migration, object-storage item, or deployment has been changed in this restoration. Render workspace/service read-only inspection remains pending workspace confirmation. The existing DEC-014 approval boundary for staging deployment/environment mutation remains in force.
+- **Execution priority:** core W1–W9 and server reliability first. UI redesign and AI runtime remain deferred.
+
 # FolioVault — Master Work Record and Cross-Chat Resume Handoff
 
 **Record date:** 11 December 2026 (Asia/Dhaka)  
