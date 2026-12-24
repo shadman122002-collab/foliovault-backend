@@ -214,7 +214,55 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
         if missing_page_numbers:
             # Queue before loading/decrypting the source PDF. Waiting jobs therefore
             # do not retain plaintext PDF buffers while another document is rendering.
-            pdf_render_slot = await acquire_pdf_render_slot(settings)
+            async def heartbeat_preparation_lease() -> bool:
+                with SessionLocal() as heartbeat_db:
+                    touched = heartbeat_db.execute(
+                        update(DocumentPreparation)
+                        .where(
+                            DocumentPreparation.device_id == device_id,
+                            DocumentPreparation.status == "processing",
+                            DocumentPreparation.worker_token == worker_token,
+                        )
+                        .values(updated_at=datetime.now(timezone.utc))
+                    )
+                    heartbeat_db.commit()
+                    return touched.rowcount == 1
+
+            pdf_render_slot = await acquire_pdf_render_slot(
+                settings,
+                heartbeat=heartbeat_preparation_lease,
+            )
+            db.expire_all()
+            device = db.get(DeviceBinding, device_id)
+            document = db.get(Document, document_id)
+            job = db.scalar(
+                select(DocumentPreparation).where(DocumentPreparation.device_id == device_id)
+            )
+            if (
+                device is None
+                or document is None
+                or job is None
+                or device.is_revoked
+                or device.is_document_banned
+                or document.is_recipient_banned
+                or not document.is_enabled
+                or job.status != "processing"
+                or job.worker_token != worker_token
+            ):
+                if (
+                    job is not None
+                    and job.status == "processing"
+                    and job.worker_token == worker_token
+                ):
+                    job.status = "cancelled"
+                    job.worker_token = None
+                    job.last_error = "The document grant is no longer active."
+                    job.updated_at = datetime.now(timezone.utc)
+                    db.commit()
+                else:
+                    db.rollback()
+                return
+
             ciphertext = store.get_encrypted_blob(document.blob_key)
             plaintext_pdf = bytearray(
                 decrypt_pdf_envelope(
