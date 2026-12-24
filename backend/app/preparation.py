@@ -9,7 +9,7 @@ from app.config import get_settings
 from app.crypto import decrypt_pdf_envelope, encrypt_prepared_page_png
 from app.database import SessionLocal
 from app.models import DeviceBinding, Document, DocumentPreparation, PreparedPage, PreparedPageCleanup, VaultNotification
-from app.renderer import start_pdf_render_session
+from app.renderer import acquire_pdf_render_slot, start_pdf_render_session
 from app.storage import get_blob_store
 from app.source_blob_cleanup import (
     StorageQuotaExceeded,
@@ -133,6 +133,7 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
     plaintext_pdf: bytearray | None = None
     worker_token: str | None = None
     pdf_render_session = None
+    pdf_render_slot = None
     storage_write_attempted = False
     try:
         device = db.get(DeviceBinding, device_id)
@@ -197,26 +198,45 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             or job.worker_token != worker_token
         ):
             return
-        ciphertext = store.get_encrypted_blob(document.blob_key)
-        plaintext_pdf = bytearray(
-            decrypt_pdf_envelope(
-                ciphertext=ciphertext,
-                wrapped_dek_b64=document.wrapped_dek_b64,
-                dek_nonce_b64=document.dek_nonce_b64,
-                pdf_nonce_b64=document.pdf_nonce_b64,
-                master_key=settings.master_key_bytes,
-                document_id=document.id,
+        existing_page_numbers = set(
+            db.scalars(
+                select(PreparedPage.page_number).where(
+                    PreparedPage.device_id == device_id,
+                )
+            ).all()
+        )
+        missing_page_numbers = [
+            page_number
+            for page_number in range(1, document.page_count + 1)
+            if page_number not in existing_page_numbers
+        ]
+
+        if missing_page_numbers:
+            # Queue before loading/decrypting the source PDF. Waiting jobs therefore
+            # do not retain plaintext PDF buffers while another document is rendering.
+            pdf_render_slot = await acquire_pdf_render_slot(settings)
+            ciphertext = store.get_encrypted_blob(document.blob_key)
+            plaintext_pdf = bytearray(
+                decrypt_pdf_envelope(
+                    ciphertext=ciphertext,
+                    wrapped_dek_b64=document.wrapped_dek_b64,
+                    dek_nonce_b64=document.dek_nonce_b64,
+                    pdf_nonce_b64=document.pdf_nonce_b64,
+                    master_key=settings.master_key_bytes,
+                    document_id=document.id,
+                )
             )
-        )
+            reserved_slot = pdf_render_slot
+            pdf_render_slot = None
+            pdf_render_session = await start_pdf_render_session(
+                pdf_bytes=plaintext_pdf,
+                recipient_label=document.recipient_label,
+                activation_ref=device.activation_ref,
+                settings=settings,
+                semaphore=reserved_slot,
+            )
 
-        pdf_render_session = await start_pdf_render_session(
-            pdf_bytes=plaintext_pdf,
-            recipient_label=document.recipient_label,
-            activation_ref=device.activation_ref,
-            settings=settings,
-        )
-
-        for page_number in range(1, document.page_count + 1):
+        for page_number in missing_page_numbers:
             db.expire_all()
             device = db.get(DeviceBinding, device_id)
             document = db.get(Document, document_id)
@@ -472,6 +492,8 @@ async def prepare_document_pages(device_id: str, document_id: str) -> None:
             job.updated_at = datetime.now(timezone.utc)
             db.commit()
     finally:
+        if pdf_render_slot is not None:
+            pdf_render_slot.release()
         if pdf_render_session is not None:
             try:
                 await pdf_render_session.close()
