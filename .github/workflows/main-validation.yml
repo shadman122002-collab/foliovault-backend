@@ -75,7 +75,7 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.run_android_unit_tests == true || inputs.run_android_instrumented_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true
     uses: ./.github/workflows/android-validation.yml
     with:
-      run_unit_tests: ${{ github.event_name == 'push' || inputs.run_android_unit_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true }}
+      run_unit_tests: ${{ github.event_name == 'push' || github.event_name == 'pull_request' || inputs.run_android_unit_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true }}
       run_instrumented_tests: ${{ github.event_name == 'workflow_dispatch' && (inputs.run_android_instrumented_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true) }}
       publish_debug_apk: ${{ github.event_name == 'push' || inputs.publish_debug_apk == true }}
 
