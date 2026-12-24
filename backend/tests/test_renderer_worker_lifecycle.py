@@ -136,3 +136,104 @@ def test_successful_render_wipes_parent_plaintext_payload(monkeypatch):
         assert semaphore.locked() is False
 
     asyncio.run(scenario())
+
+
+def test_pdf_render_session_reuses_one_worker_for_multiple_pages(monkeypatch):
+    class FakeWriter:
+        def __init__(self):
+            self.writes = []
+            self.closed = False
+
+        def write(self, value):
+            self.writes.append(bytes(value))
+
+        async def drain(self):
+            return None
+
+        def close(self):
+            self.closed = True
+
+    class FakeReader:
+        def __init__(self, values):
+            self.buffer = bytearray(b"".join(values))
+
+        async def readexactly(self, size):
+            if len(self.buffer) < size:
+                raise asyncio.IncompleteReadError(bytes(self.buffer), size)
+            value = bytes(self.buffer[:size])
+            del self.buffer[:size]
+            return value
+
+    class StreamingProcess:
+        def __init__(self):
+            self.stdin = FakeWriter()
+            self.stdout = FakeReader([
+                b"\\x00" + (3).to_bytes(4, "big") + b"png",
+                b"\\x00" + (4).to_bytes(4, "big") + b"page",
+            ])
+            self.returncode = None
+            self.waited = False
+            self.killed = False
+
+        async def wait(self):
+            self.waited = True
+            self.returncode = 0
+            return 0
+
+        def kill(self):
+            self.killed = True
+            self.returncode = -9
+
+    async def scenario():
+        semaphore = asyncio.Semaphore(1)
+        process = StreamingProcess()
+        spawn_count = 0
+
+        async def spawn(*args, **kwargs):
+            nonlocal spawn_count
+            spawn_count += 1
+            return process
+
+        monkeypatch.setattr(renderer, "_get_semaphore", lambda _limit: semaphore)
+        monkeypatch.setattr(renderer.asyncio, "create_subprocess_exec", spawn)
+        settings = SimpleNamespace(
+            RENDER_MAX_CONCURRENCY=1,
+            RENDER_TIMEOUT_SECONDS=5,
+            MAX_PDF_UPLOAD_BYTES=20_971_520,
+            MAX_PDF_PAGES=100,
+            RENDER_DPI=150,
+            RENDER_MAX_DIMENSION_PX=3508,
+            RENDER_WORKER_MEMORY_MB=512,
+            RENDER_WORKER_CPU_SECONDS=15,
+        )
+
+        session = await renderer.start_pdf_render_session(
+            bytearray(b"%PDF-test"),
+            recipient_label="Recipient",
+            activation_ref="ACT-123",
+            settings=settings,
+        )
+        header = json.loads(process.stdin.writes[0].decode("utf-8"))
+        assert header["action"] == "render_batch"
+        assert header["pdf_size"] == len(b"%PDF-test")
+        assert process.stdin.writes[1] == b"%PDF-test"
+
+        assert await session.render_page(1) == bytearray(b"png")
+        assert await session.render_page(2) == bytearray(b"page")
+        await session.close()
+
+        commands = [
+            json.loads(value.decode("utf-8"))
+            for value in process.stdin.writes[2:]
+        ]
+        assert commands == [
+            {"page_number": 1},
+            {"page_number": 2},
+            {"action": "finish"},
+        ]
+        assert spawn_count == 1
+        assert process.waited is True
+        assert process.stdin.closed is True
+        assert semaphore.locked() is False
+
+    asyncio.run(scenario())
