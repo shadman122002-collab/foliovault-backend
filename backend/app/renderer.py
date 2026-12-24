@@ -191,11 +191,12 @@ class PdfRenderSession:
         if self._closed:
             return
         self._closed = True
+        wait_task = None
         try:
             if self._proc.returncode is None:
                 if self._proc.stdin is not None:
                     try:
-                        self._proc.stdin.write(b'{"action":"finish"}\\n')
+                        self._proc.stdin.write(b'{"action":"finish"}' + bytes([10]))
                         await self._proc.stdin.drain()
                         self._proc.stdin.close()
                     except (BrokenPipeError, ConnectionResetError, OSError, RuntimeError):
@@ -213,13 +214,16 @@ class PdfRenderSession:
                         except ProcessLookupError:
                             pass
                     await asyncio.shield(wait_task)
-                except BaseException:
+        except BaseException:
             if self._proc.returncode is None:
                 try:
                     self._proc.kill()
                 except ProcessLookupError:
                     pass
-            await asyncio.shield(self._proc.wait())
+            if wait_task is not None:
+                await asyncio.shield(wait_task)
+            else:
+                await asyncio.shield(self._proc.wait())
             raise
         finally:
             self._semaphore.release()
