@@ -9,6 +9,7 @@ from io import BytesIO
 import json
 import math
 import sys
+import struct
 
 try:
     import resource
@@ -108,6 +109,94 @@ def _bounded_render_scale(
     return min(requested_scale, maximum_safe_scale)
 
 
+
+def _read_exactly(stream, size: int) -> bytes:
+    if size < 0:
+        raise ValueError("PDF worker input length must not be negative.")
+    chunks = bytearray()
+    while len(chunks) < size:
+        chunk = stream.read(size - len(chunks))
+        if not chunk:
+            raise EOFError("PDF worker input ended before the declared length.")
+        chunks.extend(chunk)
+    return bytes(chunks)
+
+
+def _render_page_png(pdf, page_number: int, header: dict, page_count: int) -> bytes:
+    from PIL import Image
+    dpi = min(int(header.get("dpi", 150)), 200)
+    max_dim = int(header.get("max_dim", 3508))
+    page = pdf[page_number - 1]
+    pil_img = None
+    watermarked = None
+    try:
+        pts_w, pts_h = page.get_size()
+        scale = _bounded_render_scale(pts_w, pts_h, dpi, max_dim)
+        bitmap = page.render(scale=scale)
+        try:
+            pil_img = bitmap.to_pil()
+        finally:
+            bitmap.close()
+    finally:
+        page.close()
+
+    try:
+        watermarked = _paint_diagonal_watermark(
+            page_image=pil_img,
+            recipient_label=str(header["recipient_label"]),
+            activation_ref=str(header["activation_ref"]),
+            page_number=page_number,
+            page_count=page_count,
+        )
+        out_buf = BytesIO()
+        watermarked.save(out_buf, format="PNG", optimize=True)
+        return out_buf.getvalue()
+    finally:
+        if watermarked is not None:
+            watermarked.close()
+        if pil_img is not None:
+            pil_img.close()
+
+
+def _run_batch(header: dict, pdf_bytes: bytes) -> int:
+    import pypdfium2 as pdfium
+
+    if not pdf_bytes or not pdf_bytes.startswith(b"%PDF-"):
+        sys.stderr.write("Invalid PDF payload.\\n")
+        return 3
+
+    max_pages = int(header.get("max_pages", 100))
+    pdf = pdfium.PdfDocument(pdf_bytes)
+    try:
+        page_count = len(pdf)
+        if page_count < 1:
+            sys.stderr.write("PDF contains zero pages.\\n")
+            return 4
+        if page_count > max_pages:
+            sys.stderr.write(f"PDF exceeds maximum page limit ({max_pages}).\\n")
+            return 5
+
+        while True:
+            command_line = sys.stdin.buffer.readline()
+            if not command_line:
+                sys.stderr.write("PDF render session ended without a finish command.\\n")
+                return 2
+            command = json.loads(command_line.decode("utf-8"))
+            if command.get("action") == "finish":
+                return 0
+            page_number = int(command.get("page_number", 0))
+            if page_number < 1 or page_number > page_count:
+                sys.stderr.write("Page number out of range.\\n")
+                return 6
+
+            png_bytes = _render_page_png(pdf, page_number, header, page_count)
+            sys.stdout.buffer.write(struct.pack(">BI", 0, len(png_bytes)))
+            sys.stdout.buffer.write(png_bytes)
+            sys.stdout.buffer.flush()
+    finally:
+        pdf.close()
+
+
 def _run() -> int:
     header_line = sys.stdin.buffer.readline()
     if not header_line:
@@ -124,6 +213,14 @@ def _run() -> int:
     if max_pdf_bytes <= 0:
         sys.stderr.write("Invalid PDF byte limit.\\n")
         return 2
+    if header.get("action") == "render_batch":
+        pdf_size = int(header.get("pdf_size", 0))
+        if pdf_size <= 0 or pdf_size > max_pdf_bytes:
+            sys.stderr.write("Invalid PDF batch payload length.\\n")
+            return 8
+        pdf_bytes = _read_exactly(sys.stdin.buffer, pdf_size)
+        return _run_batch(header, pdf_bytes)
+
     pdf_bytes = sys.stdin.buffer.read(max_pdf_bytes + 1)
     if len(pdf_bytes) > max_pdf_bytes:
         sys.stderr.write("PDF exceeds maximum upload size.\\n")
