@@ -254,6 +254,36 @@ def test_access_event_without_unique_recipient_attribution_aborts():
         _plan(data)
 
 
+def test_document_scope_access_events_are_preserved_without_recipient_attribution():
+    data = _fixture()
+    data["access_events"].extend([
+        {
+            "id": "event-document-disabled",
+            "document_id": "doc-1",
+            "event_type": "document_disabled",
+            "device_id": None,
+            "recipient_label": "Alice",
+        },
+        {
+            "id": "event-document-deleted",
+            "document_id": "doc-1",
+            "event_type": "document_deleted",
+            "device_id": None,
+            "recipient_label": "Alice",
+        },
+    ])
+
+    plan = _plan(data)
+    assert plan.access_event_targets["event-document-disabled"] is None
+    assert plan.access_event_targets["event-document-deleted"] is None
+
+    with pytest.raises(LegacyGrantMappingError, match="document-scope access event"):
+        _plan(
+            data,
+            explicit_access_event_grant_by_event={"event-document-disabled": "grant-alice"},
+        )
+
+
 def test_access_event_for_deleted_document_is_preserved_even_with_stale_device_snapshot():
     data = _fixture()
     data["access_events"].append(
