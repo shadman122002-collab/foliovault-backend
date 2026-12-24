@@ -1,0 +1,37 @@
+app = "foliovault-api"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  ENV = "production"
+  PORT = "8000"
+  STORAGE_BACKEND = "neon"
+  NEON_STORAGE_BUCKET = "uploads"
+  AWS_REGION = "us-east-2"
+  RENDER_MAX_CONCURRENCY = "1"
+  RENDER_TIMEOUT_SECONDS = "25"
+  RENDER_WORKER_MEMORY_MB = "512"
+  RENDER_WORKER_CPU_SECONDS = "15"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/api/v1/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1024mb"
+
+[deploy]
+  release_command = "alembic upgrade head"

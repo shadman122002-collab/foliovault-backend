@@ -1,0 +1,29 @@
+name: Runner allocation probe
+
+on:
+  push:
+    branches:
+      - work/folio-ui-source-completion-20261209
+    paths:
+      - ".github/workflows/runner-allocation-probe.yml"
+
+permissions: {}
+
+jobs:
+  hosted-runner-probe:
+    name: hosted-runner-probe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Confirm hosted runner allocation
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "FolioVault runner allocation probe started."
+          echo "RUNNER_OS=$RUNNER_OS"
+          echo "RUNNER_ARCH=$RUNNER_ARCH"
+          echo "FolioVault runner allocation probe passed."
+
+# Minimal runner probe; no checkout, secrets, or external actions.
+# Triggered again after the 23 Dec runner startup failures to isolate GitHub hosted-runner allocation.
+# Diagnostic refresh 2026-12-23: test current ubuntu-24.04 hosted runner pool.

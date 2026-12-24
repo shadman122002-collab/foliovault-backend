@@ -1,0 +1,46 @@
+name: Android UI acceptance (Gate 3)
+
+# Gate 3 has been explicitly authorised for the isolated work branch.
+# Only commits tagged [gate3] or an explicit workflow_dispatch run launch the
+# validation lanes. Never run from main; keep production deployment separate.
+on:
+  # UI/design is deferred; run this acceptance gate only when explicitly enabled.
+  workflow_dispatch:
+    inputs:
+      run_android_validation:
+        description: Run Android lint, Robolectric, emulator tests and debug APK assembly
+        required: false
+        type: boolean
+        default: true
+      run_backend_validation:
+        description: Run backend security, API and migration tests
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: folio-ui-acceptance-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  android-ui-acceptance:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.run_android_validation == true) ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate3]'))
+    name: Android lint, Robolectric, emulator and debug APK
+    uses: ./.github/workflows/android-validation.yml
+    with:
+      run_unit_tests: true
+      run_instrumented_tests: true
+
+  backend-security-validation:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.run_backend_validation == true) ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate3]'))
+    name: Backend security, API and migration validation
+    uses: ./.github/workflows/backend-validation.yml
+    with:
+      run_final_tests: true
