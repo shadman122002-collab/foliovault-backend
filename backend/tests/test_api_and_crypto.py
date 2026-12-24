@@ -217,6 +217,24 @@ def _upload_and_issue_code(client: TestClient, owner_token: str, pages: int = 2)
     return doc_id, code_res.json()["activation_code"], code_res.json()["activation_ref"], pdf_bytes
 
 
+def test_owner_upload_zeroizes_mutable_source_pdf_after_encryption(monkeypatch):
+    captured_buffers = []
+    original_encrypt = main_module.encrypt_pdf_envelope
+
+    def capture_buffer_and_encrypt(plaintext, *args, **kwargs):
+        assert isinstance(plaintext, bytearray)
+        captured_buffers.append(plaintext)
+        return original_encrypt(plaintext, *args, **kwargs)
+
+    monkeypatch.setattr(main_module, "encrypt_pdf_envelope", capture_buffer_and_encrypt)
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        _upload_and_issue_code(client, owner_token, pages=1)
+
+    assert len(captured_buffers) == 1
+    assert captured_buffers[0] == bytes(len(captured_buffers[0]))
+
+
 def test_owner_audit_history_is_paginated_and_clear_preserves_access_state():
     with TestClient(app) as client:
         assert client.get("/api/v1/owner/audit-events").status_code == 401
