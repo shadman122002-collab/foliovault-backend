@@ -2831,3 +2831,12 @@ Remaining gates: (1) confirm primary staging deploy and migration/health; (2) re
 - This is why the historical Owner passphrase cannot yet be moved onto the current primary staging database without resolving the two mappings and rehearsing the encrypted-object bridge. The historical branch remains untouched; current primary staging remains at its own separate Owner credential state. Do not claim that the user's historical passphrase will log into the current primary staging service.
 - **Current API readiness boundary:** both staging APIs are live, startup-complete, and repeatedly return Render internal health-check 200. Swagger is configured for non-production at `/docs`. The Debug APK artifact `17766237934` exists and the private draft candidate is published; Android lint/Robolectric/APK job and PostgreSQL job passed on run `51582367686`. Backend Docker boot and Android 16 security-runtime jobs were still in progress at the last check; overall CI remains in progress.
 - Unauthenticated API/docs testing is available on primary staging. Authenticated Owner MFA/session, storage PUT/GET/DELETE, and Owner→Recipient E2E remain unaccepted. They depend on resolving the two historical keeper choices, then performing normal MFA on a physical device. Production remains read-only.
+
+
+## 24 December 2026 — Main Validation #916 terminal result
+
+- Rechecked GitHub Actions run `51582367686` against exact head `1e3ac159beae61cc4cca9052163596496f338288`: overall status `completed`, conclusion `success`.
+- All four jobs are terminal-success: `backend / backend` (Docker build/boot), `backend / backend-postgres`, `android / android` (lint/Robolectric/Debug APK), and `android-security-runtime` (Android 16 process-death/security runtime). This closes the previously pending CI items; no rerun was performed.
+- This is CI evidence only. It does not establish a real Owner MFA enrollment/login, authenticated storage PUT/GET/DELETE, or Owner→Recipient PDF E2E. Those remain the next acceptance sequence.
+- Historical identity/data constraint remains unchanged: the historical Owner passphrase matches only the legacy release-staging branch; two document keeper-grant mappings remain ambiguous. No arbitrary mapping, credential reset/copy, source-data mutation, or production change is authorized.
+- Next work remains: resolve a safe non-production bridge for the legacy identity/data, then normal Owner MFA/session, authenticated storage round-trip, and full Owner→Recipient E2E. Production remains untouched; no merge/deployment/migration to production.
