@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Awaitable, Callable
 import json
 import os
 from pathlib import Path
@@ -21,15 +22,42 @@ def _get_semaphore(limit: int) -> asyncio.Semaphore:
     return sem
 
 
-async def acquire_pdf_render_slot(settings: Settings) -> asyncio.Semaphore:
-    """Reserve the single bounded render slot before loading plaintext PDF bytes."""
+async def acquire_pdf_render_slot(
+    settings: Settings,
+    *,
+    heartbeat: Callable[[], Awaitable[bool]] | None = None,
+) -> asyncio.Semaphore:
+    """Reserve the bounded render slot before loading plaintext PDF bytes."""
     semaphore = _get_semaphore(max(1, settings.RENDER_MAX_CONCURRENCY))
     queue_timeout = max(
         5.0,
         float(settings.RENDER_TIMEOUT_SECONDS * settings.MAX_PDF_PAGES + 5),
     )
     try:
-        await asyncio.wait_for(semaphore.acquire(), timeout=queue_timeout)
+        if heartbeat is None:
+            await asyncio.wait_for(semaphore.acquire(), timeout=queue_timeout)
+        else:
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + queue_timeout
+            while True:
+                remaining = deadline - loop.time()
+                if remaining <= 0:
+                    raise asyncio.TimeoutError
+                try:
+                    await asyncio.wait_for(
+                        semaphore.acquire(),
+                        timeout=min(30.0, remaining),
+                    )
+                    break
+                except asyncio.TimeoutError:
+                    if not await heartbeat():
+                        raise HTTPException(
+                            status_code=status.HTTP_409_CONFLICT,
+                            detail={
+                                "code": "PREPARATION_LEASE_LOST",
+                                "message": "Document preparation was superseded while waiting for the renderer.",
+                            },
+                        )
     except asyncio.TimeoutError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
