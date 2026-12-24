@@ -4,13 +4,14 @@ concurrency:
   group: main-validation-${{ github.ref }}
   cancel-in-progress: true
 on:
-  # Core backend and Android unit/Robolectric validation run on each push to the authorized work branch.
+  # Core backend and Android unit/Robolectric validation run on pushes to the authorized work/recovery branches and on pull requests targeting main.
   # Core Android security-runtime process-death acceptance runs on every source push.
   # Full route/screenshot instrumentation remains manual-only because UI acceptance is deferred.
   # The separate non-UI Android Key Attestation workflow also runs for this validation change.
   push:
     branches:
       - work/folio-ui-source-completion-20261209
+      - restore/legacy-core-20261224
     # Keep documentation-only record updates from consuming full validation jobs.
     # Workflow-definition changes are included so reusable Android/Backend pipeline edits are validated.
     paths-ignore:
@@ -21,6 +22,10 @@ on:
       - '.github/workflows/debug-apk-candidate.yml'
       - '.github/workflows/debug-apk-private-release.yml'
       - '.github/workflows/ui-acceptance.yml'
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
       run_backend_tests:
@@ -59,7 +64,7 @@ permissions:
 
 jobs:
   backend:
-    if: github.event_name == 'push' || inputs.run_backend_tests == true || inputs.run_final_tests == true
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.run_backend_tests == true || inputs.run_final_tests == true
     uses: ./.github/workflows/backend-validation.yml
     with:
       run_final_tests: true
@@ -67,7 +72,7 @@ jobs:
   android:
     permissions:
       contents: write
-    if: github.event_name == 'push' || inputs.run_android_unit_tests == true || inputs.run_android_instrumented_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.run_android_unit_tests == true || inputs.run_android_instrumented_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true
     uses: ./.github/workflows/android-validation.yml
     with:
       run_unit_tests: ${{ github.event_name == 'push' || inputs.run_android_unit_tests == true || inputs.run_android_tests == true || inputs.run_final_tests == true }}
@@ -75,7 +80,7 @@ jobs:
       publish_debug_apk: ${{ github.event_name == 'push' || inputs.publish_debug_apk == true }}
 
   android-security-runtime:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
