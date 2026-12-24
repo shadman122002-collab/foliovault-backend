@@ -10,6 +10,7 @@ on:
   # The separate non-UI Android Key Attestation workflow also runs for this validation change.
   push:
     branches:
+      - main
       - work/folio-ui-source-completion-20261209
       - restore/legacy-core-20261224
     # Keep documentation-only record updates from consuming full validation jobs.
