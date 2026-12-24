@@ -38,21 +38,6 @@ from app.crypto import (  # noqa: E402
     wipe_bytearray,
 )
 from app.database import Base, SessionLocal, engine  # noqa: E402
-
-
-def test_wipe_bytearray_overwrites_sensitive_bytes_without_resizing():
-    payload = bytearray(b"private-pdf-content")
-    original_length = len(payload)
-
-    wipe_bytearray(payload)
-
-    assert len(payload) == original_length
-    assert payload == bytes(original_length)
-
-
-def test_wipe_bytearray_rejects_immutable_input():
-    with pytest.raises(TypeError, match="must be a bytearray"):
-        wipe_bytearray(b"immutable")
 from app import mfa as mfa_module  # noqa: E402
 from app.chat_models import ChatConversation, ChatMessageRequest  # noqa: E402
 from app import main as main_module  # noqa: E402
@@ -86,6 +71,21 @@ from app.models import (  # noqa: E402
     SecurityAuditEvent,
     VaultNotification,
 )
+
+
+def test_wipe_bytearray_overwrites_sensitive_bytes_without_resizing():
+    payload = bytearray(b"private-pdf-content")
+    original_length = len(payload)
+
+    wipe_bytearray(payload)
+
+    assert len(payload) == original_length
+    assert payload == bytes(original_length)
+
+
+def test_wipe_bytearray_rejects_immutable_input():
+    with pytest.raises(TypeError, match="must be a bytearray"):
+        wipe_bytearray(b"immutable")
 
 
 def _make_sample_pdf(num_pages: int = 2) -> bytes:
