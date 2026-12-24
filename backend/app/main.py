@@ -37,6 +37,7 @@ from app.crypto import (
     parse_and_validate_ec_p256_public_key,
     verify_ecdsa_p256_signature,
     verify_owner_secret,
+    wipe_bytearray,
 )
 from app.database import Base, SessionLocal, engine, get_db
 from app.attestation_verifier import (
@@ -4072,14 +4073,14 @@ async def get_watermarked_page_image(
 
         try:
             png_bytes = await render_watermarked_page_png(
-                pdf_bytes=bytes(plaintext_pdf),
+                pdf_bytes=plaintext_pdf,
                 page_number=page_number,
                 recipient_label=doc.recipient_label,
                 activation_ref=auth.device.activation_ref,
                 settings=settings,
             )
         finally:
-            plaintext_pdf[:] = b"\\x00" * len(plaintext_pdf)
+            wipe_bytearray(plaintext_pdf)
 
     return Response(
         content=png_bytes,
