@@ -32,6 +32,13 @@ class EncryptedEnvelope:
     plaintext_sha256: str
 
 
+def wipe_bytearray(buffer: bytearray) -> None:
+    """Overwrite a mutable sensitive buffer without changing its length."""
+    if not isinstance(buffer, bytearray):
+        raise TypeError("Sensitive buffer must be a bytearray.")
+    buffer[:] = bytes(len(buffer))
+
+
 def ensure_utc(dt: datetime) -> datetime:
     if dt.tzinfo is None:
         return dt.replace(tzinfo=timezone.utc)
