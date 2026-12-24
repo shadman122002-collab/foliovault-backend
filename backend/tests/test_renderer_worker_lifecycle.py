@@ -169,8 +169,8 @@ def test_pdf_render_session_reuses_one_worker_for_multiple_pages(monkeypatch):
         def __init__(self):
             self.stdin = FakeWriter()
             self.stdout = FakeReader([
-                b"\\x00" + (3).to_bytes(4, "big") + b"png",
-                b"\\x00" + (4).to_bytes(4, "big") + b"page",
+                bytes([0]) + (3).to_bytes(4, "big") + b"png",
+                bytes([0]) + (4).to_bytes(4, "big") + b"page",
             ])
             self.returncode = None
             self.waited = False
