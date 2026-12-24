@@ -199,6 +199,23 @@ def test_manifest_requires_explicit_access_event_attribution_when_device_is_miss
     )
 
 
+def test_manifest_preserves_document_scope_events_as_historical_unassigned():
+    rows = _snapshot()
+    rows["access_events"] = [{
+        "id": "event-disabled",
+        "document_id": "doc-1",
+        "event_type": "document_disabled",
+        "device_id": None,
+        "recipient_label": "Alice",
+    }]
+
+    result = _build(rows)
+    assert result.access_event_count == 1
+    assert result.attributed_access_event_count == 0
+    assert result.historical_unassigned_access_event_count == 1
+    assert result.plan.access_event_targets["event-disabled"] is None
+
+
 def test_manifest_refuses_missing_source_object_or_wrong_ciphertext_size():
     with pytest.raises(LegacyGrantReconciliationPreflightError, match="missing planned source"):
         _build(_snapshot(), source_object_sizes={"documents/doc-orphan.enc": 2064})
