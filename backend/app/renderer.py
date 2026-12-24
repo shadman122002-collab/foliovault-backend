@@ -20,6 +20,7 @@ def _get_semaphore(limit: int) -> asyncio.Semaphore:
         _WORKER_SEMAPHORES[limit] = sem
     return sem
 
+
 async def acquire_pdf_render_slot(settings: Settings) -> asyncio.Semaphore:
     """Reserve the single bounded render slot before loading plaintext PDF bytes."""
     semaphore = _get_semaphore(max(1, settings.RENDER_MAX_CONCURRENCY))
