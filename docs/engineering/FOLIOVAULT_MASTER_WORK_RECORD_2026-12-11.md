@@ -7352,3 +7352,11 @@ No Render deploy, secret/environment mutation, live DB migration/object write, p
 - This is CI evidence only. It does not establish a real Owner MFA enrollment/login, authenticated storage PUT/GET/DELETE, or Owner→Recipient PDF E2E. Those remain the next acceptance sequence.
 - Historical identity/data constraint remains unchanged: the historical Owner passphrase matches only the legacy release-staging branch; two document keeper-grant mappings remain ambiguous. No arbitrary mapping, credential reset/copy, source-data mutation, or production change is authorized.
 - Next work remains: resolve a safe non-production bridge for the legacy identity/data, then normal Owner MFA/session, authenticated storage round-trip, and full Owner→Recipient E2E. Production remains untouched; no merge/deployment/migration to production.
+
+
+## 24 December 2026 — exact historical keeper-choice gate
+
+- Read-only query of the historical release-staging branch `cool-mouse-92330544/br-wandering-bar-bdcqxgki` confirmed the two ambiguous documents and narrowed each keeper decision to two grants whose recipient label matches the document label. All listed grants are revoked; counts below are historical lineage evidence, not proof of current access.
+- Document `3a62a2b4-682a-4360-a705-5f9e0409025e` (`EEE2105_Question_Bank`): keeper candidates `6d600a2d-ef40-4b77-aff0-7f8812aff291` (0 activation codes, 0 device bindings) or `a6d0a7bd-727d-4557-a620-0dcf6e3690fc` (1 activation code, 0 device bindings).
+- Document `cb63abc7-2a46-4791-9606-a8bedacc644f` (`EEE2105_Question_Bank`): matching-label keeper candidates `b5ce9f19-287c-416d-9722-5b14d4cce917` (1 activation code, 0 device bindings) or `7268cd78-7bc6-4ffe-9946-4dfc6035f6ce` (1 activation code, 1 device binding). The other grant `141650ab-1240-421f-899a-a3626aacb965` has a different recipient label and is not a keeper candidate for the document's current label.
+- No keeper was selected: the data contains no authoritative basis to infer which matching grant should retain the original document ID. No source rows, object keys, credentials, or production resources were changed. The migration planner must remain fail-closed until the Owner explicitly chooses one keeper grant for each document.
