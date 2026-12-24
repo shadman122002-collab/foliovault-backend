@@ -213,15 +213,7 @@ class PdfRenderSession:
                         except ProcessLookupError:
                             pass
                     await asyncio.shield(wait_task)
-                except asyncio.CancelledError:
-                    if self._proc.returncode is None:
-                        try:
-                            self._proc.kill()
-                        except ProcessLookupError:
-                            pass
-                    await asyncio.shield(wait_task)
-                    raise
-        except asyncio.CancelledError:
+                except BaseException:
             if self._proc.returncode is None:
                 try:
                     self._proc.kill()
