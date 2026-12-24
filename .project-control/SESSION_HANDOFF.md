@@ -2693,3 +2693,17 @@ Remaining gates: (1) confirm primary staging deploy and migration/health; (2) re
 - Source commits: `bd41104d` (wipe helper), `8fc48278` (page-render integration), `a7d10cbd` / `3e41c597` (helper regressions and import placement), `0a62a553` / `aff72377` (Owner upload buffer cleanup), and `3cf8be24` (upload-path regression). Exact current code/test head: `3cf8be243a808dcccfab0b3c66101b5a8291d7ee`.
 - Main Validation #901 / run `51509754561` is running on that exact head. Backend compile, SQLite tests/migrations and PostgreSQL 18 tests/migrations have passed; Docker health smoke, Android lint/Robolectric/APK and Android 16 process-death acceptance are still in progress. Do not mark the whole run successful until terminal completion.
 - Separate production-branch PR #9 was checked: run `51418989026` failed at Kotlin compilation after the base branch deleted five `ui/screens` files and three `ui/theme` files while `MainActivity.kt` still imports them. The one-line splash resource fix does not resolve those missing-source imports. PR #9 remains Draft/Unmerged; no old UI was restored and no production branch/deployment was changed.
+
+
+## 24 December 2026 — terminal exact-head validation result
+
+- **Main Validation #901**, run `51509754561`, terminal **SUCCESS** on exact application/test source SHA `3cf8be243a808dcccfab0b3c66101b5a8291d7ee`.
+- SQLite: **599 passed / 10 skipped / 3 warnings**.
+- PostgreSQL 18: **609 passed / 3 warnings**.
+- Both migration chains passed. Production Docker image built and booted; Alembic and API health smoke passed (HTTP 200).
+- Android lint/Robolectric/unit tests, Android-test Kotlin compilation and Debug APK assembly passed. Full Android route/screenshot instrumented test lane was skipped by the workflow's documented manual-only policy while UI acceptance remains deferred; do not represent it as passed.
+- Android 16/API 36 Global Device Ban process-death acceptance passed both pre-force-stop and fresh-process stages (`OK (1 test)` each). Diagnostics artifact `17735789580`, ZIP SHA-256 `c9f8ed1b9beadd369e3a75745ef75eb0f59ba12d605a98b67233eff0ada1e1ad`.
+- Debug APK artifact `17737567457` (temporary GitHub Actions artifact; expires 25 Dec 2026), ZIP SHA-256 `584d20df5ee8b71d117835cb3f443878ba22d5912599921d422e3c91e2e9bdec`. APK is 58,153,768 bytes; APK SHA-256 `d0d8c8b7207ad952f1e5a30627d9a2ae04f95a024f76063f9cdbbad4a5fc1687`; v2 signature verified; ephemeral CI debug signer certificate SHA-256 `4a56ddb91907bc371a3e569b96266eab6737c4ecde317a282b3a66dcfb761fa0`. This is a DEBUG build, not release-signed.
+- Private draft/prerelease tag: `foliovault-debug-candidate-3cf8be243a80`. Verified release page: https://github.com/shadman122002-collab/foliovault-backend/releases/tag/untagged-30da8b8a82039c373126 . The APK and metadata are attached there.
+- Remaining non-physical blockers are unchanged: authenticated isolated Owner MFA/session; live isolated object-storage PUT/GET/DELETE; Owner upload → server page preparation → Recipient activation → protected page E2E; current-head staging runtime alignment (requires separate explicit approval under DEC-014); production legacy-0005 reconciliation and keeper/event mapping; owner-approved production applicationId/release signer; independent security assessment. User owns physical handset/TEE/StrongBox acceptance.
+- No Render deployment, Neon migration/storage write, production configuration/secret mutation, PR merge or main merge was performed. PR #8 remains Open/Draft/Unmerged.
