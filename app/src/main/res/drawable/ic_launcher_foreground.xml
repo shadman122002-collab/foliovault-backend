@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Lightweight pearl-glass vault frame -->
+    <path
+        android:fillColor="#38FFFFFF"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeAlpha="0.92"
+        android:strokeWidth="2.4"
+        android:pathData="M54,9 L91,30 L91,73 L54,95 L17,73 L17,30 Z" />
+    <path
+        android:fillColor="#20B9E7E8"
+        android:strokeColor="#99FFFFFF"
+        android:strokeWidth="1.2"
+        android:pathData="M54,15 L85,33 L85,68 L54,86 L23,68 L23,33 Z" />
+    <!-- Blue crystalline computational core -->
+    <path
+        android:fillColor="#DDF8FF"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.2"
+        android:pathData="M54,25 L79,40 L54,55 L29,40 Z" />
+    <path
+        android:fillColor="#58B8F0"
+        android:strokeColor="#D8F8FF"
+        android:strokeWidth="1.0"
+        android:pathData="M29,40 L54,55 L54,83 L29,68 Z" />
+    <path
+        android:fillColor="#2868D6"
+        android:strokeColor="#C8F5FF"
+        android:strokeWidth="1.0"
+        android:pathData="M79,40 L54,55 L54,83 L79,68 Z" />
+    <!-- Fine illuminated traces on the upper crystal face -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#3988C8"
+        android:strokeWidth="1.1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M38,39 L46,44 L46,38 L54,33 M50,47 L57,43 L57,49 L67,43 M60,50 L68,45" />
+    <!-- Layered circuitry on the visible side faces -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D8F8FF"
+        android:strokeAlpha="0.92"
+        android:strokeWidth="1.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M34,48 L43,54 L43,63 L49,66 M35,60 L43,65 L43,70 M59,60 L67,55 L67,65 L73,61 M59,72 L69,66" />
+    <!-- Small central processor -->
+    <path
+        android:fillColor="#1E4F9C"
+        android:fillAlpha="0.72"
+        android:strokeColor="#F1FDFF"
+        android:strokeAlpha="0.9"
+        android:strokeWidth="1.1"
+        android:pathData="M48,57 L58,63 L58,74 L48,68 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F1FDFF"
+        android:strokeWidth="0.8"
+        android:pathData="M51,60 L55,62.5 L55,68.5 L51,66 Z" />
+    <!-- Floating cyan band -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#90E9FF"
+        android:strokeAlpha="0.86"
+        android:strokeWidth="2.0"
+        android:pathData="M14,59 L54,82 L94,59" />
+</vector>

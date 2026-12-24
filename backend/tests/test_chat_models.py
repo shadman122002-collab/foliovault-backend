@@ -1,0 +1,145 @@
+from app.database import Base
+from app import chat_models  # noqa: F401
+from app.chat_routes import _presence, _reject_chat_request_opening_message, _visible
+
+
+def test_chat_tables_are_registered_with_shared_metadata():
+    assert "chat_conversations" in Base.metadata.tables
+    assert "chat_message_requests" in Base.metadata.tables
+    assert "chat_messages" in Base.metadata.tables
+
+
+def test_chat_conversation_is_unique_per_recipient_grant():
+    table = Base.metadata.tables["chat_conversations"]
+    constraints = {
+        constraint.name
+        for constraint in table.constraints
+        if constraint.__class__.__name__ == "UniqueConstraint"
+    }
+    assert "uq_chat_conversations_grant" in constraints
+
+
+def test_chat_message_has_owner_identity_and_moderation_fields():
+    table = Base.metadata.tables["chat_messages"]
+    assert {"sender_role", "sender_label", "moderation_status", "moderation_reason"} <= set(table.columns.keys())
+    assert "body" in table.columns
+    assert "audio_object_key" not in table.columns
+    assert "audio_duration_seconds" not in table.columns
+    assert "read_at" in table.columns
+    assert table.c.sender_label.type.length == 120
+    assert table.c.message_request_id.nullable is True
+    assert "chat_message_requests.id" in {
+        foreign_key.target_fullname for foreign_key in table.c.message_request_id.foreign_keys
+    }
+
+
+def test_chat_request_response_includes_initial_message_preview():
+    from app.schemas import ChatRequestItem
+
+    assert "initial_message" in ChatRequestItem.model_fields
+
+
+def test_chat_conversation_tracks_owner_and_recipient_presence():
+    table = Base.metadata.tables["chat_conversations"]
+    assert "owner_last_active_at" in table.columns
+    assert "recipient_last_active_at" in table.columns
+
+
+def test_chat_presence_response_exposes_online_and_last_active_fields():
+    from app.schemas import ChatPresenceResponse
+
+    assert {"owner_online", "recipient_online", "owner_last_active_at", "recipient_last_active_at"} <= set(
+        ChatPresenceResponse.model_fields
+    )
+
+
+def test_chat_presence_uses_a_120_second_online_window():
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    from app.chat_routes import _presence
+
+    now = datetime.now(timezone.utc)
+    conversation = SimpleNamespace(
+        owner_last_active_at=now - timedelta(seconds=30),
+        recipient_last_active_at=now - timedelta(seconds=180),
+    )
+
+    result = _presence(conversation, now)
+
+    assert result.owner_online is True
+    assert result.recipient_online is False
+    assert result.online_window_seconds == 120
+    assert result.owner_last_active_at == conversation.owner_last_active_at
+    assert result.recipient_last_active_at == conversation.recipient_last_active_at
+
+
+def test_chat_presence_without_activity_is_offline():
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from app.chat_routes import _presence
+
+    result = _presence(
+        SimpleNamespace(owner_last_active_at=None, recipient_last_active_at=None),
+        datetime.now(timezone.utc),
+    )
+
+    assert result.owner_online is False
+    assert result.recipient_online is False
+
+
+def test_pending_message_is_hidden_from_other_participants_timeline():
+    from types import SimpleNamespace
+    from app.chat_routes import _visible
+
+    owner_pending = SimpleNamespace(sender_role="owner", moderation_status="pending_review", message_request_id=None)
+    recipient_pending = SimpleNamespace(sender_role="recipient", moderation_status="pending_review", message_request_id="request-1")
+    approved = SimpleNamespace(sender_role="owner", moderation_status="approved", message_request_id=None)
+    rejected = SimpleNamespace(sender_role="owner", moderation_status="rejected", message_request_id=None)
+
+    # Pending first-contact messages are Recipient-originated and visible to both parties for Owner review.
+    assert _visible(owner_pending, "owner") is False
+    assert _visible(owner_pending, "recipient") is False
+    assert _visible(recipient_pending, "recipient") is True
+    assert _visible(recipient_pending, "owner") is True
+    assert _visible(approved, "owner") is True
+    assert _visible(approved, "recipient") is True
+    assert _visible(rejected, "owner") is True
+    assert _visible(rejected, "recipient") is False
+
+
+
+def test_rejected_chat_request_marks_its_opening_message_rejected():
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from app.chat_routes import _reject_chat_request_opening_message
+
+    opening_message = SimpleNamespace(
+        read_at=None,
+        moderation_status="pending_review",
+        moderation_reason=None,
+    )
+
+    class FakeDb:
+        def scalar(self, _statement):
+            return opening_message
+
+    now = datetime.now(timezone.utc)
+    _reject_chat_request_opening_message(FakeDb(), SimpleNamespace(id="request-1"), now)
+
+    assert opening_message.read_at == now
+    assert opening_message.moderation_status == "rejected"
+    assert opening_message.moderation_reason == "request_declined"
+
+
+def test_chat_moderation_state_is_scoped_to_grant_and_role():
+    table = Base.metadata.tables["chat_moderation_states"]
+    assert {"grant_id", "sender_role", "violation_count", "permanently_banned"} <= set(table.columns.keys())
+    constraints = {c.name for c in table.constraints if c.__class__.__name__ == "UniqueConstraint"}
+    assert "uq_chat_moderation_grant_role" in constraints
+
+
+def test_chat_moderation_state_has_device_key_fingerprint_for_global_ban():
+    table = Base.metadata.tables["chat_moderation_states"]
+    assert "device_key_fingerprint" in table.columns
+    assert table.c.device_key_fingerprint.type.length == 64
+    assert table.c.device_key_fingerprint.nullable is True

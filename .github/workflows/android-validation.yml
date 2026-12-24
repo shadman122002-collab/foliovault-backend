@@ -11,14 +11,20 @@ on:
         description: Run Android instrumented tests on an emulator
         required: true
         type: boolean
+      publish_debug_apk:
+        description: Publish the verified Debug APK to a private draft release
+        required: false
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android:
     if: inputs.run_unit_tests == true || inputs.run_instrumented_tests == true
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -32,10 +38,10 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Gradle 9.7.0
+      - name: Set up checked-in Gradle wrapper
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "9.7.0"
+          gradle-version: "wrapper"
           validate-wrappers: true
 
       - name: Create ephemeral CI debug signing key
@@ -50,10 +56,16 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --version
           java -version
 
-      - name: Install Android 36 SDK components
+      - name: Install Android 17 preview SDK components
+        shell: bash
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          set -euo pipefail
+          sdkmanager --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
+          # sdkmanager exits after accepting all licenses; with pipefail, the
+          # upstream `yes` process can report SIGPIPE and falsely fail this step.
+          set +o pipefail
           yes | sdkmanager --licenses
+          set -o pipefail
 
       - name: Check toolchain
         run: |
@@ -62,8 +74,15 @@ jobs:
 
       - name: Android lint, Robolectric tests and debug APK
         if: inputs.run_unit_tests == true
+        timeout-minutes: 45
         run: |
-          ./gradlew --no-daemon --stacktrace :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+          ./gradlew --no-daemon --stacktrace :app:lintDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug
+
+      - name: Publish verified APK to a private draft release
+        if: inputs.publish_debug_apk == true && inputs.run_unit_tests == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publish-private-debug-apk.sh
 
       - name: Upload Android diagnostics
         if: always() && inputs.run_unit_tests == true
@@ -76,7 +95,7 @@ jobs:
             app/build/intermediates/lint_intermediate_text_report/**
             app/build/test-results/testDebugUnitTest/**
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
 
       - name: Prepare debug APK for instrumented-only run
         if: inputs.run_instrumented_tests == true && inputs.run_unit_tests != true
@@ -114,25 +133,30 @@ jobs:
           name: foliovault-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
 
-      - name: Run instrumented tests on Android emulator
+      - name: Run instrumented tests on Android 16 target emulator
         if: inputs.run_instrumented_tests == true
+        timeout-minutes: 30
         uses: ReactiveCircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 36
-          target: google_apis
+          # The app has no enabled GMS runtime dependency. Use the lean AOSP
+          # image to avoid unrelated Play Services/Google app ANRs during UI acceptance.
+          target: default
           arch: x86_64
-          profile: pixel_2
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disk-size: 2048M
           disable-linux-hw-accel: false
           # SwiftShader's direct GLES path cannot compile Filament blitLow/fxaa shaders.
           # SwANGLE routes GLES through ANGLE on SwiftShader Vulkan (CI-only renderer).
-          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
           script: |
-            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest; test_status=$?; mkdir -p app/build/outputs/connected_android_test_additional_output; adb logcat -d -v threadtime > app/build/outputs/connected_android_test_additional_output/logcat.txt 2>&1; adb devices -l > app/build/outputs/connected_android_test_additional_output/adb-devices.txt 2>&1; adb shell dumpsys activity activities > app/build/outputs/connected_android_test_additional_output/activity.txt 2>&1; exit "$test_status"
+            bash .github/scripts/android-emulator-validation.sh
 
       - name: Print instrumented Android test failures
         if: always() && inputs.run_instrumented_tests == true
@@ -256,6 +280,7 @@ jobs:
             app/build/reports/androidTests/connected/**
             app/build/outputs/androidTest-results/connected/**
             app/build/outputs/connected_android_test_additional_output/**
+            app/build/reports/ui-acceptance/**
             app/build/outputs/logs/**
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 3

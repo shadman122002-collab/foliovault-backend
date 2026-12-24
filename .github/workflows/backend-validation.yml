@@ -34,7 +34,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.11"
           cache: pip
           cache-dependency-path: backend/requirements.txt
 
@@ -53,3 +53,64 @@ jobs:
         run: |
           rm -f folio_migrations_ci.db
           DATABASE_URL=sqlite:///./folio_migrations_ci.db alembic upgrade head
+
+      - name: Build and boot production Docker image
+        working-directory: .
+        run: bash .github/scripts/backend-container-smoke.sh
+
+  backend-postgres:
+    if: inputs.run_final_tests == true
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: foliovault_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d foliovault_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      ENV: test
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/foliovault_ci
+      STORAGE_BACKEND: local
+      RATE_LIMIT_ENABLED: "false"
+      OWNER_BOOTSTRAP_SECRET: "CI-only-bootstrap-secret-2026"
+      MASTER_ENCRYPTION_KEY: "ERERERERERERERERERERERERERERERERERERERERERE="
+      ACTIVATION_HMAC_PEPPER: "ci-only-activation-pepper"
+      TOKEN_SIGNING_SECRET: "ci-only-token-signing-secret-at-least-32-characters"
+      PGPASSWORD: postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Compile backend modules
+        run: python -m compileall -q app alembic
+
+      - name: Run backend API, security and PostgreSQL concurrency tests
+        run: python -m pytest -q tests
+
+      - name: Validate Alembic migration chain on PostgreSQL 18
+        run: |
+          createdb -h 127.0.0.1 -U postgres foliovault_migrations_ci
+          DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:5432/foliovault_migrations_ci alembic upgrade head
