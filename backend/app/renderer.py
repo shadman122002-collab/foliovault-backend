@@ -160,7 +160,7 @@ class PdfRenderSession:
             raise RuntimeError("PDF render worker pipes are unavailable.")
 
         try:
-            command = json.dumps({"page_number": page_number}).encode("utf-8") + b"\\n"
+            command = json.dumps({"page_number": page_number}).encode("utf-8") + b"\n"
             self._proc.stdin.write(command)
             await asyncio.wait_for(
                 self._proc.stdin.drain(),
@@ -195,7 +195,7 @@ class PdfRenderSession:
             if self._proc.returncode is None:
                 if self._proc.stdin is not None:
                     try:
-                        self._proc.stdin.write(b'{"action":"finish"}\\n')
+                        self._proc.stdin.write(b'{"action":"finish"}\n')
                         await self._proc.stdin.drain()
                         self._proc.stdin.close()
                     except (BrokenPipeError, ConnectionResetError, RuntimeError):
@@ -276,7 +276,7 @@ async def start_pdf_render_session(
             "recipient_label": recipient_label,
             "activation_ref": activation_ref,
         }
-        proc.stdin.write((json.dumps(header) + "\\n").encode("utf-8"))
+        proc.stdin.write((json.dumps(header) + "\n").encode("utf-8"))
         proc.stdin.write(pdf_bytes)
         await asyncio.wait_for(proc.stdin.drain(), timeout=settings.RENDER_TIMEOUT_SECONDS)
         return PdfRenderSession(
