@@ -416,6 +416,22 @@ class VaultRepository(
         }
     }
 
+    suspend fun checkInstallationPolicyStatus(serverUrl: String): VaultResult<Boolean> = withContext(Dispatchers.IO) {
+        val installationIdentityHash = runCatching { installationIdentityHashProvider() }.getOrNull()
+            ?: return@withContext VaultResult.Success(false)
+        val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
+            return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
+        }
+        when (val result = safeApiCall {
+            buildApi(normalizedUrl).installationPolicyStatus(
+                InstallationPolicyStatusRequestDto(installationIdentityHash),
+            )
+        }) {
+            is VaultResult.Success -> VaultResult.Success(result.data.isGlobalDeviceBanned)
+            is VaultResult.Failure -> result
+        }
+    }
+
     suspend fun activateDevice(
         serverUrl: String,
         activationCode: String,

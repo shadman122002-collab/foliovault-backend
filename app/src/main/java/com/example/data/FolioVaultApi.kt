@@ -15,6 +15,11 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface FolioVaultApi {
+    @POST("api/v1/device-policy/status")
+    suspend fun installationPolicyStatus(
+        @Body body: InstallationPolicyStatusRequestDto,
+    ): Response<InstallationPolicyStatusResponseDto>
+
 
     @GET("api/v1/health")
     suspend fun health(): Response<HealthDto>

@@ -284,6 +284,28 @@ class RecipientViewModel(
 
                 val savedUrl = repository.loadSavedServerUrl()
                 val bindings = repository.loadBindings()
+                if (bindings.isEmpty()) {
+                    when (val policy = repository.checkInstallationPolicyStatus(savedUrl)) {
+                        is VaultResult.Success -> if (policy.data) {
+                            repository.clearRecipientTokens()
+                            val message = "The server confirms this Android installation is globally banned. The Owner must remove the ban before recovery; recovery still requires the original device signing key."
+                            _uiState.update {
+                                it.copy(
+                                    isBusy = false,
+                                    serverUrl = savedUrl,
+                                    screenState = RecipientScreenState.GlobalDeviceBanned(
+                                        reason = message,
+                                        canAttemptRecovery = true,
+                                    ),
+                                    errorBanner = null,
+                                    statusBanner = null,
+                                )
+                            }
+                            return@launch
+                        }
+                        is VaultResult.Failure -> Unit // No local grants exist; activation remains server-gated.
+                    }
+                }
                 if (bindings.any { it.isGlobalBanRecoveryPending }) {
                     repository.clearRecipientTokens()
                     val message = "A pending global-device recovery record exists without its durable installation marker. Access remains blocked; no replacement signing key will be created."

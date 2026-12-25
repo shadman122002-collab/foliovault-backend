@@ -243,6 +243,16 @@ data class GlobalDeviceBanRequestDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class InstallationPolicyStatusRequestDto(
+    @Json(name = "installation_identity_hash") val installationIdentityHash: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class InstallationPolicyStatusResponseDto(
+    @Json(name = "is_global_device_banned") val isGlobalDeviceBanned: Boolean,
+)
+
+@JsonClass(generateAdapter = true)
 data class DocumentMetaResponseDto(
     @Json(name = "document_id") val documentId: String,
     val title: String,

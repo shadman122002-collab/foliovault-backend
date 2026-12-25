@@ -202,6 +202,14 @@ class GlobalDeviceBanRequest(BaseModel):
     installation_identity_hash: str | None = Field(default=None, min_length=64, max_length=64)
 
 
+class InstallationPolicyStatusRequest(BaseModel):
+    installation_identity_hash: str = Field(..., min_length=64, max_length=64)
+
+
+class InstallationPolicyStatusResponse(BaseModel):
+    is_global_device_banned: bool
+
+
 class DocumentMetaResponse(BaseModel):
     document_id: str
     title: str

@@ -96,6 +96,8 @@ from app.schemas import (
     GenerateActivationCodeResponse,
     GlobalDeviceBanItem,
     GlobalDeviceBanRequest,
+    InstallationPolicyStatusRequest,
+    InstallationPolicyStatusResponse,
     HealthResponse,
     OwnerStorageInventoryResponse,
     OwnerAccessEventItem,
@@ -2756,6 +2758,29 @@ def owner_unban_global_device_key(
         ))
         db.commit()
     return OwnerActionResponse(status="global_device_unbanned", affected_records=1)
+
+
+@app.post(
+    "/api/v1/device-policy/status",
+    response_model=InstallationPolicyStatusResponse,
+)
+@limiter.limit("30/minute")
+def installation_policy_status(
+    request: Request,
+    body: InstallationPolicyStatusRequest,
+    db: Session = Depends(get_db),
+):
+    """Return only whether this installation pseudonym has an active global ban."""
+    installation_identity_hash = normalize_installation_identity_hash(body.installation_identity_hash)
+    banned = db.scalar(
+        select(GlobalDeviceBan.id)
+        .where(
+            GlobalDeviceBan.installation_identity_hash == installation_identity_hash,
+            GlobalDeviceBan.unbanned_at.is_(None),
+        )
+        .limit(1)
+    ) is not None
+    return InstallationPolicyStatusResponse(is_global_device_banned=banned)
 
 
 ATTESTATION_CHALLENGE_ISSUANCE_LIMIT = 10
