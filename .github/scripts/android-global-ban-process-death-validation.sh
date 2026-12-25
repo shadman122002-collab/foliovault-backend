@@ -131,9 +131,6 @@ if grep -q "FAILURES!!!" "$OUTPUT_DIR/04-verify-instrumentation.log" || \
 fi
 
 adb logcat -d -s TestRunner:I TestRunner:E AndroidRuntime:E > "$OUTPUT_DIR/verify-logcat.txt" || true
-find "$OUTPUT_DIR" -maxdepth 5 -type f -print | sort
-
-
 # Verify the exact app-scoped pseudonym remains stable after Android Clear Storage.
 # The raw SSAID and derived hash stay in shell memory/logcat only; they are never
 # written to CI artifacts or echoed to the console.
@@ -143,7 +140,7 @@ run_identity_probe() {
   adb logcat -c
   timeout 120s adb shell am instrument -w \
     -e class "${IDENTITY_TEST_CLASS}#logsInstallationIdentityHashForClearStorageComparison" \
-    "$INSTRUMENTATION_COMPONENT" 2>&1 | tee "$OUTPUT_DIR/${phase}-identity-probe.log"
+    "$INSTRUMENTATION_COMPONENT" 2>&1 | tee "$OUTPUT_DIR/${phase}-identity-probe.log" >&2
   local match=""
   for attempt in $(seq 1 10); do
     match="$(adb logcat -d -s FolioVaultInstallationIdentity:I | grep -Eo 'FOLIOVAULT_INSTALL_ID_HASH=[0-9a-f]{64}' | tail -n 1 || true)"
@@ -166,3 +163,6 @@ if [[ "$identity_before_clear" != "$identity_after_clear" ]]; then
   exit 1
 fi
 echo "PASS: Android installation pseudonym remained stable across app data clear; raw identifier was not recorded."
+
+
+find "$OUTPUT_DIR" -maxdepth 5 -type f -print | sort
