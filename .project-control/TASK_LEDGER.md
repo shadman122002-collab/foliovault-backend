@@ -2553,3 +2553,12 @@ Backend acceptance evidence — Main Validation #877, run 51391519830, source/te
 - A presigned isolated-bucket PUT URL was issued, but the execution container could not resolve the Neon storage hostname (DNS failure). No object upload/read/delete round-trip was completed. No object was created by this attempt.
 - **Acceptance remains OPEN:** verify the test service's exact isolated DB/storage binding; complete an authenticated storage write/read/delete through the app's S3 adapter; complete Owner MFA/session; then Owner PDF upload → server preparation → Recipient activation → protected-page retrieval. Do not mark live storage or Owner→Recipient E2E complete from deployment health alone.
 - No `main` merge, production deployment, production migration, production environment change, or production storage operation occurred.
+
+
+## Staging E2E follow-up — 25 December 2026
+
+- Primary staging Neon branch `calm-wind-67639945 / br-quiet-wave-bdrn6bir` is at migration `0026_owner_upload_idempotency`; one active OwnerCredential has MFA enabled, encrypted TOTP secret present, ten unused recovery codes, and three currently active sessions. No Owner secrets or tokens were read.
+- Isolated test Neon branch `soft-smoke-51340521 / br-bitter-feather-bo8newz1` is also at migration `0026_owner_upload_idempotency`, with private `uploads` bucket. Its sole OwnerCredential is active but MFA is not enrolled; it has no encrypted MFA secret, no recovery codes and no active sessions.
+- A short-lived, branch-scoped Neon Object Storage credential was issued for the isolated test branch and immediately revoked after the Render environment update action was blocked by safety checks. It was not installed on any service; no secret is retained in this record.
+- The execution environment still cannot resolve either Render or Neon hostnames (DNS resolution failure), so direct HTTP requests and the storage PUT/GET/DELETE round-trip cannot be run from this session. Render metrics currently provide no HTTP request samples for the checked window.
+- **E2E remains OPEN.** Need an approved secure path to configure the isolated test service's branch-specific database/storage credentials and execute authenticated Owner MFA + upload + Recipient activation + protected-page retrieval. Do not count primary staging health or database metadata as an E2E pass.
