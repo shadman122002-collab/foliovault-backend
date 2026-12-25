@@ -14,6 +14,7 @@ on:
       - "app/src/main/java/com/example/ui/viewmodel/RecipientViewModel.kt"
       - "app/src/main/java/com/example/ui/viewmodel/OwnerViewModel.kt"
       - "app/src/androidTest/java/com/example/FolioVaultGlobalBanProcessDeathInstrumentedTest.kt"
+      - "app/src/androidTest/java/com/example/security/AndroidInstallationIdentityInstrumentedTest.kt"
       - ".github/scripts/android-global-ban-process-death-validation.sh"
       - ".github/workflows/android-global-ban-process-death-validation.yml"
 
@@ -83,7 +84,7 @@ jobs:
           ram-size: 4096M
           disk-size: 2048M
           disable-linux-hw-accel: false
-          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
           script: |
             bash .github/scripts/android-global-ban-process-death-validation.sh
 
