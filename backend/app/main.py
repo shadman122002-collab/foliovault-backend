@@ -2425,6 +2425,13 @@ def owner_ban_device_globally(
                 detail={"code": "DEVICE_INSTALLATION_IDENTITY_CHANGED", "message": "The installation identity changed while the Owner ban was being applied."},
             )
         installation_identity_hash = device.installation_identity_hash
+    if installation_identity_hash:
+        if device.installation_identity_hash is not None and device.installation_identity_hash != installation_identity_hash:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "DEVICE_INSTALLATION_IDENTITY_MISMATCH", "message": "The device binding already belongs to a different Android installation identity."},
+            )
+        device.installation_identity_hash = installation_identity_hash
     identity_fingerprints = set(device_key_fingerprint_aliases(device.public_key_spki_b64))
     if fingerprint not in identity_fingerprints:
         raise HTTPException(
@@ -2471,6 +2478,14 @@ def owner_ban_device_globally(
     ).all()
     matching_devices = []
     for candidate in matching_candidates:
+        if installation_identity_hash:
+            if candidate.installation_identity_hash is None:
+                candidate.installation_identity_hash = installation_identity_hash
+            elif candidate.installation_identity_hash != installation_identity_hash:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={"code": "DEVICE_INSTALLATION_IDENTITY_MISMATCH", "message": "A binding for this signing key belongs to a different Android installation identity."},
+                )
         try:
             candidate_public_key = base64.b64decode(candidate.public_key_spki_b64, validate=True)
         except (TypeError, ValueError):
@@ -2646,7 +2661,17 @@ def owner_unban_device_globally(
             status_code=status.HTTP_409_CONFLICT,
             detail={"code": "DEVICE_IDENTITY_INTEGRITY_ERROR", "message": "The stored device fingerprint does not match its signing public key."},
         ) from exc
-    lock_device_key_policy(db, lock_fingerprint, initial_device.installation_identity_hash)
+    initial_ban_hint = db.scalar(
+        select(GlobalDeviceBan)
+        .where(GlobalDeviceBan.key_fingerprint.in_(device_key_fingerprint_aliases(initial_device.public_key_spki_b64)))
+        .order_by(GlobalDeviceBan.banned_at.desc())
+        .limit(1)
+    )
+    installation_identity_hash = (
+        initial_device.installation_identity_hash
+        or (initial_ban_hint.installation_identity_hash if initial_ban_hint is not None else None)
+    )
+    lock_device_key_policy(db, lock_fingerprint, installation_identity_hash)
     # The canonical advisory lock serializes 16- and 64-hex aliases. Do not
     # lock DeviceBinding here: document deletion/preparation use Document ->
     # DeviceBinding ordering, and an unban does not mutate the binding row.
@@ -2669,8 +2694,8 @@ def owner_unban_device_globally(
             detail={"code": "DEVICE_IDENTITY_INTEGRITY_ERROR", "message": "The stored device fingerprint does not match its signing public key."},
         )
     unban_filters = [GlobalDeviceBan.key_fingerprint.in_(identity_fingerprints)]
-    if device.installation_identity_hash:
-        unban_filters.append(GlobalDeviceBan.installation_identity_hash == device.installation_identity_hash)
+    if installation_identity_hash:
+        unban_filters.append(GlobalDeviceBan.installation_identity_hash == installation_identity_hash)
     bans = db.scalars(
         select(GlobalDeviceBan)
         .where(or_(*unban_filters))
