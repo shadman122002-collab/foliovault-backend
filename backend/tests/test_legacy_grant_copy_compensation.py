@@ -228,6 +228,54 @@ def test_sqlite_compensation_resumes_a_partially_deleted_batch(tmp_path):
         engine.dispose()
 
 
+def test_compensation_includes_completed_clones_resumed_from_durable_checkpoints(tmp_path):
+    (
+        engine, factory, plan, preflight, first_copy_results, source_store, target_store,
+        checkpoints, master_key,
+    ) = _fixture(tmp_path)
+
+    try:
+        # Simulate a new worker resuming the same batch after its first worker
+        # completed the object PUTs but stopped before SQL materialization.
+        resumed_results = copy_legacy_grant_objects(
+            plan=plan,
+            preflight=preflight,
+            source_store=source_store,
+            target_store=target_store,
+            checkpoints=checkpoints,
+            master_key=master_key,
+            page_count_verifier=lambda _pdf: 1,
+        )
+        assert all(item.status == "already_verified" for item in resumed_results)
+        assert all(item.target_blob_key in target_store.objects for item in resumed_results)
+
+        with factory() as db:
+            result = compensate_uncommitted_legacy_grant_objects(
+                db=db,
+                plan=plan,
+                preflight=preflight,
+                copy_results=resumed_results,
+                source_store=source_store,
+                target_store=target_store,
+                checkpoints=checkpoints,
+                master_key=master_key,
+                page_count_verifier=lambda _pdf: 1,
+            )
+
+        assert set(result.deleted_object_keys) == {
+            item.target_blob_key for item in plan.allocations
+        }
+        assert result.already_absent_object_keys == ()
+        assert result.skipped_preexisting_object_keys == ()
+        assert all(item.target_blob_key not in target_store.objects for item in plan.allocations)
+        assert all(key in source_store.objects for key in preflight.source_blob_keys)
+        with factory() as db:
+            statuses = db.scalars(select(LegacyGrantCopyCheckpoint.status)).all()
+            assert statuses.count("compensated") == len(plan.allocations)
+    finally:
+        engine.dispose()
+
+
 def test_compensation_refuses_a_target_referenced_by_a_document(tmp_path):
     (
         engine, factory, plan, preflight, copy_results, source_store, target_store,
