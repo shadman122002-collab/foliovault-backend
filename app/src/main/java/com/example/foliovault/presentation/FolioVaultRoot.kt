@@ -2399,20 +2399,12 @@ private fun RecipientWorkspace(
                 RecipientScreenState.NeedsActivation -> RecipientActivation(state, viewModel)
                 is RecipientScreenState.Revoked -> EmptyState(screen.reason, "This local grant is revoked.")
                 is RecipientScreenState.Disabled -> EmptyState(screen.reason, "This document is disabled by its Owner.")
-                is RecipientScreenState.GlobalDeviceBanned -> {
-                    if (screen.canAttemptRecovery) {
-                        RecipientActivation(
-                            state = state,
-                            vm = viewModel,
-                            globalBanRecovery = true,
-                        )
-                    } else {
-                        EmptyState(
-                            "This device is blocked from FolioVault",
-                            screen.reason + " The original signing identity or saved recovery state cannot currently be verified. Do not reset this vault or create another device key.",
-                        )
-                    }
-                }
+                is RecipientScreenState.GlobalDeviceBanned -> RecipientGlobalDeviceBan(
+                    state = state,
+                    reason = screen.reason,
+                    canAttemptRecovery = screen.canAttemptRecovery,
+                    viewModel = viewModel,
+                )
                 is RecipientScreenState.LocalRecoveryRequired -> RecipientLocalRecovery(
                     state = state,
                     reason = screen.reason,
@@ -2572,6 +2564,70 @@ private fun RecipientLocalRecovery(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun RecipientGlobalDeviceBan(
+    state: RecipientUiState,
+    reason: String,
+    canAttemptRecovery: Boolean,
+    viewModel: RecipientViewModel,
+) {
+    var showRecoveryCode by remember { mutableStateOf(false) }
+    if (canAttemptRecovery && showRecoveryCode) {
+        Column(Modifier.fillMaxSize()) {
+            TextButton(
+                onClick = {
+                    showRecoveryCode = false
+                    viewModel.updateActivationCode("")
+                },
+                modifier = Modifier.padding(horizontal = 12.dp),
+            ) {
+                Text("Back to device-ban status")
+            }
+            RecipientActivation(
+                state = state,
+                vm = viewModel,
+                globalBanRecovery = true,
+            )
+        }
+        return
+    }
+
+    ScrollableCenteredColumn {
+        StableSurface(Modifier.fillMaxWidth()) {
+            Text(
+                "Device banned",
+                color = Ink,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                reason,
+                color = MutedInk,
+                fontSize = 13.sp,
+            )
+            Text(
+                if (canAttemptRecovery) {
+                    "All FolioVault access on this device is blocked. The Owner must remove the global device ban first. A recovery code will not bypass an active ban."
+                } else {
+                    "All FolioVault access on this device remains blocked. The original device identity or saved recovery state cannot currently be verified. Do not reset this vault or create another device key."
+                },
+                color = MutedInk,
+                fontSize = 13.sp,
+            )
+            if (canAttemptRecovery) {
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = { showRecoveryCode = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Owner confirmed unban — enter recovery code")
+                }
+            }
+        }
     }
 }
 
