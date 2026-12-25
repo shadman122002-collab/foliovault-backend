@@ -2137,7 +2137,13 @@ def test_activation_code_expires_24_hours_after_issuance(monkeypatch):
 
 
 
-def _activate_document_with_key(client: TestClient, owner_token: str, public_key: str, label: str):
+def _activate_document_with_key(
+    client: TestClient,
+    owner_token: str,
+    public_key: str,
+    label: str,
+    installation_identity_hash: str | None = None,
+):
     document_id, activation_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
     activated = client.post(
         "/api/v1/activate",
@@ -2147,6 +2153,7 @@ def _activate_document_with_key(client: TestClient, owner_token: str, public_key
             "key_algorithm": "EC_P256_SHA256",
             "key_security_level": "TEE",
             "device_label": label,
+            **({"installation_identity_hash": installation_identity_hash} if installation_identity_hash else {}),
         },
     )
     assert activated.status_code == 200, activated.text
@@ -2315,6 +2322,93 @@ def test_global_device_ban_blocks_other_document_grants_and_activation_until_unb
 
 
 
+
+
+
+def test_global_device_ban_survives_clear_storage_key_rotation_for_same_android_installation():
+    with TestClient(app) as client:
+        owner_token = _owner_login(client)
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        installation_identity_hash = hashlib.sha256(b"android-ssa-id-clear-storage-regression").hexdigest()
+
+        first_private_key, first_public_key = _generate_ec_keypair()
+        first_doc, first_device, first_token = _activate_document_with_key(
+            client,
+            owner_token,
+            first_public_key,
+            "Same Android installation — before clear storage",
+            installation_identity_hash=installation_identity_hash,
+        )
+        first_key_fingerprint = hashlib.sha256(base64.b64decode(first_public_key)).hexdigest().upper()
+
+        banned = client.post(
+            f"/api/v1/owner/devices/{first_device}/global-ban",
+            headers=owner_headers,
+            json={
+                "key_fingerprint": first_key_fingerprint,
+                "installation_identity_hash": installation_identity_hash,
+            },
+        )
+        assert banned.status_code == 200, banned.text
+        assert banned.json()["status"] == "global_device_banned"
+
+        status = client.post(
+            "/api/v1/device-policy/status",
+            json={"installation_identity_hash": installation_identity_hash},
+        )
+        assert status.status_code == 200, status.text
+        assert status.json() == {"is_global_device_banned": True}
+
+        # Simulate Android Clear Storage removing the app's Keystore alias: the
+        # next install creates a different signing key but reads the same SSAID.
+        second_doc, second_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        second_private_key, second_public_key = _generate_ec_keypair()
+        blocked = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": second_code,
+                "public_key_spki_b64": second_public_key,
+                "installation_identity_hash": installation_identity_hash,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "TEE",
+                "device_label": "Same Android installation — after clear storage",
+            },
+        )
+        assert blocked.status_code == 403, blocked.text
+        assert blocked.json()["detail"]["code"] == "DEVICE_POLICY_BANNED"
+
+        unbanned = client.post(
+            f"/api/v1/owner/devices/{first_device}/global-unban",
+            headers=owner_headers,
+        )
+        assert unbanned.status_code == 200, unbanned.text
+        status_after_unban = client.post(
+            "/api/v1/device-policy/status",
+            json={"installation_identity_hash": installation_identity_hash},
+        )
+        assert status_after_unban.status_code == 200, status_after_unban.text
+        assert status_after_unban.json() == {"is_global_device_banned": False}
+
+        restored = client.post(
+            "/api/v1/activate",
+            json={
+                "activation_code": second_code,
+                "public_key_spki_b64": second_public_key,
+                "installation_identity_hash": installation_identity_hash,
+                "key_algorithm": "EC_P256_SHA256",
+                "key_security_level": "TEE",
+                "device_label": "Same Android installation — after Owner unban",
+            },
+        )
+        assert restored.status_code == 200, restored.text
+        assert restored.json()["device_id"]
+        with SessionLocal() as db:
+            first_binding = db.get(DeviceBinding, first_device)
+            assert first_binding is not None and first_binding.is_revoked
+            assert first_binding.installation_identity_hash == installation_identity_hash
+            second_binding = db.get(DeviceBinding, restored.json()["device_id"])
+            assert second_binding is not None
+            assert second_binding.installation_identity_hash == installation_identity_hash
 
 
 def test_global_device_ban_cancels_pending_renewals_for_every_matching_grant():

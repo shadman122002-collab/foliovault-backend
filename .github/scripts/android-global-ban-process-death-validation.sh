@@ -132,3 +132,37 @@ fi
 
 adb logcat -d -s TestRunner:I TestRunner:E AndroidRuntime:E > "$OUTPUT_DIR/verify-logcat.txt" || true
 find "$OUTPUT_DIR" -maxdepth 5 -type f -print | sort
+
+
+# Verify the exact app-scoped pseudonym remains stable after Android Clear Storage.
+# The raw SSAID and derived hash stay in shell memory/logcat only; they are never
+# written to CI artifacts or echoed to the console.
+IDENTITY_TEST_CLASS="com.example.security.AndroidInstallationIdentityInstrumentedTest"
+run_identity_probe() {
+  local phase="$1"
+  adb logcat -c
+  timeout 120s adb shell am instrument -w \
+    -e class "${IDENTITY_TEST_CLASS}#logsInstallationIdentityHashForClearStorageComparison" \
+    "$INSTRUMENTATION_COMPONENT" 2>&1 | tee "$OUTPUT_DIR/${phase}-identity-probe.log"
+  local match=""
+  for attempt in $(seq 1 10); do
+    match="$(adb logcat -d -s FolioVaultInstallationIdentity:I | grep -Eo 'FOLIOVAULT_INSTALL_ID_HASH=[0-9a-f]{64}' | tail -n 1 || true)"
+    if [[ -n "$match" ]]; then
+      printf '%s' "${match#*=}"
+      return 0
+    fi
+    sleep 1
+  done
+  echo "Installation identity probe did not emit a SHA-256 pseudonym." >&2
+  return 1
+}
+
+identity_before_clear="$(run_identity_probe before-clear-storage)"
+adb shell am force-stop "$APP_ID"
+adb shell pm clear "$APP_ID" | tee "$OUTPUT_DIR/05-clear-storage.log"
+identity_after_clear="$(run_identity_probe after-clear-storage)"
+if [[ "$identity_before_clear" != "$identity_after_clear" ]]; then
+  echo "Android installation pseudonym changed after app data clear; global-ban continuity cannot be claimed." >&2
+  exit 1
+fi
+echo "PASS: Android installation pseudonym remained stable across app data clear; raw identifier was not recorded."
