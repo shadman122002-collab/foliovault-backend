@@ -95,6 +95,7 @@ from app.schemas import (
     DocumentMetaResponse,
     GenerateActivationCodeResponse,
     GlobalDeviceBanItem,
+    GlobalDeviceBanRequest,
     HealthResponse,
     OwnerStorageInventoryResponse,
     OwnerAccessEventItem,
@@ -131,6 +132,7 @@ from app.security import (
     ensure_device_not_banned,
     ensure_document_grant_not_banned,
     lock_device_key_policy,
+    normalize_installation_identity_hash,
 )
 from app.storage import get_blob_store
 from app.source_blob_cleanup import (
@@ -2365,6 +2367,7 @@ def owner_unban_document_grant(
 def owner_ban_device_globally(
     request: Request,
     device_id: str,
+    body: GlobalDeviceBanRequest | None = None,
     owner: AuthorizedOwnerContext = Depends(require_owner_session),
     db: Session = Depends(get_db),
 ):
@@ -2381,9 +2384,19 @@ def owner_ban_device_globally(
             status_code=status.HTTP_409_CONFLICT,
             detail={"code": "DEVICE_IDENTITY_INTEGRITY_ERROR", "message": "The stored device fingerprint does not match its signing public key."},
         ) from exc
-    # Every activation and protected request for this identity takes the same
-    # canonical 16-hex advisory lock, regardless of the stored 16/64-hex format.
-    lock_device_key_policy(db, lock_fingerprint)
+    supplied_identity = normalize_installation_identity_hash(
+        body.installation_identity_hash if body else None
+    )
+    supplied_key_fingerprint = (body.key_fingerprint or "").strip().upper() if body else ""
+    supplied_key_matches = supplied_key_fingerprint in set(
+        device_key_fingerprint_aliases(initial_device.public_key_spki_b64)
+    )
+    installation_identity_hash = (
+        initial_device.installation_identity_hash
+        or (supplied_identity if supplied_key_matches else None)
+    )
+    # Backfill legacy bindings only when the Owner app proves the same signing key.
+    lock_device_key_policy(db, lock_fingerprint, installation_identity_hash)
     device = db.scalar(
         select(DeviceBinding)
         .where(DeviceBinding.id == device_id)
@@ -2413,6 +2426,7 @@ def owner_ban_device_globally(
     if not matching_bans:
         ban = GlobalDeviceBan(
             key_fingerprint=fingerprint,
+            installation_identity_hash=installation_identity_hash,
             reason="Owner security policy",
             banned_at=now,
             banned_by_owner_session_id=owner.session.id,
@@ -2422,6 +2436,8 @@ def owner_ban_device_globally(
         ban = matching_bans[0]
         for existing_ban in matching_bans:
             existing_ban.reason = "Owner security policy"
+            if existing_ban.installation_identity_hash is None:
+                existing_ban.installation_identity_hash = installation_identity_hash
             existing_ban.banned_at = now
             existing_ban.unbanned_at = None
             existing_ban.banned_by_owner_session_id = owner.session.id
@@ -2612,7 +2628,7 @@ def owner_unban_device_globally(
             status_code=status.HTTP_409_CONFLICT,
             detail={"code": "DEVICE_IDENTITY_INTEGRITY_ERROR", "message": "The stored device fingerprint does not match its signing public key."},
         ) from exc
-    lock_device_key_policy(db, lock_fingerprint)
+    lock_device_key_policy(db, lock_fingerprint, initial_device.installation_identity_hash)
     # The canonical advisory lock serializes 16- and 64-hex aliases. Do not
     # lock DeviceBinding here: document deletion/preparation use Document ->
     # DeviceBinding ordering, and an unban does not mutate the binding row.
@@ -2709,7 +2725,12 @@ def owner_unban_global_device_key(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail={"code": "INVALID_DEVICE_FINGERPRINT", "message": "A 16- or 64-character hexadecimal device-key fingerprint is required."},
         )
-    lock_device_key_policy(db, fingerprint)
+    ban_hint = db.scalar(select(GlobalDeviceBan).where(GlobalDeviceBan.key_fingerprint == fingerprint))
+    lock_device_key_policy(
+        db,
+        fingerprint,
+        ban_hint.installation_identity_hash if ban_hint is not None else None,
+    )
     ban = db.scalar(
         select(GlobalDeviceBan)
         .where(GlobalDeviceBan.key_fingerprint == fingerprint)
@@ -2765,8 +2786,9 @@ def create_activation_attestation_challenge(
             _, key_fingerprint = parse_and_validate_ec_p256_public_key(body.public_key_spki_b64)
             # Compare canonical SPKI bytes, not the parsed cryptography key object.
             supplied_public_key = base64.b64decode(body.public_key_spki_b64, validate=True)
-            lock_device_key_policy(db, key_fingerprint)
-            ensure_device_not_banned(db, key_fingerprint, body.public_key_spki_b64)
+            installation_identity_hash = normalize_installation_identity_hash(body.installation_identity_hash)
+            lock_device_key_policy(db, key_fingerprint, installation_identity_hash)
+            ensure_device_not_banned(db, key_fingerprint, body.public_key_spki_b64, installation_identity_hash)
         except (ValueError, TypeError) as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "INVALID_PUBLIC_KEY", "message": str(exc)}) from exc
 
@@ -3199,8 +3221,9 @@ def activate_device(
     try:
         _, key_fingerprint = parse_and_validate_ec_p256_public_key(body.public_key_spki_b64)
         identity_fingerprints = device_key_fingerprint_aliases(body.public_key_spki_b64)
-        lock_device_key_policy(db, key_fingerprint)
-        ensure_device_not_banned(db, key_fingerprint, body.public_key_spki_b64)
+        installation_identity_hash = normalize_installation_identity_hash(body.installation_identity_hash)
+        lock_device_key_policy(db, key_fingerprint, installation_identity_hash)
+        ensure_device_not_banned(db, key_fingerprint, body.public_key_spki_b64, installation_identity_hash)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "INVALID_PUBLIC_KEY", "message": str(exc)}) from exc
 
@@ -3243,6 +3266,16 @@ def activate_device(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={"code": "DEVICE_IDENTITY_KEY_MISMATCH", "message": "The stored device fingerprint does not match its original SPKI."},
             )
+        if installation_identity_hash:
+            if (
+                prior_key_binding.installation_identity_hash is not None
+                and prior_key_binding.installation_identity_hash != installation_identity_hash
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail={"code": "DEVICE_INSTALLATION_IDENTITY_MISMATCH", "message": "The signing key is already associated with a different Android installation identity."},
+                )
+            prior_key_binding.installation_identity_hash = installation_identity_hash
         key_attestation_status = prior_key_binding.key_attestation_status
         if key_attestation_status == "VERIFIED_TEE":
             verified_key_security_level = "TEE"
@@ -3500,6 +3533,7 @@ def activate_device(
         activation_ref=activation.activation_ref,
         public_key_spki_b64=body.public_key_spki_b64,
         key_fingerprint=key_fingerprint,
+        installation_identity_hash=installation_identity_hash,
         key_algorithm=body.key_algorithm.strip(),
         key_security_level=verified_key_security_level,
         key_attestation_status=key_attestation_status,
@@ -3632,7 +3666,7 @@ def create_auth_challenge(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
         )
-    lock_device_key_policy(db, initial_identity.key_fingerprint)
+    lock_device_key_policy(db, initial_identity.key_fingerprint, initial_identity.installation_identity_hash)
     # Lock order is document -> binding, matching Owner global-ban processing.
     # This avoids a row-lock cycle with a cross-key activation/recovery on the
     # same document while same-key policy is serialized by the advisory lock.
@@ -3653,7 +3687,7 @@ def create_auth_challenge(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
         )
-    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64)
+    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64, device.installation_identity_hash)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -3715,7 +3749,7 @@ def exchange_signed_challenge_for_token(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
         )
-    lock_device_key_policy(db, initial_identity.key_fingerprint)
+    lock_device_key_policy(db, initial_identity.key_fingerprint, initial_identity.installation_identity_hash)
     # Lock order is document -> binding, matching Owner global-ban processing.
     # This avoids a row-lock cycle with a cross-key activation/recovery on the
     # same document while same-key policy is serialized by the advisory lock.
@@ -3736,7 +3770,7 @@ def exchange_signed_challenge_for_token(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Device binding not found."},
         )
-    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64)
+    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64, device.installation_identity_hash)
     if doc is None or not doc.is_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

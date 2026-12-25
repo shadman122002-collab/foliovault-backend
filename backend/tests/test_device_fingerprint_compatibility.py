@@ -127,3 +127,33 @@ def test_pending_global_ban_recovery_requires_binding_document_and_activation_to
 
     device.key_fingerprint = "F" * 16
     assert _is_pending_global_ban_recovery(device, document, activation) is False
+
+
+def test_global_ban_lookup_blocks_a_new_signing_key_for_the_same_installation():
+    old_spki_b64, _ = _key_material()
+    new_spki_b64, _ = _key_material()
+    old_fingerprint, _ = device_key_fingerprint_aliases(old_spki_b64)
+    new_fingerprint, _ = device_key_fingerprint_aliases(new_spki_b64)
+    installation_identity_hash = hashlib.sha256(b"android-ssa-id-pseudonym").hexdigest()
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        GlobalDeviceBan.__table__.create(engine)
+        with Session(engine) as db:
+            db.add(GlobalDeviceBan(
+                key_fingerprint=old_fingerprint,
+                installation_identity_hash=installation_identity_hash,
+                reason="installation identity regression",
+                banned_at=datetime.now(timezone.utc),
+            ))
+            db.commit()
+            with pytest.raises(HTTPException) as error:
+                ensure_device_not_banned(db, new_fingerprint, new_spki_b64, installation_identity_hash)
+            assert error.value.status_code == 403
+            assert error.value.detail["code"] == "DEVICE_POLICY_BANNED"
+            ban = db.scalar(sa.select(GlobalDeviceBan))
+            assert ban is not None
+            ban.unbanned_at = datetime.now(timezone.utc)
+            db.commit()
+            assert ensure_device_not_banned(db, new_fingerprint, new_spki_b64, installation_identity_hash) is None
+    finally:
+        engine.dispose()

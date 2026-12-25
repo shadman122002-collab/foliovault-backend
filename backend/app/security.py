@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import Depends, Header, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 import jwt
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -48,13 +48,27 @@ class AuthorizedDeviceContext:
 
 
 
-def lock_device_key_policy(db: Session, key_fingerprint: str) -> None:
-    """Serialize device-key authorization with Owner global-ban changes on PostgreSQL.
+def normalize_installation_identity_hash(value: str | None) -> str | None:
+    normalized = (value or "").strip().lower()
+    if not normalized:
+        return None
+    if not re.fullmatch(r"[0-9a-f]{64}", normalized):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "INVALID_INSTALLATION_IDENTITY",
+                "message": "The installation identity must be a SHA-256 hexadecimal digest.",
+            },
+        )
+    return normalized
 
-    The transaction-scoped advisory lock closes the race where an activation or
-    signed request starts just before a global ban commits. SQLite remains a
-    sequential-development backend; its FOR UPDATE semantics are not equivalent.
-    """
+
+def lock_device_key_policy(
+    db: Session,
+    key_fingerprint: str,
+    installation_identity_hash: str | None = None,
+) -> None:
+    """Serialize key and stable-installation policy changes against activation/access."""
     fingerprint = (key_fingerprint or "").strip().upper()
     if not fingerprint:
         raise HTTPException(
@@ -64,22 +78,24 @@ def lock_device_key_policy(db: Session, key_fingerprint: str) -> None:
                 "message": "The registered device key fingerprint is unavailable; protected access is denied.",
             },
         )
-    # Older servers stored full 64-hex SHA-256 fingerprints while Android's
-    # persistent installation identity remains the first 16 hex characters.
-    # Use that shared lock key so both representations serialize with Owner policy.
     lock_fingerprint = fingerprint[:16] if len(fingerprint) == 64 else fingerprint
+    installation_identity = normalize_installation_identity_hash(installation_identity_hash)
     dialect_name = db.bind.dialect.name if db.bind is not None else ""
     if dialect_name == "postgresql":
-        lock_digest = hashlib.sha256(
-            f"foliovault:device-key-policy:{lock_fingerprint}".encode("ascii")
-        ).digest()
-        advisory_lock_id = int.from_bytes(lock_digest[:8], byteorder="big", signed=True)
-        db.execute(select(func.pg_advisory_xact_lock(advisory_lock_id)))
+        lock_names = [f"foliovault:device-key-policy:{lock_fingerprint}"]
+        if installation_identity:
+            lock_names.append(f"foliovault:installation-policy:{installation_identity}")
+        for lock_name in sorted(lock_names):
+            lock_digest = hashlib.sha256(lock_name.encode("ascii")).digest()
+            advisory_lock_id = int.from_bytes(lock_digest[:8], byteorder="big", signed=True)
+            db.execute(select(func.pg_advisory_xact_lock(advisory_lock_id)))
+
 
 def ensure_device_not_banned(
     db: Session,
     key_fingerprint: str,
     public_key_spki_b64: str | None = None,
+    installation_identity_hash: str | None = None,
 ) -> None:
     try:
         aliases = normalized_device_fingerprint_aliases(key_fingerprint, public_key_spki_b64)
@@ -93,16 +109,15 @@ def ensure_device_not_banned(
                 "message": "The registered device key fingerprint is unavailable or does not match its public key; protected access is denied.",
             },
         )
+    installation_identity = normalize_installation_identity_hash(installation_identity_hash)
+    policy_filters = [GlobalDeviceBan.key_fingerprint.in_(aliases)]
+    if installation_identity:
+        policy_filters.append(GlobalDeviceBan.installation_identity_hash == installation_identity)
     owner_ban = db.scalar(
         select(GlobalDeviceBan.id)
-        .where(
-            GlobalDeviceBan.key_fingerprint.in_(aliases),
-            GlobalDeviceBan.unbanned_at.is_(None),
-        )
+        .where(or_(*policy_filters), GlobalDeviceBan.unbanned_at.is_(None))
         .limit(1)
     )
-    # Chat moderation is a conversation-only policy. It must never be promoted
-    # into a global device ban that blocks PDF access or unrelated app features.
     if owner_ban is not None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -390,15 +405,17 @@ def require_authorized_device_with_pop(
             detail={"code": "DEVICE_MISMATCH", "message": "Device header does not match token binding."},
         )
 
-    key_fingerprint = db.scalar(
-        select(DeviceBinding.key_fingerprint).where(DeviceBinding.id == claims["sub"])
-    )
-    if key_fingerprint is None:
+    identity_row = db.execute(
+        select(DeviceBinding.key_fingerprint, DeviceBinding.installation_identity_hash)
+        .where(DeviceBinding.id == claims["sub"])
+    ).one_or_none()
+    if identity_row is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"code": "DEVICE_NOT_FOUND", "message": "Registered device not found."},
         )
-    lock_device_key_policy(db, key_fingerprint)
+    key_fingerprint, installation_identity_hash = identity_row
+    lock_device_key_policy(db, key_fingerprint, installation_identity_hash)
     device = db.scalar(
         select(DeviceBinding)
         .where(DeviceBinding.id == claims["sub"])
@@ -415,7 +432,7 @@ def require_authorized_device_with_pop(
     # receive the app-wide DEVICE_POLICY_BANNED state rather than a single-grant
     # DEVICE_REVOKED response. The advisory lock orders this request against
     # ban/unban, then the row is refreshed under the acquired lock.
-    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64)
+    ensure_device_not_banned(db, device.key_fingerprint, device.public_key_spki_b64, device.installation_identity_hash)
     if device.is_revoked:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

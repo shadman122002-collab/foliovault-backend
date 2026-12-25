@@ -165,6 +165,7 @@ class DeviceBinding(Base):
             postgresql_where=text("is_revoked = false"),
             sqlite_where=text("is_revoked = 0"),
         ),
+        Index("ix_device_bindings_installation_identity_hash", "installation_identity_hash"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
@@ -177,6 +178,9 @@ class DeviceBinding(Base):
     activation_ref: Mapped[str] = mapped_column(String(24), nullable=False)
     public_key_spki_b64: Mapped[str] = mapped_column(Text, nullable=False)
     key_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    # SHA-256 pseudonym of Android SSAID; survives app data clearing on the same
+    # Android user/device/app-signing identity, but not factory reset or signer change.
+    installation_identity_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     key_algorithm: Mapped[str] = mapped_column(String(48), nullable=False)
     key_security_level: Mapped[str] = mapped_column(String(24), nullable=False, default="UNKNOWN")
     device_label: Mapped[str] = mapped_column(String(120), nullable=False)
@@ -454,12 +458,14 @@ class StorageQuotaLock(Base):
 
 
 class GlobalDeviceBan(Base):
-    """Owner-controlled device-key ban, independent of any single document grant."""
+    """Owner-controlled signing-key and installation-identity ban."""
 
     __tablename__ = "global_device_bans"
+    __table_args__ = (Index("ix_global_device_bans_installation_identity_hash", "installation_identity_hash"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     key_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    installation_identity_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     reason: Mapped[str] = mapped_column(String(240), nullable=False, default="Owner security policy")
     banned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     unbanned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
