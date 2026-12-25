@@ -1,7 +1,6 @@
 package com.example.security
 
 import android.content.Context
-import android.os.Build
 import android.provider.Settings
 import java.security.MessageDigest
 
@@ -13,8 +12,9 @@ import java.security.MessageDigest
  */
 object AndroidInstallationIdentity {
     fun hash(context: Context): String? {
-        // Android's app-scoped SSAID stability contract is relied on only from Android 8.0 onward.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
+        // ANDROID_ID is available on the app's full supported API range. Android 8+
+        // scopes it to signing key, user and device; older releases scope it more broadly.
+        // The package namespace below separates this app's pseudonym. This is not attestation.
         val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
         return hashAndroidId(context.packageName, androidId)
     }
