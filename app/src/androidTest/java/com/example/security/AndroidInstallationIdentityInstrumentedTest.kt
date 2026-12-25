@@ -21,6 +21,6 @@ class AndroidInstallationIdentityInstrumentedTest {
     }
 
     private companion object {
-        const val TAG = "FolioVaultInstallationIdentity"
+        const val TAG = "FolioVaultInstallId"
     }
 }

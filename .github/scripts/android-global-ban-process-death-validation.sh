@@ -143,7 +143,7 @@ run_identity_probe() {
     "$INSTRUMENTATION_COMPONENT" 2>&1 | tee "$OUTPUT_DIR/${phase}-identity-probe.log" >&2
   local match=""
   for attempt in $(seq 1 10); do
-    match="$(adb logcat -d -s FolioVaultInstallationIdentity:I | grep -Eo 'FOLIOVAULT_INSTALL_ID_HASH=[0-9a-f]{64}' | tail -n 1 || true)"
+    match="$(adb logcat -d -s FolioVaultInstallId:I | grep -Eo 'FOLIOVAULT_INSTALL_ID_HASH=[0-9a-f]{64}' | tail -n 1 || true)"
     if [[ -n "$match" ]]; then
       printf '%s' "${match#*=}"
       return 0
