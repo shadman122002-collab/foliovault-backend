@@ -418,7 +418,10 @@ class VaultRepository(
 
     suspend fun checkInstallationPolicyStatus(serverUrl: String): VaultResult<Boolean> = withContext(Dispatchers.IO) {
         val installationIdentityHash = runCatching { installationIdentityHashProvider() }.getOrNull()
-            ?: return@withContext VaultResult.Success(false)
+            ?: return@withContext VaultResult.Failure(
+                "INSTALLATION_IDENTITY_UNAVAILABLE",
+                "Android could not provide a stable installation identity. Activation is blocked until device policy can be verified.",
+            )
         val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
             return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
         }

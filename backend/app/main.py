@@ -2687,6 +2687,13 @@ def owner_unban_device_globally(
             status_code=status.HTTP_409_CONFLICT,
             detail={"code": "DEVICE_IDENTITY_CHANGED", "message": "The device signing identity changed while the Owner unban was being applied."},
         )
+    if device.installation_identity_hash is not None:
+        if installation_identity_hash is not None and device.installation_identity_hash != installation_identity_hash:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "DEVICE_INSTALLATION_IDENTITY_CHANGED", "message": "The installation identity changed while the Owner unban was being applied."},
+            )
+        installation_identity_hash = device.installation_identity_hash
     identity_fingerprints = set(device_key_fingerprint_aliases(device.public_key_spki_b64))
     if device.key_fingerprint.strip().upper() not in identity_fingerprints:
         raise HTTPException(

@@ -303,7 +303,18 @@ class RecipientViewModel(
                             }
                             return@launch
                         }
-                        is VaultResult.Failure -> Unit // No local grants exist; activation remains server-gated.
+                        is VaultResult.Failure -> {
+                            val message = "The installation-wide device policy could not be verified. Connect to the configured FolioVault server and retry; activation remains blocked."
+                            _uiState.update {
+                                it.copy(
+                                    isBusy = false,
+                                    serverUrl = savedUrl,
+                                    screenState = RecipientScreenState.BootstrapFailed(message),
+                                    errorBanner = message,
+                                )
+                            }
+                            return@launch
+                        }
                     }
                 }
                 if (bindings.any { it.isGlobalBanRecoveryPending }) {
