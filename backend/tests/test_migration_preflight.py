@@ -126,7 +126,7 @@ def test_lineage_preflight_still_rejects_a_revision_unknown_to_all_branches():
 
 def test_legacy_recipient_grant_and_current_preparation_revisions_merge_to_one_head():
     script_directory = _script_directory()
-    assert script_directory.get_heads() == ["0026_owner_upload_idempotency"]
+    assert script_directory.get_heads() == ["0027_android_installation_identity"]
 
     merge = script_directory.get_revision("0006_merge_legacy_and_preparation_lineages")
     assert merge is not None

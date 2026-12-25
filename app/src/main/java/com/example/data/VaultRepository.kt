@@ -2249,8 +2249,17 @@ class VaultRepository(
             val api = buildApi(normalizedUrl)
             if (banned) {
                 val localKey = runCatching { keyManager.getExistingDeviceKeyIfPresent() }.getOrNull()
+                val localKeyFingerprints = localKey?.let { metadata ->
+                    val fullFingerprint = runCatching {
+                        MessageDigest.getInstance("SHA-256")
+                            .digest(android.util.Base64.decode(metadata.publicKeySpkiB64, android.util.Base64.DEFAULT))
+                            .joinToString("") { byte -> (byte.toInt() and 0xff).toString(16).padStart(2, '0') }
+                            .uppercase()
+                    }.getOrNull()
+                    listOfNotNull(metadata.fingerprint.uppercase(), fullFingerprint)
+                }.orEmpty()
                 val installationIdentityHash = if (
-                    localKey?.fingerprint?.equals(keyFingerprint, ignoreCase = true) == true
+                    localKeyFingerprints.any { it.equals(keyFingerprint, ignoreCase = true) }
                 ) runCatching { installationIdentityHashProvider() }.getOrNull() else null
                 api.ownerBanDeviceGlobally(
                     "Bearer $token",

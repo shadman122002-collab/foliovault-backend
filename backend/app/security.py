@@ -63,6 +63,20 @@ def normalize_installation_identity_hash(value: str | None) -> str | None:
     return normalized
 
 
+def is_installation_identity_banned(db: Session, value: str | None) -> bool:
+    installation_identity = normalize_installation_identity_hash(value)
+    if installation_identity is None:
+        return False
+    return db.scalar(
+        select(GlobalDeviceBan.id)
+        .where(
+            GlobalDeviceBan.installation_identity_hash == installation_identity,
+            GlobalDeviceBan.unbanned_at.is_(None),
+        )
+        .limit(1)
+    ) is not None
+
+
 def lock_device_key_policy(
     db: Session,
     key_fingerprint: str,

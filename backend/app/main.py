@@ -135,6 +135,7 @@ from app.security import (
     ensure_document_grant_not_banned,
     lock_device_key_policy,
     normalize_installation_identity_hash,
+    is_installation_identity_banned,
 )
 from app.storage import get_blob_store
 from app.source_blob_cleanup import (
@@ -2828,14 +2829,7 @@ def installation_policy_status(
 ):
     """Return only whether this installation pseudonym has an active global ban."""
     installation_identity_hash = normalize_installation_identity_hash(body.installation_identity_hash)
-    banned = db.scalar(
-        select(GlobalDeviceBan.id)
-        .where(
-            GlobalDeviceBan.installation_identity_hash == installation_identity_hash,
-            GlobalDeviceBan.unbanned_at.is_(None),
-        )
-        .limit(1)
-    ) is not None
+    banned = is_installation_identity_banned(db, installation_identity_hash)
     return InstallationPolicyStatusResponse(is_global_device_banned=banned)
 
 
@@ -3739,7 +3733,7 @@ def create_auth_challenge(
     settings: Settings = Depends(get_settings),
 ):
     initial_identity = db.execute(
-        select(DeviceBinding.key_fingerprint, DeviceBinding.document_id)
+        select(DeviceBinding.key_fingerprint, DeviceBinding.document_id, DeviceBinding.installation_identity_hash)
         .where(DeviceBinding.id == body.device_id)
     ).one_or_none()
     if initial_identity is None or initial_identity.document_id != body.document_id:
@@ -3822,7 +3816,7 @@ def exchange_signed_challenge_for_token(
     settings: Settings = Depends(get_settings),
 ):
     initial_identity = db.execute(
-        select(DeviceBinding.key_fingerprint, DeviceBinding.document_id)
+        select(DeviceBinding.key_fingerprint, DeviceBinding.document_id, DeviceBinding.installation_identity_hash)
         .where(DeviceBinding.id == body.device_id)
     ).one_or_none()
     if initial_identity is None or initial_identity.document_id != body.document_id:

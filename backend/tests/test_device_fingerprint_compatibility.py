@@ -18,7 +18,7 @@ from app.crypto import (
     normalized_device_fingerprint_aliases,
 )
 from app.models import GlobalDeviceBan
-from app.security import ensure_device_not_banned
+from app.security import ensure_device_not_banned, is_installation_identity_banned
 
 
 def _key_material():
@@ -155,5 +155,29 @@ def test_global_ban_lookup_blocks_a_new_signing_key_for_the_same_installation():
             ban.unbanned_at = datetime.now(timezone.utc)
             db.commit()
             assert ensure_device_not_banned(db, new_fingerprint, new_spki_b64, installation_identity_hash) is None
+    finally:
+        engine.dispose()
+
+
+def test_installation_policy_status_only_reports_active_bans():
+    installation_identity_hash = hashlib.sha256(b"status-check-installation").hexdigest()
+    engine = sa.create_engine("sqlite:///:memory:")
+    try:
+        GlobalDeviceBan.__table__.create(engine)
+        with Session(engine) as db:
+            db.add(GlobalDeviceBan(
+                key_fingerprint="A" * 16,
+                installation_identity_hash=installation_identity_hash,
+                reason="status endpoint regression",
+                banned_at=datetime.now(timezone.utc),
+            ))
+            db.commit()
+            assert is_installation_identity_banned(db, installation_identity_hash) is True
+            ban = db.scalar(sa.select(GlobalDeviceBan))
+            assert ban is not None
+            ban.unbanned_at = datetime.now(timezone.utc)
+            db.commit()
+            assert is_installation_identity_banned(db, installation_identity_hash) is False
+            assert is_installation_identity_banned(db, None) is False
     finally:
         engine.dispose()

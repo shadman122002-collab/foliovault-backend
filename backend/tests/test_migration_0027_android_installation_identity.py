@@ -38,7 +38,7 @@ def test_0027_adds_nullable_installation_identity_without_changing_legacy_rows()
             assert column["type"].length == 64
             index = next(item for item in inspector.get_indexes(table) if item["name"] == index_name)
             assert index["column_names"] == ["installation_identity_hash"]
-            assert index["unique"] is False
+            assert not bool(index["unique"])
         with engine.connect() as connection:
             assert connection.exec_driver_sql("SELECT installation_identity_hash FROM device_bindings WHERE id='device-1'").scalar_one() is None
             assert connection.exec_driver_sql("SELECT installation_identity_hash FROM global_device_bans WHERE id='ban-1'").scalar_one() is None
