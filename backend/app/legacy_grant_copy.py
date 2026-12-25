@@ -1021,20 +1021,22 @@ def compensate_uncommitted_legacy_grant_objects(
     master_key: bytes,
     page_count_verifier: Callable[[bytes], int],
 ) -> LegacyGrantCompensationResult:
-    """Delete only newly copied, uncommitted clones after verifying ownership.
+    """Delete only uncommitted clone objects owned by exact durable plan checkpoints.
+
+    A checkpoint in `complete` state binds the target key, grant/document
+    identity, plan fingerprint and ciphertext digest. That durable ownership
+    survives a worker restart: a later full-batch retry may return
+    `already_verified` or `resumed_and_verified` for an earlier copy. Those
+    targets remain eligible for compensation because the matching checkpoint
+    proves they belong to this exact mapping plan; an object without a matching
+    checkpoint is never eligible.
 
     Each target is compensated in its own lifecycle-lock transaction. The
-    checkpoint lease is acquired before that lock; then SQL reference checks,
-    lease renewal, exact-key object deletion and the terminal checkpoint state
-    are committed together. This ordering is required for SQLite, whose
-    single-writer lock otherwise prevents the checkpoint store's separate
-    Session from renewing/saving while the lifecycle lock is held.
-
-    A failed later item does not undo earlier object-store deletes (S3-compatible
-    storage is not transactional). Earlier items have durable `compensated`
-    checkpoints, so retry reports them as already absent and safely continues.
-    Source objects are never deleted; resumed/pre-existing target copies are
-    never deleted by this invocation.
+    checkpoint lease is acquired before that lock; SQL reference checks,
+    lease renewal, exact-key deletion and the terminal checkpoint state are
+    committed together. A failed later item does not undo earlier object-store
+    deletes, so durable `compensated` checkpoints let a retry continue safely.
+    Source/keeper objects are never deleted.
     """
     from sqlalchemy.orm import Session
 
@@ -1102,13 +1104,16 @@ def compensate_uncommitted_legacy_grant_objects(
     if set(results_by_grant) != set(allocations_by_grant):
         raise LegacyGrantCopyError("Object-copy results do not cover every mapping allocation.")
 
-    # Only clones created and verified by this exact invocation are eligible.
+    # A matching durable completed checkpoint proves ownership across retries.
+    # Do not limit cleanup to this invocation's PUT response: earlier batch
+    # members may be returned as already_verified after a worker restart.
+    owned_statuses = {"copied_and_verified", "already_verified", "resumed_and_verified"}
     owned_results = tuple(
-        result for result in copy_results if result.status == "copied_and_verified"
+        result for result in copy_results if result.status in owned_statuses
     )
     skipped = tuple(
         result.target_blob_key for result in copy_results
-        if result.status != "copied_and_verified"
+        if result.status not in owned_statuses
     )
     if not owned_results:
         return LegacyGrantCompensationResult((), (), skipped)
