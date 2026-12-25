@@ -2601,3 +2601,17 @@ Backend acceptance evidence — Main Validation #877, run 51391519830, source/te
   - Run 51738405917 passed backend SQLite tests, PostgreSQL 18 tests, migration checks, Docker boot, Android lint/Robolectric/Debug APK, and the pre-existing Android 16 process-death check. This run preceded the new end-to-end clear-storage regression test.
   - Current validation on source head 486e167a9dd8585e468a63205283745424e303c8: backend SQLite/integration tests and PostgreSQL 18 tests passed; Docker boot, Android lint/Robolectric/Debug APK, Android 16 process-death plus pm clear identity comparison, and separate Key Attestation instrumentation were still in progress at this record update. Do not mark the new clear-storage emulator acceptance passed until its run completes.
 - Staging deployment and staging database migration have not yet been performed. No production service, production database, production secret, or main branch was changed. PR #8 remains open/draft/unmerged. UI redesign and AI runtime remain deferred.
+
+
+## 2026-12-25 — Validation and staging deployment follow-up
+
+- The complete validation set on source head 486e167 passed:
+  - Main Validation run 51739832308: backend SQLite/integration tests, PostgreSQL 18 tests, migration checks, Docker boot, Android lint/Robolectric/Debug APK.
+  - Android Global Device Ban runtime run 51739832311: process-death acceptance and Android 16 app-data-clear identity comparison passed.
+  - Android Key Attestation run 51739832334: passed.
+- Staging test API deployment dep-dcn0u1avcj2c73c5rmtg and primary staging API deployment dep-dcn0uq56e07s73eeirbg completed successfully and Render reported both services live.
+- Read-only Neon verification confirmed Alembic revision 0027_android_installation_identity, nullable installation_identity_hash columns on device_bindings and global_device_bans, and the expected indexes on both the isolated test branch and primary staging branch.
+- Follow-up compatibility correction: AndroidInstallationIdentity now uses ANDROID_ID across the app's declared API range rather than blocking API 24–25. Android 8+ applies signing-key/user/device scoping; earlier Android versions scope the identifier more broadly. The package namespace is included in the hash. This is still a pseudonymous client-provided identifier, not hardware attestation and not a guaranteed immutable physical-device identity.
+- The compatibility correction is source commit ed24f7d5edb046356b1ef121014eec6783f5ab75. Its fresh validation runs 51741215324 and 51741215435 were still in progress when this note was written. The two staging services are still deployed from the previous tested source head and must be redeployed to include this small Android-only correction.
+- Full authenticated Owner MFA → upload → server processing → Recipient activation → protected-page retrieval E2E remains OPEN. The staging database migration is complete, but authenticated storage round-trip was not executed. Do not mark W1–W9 or the app fully complete based on these checks alone.
+- Before any production release, add/review a user-facing privacy disclosure for the persistent pseudonymous installation identifier. No production deployment, production migration, production secret mutation, or main-branch merge occurred. PR #8 remains open/draft/unmerged.
