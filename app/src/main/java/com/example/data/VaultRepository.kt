@@ -649,7 +649,7 @@ class VaultRepository(
                         ActivationAttestationChallengeRequestDto(
                             activationCode = activationCode.trim(),
                             publicKeySpkiB64 = existingForReplacement?.publicKeySpkiB64,
-                            installationIdentityHash = installationIdentityHash,
+                    installationIdentityHash = installationIdentityHash,
                         ),
                     )
                 }

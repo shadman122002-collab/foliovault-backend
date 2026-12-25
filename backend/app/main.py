@@ -1826,7 +1826,10 @@ def list_owner_documents(request: Request, db: Session = Depends(get_db)):
                         is_document_banned=(doc.is_recipient_banned or d.is_document_banned),
                         is_global_device_banned=db.scalar(
                             select(GlobalDeviceBan.id).where(
-                                GlobalDeviceBan.key_fingerprint.in_(device_key_fingerprint_aliases(d.public_key_spki_b64)),
+                                or_(
+                                    GlobalDeviceBan.key_fingerprint.in_(device_key_fingerprint_aliases(d.public_key_spki_b64)),
+                                    GlobalDeviceBan.installation_identity_hash == d.installation_identity_hash,
+                                ) if d.installation_identity_hash else GlobalDeviceBan.key_fingerprint.in_(device_key_fingerprint_aliases(d.public_key_spki_b64)),
                                 GlobalDeviceBan.unbanned_at.is_(None),
                             ).limit(1)
                         ) is not None,
@@ -2225,7 +2228,10 @@ def revoke_device(
         is_document_banned=device.is_document_banned,
         is_global_device_banned=db.scalar(
             select(GlobalDeviceBan.id).where(
-                GlobalDeviceBan.key_fingerprint.in_(device_key_fingerprint_aliases(device.public_key_spki_b64)),
+                or_(
+                    GlobalDeviceBan.key_fingerprint.in_(device_key_fingerprint_aliases(device.public_key_spki_b64)),
+                    GlobalDeviceBan.installation_identity_hash == device.installation_identity_hash,
+                ) if device.installation_identity_hash else GlobalDeviceBan.key_fingerprint.in_(device_key_fingerprint_aliases(device.public_key_spki_b64)),
                 GlobalDeviceBan.unbanned_at.is_(None),
             ).limit(1)
         ) is not None,
@@ -2412,15 +2418,25 @@ def owner_ban_device_globally(
             status_code=status.HTTP_409_CONFLICT,
             detail={"code": "DEVICE_IDENTITY_CHANGED", "message": "The device signing identity changed while the Owner ban was being applied."},
         )
+    if device.installation_identity_hash is not None:
+        if installation_identity_hash is not None and device.installation_identity_hash != installation_identity_hash:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "DEVICE_INSTALLATION_IDENTITY_CHANGED", "message": "The installation identity changed while the Owner ban was being applied."},
+            )
+        installation_identity_hash = device.installation_identity_hash
     identity_fingerprints = set(device_key_fingerprint_aliases(device.public_key_spki_b64))
     if fingerprint not in identity_fingerprints:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={"code": "DEVICE_IDENTITY_INTEGRITY_ERROR", "message": "The stored device fingerprint does not match its signing public key."},
         )
+    ban_filters = [GlobalDeviceBan.key_fingerprint.in_(identity_fingerprints)]
+    if installation_identity_hash:
+        ban_filters.append(GlobalDeviceBan.installation_identity_hash == installation_identity_hash)
     matching_bans = db.scalars(
         select(GlobalDeviceBan)
-        .where(GlobalDeviceBan.key_fingerprint.in_(identity_fingerprints))
+        .where(or_(*ban_filters))
         .with_for_update()
         .execution_options(populate_existing=True)
     ).all()
@@ -2652,9 +2668,12 @@ def owner_unban_device_globally(
             status_code=status.HTTP_409_CONFLICT,
             detail={"code": "DEVICE_IDENTITY_INTEGRITY_ERROR", "message": "The stored device fingerprint does not match its signing public key."},
         )
+    unban_filters = [GlobalDeviceBan.key_fingerprint.in_(identity_fingerprints)]
+    if device.installation_identity_hash:
+        unban_filters.append(GlobalDeviceBan.installation_identity_hash == device.installation_identity_hash)
     bans = db.scalars(
         select(GlobalDeviceBan)
-        .where(GlobalDeviceBan.key_fingerprint.in_(identity_fingerprints))
+        .where(or_(*unban_filters))
         .with_for_update()
         .execution_options(populate_existing=True)
     ).all()
@@ -2733,31 +2752,36 @@ def owner_unban_global_device_key(
         fingerprint,
         ban_hint.installation_identity_hash if ban_hint is not None else None,
     )
-    ban = db.scalar(
+    unban_filters = [GlobalDeviceBan.key_fingerprint == fingerprint]
+    if ban_hint is not None and ban_hint.installation_identity_hash:
+        unban_filters.append(GlobalDeviceBan.installation_identity_hash == ban_hint.installation_identity_hash)
+    bans = db.scalars(
         select(GlobalDeviceBan)
-        .where(GlobalDeviceBan.key_fingerprint == fingerprint)
+        .where(or_(*unban_filters))
         .with_for_update()
         .execution_options(populate_existing=True)
-    )
-    if ban is None:
+    ).all()
+    if not bans:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "GLOBAL_DEVICE_BAN_NOT_FOUND", "message": "No global device-ban record exists for this signing-key fingerprint."},
         )
-    if ban.unbanned_at is None:
+    active_bans = [ban for ban in bans if ban.unbanned_at is None]
+    if active_bans:
         now = datetime.now(timezone.utc)
-        ban.unbanned_at = now
+        for ban in active_bans:
+            ban.unbanned_at = now
         db.add(SecurityAuditEvent(
             event_type="GLOBAL_DEVICE_UNBANNED",
             subject_type="device_key",
-            subject_id=ban.id,
+            subject_id=active_bans[0].id,
             key_fingerprint=fingerprint,
             reason="Owner cleared the installation-wide device-key ban from the global-ban inventory.",
             owner_session_id=owner.session.id,
             created_at=now,
         ))
         db.commit()
-    return OwnerActionResponse(status="global_device_unbanned", affected_records=1)
+    return OwnerActionResponse(status="global_device_unbanned", affected_records=len(active_bans))
 
 
 @app.post(
