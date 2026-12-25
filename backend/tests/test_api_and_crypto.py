@@ -2331,8 +2331,8 @@ def test_global_device_ban_survives_clear_storage_key_rotation_for_same_android_
         owner_headers = {"Authorization": f"Bearer {owner_token}"}
         installation_identity_hash = hashlib.sha256(b"android-ssa-id-clear-storage-regression").hexdigest()
 
-        first_private_key, first_public_key = _generate_ec_keypair()
-        first_doc, first_device, first_token = _activate_document_with_key(
+        _, first_public_key = _generate_ec_keypair()
+        _, first_device, _ = _activate_document_with_key(
             client,
             owner_token,
             first_public_key,
@@ -2361,8 +2361,8 @@ def test_global_device_ban_survives_clear_storage_key_rotation_for_same_android_
 
         # Simulate Android Clear Storage removing the app's Keystore alias: the
         # next install creates a different signing key but reads the same SSAID.
-        second_doc, second_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
-        second_private_key, second_public_key = _generate_ec_keypair()
+        _, second_code, _, _ = _upload_and_issue_code(client, owner_token, pages=1)
+        _, second_public_key = _generate_ec_keypair()
         blocked = client.post(
             "/api/v1/activate",
             json={
