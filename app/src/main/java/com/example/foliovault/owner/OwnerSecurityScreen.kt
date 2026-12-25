@@ -225,7 +225,7 @@ fun OwnerSecurityScreen(
                     when (action) {
                         "revoke" -> vm.revokeDevice(device.deviceId)
                         "document-ban" -> vm.setDocumentGrantBanned(device.deviceId, !device.isDocumentBanned)
-                        "global-ban" -> vm.setGlobalDeviceBanned(device.deviceId, !device.isGlobalDeviceBanned)
+                        "global-ban" -> vm.setGlobalDeviceBanned(device.deviceId, device.keyFingerprint, !device.isGlobalDeviceBanned)
                         else -> vm.resetDeviceChatPolicy(device.deviceId)
                     }
                     selectedAction = null

@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.VaultRepository
 import com.example.security.AndroidKeystoreDeviceKeyManager
+import com.example.security.AndroidInstallationIdentity
 import com.example.security.InMemoryTokenVault
 import com.example.security.SecureBindingStore
 import com.example.foliovault.presentation.FolioVaultRoot
@@ -46,6 +47,7 @@ class MainActivity : ComponentActivity() {
             bindingStore = SecureBindingStore(applicationContext),
             keyManager = AndroidKeystoreDeviceKeyManager(),
             tokenVault = InMemoryTokenVault(),
+            installationIdentityHashProvider = { AndroidInstallationIdentity.hash(applicationContext) },
         )
 
         setContent {

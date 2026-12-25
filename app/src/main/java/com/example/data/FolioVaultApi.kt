@@ -194,6 +194,7 @@ interface FolioVaultApi {
     suspend fun ownerBanDeviceGlobally(
         @Header("Authorization") authorization: String,
         @Path("deviceId") deviceId: String,
+        @Body body: GlobalDeviceBanRequestDto,
     ): Response<OwnerActionResponseDto>
 
     @POST("api/v1/owner/devices/{deviceId}/global-unban")

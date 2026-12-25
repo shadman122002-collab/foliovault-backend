@@ -130,6 +130,7 @@ class VaultRepository(
     private val bindingStore: SecureBindingStore,
     private val keyManager: DeviceSigningBackend,
     private val tokenVault: InMemoryTokenVault,
+    private val installationIdentityHashProvider: () -> String? = { null },
 ) {
     private val globalDeviceBanMutex = Mutex()
     private val moshi = Moshi.Builder()
@@ -422,6 +423,7 @@ class VaultRepository(
         val normalizedUrl = currentServerUrlOrDefault(serverUrl).getOrElse {
             return@withContext VaultResult.Failure("INVALID_URL", it.message ?: "Invalid server URL.")
         }
+        val installationIdentityHash = runCatching { installationIdentityHashProvider() }.getOrNull()
 
         val banMarker = try {
             bindingStore.loadGlobalDeviceBanMarker()
@@ -631,6 +633,7 @@ class VaultRepository(
                         ActivationAttestationChallengeRequestDto(
                             activationCode = activationCode.trim(),
                             publicKeySpkiB64 = existingForReplacement?.publicKeySpkiB64,
+                            installationIdentityHash = installationIdentityHash,
                         ),
                     )
                 }
@@ -1221,6 +1224,7 @@ class VaultRepository(
             api.activate(ActivateRequestDto(
                 activationCode = activationCode.trim(),
                 publicKeySpkiB64 = keyMeta.publicKeySpkiB64,
+                        installationIdentityHash = installationIdentityHash,
                 keyAlgorithm = keyMeta.algorithm,
                 keySecurityLevel = keyMeta.securityLevel.apiValue,
                 deviceLabel = deviceLabel,
@@ -1239,6 +1243,7 @@ class VaultRepository(
                     ActivationAttestationChallengeRequestDto(
                         activationCode = activationCode.trim(),
                         publicKeySpkiB64 = keyMeta.publicKeySpkiB64,
+                        installationIdentityHash = installationIdentityHash,
                     ),
                 )
             }
@@ -1295,6 +1300,7 @@ class VaultRepository(
                 api.activate(ActivateRequestDto(
                     activationCode = activationCode.trim(),
                     publicKeySpkiB64 = keyMeta.publicKeySpkiB64,
+                        installationIdentityHash = installationIdentityHash,
                     keyAlgorithm = keyMeta.algorithm,
                     keySecurityLevel = keyMeta.securityLevel.apiValue,
                     deviceLabel = deviceLabel,
@@ -2212,6 +2218,7 @@ class VaultRepository(
     suspend fun ownerSetGlobalDeviceBan(
         serverUrl: String,
         deviceId: String,
+        keyFingerprint: String,
         banned: Boolean,
     ): VaultResult<OwnerActionResponseDto> = withContext(Dispatchers.IO) {
         val token = tokenVault.ownerSessionToken
@@ -2221,8 +2228,22 @@ class VaultRepository(
         }
         safeApiCall {
             val api = buildApi(normalizedUrl)
-            if (banned) api.ownerBanDeviceGlobally("Bearer $token", deviceId)
-            else api.ownerUnbanDeviceGlobally("Bearer $token", deviceId)
+            if (banned) {
+                val localKey = runCatching { keyManager.getExistingDeviceKeyIfPresent() }.getOrNull()
+                val installationIdentityHash = if (
+                    localKey?.fingerprint?.equals(keyFingerprint, ignoreCase = true) == true
+                ) runCatching { installationIdentityHashProvider() }.getOrNull() else null
+                api.ownerBanDeviceGlobally(
+                    "Bearer $token",
+                    deviceId,
+                    GlobalDeviceBanRequestDto(
+                        keyFingerprint = keyFingerprint,
+                        installationIdentityHash = installationIdentityHash,
+                    ),
+                )
+            } else {
+                api.ownerUnbanDeviceGlobally("Bearer $token", deviceId)
+            }
         }
     }
 

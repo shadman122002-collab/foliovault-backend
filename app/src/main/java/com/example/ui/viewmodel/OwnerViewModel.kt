@@ -1191,13 +1191,13 @@ class OwnerViewModel(
         }
     }
 
-    fun setGlobalDeviceBanned(deviceId: String, banned: Boolean) {
+    fun setGlobalDeviceBanned(deviceId: String, keyFingerprint: String, banned: Boolean) {
         if (_uiState.value.isBusy) return
         val serverUrl = _uiState.value.serverUrl
         ownerOperationsScope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, statusBanner = null) }
             try {
-                when (val result = repository.ownerSetGlobalDeviceBan(serverUrl, deviceId, banned)) {
+                when (val result = repository.ownerSetGlobalDeviceBan(serverUrl, deviceId, keyFingerprint, banned)) {
                     is VaultResult.Failure -> handleOwnerFailure(result)
                     is VaultResult.Success -> {
                         _uiState.update {

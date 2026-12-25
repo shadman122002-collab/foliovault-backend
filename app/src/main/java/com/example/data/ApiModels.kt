@@ -210,6 +210,7 @@ data class UpdateDocumentAccessRequestDto(
 data class ActivationAttestationChallengeRequestDto(
     @Json(name = "activation_code") val activationCode: String,
     @Json(name = "public_key_spki_b64") val publicKeySpkiB64: String? = null,
+    @Json(name = "installation_identity_hash") val installationIdentityHash: String? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -225,6 +226,7 @@ data class ActivationAttestationChallengeResponseDto(
 data class ActivateRequestDto(
     @Json(name = "activation_code") val activationCode: String,
     @Json(name = "public_key_spki_b64") val publicKeySpkiB64: String,
+    @Json(name = "installation_identity_hash") val installationIdentityHash: String? = null,
     @Json(name = "key_algorithm") val keyAlgorithm: String,
     @Json(name = "key_security_level") val keySecurityLevel: String,
     @Json(name = "device_label") val deviceLabel: String,
@@ -232,6 +234,12 @@ data class ActivateRequestDto(
     @Json(name = "attestation_challenge_b64") val attestationChallengeB64: String? = null,
     @Json(name = "attestation_certificate_chain_b64") val attestationCertificateChainB64: List<String> = emptyList(),
     @Json(name = "attestation_proof_signature_b64") val attestationProofSignatureB64: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class GlobalDeviceBanRequestDto(
+    @Json(name = "key_fingerprint") val keyFingerprint: String,
+    @Json(name = "installation_identity_hash") val installationIdentityHash: String? = null,
 )
 
 @JsonClass(generateAdapter = true)
